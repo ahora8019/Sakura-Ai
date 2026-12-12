@@ -15,7 +15,7 @@ pub use dataset::{
     DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError, DatasetManifest, DatasetSplit,
     TrainingExample,
 };
-pub use dataset_store::{DatasetStore, DatasetStoreError};
+pub use dataset_store::{\n    DatasetStore, DatasetStoreError, DEFAULT_MAX_JSONL_RECORD_BYTES,\n};
 pub use event_store::{EventStoreError, FileEventStore};
 pub use executor::{
     EventSink, InMemoryEventSink, RuntimeEvent, RuntimeEventKind, Worker, WorkerDescriptor,

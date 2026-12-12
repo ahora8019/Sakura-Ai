@@ -50,6 +50,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Add an append-only SQLite provenance registry implementing the persistent published-trajectory resolver.
 - [x] Add a trusted publication adapter that checks reviewed status, explicit governance evidence, event-range continuity/task ownership, and recomputed payload digest before registry insertion.
 - [x] Add deterministic cross-split normalized-equality quality reports and append-only Accepted/Quarantined/Rejected sidecar decisions.
+- [x] Verify persisted quality report bytes, report digest, row metadata, and current verified manifest before returning a stored decision.
 - [x] Prove end-to-end publication and post-publication verification using synthetic published trajectories and resolver fixtures.
 
 **Exit criteria:** a reproducible, persisted dataset version can be built from synthetic published trajectories, with unresolved or mismatched provenance rejected, group leakage prevented, checksums and payload bindings verified, and transformations recorded. The original DatasetBuilder remains in-memory; DatasetImporter supplies a separate streaming path. No model training is required to complete L0.

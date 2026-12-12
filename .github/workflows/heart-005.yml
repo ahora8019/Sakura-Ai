@@ -44,7 +44,9 @@ jobs:
         run: cargo test --manifest-path experiments/heart-005/Cargo.toml --all-targets
       - name: Release benchmark
         if: success()
-        run: /usr/bin/time -v cargo run --release --manifest-path experiments/heart-005/Cargo.toml --example benchmark 2> heart005-resource.txt | tee heart005-benchmark-results.txt
+        run: |
+          cargo build --release --manifest-path experiments/heart-005/Cargo.toml --example benchmark
+          /usr/bin/time -v experiments/heart-005/target/release/examples/benchmark 2> heart005-resource.txt | tee heart005-benchmark-results.txt
       - name: Upload benchmark evidence
         if: success()
         uses: actions/upload-artifact@v4

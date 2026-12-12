@@ -141,3 +141,30 @@ fn failed_save_does_not_replace_an_existing_checkpoint() {
     fs::remove_dir(directory).unwrap();
     fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn training_step_overflow_does_not_mutate_the_model() {
+    let path = checkpoint_path("step-overflow");
+    let model = HeartModel::new(41);
+    model.save_checkpoint(&path).unwrap();
+
+    let checkpoint = fs::read_to_string(&path).unwrap();
+    let checkpoint = checkpoint.replace(
+        "\"training_steps\":0",
+        "\"training_steps\":18446744073709551615",
+    );
+    fs::write(&path, checkpoint).unwrap();
+
+    let mut restored = HeartModel::load_checkpoint(&path).unwrap();
+    let prediction_before = restored.predict(b'a');
+    let loss_before = restored.loss();
+
+    assert_eq!(
+        restored.train_steps(1).unwrap_err().code(),
+        "heart.checkpoint_invalid"
+    );
+    assert_eq!(restored.predict(b'a'), prediction_before);
+    assert_eq!(restored.loss(), loss_before);
+
+    fs::remove_file(path).unwrap();
+}

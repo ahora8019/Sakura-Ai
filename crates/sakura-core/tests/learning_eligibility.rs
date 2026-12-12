@@ -11,6 +11,7 @@ fn candidate() -> TrajectoryCandidate {
         10,
         14,
     )
+    .expect("valid candidate fixture")
 }
 
 fn fully_approved_governance() -> GovernanceAssessment {

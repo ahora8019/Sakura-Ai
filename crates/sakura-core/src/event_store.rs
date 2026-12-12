@@ -225,3 +225,12 @@ impl EventStoreError {
         &self.message
     }
 }
+
+impl std::fmt::Display for EventStoreError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Keep OS paths and low-level diagnostics out of the stable public message.
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for EventStoreError {}

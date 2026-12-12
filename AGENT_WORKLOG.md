@@ -71,7 +71,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI:** Added GitHub Actions for `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`.
 - **Verification:** First CI run (ID `48925748909`) failed at formatting only. Formatting was corrected in commit `6500f3857d0876dc7005b6d1fa3a5fd76fcab70d`. Follow-up CI run (ID `48925884670`) passed formatting, Clippy, and all workspace tests. All files were fetched back from GitHub. Local Rust toolchain is unavailable, so verification was performed by GitHub Actions.
 - **Scope note:** This is a policy contract, not a policy evaluator or full agent runtime. Tool-level authorization remains mandatory. No model, tokenizer, training code, or external dependencies were added.
-- **Next action:** Define the minimal Agent manifest/routing contract with tests, then address configuration, errors, and logging.
+- **Next action:** Define error/configuration/logging conventions and add a minimal task lifecycle only after its state transitions and cancellation semantics are specified.
 
 
 ### SAKURA-TOOLS-001 — Typed permission-gated tool contract
@@ -84,3 +84,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** GitHub Actions run `48926235718` passed formatting, Clippy with warnings denied, and all 6 unit tests (6 passed, 0 failed). Source was fetched back from GitHub.
 - **Limitations:** This is a permission gate for reviewed/registered tool metadata, not a sandbox. It does not yet provide process isolation, dynamic plugin loading, async execution, or an Agent router.
 - **Next action:** Define Agent metadata and task-capability matching as a separate, testable contract; do not add a runtime or external dependencies prematurely.
+
+
+### SAKURA-AGENT-001 — Specialist Agent capability contract
+- **Status:** Implemented and CI-verified on the foundation branch.
+- **Goal:** Add a small specialist-agent manifest and deterministic capability matcher without prematurely creating a planner or runtime.
+- **Branch:** `foundation/architecture-v0.1`
+- **File updated:** `crates/sakura-core/src/lib.rs`.
+- **Contract:** Added `AgentDescriptor` (stable ID, version, declared capabilities), `AgentTask` (requested capability), and the `Agent` trait. Its default `can_handle` implementation requires an exact capability identifier match; it does not infer parent capabilities or use fuzzy matching.
+- **TDD evidence:** Added capability-matching tests before the implementation. CI first reported the expected unresolved Agent contract types. The implementation was added, formatting corrected, and the final workflow passed.
+- **Verification:** GitHub Actions run `48926480169` passed formatting, Clippy with warnings denied, and all 8 unit tests (8 passed, 0 failed). 
+- **Limitations:** This contract describes and matches capabilities only. It does not execute tasks, select among multiple agents, plan workflows, or provide async orchestration.
+- **Next action:** Specify error/configuration/logging conventions before adding task lifecycle state or cancellation behavior.

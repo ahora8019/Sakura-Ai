@@ -406,3 +406,32 @@ fn fails_closed_when_the_resolver_cannot_find_a_trajectory() {
     assert!(!root.join("training-set").join("1.0.0").exists());
     fs::remove_dir_all(root).unwrap();
 }
+
+
+#[cfg(unix)]
+#[test]
+fn streaming_import_rejects_symlinked_dataset_parent_before_reading_input() {
+    use std::os::unix::fs::symlink;
+
+    let root = temp_root("symlink-parent");
+    fs::create_dir_all(&root).unwrap();
+    let real_parent = root.join("real-parent");
+    fs::create_dir_all(&real_parent).unwrap();
+    symlink(&real_parent, root.join("training-set")).unwrap();
+    let mut resolver = Resolver::default();
+
+    let error = DatasetImporter::new(
+        DatasetStore::new(&root),
+        config("training-set", "1.0.0"),
+        DatasetImportOptions::default(),
+    )
+    .import(Cursor::new(Vec::<u8>::new()), &mut resolver)
+    .unwrap_err();
+
+    assert_eq!(
+        error,
+        DatasetImportError::Store(DatasetStoreError::InvalidPathComponent)
+    );
+    assert!(!real_parent.join("1.0.0").exists());
+    fs::remove_dir_all(root).unwrap();
+}

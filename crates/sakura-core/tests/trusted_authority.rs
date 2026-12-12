@@ -4,9 +4,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use sakura_core::{
     EvidenceStatus, FileEventStore, GovernanceEvidence, GovernanceEvidenceResolver,
-    ProvenanceRegistry, RuntimeEvent, RuntimeEventKind, SourceAuthorityError,
-    TrustedPublicationError, TrustedPublicationRequest, TrustedPublicationService,
-    TrustedSourceRecord, TrustedSourceResolver,
+    ProvenanceRegistry, RedactionReviewEvidence, RedactionReviewResolver, RuntimeEvent,
+    RuntimeEventKind, SourceAuthorityError, TrustedPublicationError,
+    TrustedPublicationRequest, TrustedPublicationService, TrustedSourceRecord,
+    TrustedSourceResolver,
 };
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -14,6 +15,7 @@ static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 struct TestAuthorities {
     source: TrustedSourceRecord,
     evidence: GovernanceEvidence,
+    redaction: RedactionReviewEvidence,
 }
 
 impl TrustedSourceResolver for TestAuthorities {
@@ -31,6 +33,15 @@ impl GovernanceEvidenceResolver for TestAuthorities {
         evidence_ref: &str,
     ) -> Result<Option<GovernanceEvidence>, SourceAuthorityError> {
         Ok((evidence_ref == self.evidence.evidence_ref).then(|| self.evidence.clone()))
+    }
+}
+
+impl RedactionReviewResolver for TestAuthorities {
+    fn resolve_redaction_review(
+        &self,
+        evidence_ref: &str,
+    ) -> Result<Option<RedactionReviewEvidence>, SourceAuthorityError> {
+        Ok((evidence_ref == self.redaction.evidence_ref).then(|| self.redaction.clone()))
     }
 }
 
@@ -75,6 +86,18 @@ fn setup(root: &Path) -> (FileEventStore, ProvenanceRegistry, TestAuthorities) {
             task_id: "task-1".to_owned(),
             source_ref: "source:primary".to_owned(),
             group_id: "group:conversation-1".to_owned(),
+        },
+        redaction: RedactionReviewEvidence {
+            evidence_ref: "redaction:42".to_owned(),
+            reviewer_ref: "reviewer:17".to_owned(),
+            trajectory_id: "trajectory-1".to_owned(),
+            task_id: "task-1".to_owned(),
+            source_ref: "source:primary".to_owned(),
+            group_id: "group:conversation-1".to_owned(),
+            policy_id: "sakura.pii-redaction".to_owned(),
+            policy_version: "1.0.0".to_owned(),
+            payload_sha256: sakura_core::training_payload_sha256("input", "target"),
+            approved: true,
         },
     };
     (events, registry, authorities)
@@ -127,6 +150,7 @@ fn request(source_ref: &str, evidence_ref: &str, group_id: &str) -> TrustedPubli
             source_ref: source_ref.to_owned(),
             group_id: group_id.to_owned(),
         },
+        redaction_evidence_ref: "redaction:42".to_owned(),
     }
 }
 
@@ -134,7 +158,8 @@ fn request(source_ref: &str, evidence_ref: &str, group_id: &str) -> TrustedPubli
 fn publication_resolves_source_and_governance_from_authoritative_resolvers() {
     let root = temp_root();
     let (events, registry, authorities) = setup(&root);
-    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities);
+    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+        .with_redaction_review_resolver(&authorities);
 
     let published = service
         .publish(request(
@@ -153,7 +178,8 @@ fn publication_resolves_source_and_governance_from_authoritative_resolvers() {
 fn rejects_a_source_reference_that_does_not_resolve() {
     let root = temp_root();
     let (events, registry, authorities) = setup(&root);
-    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities);
+    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+        .with_redaction_review_resolver(&authorities);
 
     assert_eq!(
         service
@@ -174,7 +200,8 @@ fn rejects_source_bound_to_a_different_event_store() {
     let root = temp_root();
     let (events, registry, mut authorities) = setup(&root);
     authorities.source.event_store_path = root.join("other.events");
-    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities);
+    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+        .with_redaction_review_resolver(&authorities);
 
     assert_eq!(
         service
@@ -194,7 +221,8 @@ fn rejects_governance_evidence_not_bound_to_the_exact_publication() {
     let root = temp_root();
     let (events, registry, mut authorities) = setup(&root);
     authorities.evidence.task_id = "another-task".to_owned();
-    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities);
+    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+        .with_redaction_review_resolver(&authorities);
 
     assert_eq!(
         service
@@ -215,7 +243,8 @@ fn rejects_governance_evidence_that_is_missing_or_not_approved() {
     let root = temp_root();
     let (events, registry, mut authorities) = setup(&root);
     authorities.evidence.consent = EvidenceStatus::Denied;
-    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities);
+    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+        .with_redaction_review_resolver(&authorities);
 
     assert_eq!(
         service
@@ -253,11 +282,21 @@ impl GovernanceEvidenceResolver for FailingAuthorities {
     }
 }
 
+impl RedactionReviewResolver for FailingAuthorities {
+    fn resolve_redaction_review(
+        &self,
+        _evidence_ref: &str,
+    ) -> Result<Option<RedactionReviewEvidence>, SourceAuthorityError> {
+        Err(self.error)
+    }
+}
+
 #[test]
 fn rejects_missing_governance_evidence() {
     let root = temp_root();
     let (events, registry, authorities) = setup(&root);
-    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities);
+    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+        .with_redaction_review_resolver(&authorities);
 
     assert_eq!(
         service
@@ -280,7 +319,8 @@ fn authority_backend_unavailability_fails_closed() {
     let failing = FailingAuthorities {
         error: SourceAuthorityError::Unavailable,
     };
-    let service = TrustedPublicationService::new(&events, &registry, &failing, &failing);
+    let service = TrustedPublicationService::new(&events, &registry, &failing, &failing)
+        .with_redaction_review_resolver(&failing);
 
     assert_eq!(
         service
@@ -303,7 +343,8 @@ fn authority_integrity_failure_fails_closed() {
     let failing = FailingAuthorities {
         error: SourceAuthorityError::IntegrityFailure,
     };
-    let service = TrustedPublicationService::new(&events, &registry, &failing, &failing);
+    let service = TrustedPublicationService::new(&events, &registry, &failing, &failing)
+        .with_redaction_review_resolver(&failing);
 
     assert_eq!(
         service

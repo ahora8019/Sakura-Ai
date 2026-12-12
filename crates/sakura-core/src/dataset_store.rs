@@ -71,10 +71,7 @@ impl DatasetStore {
     ///
     /// The returned path is visible only after all payload files have been
     /// written and synced. Existing versions are never overwritten.
-    pub fn publish(
-        &self,
-        artifact: &DatasetArtifact,
-    ) -> Result<PathBuf, DatasetStoreError> {
+    pub fn publish(&self, artifact: &DatasetArtifact) -> Result<PathBuf, DatasetStoreError> {
         let manifest = artifact.manifest();
         validate_component(&manifest.dataset_id)?;
         validate_component(&manifest.version)?;
@@ -107,13 +104,21 @@ impl DatasetStore {
         let staging_path = create_staging_dir(&canonical_parent)?;
         let mut staging = StagingDirectory::new(staging_path.clone());
 
-        write_synced_file(&staging_path, "train.jsonl", artifact.split_bytes(DatasetSplit::Train))?;
+        write_synced_file(
+            &staging_path,
+            "train.jsonl",
+            artifact.split_bytes(DatasetSplit::Train),
+        )?;
         write_synced_file(
             &staging_path,
             "validation.jsonl",
             artifact.split_bytes(DatasetSplit::Validation),
         )?;
-        write_synced_file(&staging_path, "test.jsonl", artifact.split_bytes(DatasetSplit::Test))?;
+        write_synced_file(
+            &staging_path,
+            "test.jsonl",
+            artifact.split_bytes(DatasetSplit::Test),
+        )?;
         write_synced_file(&staging_path, "manifest.json", artifact.manifest_json())?;
 
         File::open(&staging_path)
@@ -123,9 +128,7 @@ impl DatasetStore {
             })?;
 
         fs::rename(staging.path(), &published_path).map_err(|error| {
-            if error.kind() == io::ErrorKind::AlreadyExists
-                || published_path.exists()
-            {
+            if error.kind() == io::ErrorKind::AlreadyExists || published_path.exists() {
                 DatasetStoreError::VersionAlreadyExists
             } else {
                 DatasetStoreError::Io {

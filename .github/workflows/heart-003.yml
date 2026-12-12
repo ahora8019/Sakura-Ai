@@ -46,7 +46,7 @@ jobs:
         run: |
           cargo tree --locked --manifest-path experiments/heart-003/Cargo.toml -e normal --prefix none | sort -u > dependency-tree.txt
           wc -l dependency-tree.txt
-          du -sb target/release/deps target/release/heart003-bench > build-footprint.txt
+          du -sb experiments/heart-003/target/release/deps experiments/heart-003/target/release/heart003-bench > build-footprint.txt
           cat build-footprint.txt
       - name: Upload reproducibility artifacts
         if: always()

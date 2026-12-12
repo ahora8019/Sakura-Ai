@@ -18,7 +18,7 @@ pub use dataset::{
 };
 pub use dataset_import::{
     DatasetImportError, DatasetImportOptions, DatasetImporter, ProvenanceResolutionError,
-    PublishedTrajectoryResolver, DATASET_IMPORT_SCHEMA_VERSION, training_payload_sha256,
+    PublishedTrajectoryResolver, training_payload_sha256, DATASET_IMPORT_SCHEMA_VERSION,
 };
 pub use dataset_store::{DatasetStore, DatasetStoreError, DEFAULT_MAX_JSONL_RECORD_BYTES};
 pub use event_store::{EventStoreError, FileEventStore};

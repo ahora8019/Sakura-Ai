@@ -96,10 +96,10 @@ fn checkpoint_loader_rejects_oversized_files() {
     let path = directory.path().join("oversized.json");
     std::fs::write(&path, vec![b' '; 65_537]).expect("write oversized fixture");
 
-    assert_eq!(
+    assert!(matches!(
         Heart004Model::load_checkpoint(&path),
         Err(Heart004Error::CheckpointTooLarge)
-    );
+    ));
 }
 
 #[test]

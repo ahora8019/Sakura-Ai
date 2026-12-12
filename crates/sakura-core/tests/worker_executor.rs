@@ -225,14 +225,14 @@ fn queue_backpressure_returns_worker_request_without_losing_input() {
         .unwrap();
 
     let error = scheduler
-        .submit_work(task("overflow"), request("text.transform", "must be recoverable"))
+        .submit_work(
+            task("overflow"),
+            request("text.transform", "must be recoverable"),
+        )
         .unwrap_err();
 
     assert_eq!(error.code(), "scheduler.queue_full");
     let (rejected_task, rejected_request) = error.into_parts().unwrap();
     assert_eq!(rejected_task.id(), "overflow");
-    assert_eq!(
-        rejected_request.unwrap().input,
-        "must be recoverable"
-    );
+    assert_eq!(rejected_request.unwrap().input, "must be recoverable");
 }

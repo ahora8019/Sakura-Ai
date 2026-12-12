@@ -2,7 +2,7 @@
 
 **Planning branch:** `planning/heart-next-three`  
 **Base:** `milestones/heart-001` at `4a7ea831e156e4e584fda6436cd2315e77dfd560`  
-**Status:** Approved sequence proposal recorded for implementation planning; no milestone implementation is started by this document.
+**Status:** Product Owner approved all three milestones as one roadmap on 2026-12-13. Implementation remains sequential: HEART-002 → HEART-003 → HEART-004; each gate must pass before the next starts.
 
 ## Product objective
 

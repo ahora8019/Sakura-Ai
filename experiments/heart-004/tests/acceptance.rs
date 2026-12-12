@@ -162,7 +162,9 @@ fn autoregressive_generation_uses_the_previous_two_characters() {
     model.train(4_000).expect("training succeeds");
 
     assert_eq!(
-        model.generate("ab", 12).expect("bounded generation succeeds"),
+        model
+            .generate("ab", 12)
+            .expect("bounded generation succeeds"),
         "abababababab"
     );
 }

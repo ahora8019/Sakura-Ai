@@ -2,6 +2,7 @@
 
 pub mod config;
 pub mod dataset;
+pub mod dataset_store;
 pub mod event_store;
 pub mod executor;
 pub mod learning;
@@ -14,6 +15,7 @@ pub use dataset::{
     DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError, DatasetManifest, DatasetSplit,
     TrainingExample,
 };
+pub use dataset_store::{DatasetStore, DatasetStoreError};
 pub use event_store::{EventStoreError, FileEventStore};
 pub use executor::{
     EventSink, InMemoryEventSink, RuntimeEvent, RuntimeEventKind, Worker, WorkerDescriptor,

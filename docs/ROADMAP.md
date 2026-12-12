@@ -40,12 +40,14 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Define a versioned trajectory envelope and explicit eligibility lifecycle.
 - [x] Record governance gates for provenance, consent/authorization, licensing, privacy, quality, deduplication, and leakage prevention.
 - [x] Implement the initial dependency-light trajectory metadata contract and fail-closed eligibility state machine (CI verification pending).
-- [ ] Implement deterministic JSONL import/export and dataset manifests.
-- [ ] Implement fail-closed eligibility/redaction interfaces and auditable rejection reasons.
-- [ ] Implement deterministic deduplication and leakage-safe dataset splitting.
+- [x] Implement deterministic JSONL export and dataset manifests with per-split SHA-256 checksums.
+- [ ] Connect the eligibility lifecycle to a provenance-aware redaction/review interface; the current builder trusts already-reviewed content supplied by its caller.
+- [x] Implement deterministic exact-content deduplication and group-aware train/validation/test splitting.
+- [ ] Add JSONL import and bounded-memory persistent dataset writing.
+- [ ] Add near-duplicate contamination detection and runtime-event-store ingestion.
 - [ ] Prove end-to-end publication using a small Sakura-generated synthetic corpus.
 
-**Exit criteria:** a reproducible immutable dataset version can be built from synthetic trajectories, with invalid/unknown-governance samples excluded and all transformations recorded. No model training is required to complete L0.
+**Exit criteria:** a reproducible, persisted dataset version can be built from synthetic trajectories, with invalid/unknown-governance samples excluded, group leakage prevented, checksums verified, and transformations recorded. Current artifacts are in-memory only. No model training is required to complete L0.
 
 ## F3 — Tokenizer prototype
 - [ ] Select a tokenizer approach based on language coverage and implementation constraints.

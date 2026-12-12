@@ -2,7 +2,42 @@
 
 use std::collections::BTreeMap;
 
-use crate::{RuntimeEvent, RuntimeEventKind, Scheduler, WorkerRequest};
+use crate::{Scheduler, WorkerRequest};
+
+/// Kind of a structured runtime lifecycle event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuntimeEventKind {
+    TaskAccepted,
+    WorkerStarted,
+    TaskCompleted,
+    TaskFailed,
+}
+
+/// One sequenced runtime event suitable for logging or persistence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuntimeEvent {
+    pub sequence: u64,
+    pub task_id: String,
+    pub kind: RuntimeEventKind,
+    pub detail: String,
+}
+
+impl RuntimeEvent {
+    #[must_use]
+    pub fn new(
+        sequence: u64,
+        task_id: impl Into<String>,
+        kind: RuntimeEventKind,
+        detail: impl Into<String>,
+    ) -> Self {
+        Self {
+            sequence,
+            task_id: task_id.into(),
+            kind,
+            detail: detail.into(),
+        }
+    }
+}
 
 /// Metadata used for deterministic exact-capability worker selection.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,7 +1,7 @@
 //! Durable host-side source and governance authority records.
 use crate::publication::{
-    EvidenceStatus, GovernanceEvidence, GovernanceEvidenceResolver, SourceAuthorityError,
-    TrustedSourceRecord, TrustedSourceResolver,
+    EvidenceStatus, GovernanceEvidence, GovernanceEvidenceResolver, RedactionReviewEvidence,
+    RedactionReviewResolver, SourceAuthorityError, TrustedSourceRecord, TrustedSourceResolver,
 };
 use rusqlite::{
     params, Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior,
@@ -11,7 +11,7 @@ use std::fs::{self, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-const SCHEMA_VERSION: i64 = 2;
+const SCHEMA_VERSION: i64 = 3;
 const APPLICATION_ID: i64 = 0x5341_4B56;
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const CREATE_SCHEMA: &str = "
@@ -42,6 +42,36 @@ CREATE TRIGGER reviewer_nonces_no_update BEFORE UPDATE ON reviewer_nonces BEGIN 
 CREATE TRIGGER reviewer_nonces_no_delete BEFORE DELETE ON reviewer_nonces BEGIN SELECT RAISE(ABORT, 'immutable'); END;
 CREATE TRIGGER evidence_revocations_no_update BEFORE UPDATE ON evidence_revocations BEGIN SELECT RAISE(ABORT, 'immutable'); END;
 CREATE TRIGGER evidence_revocations_no_delete BEFORE DELETE ON evidence_revocations BEGIN SELECT RAISE(ABORT, 'immutable'); END;
+";
+
+
+const CREATE_REDACTION_SCHEMA: &str = "
+CREATE TABLE redaction_reviews (
+ evidence_ref TEXT PRIMARY KEY NOT NULL CHECK(length(trim(evidence_ref))>0),
+ reviewer_ref TEXT NOT NULL CHECK(length(trim(reviewer_ref))>0),
+ trajectory_id TEXT NOT NULL CHECK(length(trim(trajectory_id))>0),
+ task_id TEXT NOT NULL CHECK(length(trim(task_id))>0),
+ source_ref TEXT NOT NULL CHECK(length(trim(source_ref))>0),
+ group_id TEXT NOT NULL CHECK(length(trim(group_id))>0),
+ policy_id TEXT NOT NULL CHECK(length(trim(policy_id))>0),
+ policy_version TEXT NOT NULL CHECK(length(trim(policy_version))>0),
+ payload_sha256 TEXT NOT NULL CHECK(length(payload_sha256)=64),
+ approved INTEGER NOT NULL CHECK(approved IN (0,1)),
+ key_id TEXT NOT NULL, nonce TEXT NOT NULL,
+ scope_sha256 TEXT NOT NULL CHECK(length(scope_sha256)=64),
+ signature_sha256 TEXT NOT NULL CHECK(length(signature_sha256)=64),
+ issued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, recorded_at INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE redaction_review_revocations (
+ evidence_ref TEXT PRIMARY KEY NOT NULL REFERENCES redaction_reviews(evidence_ref),
+ reviewer_ref TEXT NOT NULL, key_id TEXT NOT NULL, nonce TEXT NOT NULL,
+ revoked_at INTEGER NOT NULL,
+ reason TEXT NOT NULL CHECK(length(trim(reason))>0)
+) WITHOUT ROWID;
+CREATE TRIGGER redaction_reviews_no_update BEFORE UPDATE ON redaction_reviews BEGIN SELECT RAISE(ABORT,'immutable'); END;
+CREATE TRIGGER redaction_reviews_no_delete BEFORE DELETE ON redaction_reviews BEGIN SELECT RAISE(ABORT,'immutable'); END;
+CREATE TRIGGER redaction_review_revocations_no_update BEFORE UPDATE ON redaction_review_revocations BEGIN SELECT RAISE(ABORT,'immutable'); END;
+CREATE TRIGGER redaction_review_revocations_no_delete BEFORE DELETE ON redaction_review_revocations BEGIN SELECT RAISE(ABORT,'immutable'); END;
 ";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -386,6 +416,7 @@ impl SqliteAuthorityStore {
                     })?;
                 tx.execute_batch(CREATE_SCHEMA)
                     .and_then(|()| tx.execute_batch(CREATE_REVIEW_SCHEMA))
+                    .and_then(|()| tx.execute_batch(CREATE_REDACTION_SCHEMA))
                     .and_then(|()| {
                         tx.execute_batch(&format!(
                             "PRAGMA application_id={APPLICATION_ID}; PRAGMA user_version={SCHEMA_VERSION};"
@@ -404,6 +435,7 @@ impl SqliteAuthorityStore {
                     })?;
                 transaction
                     .execute_batch(CREATE_REVIEW_SCHEMA)
+                    .and_then(|()| transaction.execute_batch(CREATE_REDACTION_SCHEMA))
                     .and_then(|()| {
                         transaction.execute_batch(&format!("PRAGMA user_version={SCHEMA_VERSION};"))
                     })

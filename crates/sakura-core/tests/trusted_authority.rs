@@ -125,10 +125,10 @@ fn publication_resolves_source_and_governance_from_authoritative_resolvers() {
 
     let published = service
         .publish(request(
-            "source:primary",
-            "evidence:42",
-            "group:conversation-1",
-        ))
+                "source:primary",
+                "evidence:42",
+                "group:conversation-1",
+            ))
         .unwrap();
 
     assert_eq!(published.trajectory_id, "trajectory-1");

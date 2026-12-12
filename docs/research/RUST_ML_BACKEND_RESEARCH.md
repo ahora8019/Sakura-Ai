@@ -103,57 +103,86 @@ Dataset policy:
 
 ## 5. Hardware and feasibility gate
 
-**User-reported candidate device (not currently available for hands-on validation): Xiaomi Redmi 13C, 8 GB RAM.** This is a planning target only. Exact variant (4G/5G), chipset, Android version, available RAM under load, free storage, and Termux/compiler environment remain unverified. Do not infer accelerator support or commit to a backend based on the marketing model name alone.
+**Current confirmed constraint (2026-12-12):** the development setup is mobile-first and includes a Termux environment, but the exact device-to-runtime mapping and current device inventory have not been verified in this repository. No desktop/laptop, discrete GPU, VRAM capacity, or dedicated training server is confirmed. A previously discussed high-end PC configuration was hypothetical, not a purchase. An earlier Redmi 13C/8 GB reference is not sufficient evidence that this is the active training target.
 
-When the device is available, collect the exact system inventory before attempting a framework build. A practical first target is an ARM64 CPU-only smoke test; GPU acceleration is out of scope until the exact SoC, driver/API, and framework backend are verified.
+Do not treat a phone as a confirmed training machine until its exact model, OS, ABI, RAM available to the process, free storage, and build environment are measured. Do not assume that Termux implies access to a particular GPU API. In particular, Apple's Metal backend is not available to a Linux/Android Termux process; Candle's own installation guide states its Metal feature is exclusive to macOS.
 
-A hardware-specific recommendation cannot be finalized until the actual machine for the first run is confirmed.
+**Safe current baseline:** design the first experiment to be CPU-only and small enough to validate with a short run. Burn Flex is the preferred first build candidate because it is documented as a pure-Rust CPU backend. Whether the current Termux device can compile and run the selected Burn version remains unverified. No phone-specific performance claim is made.
 
-Inventory required:
-- OS and version
-- CPU model and architecture
-- RAM available to the process
-- GPU/accelerator model and available memory, if any
-- Driver/API versions (CUDA, ROCm, Vulkan, Metal, or other applicable backend)
-- Free disk space
-- Whether the environment is native Linux, Windows, WSL, Android/Termux, or remote
+Required inventory before a hardware-specific decision:
+- Exact device model and SoC/CPU
+- OS, version, and ABI/architecture
+- Runtime environment (native Linux, Android/Termux, iOS, Windows/WSL, or remote)
+- RAM available to the process under normal load
+- Free storage and filesystem constraints
+- GPU/accelerator model, driver, and supported API (if any)
+- Rust/Cargo versions and whether native build tools are available
+- Battery/thermal constraints for sustained CPU workloads
 
-Until then:
-- CPU-only is the reference baseline.
-- Do not promise GPU acceleration on an unspecified device.
-- Do not make a training-time estimate without model dimensions, sequence length, batch size, backend, and measured throughput.
-- Do not use a phone as a presumed training target; first check whether the intended Rust backend compiles and runs on the exact OS/ABI.
+## 6. First-run compute and storage envelope
 
-## 6. Risks and open questions
+These are **planning calculations, not benchmark results**. They estimate the persistent FP32 training-state floor for ordinary Adam: parameters + gradients + first moment + second moment, approximately 16 bytes per parameter. They exclude activations, temporary tensors, allocator fragmentation, framework/runtime overhead, data-loader buffers, and OS memory. Real peak RAM will be higher and must be measured.
+
+| Parameter count | FP32 Adam state floor | FP32 weights-only checkpoint |
+|---:|---:|---:|
+| 100,000 | ~1.6 MB | ~0.4 MB |
+| 500,000 | ~8 MB | ~2 MB |
+| 1,000,000 | ~16 MB | ~4 MB |
+| 5,000,000 | ~80 MB | ~20 MB |
+| 10,000,000 | ~160 MB | ~40 MB |
+
+**Recommended first-run envelope:** 100k–1M parameters, sequence length 64–128, batch size 1–4, and a small generated corpus. Begin at the bottom of the range. Record actual peak RSS, step time, examples/tokens per second, temperature/throttling where available, and checkpoint size. If the first target cannot sustain this, reduce model width/sequence length or run the experiment on a confirmed remote machine; do not silently expand the hardware requirement.
+
+The first experiment is intended to prove the training loop, not to train a useful assistant. A successful loss curve on a tiny generated corpus does not imply general language competence. No wall-clock estimate is defensible until the exact target and measured throughput are known.
+
+Storage planning:
+- Keep the initial generated corpus small (target 1–10 MB) and version its generator/seed.
+- A 1M-parameter FP32 weights-only checkpoint is approximately 4 MB before metadata; keep only a small number of named checkpoints during the first test.
+- Cargo build artifacts can exceed model/checkpoint size by a wide margin; measure actual target-device disk use before repeated builds.
+- Do not download a large public corpus for the first training-loop proof.
+
+## 7. Dataset and rights gate
+
+For SAKURA-NN-001, use a deterministic, Sakura-generated toy corpus. This makes the first training-loop test independent of third-party copyright and dataset-hosting terms. It is a pipeline fixture, not a suitable final language-model corpus.
+
+For later language experiments, treat each source item as a separate rights record. Project Gutenberg explains that most of its works are public domain in the United States, but some entries are distributed with permission and do not automatically grant downstream redistribution rights; its terms also warn that copyright status can differ outside the United States. Therefore, only consider individually checked items whose embedded rights notice and intended use have been reviewed. Do not assume that a free download, a dataset card, or a platform-level license label clears every underlying source.
+
+Candidate policy:
+- **First experiment:** generated synthetic text only.
+- **Later English corpus:** individually reviewed public-domain items or a clearly licensed small corpus, with source-level attribution and provenance.
+- **Multilingual Persian/Japanese corpus:** defer selection until source-level license, language quality, and rights are checked; do not fill the gap with scraped or unlicensed web text.
+- Preserve source URL, item identifier, revision/hash, retrieval date, declared license, license text or archived reference, attribution, transformations, and exclusions.
+
+## 8. Risks and open questions
 
 | Risk / question | Why it matters | Required evidence |
 |---|---|---|
-| Burn backend maturity on target device | Feature availability does not guarantee performant kernels | Compile + operator smoke tests on actual hardware |
-| Candle operator/training fit | API support may differ from Sakura's intended architecture | Minimal training prototype |
-| Android/Termux compatibility | Native dependencies and graphics APIs can block builds | Exact ABI/OS build test |
-| Dataset rights | Training and redistribution terms differ | Canonical license review and provenance record |
-| Compute budget | Training feasibility depends on dimensions and throughput | Benchmark on the target machine |
+| Exact target hardware is unknown | No reliable build, memory, or speed estimate is possible | Confirmed inventory and measured available RAM/storage |
+| Burn Flex on the active Termux target | Pure Rust does not guarantee every target toolchain/build works | Compile + tensor/autodiff smoke test on exact device |
+| Candle operator/training fit | API support may differ from Sakura's intended architecture | Same tiny training task in a controlled comparison |
+| Sustained mobile CPU load | Thermal throttling and battery limits can dominate | Short controlled benchmark with thermal observations |
+| Dataset rights | Training and redistribution terms differ by item and jurisdiction | Source-level license review and provenance record |
+| Compute budget | Training feasibility depends on dimensions, sequence length, batch size, backend, and throughput | Benchmark on the target machine |
 | Long-term backend lock-in | Framework-specific types can leak into Core | Narrow internal adapter and documented ADR |
 
-## 7. Provisional recommendation
+## 9. Provisional recommendation
 
 - **Primary experiment candidate:** Burn 0.22.x with Flex CPU.
-- **Alternative:** Candle 0.11.x if Burn has a target-specific blocker or Candle demonstrates materially better results for the chosen model.
+- **Alternative:** Candle 0.11.x if Burn has a target-specific blocker or Candle demonstrates materially better results for the same task.
 - **Conditional fallback:** tch-rs only when PyTorch interoperability justifies LibTorch's native dependency cost.
-- **Initial data:** Sakura-generated toy corpus; no external training dataset required for SAKURA-NN-001.
-- **Architecture:** no MoE, dynamic routing, or complex offloading in the first prototype. First establish a correct, measurable dense baseline.
+- **Initial data:** Sakura-generated toy corpus; no external training dataset is needed for SAKURA-NN-001.
+- **Initial scale:** start at 100k–1M parameters with short sequences and batch 1; reduce further if the target is thermally or memory constrained.
+- **Architecture:** no MoE, dynamic routing, or complex offloading in the first neural experiment. First establish a correct, measurable dense baseline.
+- **Decision status:** Burn remains a provisional first candidate, not a production backend selection. Hardware validation is still a hard gate.
 
 ## Sources
 
-1. Burn documentation — https://burn.dev/docs/burn/
-2. Burn crate documentation — https://docs.rs/burn/latest/burn/
-3. Candle documentation — https://huggingface.github.io/candle/
-4. Candle installation and CUDA requirements — https://huggingface.github.io/candle/guide/installation.html
-5. tch-rs documentation — https://docs.rs/tch/latest/tch/
-6. TinyStories canonical dataset card — https://huggingface.co/datasets/roneneldan/TinyStories
-7. FineWeb-Edu dataset card — https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
-8. FineWeb-Edu research-computing documentation — https://hyak.uw.edu/docs/resources/data-commons/fineweb_edu/
-9. The Common Pile v0.1 paper — https://papers.neurips.cc/paper_files/paper/2025/file/52acc050138d6f40dad6f12f91a4ce22-Paper-Datasets_and_Benchmarks_Track.pdf
+1. Burn 0.22 documentation — https://burn.dev/docs/burn/
+2. Burn crate documentation and backend matrix — https://docs.rs/burn/latest/burn/
+3. Candle official repository — https://github.com/huggingface/candle
+4. Candle installation guide (Metal is macOS-only) — https://github.com/huggingface/candle/blob/main/candle-book/src/guide/installation.md
+5. Project Gutenberg terms of use — https://www.gutenberg.org/policy/terms_of_use
+6. Project Gutenberg license — https://www.gutenberg.org/policy/license
 
 ---
-**Verification note:** This document records documentation research only. No code, build, benchmark, dataset download, or training run was executed.
+**Verification note:** This document records documentation research and first-order memory calculations only. No code, build, benchmark, dataset download, or training run was executed.

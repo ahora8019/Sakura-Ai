@@ -454,3 +454,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Documentation:** Final roadmap normalization commit `473794cdebf50b827daf3fda3c0eb4294874d5be`; it changes only line breaks in `docs/ROADMAP.md`.
 - **Repository safety:** `main` remained at `d11e1dae577dfaa3c54c054316654069244c96da`; no PR opened, no merge performed, and no production ingestion enabled.
 - **Next action:** Product Owner review; do not merge or enable production ingestion without explicit approval.
+
+
+### SAKURA-RESEARCH-002 — F1 mobile feasibility update
+- **Status:** Research update committed; hardware-specific validation remains blocked.
+- **Branch:** `research/f1-feasibility`, cut from `9813ecc86ac33f79839db4a84492daaebab7fd72`.
+- **Files:** Updated `docs/research/RUST_ML_BACKEND_RESEARCH.md`; updated this worklog.
+- **Findings:** No confirmed desktop/laptop, discrete GPU, or training server is available in the current project context. The reported development environment is mobile-first with Termux, but the exact device-to-runtime mapping and hardware inventory are not verified. A previously discussed PC specification was hypothetical; the earlier Redmi 13C reference is not treated as a confirmed training target.
+- **Backend direction:** Burn 0.22.x + Flex remains the first candidate for a CPU-only smoke test. Candle remains the alternative. Candle's Metal build path is macOS-only; it is not an option for a Linux/Android Termux process.
+- **Compute envelope:** Added first-order FP32 Adam state estimates (16 bytes/parameter, excluding activations and runtime overhead) and a conservative first-run target of 100k–1M parameters, sequence 64–128, batch 1–4. These are planning figures, not measured memory or speed.
+- **Data:** First training-loop proof uses deterministic Sakura-generated toy text. External sources remain gated by item-level license and provenance review; Project Gutenberg rights can vary by item and jurisdiction.
+- **Checks:** Documentation reviewed against current Burn, Candle, and Project Gutenberg primary sources. No build/test/benchmark was run because no verified target machine is available.
+- **Roadmap:** F1 remains open. Hardware inventory and target-specific compute validation are not complete; the framework comparison and first experiment specification are documented.
+- **Next action:** Confirm the exact Termux device/OS/ABI and capture CPU, RAM-available, and free-storage measurements. Then run a Burn Flex compile/tensor/autodiff smoke test before selecting a backend or estimating training time.

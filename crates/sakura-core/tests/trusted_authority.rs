@@ -113,7 +113,20 @@ fn request(source_ref: &str, evidence_ref: &str, group_id: &str) -> TrustedPubli
         event_sequence_start: 1,
         event_sequence_end: 1,
         task_id: "task-1".to_owned(),
-        governance_evidence_ref: evidence_ref.to_owned(),
+        governance_evidence: GovernanceEvidence {
+            authorization: EvidenceStatus::Approved,
+            consent: EvidenceStatus::Approved,
+            license: EvidenceStatus::Approved,
+            privacy: EvidenceStatus::Approved,
+            quality: EvidenceStatus::Approved,
+            review: EvidenceStatus::Approved,
+            reviewer_ref: "reviewer:17".to_owned(),
+            evidence_ref: evidence_ref.to_owned(),
+            trajectory_id: "trajectory-1".to_owned(),
+            task_id: "task-1".to_owned(),
+            source_ref: source_ref.to_owned(),
+            group_id: group_id.to_owned(),
+        },
     }
 }
 

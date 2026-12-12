@@ -45,9 +45,13 @@ fn save_load_preserves_predictions_and_evaluation() {
     assert_eq!(loaded.predict_next('c'), expected_prediction);
     assert_eq!(loaded.training_steps(), model.training_steps());
 
-    model.train(250).expect("uninterrupted continuation succeeds");
+    model
+        .train(250)
+        .expect("uninterrupted continuation succeeds");
     let mut resumed = loaded;
-    resumed.train(250).expect("checkpoint continuation succeeds");
+    resumed
+        .train(250)
+        .expect("checkpoint continuation succeeds");
     assert_eq!(resumed.evaluate(), model.evaluate());
     assert_eq!(resumed.predict_next('c'), model.predict_next('c'));
 }
@@ -118,5 +122,8 @@ fn failed_atomic_checkpoint_write_cleans_up_temporary_files() {
         .expect("read temporary directory")
         .map(|entry| entry.expect("directory entry").file_name())
         .collect();
-    assert_eq!(remaining, vec![std::ffi::OsString::from("checkpoint-target")]);
+    assert_eq!(
+        remaining,
+        vec![std::ffi::OsString::from("checkpoint-target")]
+    );
 }

@@ -1,6 +1,6 @@
 use sakura_core::{
     InMemoryEventSink, RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord, TaskStatus,
-    Worker, WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
+    WorkerExecutor, WorkerRequest,
 };
 
 use sakura_core::heart::HeartTrainer;
@@ -9,7 +9,11 @@ fn scheduler() -> Scheduler {
     Scheduler::new(RuntimeConfig::default(), 8).unwrap()
 }
 
-fn run_heart(task_id: &str, input: &str, task_budget: u32) -> (String, Vec<sakura_core::RuntimeEvent>, TaskStatus, u32) {
+fn run_heart(
+    task_id: &str,
+    input: &str,
+    task_budget: u32,
+) -> (String, Vec<sakura_core::RuntimeEvent>, TaskStatus, u32) {
     let mut scheduler = scheduler();
     let mut executor = WorkerExecutor::new();
     let mut sink = InMemoryEventSink::default();
@@ -28,7 +32,12 @@ fn run_heart(task_id: &str, input: &str, task_budget: u32) -> (String, Vec<sakur
         .expect("heart training should succeed")
         .clone();
     let task = scheduler.task(task_id).unwrap();
-    (output, sink.events().to_vec(), task.status(), task.steps_used())
+    (
+        output,
+        sink.events().to_vec(),
+        task.status(),
+        task.steps_used(),
+    )
 }
 
 #[test]
@@ -84,7 +93,10 @@ fn invalid_request_fails_before_consuming_any_training_step() {
     let task = scheduler.task("heart-invalid").unwrap();
     assert_eq!(task.status(), TaskStatus::Failed);
     assert_eq!(task.steps_used(), 0);
-    assert_eq!(sink.events().last().unwrap().kind, RuntimeEventKind::TaskFailed);
+    assert_eq!(
+        sink.events().last().unwrap().kind,
+        RuntimeEventKind::TaskFailed
+    );
 }
 
 #[test]
@@ -109,7 +121,10 @@ fn scheduler_step_budget_rejects_the_second_training_step() {
     let task = scheduler.task("heart-budget").unwrap();
     assert_eq!(task.status(), TaskStatus::Failed);
     assert_eq!(task.steps_used(), 1);
-    assert_eq!(sink.events().last().unwrap().kind, RuntimeEventKind::TaskFailed);
+    assert_eq!(
+        sink.events().last().unwrap().kind,
+        RuntimeEventKind::TaskFailed
+    );
 }
 
 struct ParsedOutput {

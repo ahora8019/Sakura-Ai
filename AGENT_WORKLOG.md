@@ -467,3 +467,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Governance boundary:** L0 remains open. Its only remaining item is connecting the eligibility lifecycle to the provenance-aware redaction/review interface. No L0 authority, publication, dataset-quality, or dataset-import files were changed by this milestone.
 - **Verification:** CI for implementation commits is in progress. No GREEN claim is made yet. Final status must be based on the latest branch-head workflow after all changes.
 - **Next:** Resolve any CI findings, prove all five acceptance criteria, run full `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`, then append exact final CI evidence. If loss does not decrease, keep this milestone open.
+
+
+### SAKURA-HEART-001 — Final acceptance verification
+- **Status:** Acceptance criteria met; implementation and full workspace CI verified on Linux.
+- **Latest code/test commit:** `ea553e77013c84760d8fc357555ec2f33303a7bd`.
+- **CI:** GitHub Actions run #505 (ID `49026311049`) completed successfully for that commit. `cargo fmt --all -- --check` passed, `cargo clippy --workspace --all-targets -- -D warnings` passed, and `cargo test --workspace` passed. The dedicated `heart_worker` integration suite reports 5 passed, 0 failed.
+- **Acceptance evidence:** (1) fixed-seed training reduced loss; (2) repeated seed/step count produced identical output metrics; (3) executor registered `heart.trainer`, matched `model.step`, and emitted WorkerStarted then TaskCompleted; (4) malformed seed returned `heart.invalid_request`, consumed zero scheduler steps, and emitted TaskFailed; (5) with a one-step TaskRecord budget and a two-step training request, the first SGD update consumed the single step and the next was rejected as `task.step_budget_exceeded`, leaving the task Failed with one step used and a TaskFailed event.
+- **Prediction:** The output's `prediction` is the actual argmax over 256 model logits for fixed input byte `a` from the in-code training pattern. It is not asserted to be the correct next byte; loss reduction is the learning criterion.
+- **Scope confirmation:** No new dependency, tokenizer, dataset ingestion, BPE, checkpoint persistence, Burn, Candle, or EventStore integration. No authority/publication/dataset governance file changed. L0 remains open; its remaining redaction/review integration is explicitly outside Heart-001. No merge, PR, or main-branch change was made.
+- **Next milestone gate:** Implement save/load for these same linear weights before considering the larger Burn-backed F4 prototype. Do not start BPE, dataset integration, or a backend implementation as part of Heart-001.

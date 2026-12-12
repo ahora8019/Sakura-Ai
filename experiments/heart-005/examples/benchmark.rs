@@ -1,18 +1,45 @@
-use heart005_experiment::{split_dataset, Heart005Model, MAX_TRAINING_STEPS};
+use heart005_experiment::{
+    split_dataset, BaselineMetrics, Heart005Model, MAX_TRAINING_STEPS,
+};
 use std::fs;
 use std::time::Instant;
 
+const SEEDS: [u64; 6] = [0, 1, 7, 42, 2026, u64::MAX];
+
 fn main() {
     let split = split_dataset(42).expect("deterministic split");
-    let mut model = Heart005Model::new(42).expect("valid model");
+    let baseline = BaselineMetrics::from_training(&split);
+    let mut reference_model = None;
 
-    let training_start = Instant::now();
-    model
-        .train(&split, MAX_TRAINING_STEPS)
-        .expect("training within hard limit");
-    let training_elapsed = training_start.elapsed();
+    for seed in SEEDS {
+        let mut model = Heart005Model::new(seed).expect("valid model");
+        let training_start = Instant::now();
+        model
+            .train(&split, MAX_TRAINING_STEPS)
+            .expect("training within hard limit");
+        let training_elapsed = training_start.elapsed();
+        let evaluation = model.evaluate(&split);
 
-    let evaluation = model.evaluate(&split);
+        println!(
+            "seed={seed} training_time_ns={} train_ce={:.8} held_out_ce={:.8} baseline_ce={:.8} accuracy={:.6}",
+            training_elapsed.as_nanos(),
+            evaluation.training_cross_entropy,
+            evaluation.held_out_cross_entropy,
+            baseline.overall_cross_entropy,
+            evaluation.held_out_accuracy
+        );
+        for (index, pattern) in evaluation.per_pattern.iter().enumerate() {
+            println!(
+                "seed={seed} pattern_{index}_held_out_ce={:.8} accuracy={:.6}",
+                pattern.held_out_cross_entropy, pattern.held_out_accuracy
+            );
+        }
+        if seed == 42 {
+            reference_model = Some(model);
+        }
+    }
+
+    let model = reference_model.expect("seed 42 is included");
     let inference_start = Instant::now();
     for row in split.held_out.iter().cycle().take(20_000) {
         std::hint::black_box(model.predict(*row));
@@ -31,29 +58,16 @@ fn main() {
         .len();
     let _ = fs::remove_file(&checkpoint);
 
-    println!("seed=42");
     println!("parameters={}", model.parameter_count());
-    println!("training_steps={}", model.training_steps());
-    println!("training_time_ns={}", training_elapsed.as_nanos());
-    println!(
-        "training_cross_entropy={:.8}",
-        evaluation.training_cross_entropy
-    );
-    println!(
-        "held_out_cross_entropy={:.8}",
-        evaluation.held_out_cross_entropy
-    );
-    println!("held_out_accuracy={:.6}", evaluation.held_out_accuracy);
+    println!("optimizer_steps_per_seed={MAX_TRAINING_STEPS}");
     println!("inference_calls=20000");
     println!(
         "inference_ns_per_call={}",
         inference_elapsed.as_nanos() / 20_000
     );
     println!("checkpoint_bytes={checkpoint_bytes}");
-    for (index, pattern) in evaluation.per_pattern.iter().enumerate() {
-        println!(
-            "pattern_{index}_held_out_cross_entropy={:.8} accuracy={:.6}",
-            pattern.held_out_cross_entropy, pattern.held_out_accuracy
-        );
-    }
+    println!(
+        "seed_42_train_only_baseline_cross_entropy={:.8}",
+        baseline.overall_cross_entropy
+    );
 }

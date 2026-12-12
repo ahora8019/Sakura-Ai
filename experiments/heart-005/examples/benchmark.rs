@@ -1,6 +1,4 @@
-use heart005_experiment::{
-    split_dataset, BaselineMetrics, Heart005Model, MAX_TRAINING_STEPS,
-};
+use heart005_experiment::{split_dataset, BaselineMetrics, Heart005Model, MAX_TRAINING_STEPS};
 use std::fs;
 use std::time::Instant;
 

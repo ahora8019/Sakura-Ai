@@ -412,3 +412,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Additional regression coverage:** Added exact-scope substitution rejection and a simulated schema-v1 database migration test proving that existing source/evidence records survive the v1→v2 upgrade. Updated the test HMAC helper to iterator-based XOR to keep Clippy clean.
+
+
+- **Formatting correction:** Run #393 (ID `48995588830`) failed only at rustfmt; Clippy/tests were skipped. Applied the exact rustfmt diff to the authority module and reviewer tests, preserving the additional migration and scope-substitution regressions.

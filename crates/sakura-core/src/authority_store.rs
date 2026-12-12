@@ -174,7 +174,9 @@ impl SqliteAuthorityStore {
             || proof.resource_ref != evidence.evidence_ref
             || proof.scope_sha256 != ReviewerProof::evidence_scope_sha256(evidence)
         {
-            return Err(AuthorityStoreError::Authentication(ReviewerAuthError::InvalidProof));
+            return Err(AuthorityStoreError::Authentication(
+                ReviewerAuthError::InvalidProof,
+            ));
         }
         if !evidence.is_fully_approved() {
             return Err(AuthorityStoreError::InvalidRecord);
@@ -219,7 +221,9 @@ impl SqliteAuthorityStore {
             || proof.resource_ref != evidence_ref
             || proof.scope_sha256 != ReviewerProof::revocation_scope_sha256(evidence_ref, reason)
         {
-            return Err(AuthorityStoreError::Authentication(ReviewerAuthError::InvalidProof));
+            return Err(AuthorityStoreError::Authentication(
+                ReviewerAuthError::InvalidProof,
+            ));
         }
         let reviewer = authenticator
             .authenticate(proof, now_unix_seconds)
@@ -485,7 +489,10 @@ impl ReviewerProof {
     /// Computes the exact evidence/reason scope a reviewer must sign to revoke.
     #[must_use]
     pub fn revocation_scope_sha256(evidence_ref: &str, reason: &str) -> String {
-        scope_sha256(b"SAKURA-EVIDENCE-REVOCATION-V1", &[evidence_ref, reason.trim()])
+        scope_sha256(
+            b"SAKURA-EVIDENCE-REVOCATION-V1",
+            &[evidence_ref, reason.trim()],
+        )
     }
 }
 
@@ -536,7 +543,10 @@ impl<'a> HmacReviewerAuthenticator<'a> {
             || !proof.nonce.bytes().all(|byte| byte.is_ascii_graphic())
             || proof.resource_ref.trim().is_empty()
             || decode_signature(&proof.scope_sha256).is_none()
-            || !matches!(proof.operation.as_str(), "record_evidence" | "revoke_evidence")
+            || !matches!(
+                proof.operation.as_str(),
+                "record_evidence" | "revoke_evidence"
+            )
             || proof
                 .reviewer_ref
                 .chars()

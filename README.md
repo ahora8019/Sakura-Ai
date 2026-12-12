@@ -37,7 +37,7 @@ Specialists are capability modules, not automatically separate neural models. Ea
 ## Current status
 
 **Milestone:** F2 — Rust foundation (in progress)  
-**Implementation:** A minimal Cargo workspace and the first `sakura-core` policy-decision contract now exist. Automated formatting, lint, and test checks are configured in GitHub Actions; their first run is pending. No trained model or learning pipeline exists yet.
+**Implementation:** A minimal Cargo workspace, the `sakura-core` policy-decision contract, and a typed permission-gated Tool interface now exist. GitHub Actions verifies formatting, Clippy, and unit tests on Linux. No trained model or learning pipeline exists yet.
 
 See the roadmap for milestone details and remaining acceptance criteria.
 

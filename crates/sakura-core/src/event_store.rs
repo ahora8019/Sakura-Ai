@@ -121,15 +121,27 @@ fn encode_record(event: &RuntimeEvent) -> String {
 
 fn decode_record(line: &str) -> Result<RuntimeEvent, EventStoreError> {
     let fields: Vec<&str> = line.split('|').collect();
-    if fields.len() != 4 {
-        return Err(EventStoreError::corrupt("record must contain four fields"));
-    }
-    let sequence = fields[0]
+    let (sequence_field, kind_field, task_id_field, detail_field) = match fields.as_slice() {
+        [sequence, kind, task_id, detail] => (*sequence, *kind, *task_id, *detail),
+        [version, sequence, kind, task_id, detail] => {
+            let version = version
+                .parse::<u16>()
+                .map_err(|_| EventStoreError::corrupt("invalid event record version"))?;
+            if version != 1 {
+                return Err(EventStoreError::unsupported_version(format!(
+                    "unsupported event record version {version}"
+                )));
+            }
+            (*sequence, *kind, *task_id, *detail)
+        }
+        _ => return Err(EventStoreError::corrupt("record has an invalid field count")),
+    };
+    let sequence = sequence_field
         .parse::<u64>()
         .map_err(|_| EventStoreError::corrupt("invalid event sequence"))?;
-    let kind = parse_kind(fields[1])?;
-    let task_id = decode_hex(fields[2])?;
-    let detail = decode_hex(fields[3])?;
+    let kind = parse_kind(kind_field)?;
+    let task_id = decode_hex(task_id_field)?;
+    let detail = decode_hex(detail_field)?;
     Ok(RuntimeEvent::new(sequence, task_id, kind, detail))
 }
 
@@ -202,6 +214,13 @@ impl EventStoreError {
     fn corrupt(message: impl Into<String>) -> Self {
         Self {
             code: "event_store.corrupt_record",
+            message: message.into(),
+        }
+    }
+
+    fn unsupported_version(message: impl Into<String>) -> Self {
+        Self {
+            code: "event_store.unsupported_version",
             message: message.into(),
         }
     }

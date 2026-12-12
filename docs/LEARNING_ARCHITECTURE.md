@@ -332,3 +332,19 @@ The decision lookup also compares the stored report's manifest schema, seed, pre
 A regression fixture deliberately drops and recreates the normal UPDATE trigger to simulate sidecar report corruption while preserving the expected schema; malformed report bytes must return `dataset_quality.corrupt_report`. Another fixture changes a persisted record, recomputes its partition checksum and manifest, and proves that the previous decision no longer matches the verified version.
 
 This is integrity validation, not authentication: an owner who can replace the dataset and sidecar can also recompute unsigned checksums and forge a self-consistent report. The sidecar remains local and unsigned; signatures, trusted key management, and owner-resistant authenticity are not implemented.
+
+
+## 19. Trusted source and governance authority boundary — SAKURA-LEARNING-014
+
+The publication adapter now requires two independently supplied host-authority interfaces:
+
+- `TrustedSourceResolver` resolves a `source_ref` to a `TrustedSourceRecord`. Publication proceeds only when the resolved reference matches exactly, the record binds to the same opened `FileEventStore` path, and the request's group ID matches the source's isolation group.
+- `GovernanceEvidenceResolver` resolves the opaque evidence reference to the canonical governance record. The service requires the record to match the exact trajectory ID, task ID, source reference, and group ID being published. All six governance decisions must be explicitly Approved, and reviewer/evidence references must be non-empty.
+
+The request's governance snapshot is not an authority: it can only make the gate stricter. The service resolves the canonical record independently and checks its publication scope before registering provenance. Resolver absence, backend unavailability, integrity failure, mismatched source identity, missing evidence, and scope mismatch all fail closed with stable error codes.
+
+The resolver traits are capability boundaries, not persistence implementations. The host application must implement them over its own access-controlled, durable source registry and governance evidence store. This crate does not yet ship a concrete SQLite governance/source authority database, reviewer authentication, signatures, key management, evidence revocation, or owner-resistant tamper evidence. A resolver that returns fabricated records is still a trusted component; tests use deterministic fixtures and do not prove a production host's identity system.
+
+The source path comparison binds the source record to the event-store path supplied to this service. It is not a cryptographic file identity, does not prove event details correspond to the training payload, and does not eliminate filesystem replacement/TOCTOU races. The event range is still verified for contiguity and task ownership by the opened event-store snapshot.
+
+Production ingestion remains blocked until the host supplies audited durable resolver implementations, authenticates the actors allowed to approve evidence, and defines revocation/retention semantics. The existing public low-level registry insertion method also remains a trusted internal API and must not be exposed to untrusted callers.

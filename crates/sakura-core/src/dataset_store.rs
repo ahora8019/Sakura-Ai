@@ -105,7 +105,7 @@ impl DatasetStore {
         }
 
         let staging_path = create_staging_dir(&canonical_parent)?;
-        let mut staging = StagingDirectory::new(staging_path);
+        let mut staging = StagingDirectory::new(staging_path.clone());
 
         write_synced_file(&staging_path, "train.jsonl", artifact.split_bytes(DatasetSplit::Train))?;
         write_synced_file(

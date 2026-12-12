@@ -231,7 +231,6 @@ fn rejects_governance_evidence_that_is_missing_or_not_approved() {
     fs::remove_dir_all(root).unwrap();
 }
 
-
 struct FailingAuthorities {
     error: SourceAuthorityError,
 }

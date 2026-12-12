@@ -170,6 +170,12 @@ impl SqliteAuthorityStore {
         now_unix_seconds: u64,
     ) -> Result<(), AuthorityStoreError> {
         validate_evidence(evidence)?;
+        if proof.operation != "record_evidence"
+            || proof.resource_ref != evidence.evidence_ref
+            || proof.scope_sha256 != ReviewerProof::evidence_scope_sha256(evidence)
+        {
+            return Err(AuthorityStoreError::Authentication(ReviewerAuthError::InvalidProof));
+        }
         if !evidence.is_fully_approved() {
             return Err(AuthorityStoreError::InvalidRecord);
         }
@@ -208,6 +214,12 @@ impl SqliteAuthorityStore {
     ) -> Result<(), AuthorityStoreError> {
         if reason.trim().is_empty() {
             return Err(AuthorityStoreError::EmptyReason);
+        }
+        if proof.operation != "revoke_evidence"
+            || proof.resource_ref != evidence_ref
+            || proof.scope_sha256 != ReviewerProof::revocation_scope_sha256(evidence_ref, reason)
+        {
+            return Err(AuthorityStoreError::Authentication(ReviewerAuthError::InvalidProof));
         }
         let reviewer = authenticator
             .authenticate(proof, now_unix_seconds)
@@ -422,6 +434,9 @@ pub struct ReviewerProof {
     pub issued_at: u64,
     pub expires_at: u64,
     pub nonce: String,
+    pub operation: String,
+    pub resource_ref: String,
+    pub scope_sha256: String,
     pub signature_hex: String,
 }
 impl ReviewerProof {
@@ -429,13 +444,48 @@ impl ReviewerProof {
     #[must_use]
     pub fn signing_payload(&self) -> Vec<u8> {
         let mut payload = b"SAKURA-REVIEWER-PROOF\0v1".to_vec();
-        for field in [&self.reviewer_ref, &self.key_id, &self.nonce] {
+        for field in [
+            &self.reviewer_ref,
+            &self.key_id,
+            &self.nonce,
+            &self.operation,
+            &self.resource_ref,
+            &self.scope_sha256,
+        ] {
             payload.extend_from_slice(&(field.len() as u64).to_be_bytes());
             payload.extend_from_slice(field.as_bytes());
         }
         payload.extend_from_slice(&self.issued_at.to_be_bytes());
         payload.extend_from_slice(&self.expires_at.to_be_bytes());
         payload
+    }
+
+    /// Computes the exact evidence metadata scope a reviewer must sign.
+    #[must_use]
+    pub fn evidence_scope_sha256(evidence: &GovernanceEvidence) -> String {
+        scope_sha256(
+            b"SAKURA-GOVERNANCE-EVIDENCE-V1",
+            &[
+                &evidence.evidence_ref,
+                status_name(evidence.authorization),
+                status_name(evidence.consent),
+                status_name(evidence.license),
+                status_name(evidence.privacy),
+                status_name(evidence.quality),
+                status_name(evidence.review),
+                &evidence.reviewer_ref,
+                &evidence.trajectory_id,
+                &evidence.task_id,
+                &evidence.source_ref,
+                &evidence.group_id,
+            ],
+        )
+    }
+
+    /// Computes the exact evidence/reason scope a reviewer must sign to revoke.
+    #[must_use]
+    pub fn revocation_scope_sha256(evidence_ref: &str, reason: &str) -> String {
+        scope_sha256(b"SAKURA-EVIDENCE-REVOCATION-V1", &[evidence_ref, reason.trim()])
     }
 }
 
@@ -484,6 +534,9 @@ impl<'a> HmacReviewerAuthenticator<'a> {
             || proof.key_id.trim().is_empty()
             || proof.nonce.len() < 16
             || !proof.nonce.bytes().all(|byte| byte.is_ascii_graphic())
+            || proof.resource_ref.trim().is_empty()
+            || decode_signature(&proof.scope_sha256).is_none()
+            || !matches!(proof.operation.as_str(), "record_evidence" | "revoke_evidence")
             || proof
                 .reviewer_ref
                 .chars()
@@ -570,6 +623,17 @@ fn insert_evidence(
     }
     Ok(())
 }
+
+fn scope_sha256(domain: &[u8], fields: &[&str]) -> String {
+    let mut payload = domain.to_vec();
+    for field in fields {
+        payload.extend_from_slice(&(field.len() as u64).to_be_bytes());
+        payload.extend_from_slice(field.as_bytes());
+    }
+    let digest = Sha256::digest(payload);
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 fn hmac_sha256(key: &[u8], message: &[u8]) -> [u8; 32] {
     let mut key_block = [0_u8; 64];
     if key.len() > 64 {

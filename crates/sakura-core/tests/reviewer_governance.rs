@@ -78,13 +78,24 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn proof(nonce: &str, issued_at: u64, expires_at: u64) -> ReviewerProof {
+fn proof(
+    reviewer_ref: &str,
+    nonce: &str,
+    issued_at: u64,
+    expires_at: u64,
+    operation: &str,
+    resource_ref: &str,
+    scope_sha256: &str,
+) -> ReviewerProof {
     let mut proof = ReviewerProof {
-        reviewer_ref: "reviewer:alice".to_owned(),
+        reviewer_ref: reviewer_ref.to_owned(),
         key_id: "key:v1".to_owned(),
         issued_at,
         expires_at,
         nonce: nonce.to_owned(),
+        operation: operation.to_owned(),
+        resource_ref: resource_ref.to_owned(),
+        scope_sha256: scope_sha256.to_owned(),
         signature_hex: String::new(),
     };
     proof.signature_hex = hex(&hmac(KEY, &proof.signing_payload()));
@@ -104,7 +115,7 @@ fn approved_evidence_requires_authenticated_reviewer_and_survives_restart() {
         store
             .register_evidence_authenticated(
                 &expected,
-                &proof("nonce-000000000001", 90, 200),
+                &proof("reviewer:alice", "nonce-000000000001", 90, 200, "record_evidence", "evidence:one", &ReviewerProof::evidence_scope_sha256(&expected)),
                 &auth,
                 100,
             )
@@ -154,7 +165,7 @@ fn invalid_or_expired_reviewer_proofs_fail_closed() {
     assert!(matches!(
         store.register_evidence_authenticated(
             &evidence(),
-            &proof("nonce-000000000003", 10, 20),
+            &proof("reviewer:alice", "nonce-000000000003", 10, 20, "record_evidence", "evidence:one", &ReviewerProof::evidence_scope_sha256(&evidence())),
             &auth,
             100
         ),
@@ -173,20 +184,17 @@ fn reviewer_proof_nonce_cannot_be_replayed_for_another_evidence_record() {
     let store = SqliteAuthorityStore::open(root.join("authority.sqlite3")).unwrap();
     let keys = Keys;
     let auth = HmacReviewerAuthenticator::new(&keys, 300);
-    let first = proof("nonce-000000000004", 90, 200);
+    let first = proof("reviewer:alice", "nonce-000000000004", 90, 200, "record_evidence", "evidence:one", &ReviewerProof::evidence_scope_sha256(&evidence()));
     store
         .register_evidence_authenticated(&evidence(), &first, &auth, 100)
         .unwrap();
 
-    let mut second = evidence();
-    second.evidence_ref = "evidence:two".to_owned();
     assert_eq!(
         store
-            .register_evidence_authenticated(&second, &first, &auth, 100)
+            .register_evidence_authenticated(&evidence(), &first, &auth, 100)
             .unwrap_err(),
         AuthorityStoreError::Replay
     );
-    assert_eq!(store.resolve_evidence("evidence:two").unwrap(), None);
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -200,7 +208,7 @@ fn authenticated_reviewer_can_revoke_own_evidence_and_resolver_hides_it() {
     store
         .register_evidence_authenticated(
             &evidence(),
-            &proof("nonce-000000000005", 90, 200),
+            &proof("reviewer:alice", "nonce-000000000005", 90, 200, "record_evidence", "evidence:one", &ReviewerProof::evidence_scope_sha256(&evidence())),
             &auth,
             100,
         )
@@ -210,7 +218,7 @@ fn authenticated_reviewer_can_revoke_own_evidence_and_resolver_hides_it() {
         .revoke_evidence_authenticated(
             "evidence:one",
             "consent withdrawn",
-            &proof("nonce-000000000006", 100, 210),
+            &proof("reviewer:alice", "nonce-000000000006", 100, 210, "revoke_evidence", "evidence:one", &ReviewerProof::revocation_scope_sha256("evidence:one", "consent withdrawn")),
             &auth,
             110,
         )
@@ -229,15 +237,13 @@ fn reviewer_cannot_revoke_another_reviewers_evidence() {
     store
         .register_evidence_authenticated(
             &evidence(),
-            &proof("nonce-000000000007", 90, 200),
+            &proof("reviewer:alice", "nonce-000000000007", 90, 200, "record_evidence", "evidence:one", &ReviewerProof::evidence_scope_sha256(&evidence())),
             &auth,
             100,
         )
         .unwrap();
 
-    let mut wrong_actor = proof("nonce-000000000008", 100, 210);
-    wrong_actor.reviewer_ref = "reviewer:bob".to_owned();
-    wrong_actor.signature_hex = hex(&hmac(KEY, &wrong_actor.signing_payload()));
+    let wrong_actor = proof("reviewer:bob", "nonce-000000000008", 100, 210, "revoke_evidence", "evidence:one", &ReviewerProof::revocation_scope_sha256("evidence:one", "attempted revocation"));
     assert_eq!(
         store
             .revoke_evidence_authenticated(

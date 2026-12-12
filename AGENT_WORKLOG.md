@@ -403,3 +403,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **CI correction 2:** GitHub Actions run #390 (ID `48995367736`) on formatting commit `c5b4ca790252e30c74a80c7aeff2da348db81751` found one remaining rustfmt difference in the public re-export line in `lib.rs`; Clippy/tests were skipped. The re-export is now formatted and the internal `AuthenticatedReviewer` type is no longer exported. Awaiting the next CI run.
+
+
+- **Security review correction:** Reviewer proofs now bind the operation, evidence reference, and canonical metadata/revocation scope digest, not merely the actor and nonce. This prevents a valid proof from being substituted to approve different evidence or revoke a different item/reason. Tests now sign exact operation scopes.

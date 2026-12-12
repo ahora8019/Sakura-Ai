@@ -240,3 +240,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Important boundaries:** This persists an already-built in-memory artifact. It does not make DatasetBuilder streaming or bounded-memory: sorting, exact deduplication, and partition buffers remain O(N). No JSONL importer, external-memory deduplication, runtime-event ingestion, abandoned-staging recovery, or cross-process writer coordination is implemented. Directory sync and atomic rename behavior must be verified per target OS/filesystem; Linux CI is the current verification target.
 - **TDD/CI:** Tests were committed first in commit d817fd55c56226250a9b285445f010d3681b239d. Implementation and exports followed. GitHub Actions run #172 (ID 48944894799) reached formatting and failed because the newline byte literal was over-escaped; Clippy and tests were skipped. The literal was corrected in commit 94eab9d1d3b8f8b2179df023a32aac9025238e65. No successful CI run is yet recorded for the corrected revision, so compilation, Clippy, and test success are not claimed.
 - **Next action:** Obtain a green CI run, add failure-injection coverage for staging cleanup and durability reporting, then design JSONL import and external-memory deduplication before claiming bounded-memory ingestion.
+
+ 
+### SAKURA-LEARNING-007 — Persisted dataset integrity verification
+- **Status:** Implemented on the foundation branch; CI verification pending.
+- **Goal:** Verify a stored immutable dataset after publication rather than trusting that files remain unchanged.
+- **API:** `DatasetStore::verify(dataset_id, version)` returns the parsed `DatasetManifest` only after checking safe identifiers, canonical manifest serialization, identity match, and all three partition SHA-256 checksums and line counts.
+- **Security hardening:** Reject symlinked version directories, manifests, and partition files during verification. Stable read error codes were added.
+- **Tests added:** Successful verify/manifest round-trip; partition tampering detection; Unix symlinked partition rejection; read-error code stability.
+- **Files updated:** `crates/sakura-core/src/dataset_store.rs`, `crates/sakura-core/tests/dataset_store.rs`, `docs/LEARNING_ARCHITECTURE.md`, `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
+- **Limitations:** A checksum in an unsigned manifest detects partition changes relative to that manifest; it does not provide authenticity against an attacker able to replace both manifest and data. Verification reads each partition fully into memory. No signature/key management, cross-process publication lock, crash-staging recovery, or bounded-memory importer is implemented.
+- **Verification:** GitHub Actions lookup for current branch commits returned no workflow runs/status checks. The code has not been compiled or tested in this environment; do not claim CI success.
+- **Next action:** Restore reliable CI evidence, then implement a streaming JSONL reader with bounded record size and validation before external-memory deduplication.

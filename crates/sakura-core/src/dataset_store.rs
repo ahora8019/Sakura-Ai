@@ -356,7 +356,7 @@ fn read_bounded_line<R: BufRead>(
             };
         }
 
-        let newline = available.iter().position(|byte| *byte == b'\\n');
+        let newline = available.iter().position(|byte| *byte == b'\n');
         let take = newline.map_or(available.len(), |index| index + 1);
         if line.len().saturating_add(take) > max_record_bytes {
             return Err(DatasetStoreError::RecordTooLarge { split });

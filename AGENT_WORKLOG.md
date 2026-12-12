@@ -255,7 +255,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 ### SAKURA-LEARNING-008 — Bounded streaming JSONL verification
-- **Status:** Implemented on the foundation branch; CI verification pending.
+- **Status:** Implemented and CI-verified on the foundation branch.
 - **Goal:** Remove full-partition reads from persisted dataset verification while enforcing a strict per-record memory bound and validating the JSONL record shape.
 - **Branch:** foundation/architecture-v0.1
 - **Files updated:** `crates/sakura-core/src/dataset_store.rs`, `crates/sakura-core/src/lib.rs`, `crates/sakura-core/tests/dataset_store.rs`, `docs/LEARNING_ARCHITECTURE.md`, `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.

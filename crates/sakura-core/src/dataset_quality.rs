@@ -209,10 +209,7 @@ impl DatasetQualityService {
                 "duplicate_trajectory_id",
             )
         } else if !scan.group_split_isolated {
-            (
-                DatasetQualityDecision::Quarantined,
-                "group_split_leakage",
-            )
+            (DatasetQualityDecision::Quarantined, "group_split_leakage")
         } else if !scan.collisions.is_empty() {
             (
                 DatasetQualityDecision::Quarantined,
@@ -276,10 +273,10 @@ impl DatasetQualityService {
                 |row| row.get(0),
             )
             .optional()
-            .map_err(|_| DatasetQualityError::Database {
-                operation: "query",
-            })?;
-        value.map(|item| DatasetQualityDecision::parse(&item)).transpose()
+            .map_err(|_| DatasetQualityError::Database { operation: "query" })?;
+        value
+            .map(|item| DatasetQualityDecision::parse(&item))
+            .transpose()
     }
 
     fn scan_version(
@@ -287,11 +284,10 @@ impl DatasetQualityService {
         dataset_id: &str,
         version: &str,
     ) -> Result<QualityScan, DatasetQualityError> {
-        let root = fs::canonicalize(self.store.root_path()).map_err(|_| {
-            DatasetQualityError::Io {
+        let root =
+            fs::canonicalize(self.store.root_path()).map_err(|_| DatasetQualityError::Io {
                 operation: "open_partition",
-            }
-        })?;
+            })?;
         let version_path = root.join(dataset_id).join(version);
         let mut trajectory_ids = BTreeSet::new();
         let mut groups = BTreeMap::<String, QualitySplit>::new();
@@ -306,10 +302,8 @@ impl DatasetQualityService {
             QualitySplit::Test,
         ] {
             let path = version_path.join(split.filename());
-            let metadata = fs::symlink_metadata(&path).map_err(|_| {
-                DatasetQualityError::Io {
-                    operation: "open_partition",
-                }
+            let metadata = fs::symlink_metadata(&path).map_err(|_| DatasetQualityError::Io {
+                operation: "open_partition",
             })?;
             if metadata.file_type().is_symlink() || !metadata.is_file() {
                 return Err(DatasetQualityError::Io {
@@ -326,11 +320,9 @@ impl DatasetQualityService {
                         split: split.as_str(),
                     });
                 }
-                let record: QualityRecord =
-                    serde_json::from_slice(&line[..line.len() - 1]).map_err(|_| {
-                        DatasetQualityError::InvalidRecord {
-                            split: split.as_str(),
-                        }
+                let record: QualityRecord = serde_json::from_slice(&line[..line.len() - 1])
+                    .map_err(|_| DatasetQualityError::InvalidRecord {
+                        split: split.as_str(),
                     })?;
                 if !record.is_valid() {
                     return Err(DatasetQualityError::InvalidRecord {
@@ -377,18 +369,16 @@ impl DatasetQualityService {
         })
     }
 
-    fn record_decision(
-        &self,
-        report: &DatasetQualityReport,
-    ) -> Result<(), DatasetQualityError> {
+    fn record_decision(&self, report: &DatasetQualityReport) -> Result<(), DatasetQualityError> {
         let path = self.quality_database_path(true)?;
         let connection = open_quality_database(&path)?;
         let bytes = report.canonical_bytes()?;
-        let transaction = connection
-            .unchecked_transaction()
-            .map_err(|_| DatasetQualityError::Database {
-                operation: "insert",
-            })?;
+        let transaction =
+            connection
+                .unchecked_transaction()
+                .map_err(|_| DatasetQualityError::Database {
+                    operation: "insert",
+                })?;
         let existing: Option<(String, String, String, Vec<u8>)> = transaction
             .query_row(
                 "SELECT decision, reason, report_sha256, report_json
@@ -398,9 +388,7 @@ impl DatasetQualityService {
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
             )
             .optional()
-            .map_err(|_| DatasetQualityError::Database {
-                operation: "query",
-            })?;
+            .map_err(|_| DatasetQualityError::Database { operation: "query" })?;
 
         if let Some((decision, reason, digest, existing_bytes)) = existing {
             if decision == report.decision.as_str()
@@ -439,11 +427,10 @@ impl DatasetQualityService {
     }
 
     fn quality_database_path(&self, create: bool) -> Result<PathBuf, DatasetQualityError> {
-        let root = fs::canonicalize(self.store.root_path()).map_err(|_| {
-            DatasetQualityError::Io {
+        let root =
+            fs::canonicalize(self.store.root_path()).map_err(|_| DatasetQualityError::Io {
                 operation: "open_database",
-            }
-        })?;
+            })?;
         let path = root.join(QUALITY_DB_FILENAME);
         match fs::symlink_metadata(&path) {
             Ok(metadata) => {
@@ -596,9 +583,7 @@ fn build_report(
         },
         validation: DatasetSplitQuality {
             count: manifest.split_count(DatasetSplit::Validation),
-            sha256: manifest
-                .split_sha256(DatasetSplit::Validation)
-                .to_owned(),
+            sha256: manifest.split_sha256(DatasetSplit::Validation).to_owned(),
         },
         test: DatasetSplitQuality {
             count: manifest.split_count(DatasetSplit::Test),
@@ -654,11 +639,9 @@ fn read_bounded_line<R: BufRead>(
 ) -> Result<Option<Vec<u8>>, DatasetQualityError> {
     let mut line = Vec::new();
     loop {
-        let available = reader
-            .fill_buf()
-            .map_err(|_| DatasetQualityError::Io {
-                operation: "read_partition",
-            })?;
+        let available = reader.fill_buf().map_err(|_| DatasetQualityError::Io {
+            operation: "read_partition",
+        })?;
         if available.is_empty() {
             return if line.is_empty() {
                 Ok(None)
@@ -690,9 +673,11 @@ fn open_quality_database(path: &Path) -> Result<Connection, DatasetQualityError>
             operation: "open_database",
         });
     }
-    let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)
-        .map_err(|_| DatasetQualityError::Io {
-            operation: "open_database",
+    let connection =
+        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE).map_err(|_| {
+            DatasetQualityError::Io {
+                operation: "open_database",
+            }
         })?;
     connection
         .busy_timeout(QUALITY_DB_BUSY_TIMEOUT)

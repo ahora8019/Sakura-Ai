@@ -339,3 +339,72 @@ fn builder_rejects_missing_preprocessing_revision() {
         })
     );
 }
+
+#[test]
+fn published_trajectory_flows_into_a_reproducible_dataset_artifact() {
+    let mut candidate =
+        TrajectoryCandidate::new("e2e-trajectory", "tool_task", "code.review", 1, 3).unwrap();
+
+    candidate.mark_redacted().unwrap();
+    candidate
+        .validate(
+            GovernanceAssessment {
+                authorization: GovernanceStatus::Approved,
+                consent: GovernanceStatus::Approved,
+                license: GovernanceStatus::Approved,
+                privacy: GovernanceStatus::Approved,
+            },
+            QualityStatus::Passed,
+        )
+        .unwrap();
+    candidate.mark_reviewed().unwrap();
+    candidate.publish().unwrap();
+
+    let training_example = TrainingExample::from_published(
+        &candidate,
+        "e2e-conversation",
+        "Review this Rust function.",
+        "The function is correct and handles its error case.",
+    )
+    .unwrap();
+
+    let artifact = DatasetBuilder::new(config())
+        .build(vec![training_example])
+        .unwrap();
+
+    assert_eq!(artifact.manifest().input_examples, 1);
+    assert_eq!(artifact.manifest().unique_examples, 1);
+    assert_eq!(
+        artifact.manifest().train_examples
+            + artifact.manifest().validation_examples
+            + artifact.manifest().test_examples,
+        1
+    );
+
+    let matching_records = [
+        DatasetSplit::Train,
+        DatasetSplit::Validation,
+        DatasetSplit::Test,
+    ]
+    .into_iter()
+    .flat_map(|split| {
+        std::str::from_utf8(artifact.split_bytes(split))
+            .unwrap()
+            .lines()
+            .map(serde_json::from_str::<serde_json::Value>)
+    })
+    .map(Result::unwrap)
+    .filter(|record| {
+        record
+            .get("trajectory_id")
+            .and_then(serde_json::Value::as_str)
+            == Some("e2e-trajectory")
+    })
+    .count();
+
+    assert_eq!(matching_records, 1);
+    assert_eq!(
+        artifact.manifest().schema_version,
+        "sakura.dataset-example.v1"
+    );
+}

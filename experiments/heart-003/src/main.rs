@@ -32,7 +32,7 @@ fn nanos(duration: Duration) -> u128 {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let report = benchmark(100)?;
+    let report = benchmark(100).map_err(std::io::Error::other)?;
     println!("HEART-003 benchmark (same 4x4 linear forward/backward workload)");
     println!("os={} arch={}", std::env::consts::OS, std::env::consts::ARCH);
     println!("cpu={}", cpu_model());

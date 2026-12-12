@@ -223,12 +223,11 @@ impl DatasetStore {
                 operation: "create_parent",
             })
         })?;
-        let parent_metadata =
-            fs::symlink_metadata(&dataset_parent).map_err(|_| {
-                E::from(DatasetStoreError::Io {
-                    operation: "create_parent",
-                })
-            })?;
+        let parent_metadata = fs::symlink_metadata(&dataset_parent).map_err(|_| {
+            E::from(DatasetStoreError::Io {
+                operation: "create_parent",
+            })
+        })?;
         if parent_metadata.file_type().is_symlink() || !parent_metadata.is_dir() {
             return Err(E::from(DatasetStoreError::InvalidPathComponent));
         }

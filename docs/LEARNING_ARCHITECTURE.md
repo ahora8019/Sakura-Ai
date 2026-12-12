@@ -202,3 +202,14 @@ This is atomic publication of a completed in-memory artifact, not bounded-memory
 
 
 DatasetStore also exposes `verify(dataset_id, version)`, which parses the persisted manifest and checks its canonical serialization, requested identity, all three partition checksums, and record counts. It rejects symlinked version directories, manifests, and partition files during verification. This detects partition tampering relative to the manifest; it is not cryptographic authenticity because the manifest itself is not signed. Verification currently reads each partition fully into memory.
+
+
+## 14. Bounded streaming verification
+
+Persisted partition verification now reads each JSONL file through a buffered reader rather than loading the full partition into memory. SHA-256 and record counts are updated incrementally. A configurable maximum record size is enforced before the line buffer grows beyond the caller's limit; the default `DatasetStore::verify` limit is 1 MiB per serialized record.
+
+Each record must be newline-terminated, valid JSON, match the current dataset-example schema, contain all required non-empty string fields, and contain no unknown fields. Verification uses a private ingestion envelope rather than deserializing into `TrainingExample`; it therefore cannot reconstruct or bypass the published-trajectory eligibility gate. The parser retains only one bounded record at a time, plus buffered I/O and parser allocations.
+
+`DatasetStore::verify_streaming(dataset_id, version, max_record_bytes)` exposes the explicit bound. `verify` delegates to it with `DEFAULT_MAX_JSONL_RECORD_BYTES`. New stable errors distinguish oversized records from malformed or unterminated JSONL records.
+
+This closes the previous full-partition RAM use in persisted verification. It does **not** make `DatasetBuilder::build(Vec<TrainingExample>)` a streaming importer or bounded-memory dataset constructor: sorting, exact deduplication, and final artifact construction remain in-memory. A provenance-aware ingestion API, disk-backed/external-memory deduplication, and signed manifest authenticity remain separate work. The manifest itself is still unsigned, so a party able to replace both the data and manifest can recompute matching checksums.

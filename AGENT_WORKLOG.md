@@ -547,3 +547,13 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **SAKURA-F2-C-002 final verification:** GitHub Actions run #433 (ID `49019676376`) completed successfully on implementation/test commit `c53d1546fc325a5b5cceb4c247f95d4e0cb036d7`: `cargo fmt --all -- --check` passed; `cargo clippy --workspace --all-targets -- -D warnings` passed; `cargo test --workspace` passed **167 tests, 0 failed, across 21 test targets** (including doc-tests). The four `structured_logging` integration tests passed. No local Cargo run or Android build was performed.
 - **Milestone status:** The backend-neutral scalar-only telemetry contract is implemented and CI-verified. This does not yet retrofit/redact `RuntimeEvent` or `FileEventStore`, add a tracing exporter, or define the persisted artifact versioning policy. Those remain explicit follow-up work.
+
+
+### SAKURA-F2-C-003 — Persisted event-log versioning (TDD start)
+- **Status:** In progress; compatibility tests committed before implementation.
+- **Branch:** `research/f1-feasibility`
+- **Test-first commit:** `b8311191f4ae9b64692a8132be5d16d4095d2da3` extends `crates/sakura-core/tests/event_store.rs`.
+- **Format decision under test:** Use an explicit per-record version prefix for new writes: `1|sequence|kind|hex(task_id)|hex(detail)`. Continue reading the existing four-field versionless legacy records as version 0. Permit mixed legacy/v1 files so opening an existing log and appending does not require an unsafe in-place rewrite. Reject unknown future versions with a stable `event_store.unsupported_version` error.
+- **TDD cases:** New writes are versioned and recoverable; legacy records remain readable; a legacy log can accept a new versioned record and reopen correctly; unknown future versions fail closed.
+- **Verification:** CI for the test-first commit has not yet been returned. No implementation or test-pass claim is made at this point.
+- **Next action:** Implement the minimal backward-compatible decoder/writer, add the unsupported-version error code, run formatting/Clippy/full workspace tests, and document the persisted format contract.

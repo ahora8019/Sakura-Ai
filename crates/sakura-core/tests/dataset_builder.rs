@@ -40,6 +40,7 @@ fn config() -> DatasetConfig {
     DatasetConfig {
         dataset_id: "sakura-synthetic".to_owned(),
         version: "0.1.0".to_owned(),
+        preprocessing_revision: "test-revision-1".to_owned(),
         seed: 42,
         train_basis_points: 8_000,
         validation_basis_points: 1_000,
@@ -249,5 +250,48 @@ fn dataset_errors_expose_stable_machine_readable_codes() {
     assert_eq!(
         DatasetError::InvalidSplitRatios.code(),
         "dataset.invalid_split_ratios"
+    );
+}
+
+#[test]
+fn manifest_records_preprocessing_and_algorithm_revisions() {
+    let examples = vec![example(
+        "trajectory-revision",
+        "group-revision",
+        "input",
+        "target",
+    )];
+    let artifact = DatasetBuilder::new(config()).build(examples).unwrap();
+
+    assert_eq!(
+        artifact.manifest().preprocessing_revision,
+        "test-revision-1"
+    );
+    assert_eq!(
+        artifact.manifest().split_strategy,
+        "sha256_seeded_group_v1"
+    );
+    assert_eq!(
+        artifact.manifest().deduplication_strategy,
+        "exact_content_v1"
+    );
+}
+
+#[test]
+fn builder_rejects_missing_preprocessing_revision() {
+    let invalid = DatasetConfig {
+        preprocessing_revision: "  ".to_owned(),
+        ..config()
+    };
+    assert_eq!(
+        DatasetBuilder::new(invalid).build(vec![example(
+            "trajectory-revision-empty",
+            "group-revision-empty",
+            "input",
+            "target",
+        )]),
+        Err(DatasetError::EmptyField {
+            field: "preprocessing_revision"
+        })
     );
 }

@@ -81,6 +81,88 @@ impl PolicyDecision {
     }
 }
 
+
+/// A capability that must be explicitly granted before a tool can run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PermissionScope {
+    ReadFiles,
+    WriteFiles,
+    ExecuteProcess,
+    NetworkAccess,
+    PublishExternally,
+}
+
+/// The broadest side-effect class a tool may produce.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SideEffect {
+    ReadOnly,
+    LocalMutation,
+    ExternalMutation,
+    Destructive,
+}
+
+/// Reviewed metadata describing a tool's identity and permission requirements.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolDescriptor {
+    pub id: String,
+    pub version: String,
+    pub required_permissions: Vec<PermissionScope>,
+    pub side_effect: SideEffect,
+}
+
+/// Permissions granted to one bounded tool invocation.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ToolContext {
+    pub granted_permissions: Vec<PermissionScope>,
+}
+
+/// A failure to authorize or execute a tool.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ToolError {
+    PermissionDenied { missing: PermissionScope },
+    ExecutionFailed { code: String },
+}
+
+/// A statically typed tool contract.
+///
+/// Associated input/output types avoid forcing a serialization format before
+/// the runtime and plugin boundary are designed.
+pub trait Tool {
+    type Input;
+    type Output;
+
+    fn descriptor(&self) -> ToolDescriptor;
+
+    fn execute(
+        &self,
+        input: Self::Input,
+        context: &ToolContext,
+    ) -> Result<Self::Output, ToolError>;
+}
+
+/// Authorizes a tool against the invocation context before calling it.
+///
+/// Tool metadata must come from a reviewed/registered tool implementation.
+/// This gate does not replace process isolation or validation of tool output.
+pub fn execute_tool<T: Tool>(
+    tool: &T,
+    input: T::Input,
+    context: &ToolContext,
+) -> Result<T::Output, ToolError> {
+    let descriptor = tool.descriptor();
+
+    if let Some(missing) = descriptor
+        .required_permissions
+        .iter()
+        .copied()
+        .find(|permission| !context.granted_permissions.contains(permission))
+    {
+        return Err(ToolError::PermissionDenied { missing });
+    }
+
+    tool.execute(input, context)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{DecisionOutcome, DecisionReason, PolicyDecision};

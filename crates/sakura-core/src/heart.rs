@@ -124,7 +124,11 @@ impl LinearModel {
                     .iter()
                     .enumerate()
                     .map(|(index, value)| {
-                        let expected = if index == usize::from(*target) { 1.0 } else { 0.0 };
+                        let expected = if index == usize::from(*target) {
+                            1.0
+                        } else {
+                            0.0
+                        };
                         let difference = value - expected;
                         difference * difference
                     })
@@ -140,7 +144,11 @@ impl LinearModel {
         let start = usize::from(input) * VOCABULARY_SIZE;
         for index in 0..VOCABULARY_SIZE {
             let output = self.weights[start + index] + self.bias[index];
-            let expected = if index == usize::from(target) { 1.0 } else { 0.0 };
+            let expected = if index == usize::from(target) {
+                1.0
+            } else {
+                0.0
+            };
             let gradient = 2.0 * (output - expected) / VOCABULARY_SIZE as f64;
             self.weights[start + index] -= LEARNING_RATE * gradient;
             self.bias[index] -= LEARNING_RATE * gradient;

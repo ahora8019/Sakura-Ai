@@ -179,3 +179,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** Documentation files were written to the feature branch and fetched from GitHub during this task. No executable behavior changed, so no local test or CI result is claimed for this documentation-only milestone.
 - **Limitations:** No trajectory validator, JSONL importer/exporter, redaction engine, dataset builder, tokenizer, model, optimizer, checkpoint manager, or training job exists yet. The runtime event store is not automatically connected to the learning pipeline. No model training has occurred.
 - **Next action:** Implement the versioned trajectory schema and fail-closed eligibility state machine as a small dependency-light Rust module, with table-driven tests before implementation. Then add deterministic JSONL/manifest generation and a synthetic end-to-end fixture.
+
+
+### SAKURA-LEARNING-002 — Fail-closed trajectory eligibility contract
+- **Status:** Implemented on the foundation branch; CI verification pending.
+- **Goal:** Add the first executable learning-data domain contract without introducing a model framework or storing raw user content.
+- **Branch:** foundation/architecture-v0.1
+- **Files added:** crates/sakura-core/src/learning.rs, crates/sakura-core/tests/learning_eligibility.rs.
+- **Files updated:** crates/sakura-core/src/lib.rs, README.md, docs/ROADMAP.md, docs/LEARNING_ARCHITECTURE.md, AGENT_WORKLOG.md.
+- **Implementation:** Added metadata-only TrajectoryCandidate, EligibilityStatus, GovernanceAssessment, GovernanceStatus, QualityStatus, and stable LearningError variants. New candidates start quarantined. Validation requires redaction first, explicit approval of authorization/consent/license/privacy, and a passed quality assessment. Publication requires validation and a separate review step. Rejection requires a non-empty reason and is terminal. Sensitive prompt/output payloads are intentionally outside this type.
+- **Tests added:** 8 integration tests and 3 unit tests covering quarantine defaults, invalid metadata/event ranges, unknown/denied governance, failed/unknown quality, redaction gate, review gate, publication, terminal rejection, and metadata accessors.
+- **Verification:** Source, tests, and module exports were fetched back from GitHub. GitHub Actions returned no workflow runs and no commit status checks for the implementation commit; therefore compilation, Clippy, and test success are NOT verified yet. No test count is claimed as passing.
+- **Limitations:** This is an in-memory domain contract only. It does not parse/emit JSONL, persist eligibility transitions, redact content, verify consent/licenses, build dataset manifests, deduplicate, split datasets, or connect to the event store. Governance approvals are supplied by a future trusted evaluator and are not self-certified by this type.
+- **Next action:** Obtain a real CI run or local Cargo verification, fix any compile/lint/test failures, then implement deterministic JSONL import/export and manifest generation with synthetic fixtures.

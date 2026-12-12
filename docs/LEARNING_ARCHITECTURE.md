@@ -306,3 +306,18 @@ The event log remains sequence/kind/task-ID/detail metadata. Event detail is nev
 The public low-level `register_published` method remains available for compatibility and trusted tests. It does not enforce this adapter's checks. Production publication must go through `TrustedPublicationService`; the registry itself remains a metadata index, not a publisher-authentication authority.
 
 The adapter does not add event-format changes, signatures, revocation, redaction, or process-level caller authentication. Static file-store validation and SQLite path checks retain their previously documented TOCTOU limitations.
+
+
+## 18. Dataset quality report and immutable decisions
+
+`DatasetQualityService` audits an already-published version; it is not another dataset builder. `evaluate(dataset_id, version)` first calls the existing streaming `DatasetStore::verify`, scans the persisted Train/Validation/Test JSONL partitions, and verifies the version again before recording a decision.
+
+The deterministic report restates dataset ID/version, manifest schema, seed, preprocessing revision, and each split's count and SHA-256. It also confirms trajectory-ID uniqueness and group isolation across splits. It retains collision references (split and trajectory IDs), not the matching text.
+
+The one cross-split normalized-equality algorithm is `normalized-whitespace-lowercase-v1`: Unicode whitespace is trimmed/collapsed with `split_whitespace`, and each character uses Rust standard-library `char::to_lowercase`. The normalized input/target pair is compared across different splits only. Same-split matches are not contamination hits. This is not full Unicode case folding or Unicode normalization; the algorithm ID deliberately says lowercase rather than claiming full case-fold semantics. There are no embeddings or semantic similarity checks.
+
+A cross-split normalized collision, duplicate trajectory ID, or group appearing in multiple splits produces `Quarantined`. A clean report produces an explicit `Accepted`; `reject` records an explicit `Rejected` decision with a non-empty reason. Decisions and canonical report bytes are stored in the separate `.sakura-dataset-quality.sqlite3` sidecar, keyed by dataset ID and version. SQLite triggers reject normal UPDATE/DELETE attempts. Repeating the exact same report is idempotent; a different decision/report for that version is an invalid transition. No sidecar row means Unknown, never Accepted.
+
+The sidecar is separate from the immutable dataset directory contents. Quarantine/rejection never rewrites or deletes the dataset files. Every evaluate/reject/decision operation verifies the dataset version first; checksum or record verification failure prevents a decision from being recorded or read as accepted. Tests include a rechecksummed group-leakage fixture, an un-rechecksummed checksum-tampering fixture, terminal reject-to-accept rejection, and byte-for-byte report stability.
+
+The scanner reads one bounded JSONL record at a time (1 MiB default), but its in-memory sets/maps retain trajectory IDs, group IDs, and normalized content keys. Its index memory is therefore O(N) in the number and size of unique examples; it is not a hard bounded-RSS or disk-backed quality index. The report hash is a deterministic integrity checksum, not a signature. Sidecar triggers do not protect against a database owner who can replace the file or drop the triggers. Static symlink checks do not eliminate TOCTOU races. PII detection, semantic near-duplicates, full Unicode case folding, signed manifests, and training/model code remain out of scope.

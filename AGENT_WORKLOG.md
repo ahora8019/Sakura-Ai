@@ -9,7 +9,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - Active foundation branch: `foundation/architecture-v0.1`
 - Visibility: Private
 - Current milestone: F2 — Rust foundation (in progress; runtime and worker integration are being built ahead of model training).
-- Implementation status: Rust core includes policy, Tool/Agent contracts, validated runtime config, task lifecycle, bounded scheduler, synchronous worker executor, and structured event-sink interfaces. No model, tokenizer, or training pipeline exists yet.
+- Implementation status: Rust core includes policy, Tool/Agent contracts, validated runtime config, task lifecycle, bounded scheduler, synchronous worker executor, structured event-sink interfaces, fail-closed trajectory eligibility, and deterministic in-memory JSONL dataset building. No tokenizer, model, or training loop exists yet.
 - Provisional backend candidate: Burn 0.22.x + Flex CPU; Candle remains the principal alternative; no production backend decision is approved.
 - Product direction: Rust-first, Linux primary, Windows secondary, project-owned model weights trained from random initialization.
 - Specialist scope: software engineering, project management, cybersecurity, digital art, animation, Blender/3D production, video editing, game intelligence, and modality-specific creative media generation.
@@ -17,6 +17,20 @@ This file preserves concise, factual project continuity across agents and sessio
 - Adult-oriented creative profile: requested as a future, adult-only capability; not implemented or approved for release. Age assurance, adult fictional subjects, consent/rights protections, and applicable-law review are prerequisites.
 
 ## Task log
+
+### SAKURA-LEARNING-003 — Deterministic JSONL dataset builder
+- **Status:** Implemented on the foundation branch; automated CI and local Rust verification are not available for the latest commits.
+- **Goal:** Create reproducible training-ready JSONL partitions and integrity manifests, accepting only examples constructed from published trajectory candidates.
+- **Branch:** foundation/architecture-v0.1
+- **Files added:** crates/sakura-core/src/dataset.rs, crates/sakura-core/tests/dataset_builder.rs.
+- **Files updated:** crates/sakura-core/Cargo.toml, crates/sakura-core/src/lib.rs, README.md, docs/ROADMAP.md, docs/LEARNING_ARCHITECTURE.md, docs/ARCHITECTURE.md, AGENT_WORKLOG.md.
+- **Dependencies:** serde (derive), serde_json, and sha2 0.10. No ML framework or training backend was added.
+- **Implementation:** Added DatasetConfig with validated basis-point split ratios; TrainingExample can only be constructed through the published-candidate gate and is intentionally not deserializable, preventing ordinary JSON deserialization from bypassing publication eligibility. DatasetBuilder validates records, rejects duplicate trajectory IDs, removes exact duplicate training content deterministically, assigns whole groups to one partition using SHA-256(seed, group ID), and emits stable JSONL bytes for Train/Validation/Test. DatasetManifest records schema/version/seed/counts and per-partition SHA-256 checksums. Artifacts remain in memory; callers own persistence.
+- **Tests added:** 11 integration tests plus 2 unit tests cover publication gating, empty inputs, split ratio validation, deterministic order-independent output, exact deduplication, group-level split isolation, JSONL validity, duplicate ID rejection, manifest round-trip, checksums, and stable error codes.
+- **Security/data boundary:** The builder does not detect or redact PII, verify consent, or establish licenses. Callers must supply content already reviewed and redacted under the upstream governance process. Raw audit events are not accepted directly. Exact duplicate detection is not semantic/near-duplicate detection.
+- **Verification:** Files were fetched back from GitHub after writes. GitHub Actions returned no workflow runs and no commit status checks for the latest implementation commits, and this environment has no Rust toolchain. Therefore compilation, rustfmt, Clippy, and test success are NOT verified. Do not treat the tests as passing until a real CI/local Cargo run completes.
+- **Limitations:** No JSONL importer, persistent dataset writer, bounded-memory streaming builder, near-duplicate detector, runtime-event-store integration, redaction engine, tokenizer, model, optimizer, checkpoint manager, or training job exists yet.
+- **Next action:** Restore reliable CI verification first; then add a synthetic end-to-end fixture and a bounded-memory persistence interface, followed by provenance-aware ingestion and near-duplicate contamination checks.
 
 ### SAKURA-BOOTSTRAP-001 — Initial repository foundation
 - **Status:** Completed (documentation baseline)

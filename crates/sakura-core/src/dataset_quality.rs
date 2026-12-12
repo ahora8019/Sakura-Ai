@@ -371,14 +371,13 @@ impl DatasetQualityService {
 
     fn record_decision(&self, report: &DatasetQualityReport) -> Result<(), DatasetQualityError> {
         let path = self.quality_database_path(true)?;
-        let connection = open_quality_database(&path)?;
+        let mut connection = open_quality_database(&path)?;
         let bytes = report.canonical_bytes()?;
-        let transaction =
-            connection
-                .unchecked_transaction()
-                .map_err(|_| DatasetQualityError::Database {
-                    operation: "insert",
-                })?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|_| DatasetQualityError::Database {
+                operation: "insert",
+            })?;
         let existing: Option<(String, String, String, Vec<u8>)> = transaction
             .query_row(
                 "SELECT decision, reason, report_sha256, report_json

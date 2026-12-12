@@ -26,7 +26,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Add GitHub Actions checks for formatting, Clippy, and tests (verified green on Linux CI).
 - [x] Define the initial policy-decision contract and table-driven unit tests.
 - [x] Define validated runtime configuration and stable configuration error codes.
-- [ ] Define shared core error, logging, and versioning conventions.
+- [x] Define shared Core error, structured telemetry, and persisted event-versioning conventions (see `docs/ARCHITECTURE.md`).
 - [x] Implement bounded FIFO task scheduling, active-task limits, backpressure, and lifecycle controls (worker execution remains host-owned).
 - [x] Add the typed Tool interface and permission gate with tests.
 - [x] Add the typed Agent interface and exact task-capability matching tests.

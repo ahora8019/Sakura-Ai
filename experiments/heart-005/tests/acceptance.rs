@@ -30,8 +30,14 @@ fn split_is_stratified_deterministic_disjoint_and_complete() {
     assert_eq!(first.held_out.len(), 162);
 
     for pattern in PatternId::ALL {
-        assert_eq!(first.train.iter().filter(|row| row.pattern == pattern).count(), 162);
-        assert_eq!(first.held_out.iter().filter(|row| row.pattern == pattern).count(), 54);
+        assert_eq!(
+            first.train.iter().filter(|row| row.pattern == pattern).count(),
+            162
+        );
+        assert_eq!(
+            first.held_out.iter().filter(|row| row.pattern == pattern).count(),
+            54
+        );
     }
 
     let train: HashSet<_> = first.train.iter().copied().collect();
@@ -48,7 +54,12 @@ fn split_is_stratified_deterministic_disjoint_and_complete() {
 fn train_iterator_never_contains_held_out_examples() {
     let split = split_dataset(7).expect("valid split");
     let held_out: HashSet<_> = split.held_out.iter().copied().collect();
-    assert!(split.training_batches().flatten().all(|row| !held_out.contains(row)));
+    assert!(
+        split
+            .training_batches()
+            .flatten()
+            .all(|row| !held_out.contains(row))
+    );
 }
 
 #[test]
@@ -85,8 +96,14 @@ fn held_out_metrics_are_reported_against_train_only_baseline_for_each_pattern() 
 
     assert!(evaluation.held_out_cross_entropy < baseline.overall_cross_entropy);
     for pattern in PatternId::ALL {
-        assert!(evaluation.per_pattern[pattern.index()].held_out_cross_entropy.is_finite());
-        assert!(baseline.per_pattern[pattern.index()].cross_entropy.is_finite());
+        assert!(
+            evaluation.per_pattern[pattern.index()]
+                .held_out_cross_entropy
+                .is_finite()
+        );
+        assert!(baseline.per_pattern[pattern.index()]
+            .cross_entropy
+            .is_finite());
     }
     assert!(evaluation.incorrect_examples.len() <= split.held_out.len());
 }
@@ -110,13 +127,17 @@ fn six_fixed_seeds_produce_repeatable_metrics_and_predictions() {
 fn checkpoint_roundtrip_and_resumed_training_match_uninterrupted_training() {
     let split = split_dataset(42).expect("valid split");
     let mut uninterrupted = Heart005Model::new(42).expect("valid model");
-    uninterrupted.train(&split, 8_000).expect("training succeeds");
+    uninterrupted
+        .train(&split, 8_000)
+        .expect("training succeeds");
 
     let directory = tempdir().expect("temporary directory");
     let checkpoint = directory.path().join("heart005.json");
     let mut partial = Heart005Model::new(42).expect("valid model");
     partial.train(&split, 3_000).expect("partial training");
-    partial.save_checkpoint(&checkpoint).expect("checkpoint save");
+    partial
+        .save_checkpoint(&checkpoint)
+        .expect("checkpoint save");
 
     let mut loaded = Heart005Model::load_checkpoint(&checkpoint).expect("checkpoint load");
     assert_eq!(partial.evaluate(&split), loaded.evaluate(&split));
@@ -146,7 +167,9 @@ fn checkpoint_rejects_truncated_unknown_version_and_non_finite_parameters() {
         Heart005Error::UnsupportedCheckpointVersion
     );
 
-    model.save_checkpoint(&path).expect("rewrite valid checkpoint");
+    model
+        .save_checkpoint(&path)
+        .expect("rewrite valid checkpoint");
     let mut value: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     value["hidden_bias"][0] = serde_json::json!(f64::INFINITY);
@@ -180,7 +203,9 @@ fn checkpoint_size_limit_and_atomic_write_failure_are_safe() {
 fn hard_step_budget_rejects_overflow_before_mutating_model() {
     let split = split_dataset(42).expect("valid split");
     let mut model = Heart005Model::new(42).expect("valid model");
-    model.train(&split, MAX_TRAINING_STEPS).expect("maximum is allowed");
+    model
+        .train(&split, MAX_TRAINING_STEPS)
+        .expect("maximum is allowed");
     let before = model.evaluate(&split);
     assert_eq!(
         model.train(&split, 1).unwrap_err(),

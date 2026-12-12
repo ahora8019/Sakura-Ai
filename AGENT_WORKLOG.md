@@ -141,3 +141,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** Formatting-only CI failures were corrected from rustfmt output. GitHub Actions run `48937010520` (run #77), on commit `2e026d8008e819cb416da40dae9de2d6434ebd9d`, passed `cargo fmt --all -- --check`, Clippy with warnings denied, and the full workspace test suite: 40 passed, 0 failed. The worker-executor integration suite contributed 9 passing tests.
 - **Important boundaries:** The executor is synchronous and sequential, not a parallel worker pool. Workers run in-process without sandboxing. There is no preemptive cancellation of an in-flight worker, timeout enforcement, durable event storage, output persistence in TaskRecord, or process isolation. Do not register untrusted worker implementations.
 - **Next action:** Design isolated worker execution with cancellation-aware timeouts and a durable event store before exposing arbitrary tools or untrusted specialist code.
+
+
+### SAKURA-RUNTIME-004 — Durable event store foundation
+- **Status:** Partial implementation complete; isolated worker execution remains in progress.
+- **Goal:** Replace the in-memory-only event persistence gap before introducing untrusted worker execution.
+- **Branch:** `foundation/architecture-v0.1`
+- **Files added:** `crates/sakura-core/src/event_store.rs`, `crates/sakura-core/tests/event_store.rs`.
+- **Files updated:** `crates/sakura-core/src/lib.rs`, `README.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
+- **Implementation:** Added `FileEventStore`, an append-only local event log with delimiter-safe UTF-8 hex fields, stable event-kind identifiers, contiguous sequence enforcement, recovery/validation on open, corruption and incomplete-record rejection, and `sync_data` before an append is accepted. Failed writes attempt a best-effort truncate rollback.
+- **Tests:** Five integration tests cover close/reopen recovery, Unicode and delimiter preservation, non-monotonic append rejection, malformed/unknown records, and sequence-gap detection during recovery.
+- **TDD/CI record:** Tests were committed before the implementation. Initial CI attempts were blocked by rustfmt differences; formatting was corrected before the successful run. Do not claim that a behavioral RED assertion was captured. GitHub Actions run #85 (ID `48937989482`), commit `40b64ef8bb914f05f49964ccfdf21b49d9312ff2`, passed formatting, Clippy with warnings denied, and all 45 workspace integration/unit tests (45 passed, 0 failed).
+- **Limitations:** This is a single-writer local file store, not a transactional database. There is no cross-process locking, rotation/compaction, schema migration, or concurrent-writer coordination. It does not yet replace the in-memory executor sink automatically. Worker execution remains synchronous and in-process; process isolation, enforced timeouts, cancellation-aware child termination, and OS sandboxing are not implemented.
+- **Next action:** Design and test a portable subprocess worker protocol, then implement the Linux process runner with explicit stdin/stdout framing, bounded output, exit-status mapping, wall-clock timeout, and child termination. Keep OS sandboxing as a separate security boundary; process separation alone is not a sandbox.

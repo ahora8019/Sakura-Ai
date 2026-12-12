@@ -23,7 +23,23 @@ pub enum DatasetError {
     InvalidSplitRatios,
     EmptyDataset,
     ConflictingTrajectoryId,
+    UnsupportedExampleSchema,
     SerializationFailed,
+}
+
+impl DatasetError {
+    #[must_use]
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::EmptyField { .. } => "dataset.empty_field",
+            Self::CandidateNotPublished => "dataset.candidate_not_published",
+            Self::InvalidSplitRatios => "dataset.invalid_split_ratios",
+            Self::EmptyDataset => "dataset.empty_dataset",
+            Self::ConflictingTrajectoryId => "dataset.conflicting_trajectory_id",
+            Self::UnsupportedExampleSchema => "dataset.unsupported_example_schema",
+            Self::SerializationFailed => "dataset.serialization_failed",
+        }
+    }
 }
 
 /// The dataset partition assigned to an example's group.
@@ -123,6 +139,25 @@ impl TrainingExample {
         })
     }
 
+    fn validate(&self) -> Result<(), DatasetError> {
+        if self.schema_version != DATASET_SCHEMA_VERSION {
+            return Err(DatasetError::UnsupportedExampleSchema);
+        }
+        for (field, value) in [
+            ("trajectory_id", self.trajectory_id.as_str()),
+            ("group_id", self.group_id.as_str()),
+            ("task_type", self.task_type.as_str()),
+            ("requested_capability", self.requested_capability.as_str()),
+            ("input", self.input.as_str()),
+            ("target", self.target.as_str()),
+        ] {
+            if value.trim().is_empty() {
+                return Err(DatasetError::EmptyField { field });
+            }
+        }
+        Ok(())
+    }
+
     #[must_use]
     pub fn trajectory_id(&self) -> &str {
         &self.trajectory_id
@@ -219,6 +254,9 @@ impl DatasetBuilder {
         }
 
         let input_examples = examples.len();
+        for example in &examples {
+            example.validate()?;
+        }
         examples.sort_by(|left, right| left.trajectory_id.cmp(&right.trajectory_id));
 
         let mut trajectory_ids = BTreeSet::new();

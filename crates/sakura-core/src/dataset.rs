@@ -92,7 +92,7 @@ impl DatasetConfig {
 ///
 /// Input and target text are preserved byte-for-byte. The upstream pipeline
 /// remains responsible for redaction, consent, licensing, and quality review.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TrainingExample {
     schema_version: String,
     trajectory_id: String,

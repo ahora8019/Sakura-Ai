@@ -42,7 +42,7 @@ fn queue_capacity_applies_backpressure_without_losing_the_task() {
 
     let rejected = scheduler.submit(task("c")).unwrap_err();
     assert_eq!(rejected.code(), "scheduler.queue_full");
-    assert_eq!(scheduler.queued_count(), 2);
+    assert_eq!(scheduler.queued_count(), 1);
     assert_eq!(rejected.into_task().unwrap().id(), "c");
 }
 

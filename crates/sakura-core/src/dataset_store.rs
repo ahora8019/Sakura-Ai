@@ -633,3 +633,11 @@ impl Drop for StagingDirectory {
         }
     }
 }
+
+impl std::fmt::Display for DatasetStoreError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for DatasetStoreError {}

@@ -310,3 +310,22 @@ fn streaming_verification_error_codes_are_stable() {
         "dataset_store.invalid_jsonl_record"
     );
 }
+
+
+#[cfg(unix)]
+#[test]
+fn rejects_symlinked_dataset_parent_during_publication() {
+    use std::os::unix::fs::symlink;
+
+    let root = temp_root("symlink-parent");
+    fs::create_dir_all(&root).unwrap();
+    let real_parent = root.join("real-parent");
+    fs::create_dir_all(&real_parent).unwrap();
+    symlink(&real_parent, root.join("synthetic-set")).unwrap();
+
+    let result = DatasetStore::new(&root).publish(&artifact("synthetic-set", "1.0.0"));
+
+    assert_eq!(result, Err(DatasetStoreError::InvalidPathComponent));
+    assert!(!real_parent.join("1.0.0").exists());
+    fs::remove_dir_all(root).unwrap();
+}

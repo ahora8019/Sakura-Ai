@@ -32,15 +32,30 @@ jobs:
           cargo --version
           uname -a
           lscpu
+      - name: Resolve and record exact dependency versions
+        run: cargo generate-lockfile --manifest-path experiments/heart-003/Cargo.toml
       - name: Format
         run: cargo fmt --manifest-path experiments/heart-003/Cargo.toml -- --check
       - name: Clippy
-        run: cargo clippy --manifest-path experiments/heart-003/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --locked --manifest-path experiments/heart-003/Cargo.toml --all-targets -- -D warnings
       - name: Test benchmark correctness
-        run: cargo test --manifest-path experiments/heart-003/Cargo.toml
+        run: cargo test --locked --manifest-path experiments/heart-003/Cargo.toml
       - name: Run benchmark
-        run: cargo run --release --manifest-path experiments/heart-003/Cargo.toml
+        run: cargo run --release --locked --manifest-path experiments/heart-003/Cargo.toml | tee benchmark-results.txt
       - name: Record dependency and build footprint
         run: |
-          cargo tree --manifest-path experiments/heart-003/Cargo.toml -e normal --prefix none | sort -u | wc -l
-          du -sb target/release/deps target/release/heart003-bench
+          cargo tree --locked --manifest-path experiments/heart-003/Cargo.toml -e normal --prefix none | sort -u > dependency-tree.txt
+          wc -l dependency-tree.txt
+          du -sb target/release/deps target/release/heart003-bench > build-footprint.txt
+          cat build-footprint.txt
+      - name: Upload reproducibility artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart-003-run-${{ github.run_id }}
+          path: |
+            experiments/heart-003/Cargo.lock
+            benchmark-results.txt
+            dependency-tree.txt
+            build-footprint.txt
+          if-no-files-found: warn

@@ -79,7 +79,7 @@ Move from the Heart-001 linear training proof toward a genuinely useful, locally
 
 - Implement one milestone at a time; do not start the next until the current acceptance gates pass.
 - Use test-first development and record genuine RED/GREEN evidence only when observed.
-- Keep changes on isolated milestone branches. Do not merge, open a PR, or change `main) without explicit Product Owner approval.
+- Keep changes on isolated milestone branches. Do not merge, open a PR, or change `main` without explicit Product Owner approval.
 - Do not change L0 governance, authority, publication, eligibility, or ingestion controls as part of these Heart milestones.
 - Production dataset ingestion/training remains disabled until its separate governance and deployment review is approved.
 - No mobile compatibility or performance claims until tested on the actual device and environment.

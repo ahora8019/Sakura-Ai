@@ -216,19 +216,19 @@ fn streaming_verification_rejects_malformed_jsonl_records() {
     let malformed = b"{not-json}\n";
     fs::write(&train, malformed).unwrap();
     let manifest_path = published.join("manifest.json");
-    let mut manifest: serde_json::Value =
-        serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
+    let mut manifest = String::from_utf8(fs::read(&manifest_path).unwrap()).unwrap();
     let digest = {
         use sha2::{Digest, Sha256};
         let bytes = Sha256::digest(malformed);
         bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>()
     };
-    manifest["train_sha256"] = serde_json::Value::String(digest);
-    fs::write(
-        &manifest_path,
-        serde_json::to_vec_pretty(&manifest).unwrap(),
-    )
-    .unwrap();
+    let old_field = format!(
+        "\"train_sha256\": \"{}\"",
+        artifact.manifest().train_sha256
+    );
+    let new_field = format!("\"train_sha256\": \"{digest}\"");
+    manifest = manifest.replace(&old_field, &new_field);
+    fs::write(&manifest_path, manifest).unwrap();
 
     assert_eq!(
         store.verify_streaming("synthetic-set", "1.0.0", 1024),

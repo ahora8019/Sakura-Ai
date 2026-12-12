@@ -90,10 +90,7 @@ impl TaskRecord {
         self.transition(TaskStatus::Running, reason)
     }
 
-    pub fn request_confirmation(
-        &mut self,
-        reason: impl Into<String>,
-    ) -> Result<(), TaskError> {
+    pub fn request_confirmation(&mut self, reason: impl Into<String>) -> Result<(), TaskError> {
         self.transition(TaskStatus::AwaitingConfirmation, reason)
     }
 
@@ -144,7 +141,10 @@ impl TaskRecord {
                     | TaskStatus::Cancelled
             ),
             TaskStatus::AwaitingConfirmation => {
-                matches!(next, TaskStatus::Running | TaskStatus::Failed | TaskStatus::Cancelled)
+                matches!(
+                    next,
+                    TaskStatus::Running | TaskStatus::Failed | TaskStatus::Cancelled
+                )
             }
             TaskStatus::Completed | TaskStatus::Failed | TaskStatus::Cancelled => false,
         };

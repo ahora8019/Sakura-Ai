@@ -116,3 +116,11 @@ The acceptance suite was subsequently strengthened on the milestone branch: **ea
 - The acceptance assertion is in `experiments/heart-005/tests/acceptance.rs` within `six_fixed_seeds_produce_repeatable_metrics_and_predictions`.
 - Current status: **NOT COMPLETE under the strengthened gate.** The current configuration fails first on seed 0 / ModularSum (held-out CE 2.107047 vs per-pattern baseline 1.804337) in the latest run #34 (ID `49042664396`). Other per-pattern outcomes for that latest configuration are not yet established because the test stops at the first failing assertion.
 - Do not weaken or remove this gate to make CI green. A revised architecture/inductive bias or a demonstrably better training configuration is required. Any change to the approved 48-unit architecture must be reviewed as a design revision before implementation.
+
+
+## Latest strict-gate recheck
+
+- Best observed training configuration remains batch size 16, learning rate 0.015, weight decay 0.002, with stratified partitions globally shuffled after splitting.
+- Latest dedicated run #37 (ID `49043007193`) fails the per-pattern gate at seed 0 / ModularSum: held-out CE 1.848508 vs baseline 1.804337. Format and Clippy pass; 10 other acceptance tests pass, but the six-seed per-pattern test fails. Root Rust CI run #654 (ID `49043007173`) passes.
+- Hyperparameter variants (weight decay 0.0001, weight decay 0.0015 with learning rate 0.015, and learning rate 0.025) also failed and were not retained.
+- **No architecture revision has been implemented.** The 48-unit MLP remains the best approved baseline; the next step requires Product Owner approval to compare a wider MLP, interaction-feature MLP, or pattern-specific heads.

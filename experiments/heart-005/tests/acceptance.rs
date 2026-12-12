@@ -100,7 +100,13 @@ fn held_out_metrics_are_reported_against_train_only_baseline_for_each_pattern() 
     let evaluation = model.evaluate(&split);
     let baseline = BaselineMetrics::from_training(&split);
 
-    assert!(evaluation.held_out_cross_entropy < baseline.overall_cross_entropy);
+    assert!(
+        evaluation.held_out_cross_entropy < baseline.overall_cross_entropy,
+        "held-out model CE {:.6} must beat train-only baseline {:.6}; per-pattern: {:?}",
+        evaluation.held_out_cross_entropy,
+        baseline.overall_cross_entropy,
+        evaluation.per_pattern
+    );
     for pattern in PatternId::ALL {
         assert!(evaluation.per_pattern[pattern.index()]
             .held_out_cross_entropy

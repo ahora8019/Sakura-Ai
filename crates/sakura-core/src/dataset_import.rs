@@ -677,11 +677,13 @@ impl OwnedDatasetRecord {
                 operation: "read_output",
             }
         })?;
-        let event_sequence_end = record.event_sequence_end.parse::<u64>().map_err(|_| {
-            DatasetImportError::Database {
-                operation: "read_output",
-            }
-        })?;
+        let event_sequence_end =
+            record
+                .event_sequence_end
+                .parse::<u64>()
+                .map_err(|_| DatasetImportError::Database {
+                    operation: "read_output",
+                })?;
         if event_sequence_start == 0 || event_sequence_end < event_sequence_start {
             return Err(DatasetImportError::Database {
                 operation: "read_output",
@@ -856,4 +858,3 @@ fn write_synced_file(
         operation: "write_manifest",
     })
 }
-

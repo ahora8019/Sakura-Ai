@@ -216,6 +216,11 @@ impl DatasetImporter {
                 operation: "configure",
             })?;
         connection
+            .pragma_update(None, "mmap_size", 0_i64)
+            .map_err(|_| DatasetImportError::Database {
+                operation: "configure",
+            })?;
+        connection
             .pragma_update(None, "synchronous", 0_i64)
             .map_err(|_| DatasetImportError::Database {
                 operation: "configure",
@@ -273,7 +278,9 @@ impl DatasetImporter {
             operation: "remove_database",
         })?;
         for suffix in ["-journal", "-wal", "-shm"] {
-            let sidecar = PathBuf::from(format!("{}{suffix}", database_path.display()));
+            let mut sidecar_name = database_path.as_os_str().to_os_string();
+            sidecar_name.push(suffix);
+            let sidecar = PathBuf::from(sidecar_name);
             match fs::remove_file(sidecar) {
                 Ok(()) => {}
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {}

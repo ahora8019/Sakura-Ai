@@ -32,11 +32,12 @@ Prove a complete, bounded neural-learning loop using a tiny character-level next
 1. Training loss decreases on the training split.
 2. Held-out cross-entropy improves over the train-only unigram baseline and held-out exact-match accuracy is at least 95%; otherwise report failure to generalize and do not claim success.
 3. All six held-out context pairs are predicted correctly by the acceptance test; do not describe this toy rule-learning result as broad language generalization.
-4. Same seed/configuration reproduces metrics and predictions within documented deterministic guarantees.
-5. Save/load preserves predictions and evaluation metrics.
-6. Malformed, truncated, incompatible, oversized checkpoints fail closed.
-7. Step and parameter limits are enforced; report parameter count, checkpoint size, training steps, training time, inference latency, and peak memory where the environment exposes them.
-8. Format, Clippy, tests, and CI pass; exact environment and run IDs are recorded in `AGENT_WORKLOG.md`.
+4. Autoregressive generation reproduces the expected alternating toy sequence and enforces context/length validation.
+5. Same seed/configuration reproduces metrics and predictions within documented deterministic guarantees.
+6. Save/load preserves predictions and evaluation metrics.
+7. Malformed, truncated, incompatible, oversized checkpoints fail closed.
+8. Step and parameter limits are enforced; report parameter count, checkpoint size, training steps, training time, inference latency, and peak memory where the environment exposes them.
+9. Format, Clippy, tests, and CI pass; exact environment and run IDs are recorded in `AGENT_WORKLOG.md`.
 
 ## Explicit non-goals
 

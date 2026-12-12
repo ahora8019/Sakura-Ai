@@ -1,11 +1,13 @@
 use heart004_experiment::{Heart004Error, Heart004Model, MAX_TRAINING_STEPS};
 use tempfile::tempdir;
 
+const VOCABULARY: &[u8] = b"abcdef";
+
 #[test]
-fn training_reduces_train_loss_and_beats_train_only_unigram_baseline() {
+fn training_reduces_loss_and_generalizes_to_unseen_second_characters() {
     let mut model = Heart004Model::new(42).expect("valid model");
     let before = model.evaluate();
-    model.train(2_000).expect("bounded training should succeed");
+    model.train(4_000).expect("bounded training should succeed");
     let after = model.evaluate();
 
     assert!(after.training_cross_entropy < before.training_cross_entropy);
@@ -15,7 +17,28 @@ fn training_reduces_train_loss_and_beats_train_only_unigram_baseline() {
         after.held_out_cross_entropy,
         after.unigram_baseline_cross_entropy
     );
-    assert_eq!(model.training_steps(), 2_000);
+    assert!(
+        after.held_out_accuracy >= 0.95,
+        "held-out exact-match accuracy was {}",
+        after.held_out_accuracy
+    );
+    assert_eq!(model.training_steps(), 4_000);
+}
+
+#[test]
+fn unseen_context_combinations_predict_the_first_character() {
+    let mut model = Heart004Model::new(2026).expect("valid model");
+    model.train(4_000).expect("training succeeds");
+
+    for first in VOCABULARY {
+        for unseen_second in b"ef" {
+            let expected = char::from(*first);
+            let actual = model
+                .predict_next_context(char::from(*first), char::from(*unseen_second))
+                .expect("valid vocabulary characters");
+            assert_eq!(actual, expected, "unseen context {first}{unseen_second}");
+        }
+    }
 }
 
 #[test]
@@ -26,15 +49,18 @@ fn fixed_seed_and_training_budget_are_reproducible() {
     second.train(1_500).expect("training succeeds");
 
     assert_eq!(first.evaluate(), second.evaluate());
-    assert_eq!(first.predict_next('a'), second.predict_next('a'));
+    assert_eq!(
+        first.predict_next_context('a', 'f'),
+        second.predict_next_context('a', 'f')
+    );
 }
 
 #[test]
-fn save_load_preserves_predictions_and_evaluation() {
+fn save_load_preserves_predictions_evaluation_and_training_continuation() {
     let mut model = Heart004Model::new(123).expect("valid model");
     model.train(900).expect("training succeeds");
     let expected_metrics = model.evaluate();
-    let expected_prediction = model.predict_next('c');
+    let expected_prediction = model.predict_next_context('c', 'f');
     let directory = tempdir().expect("temporary directory");
     let checkpoint = directory.path().join("heart004.json");
 
@@ -42,25 +68,25 @@ fn save_load_preserves_predictions_and_evaluation() {
     let loaded = Heart004Model::load_checkpoint(&checkpoint).expect("load succeeds");
 
     assert_eq!(loaded.evaluate(), expected_metrics);
-    assert_eq!(loaded.predict_next('c'), expected_prediction);
+    assert_eq!(loaded.predict_next_context('c', 'f'), expected_prediction);
     assert_eq!(loaded.training_steps(), model.training_steps());
 
-    model
-        .train(250)
-        .expect("uninterrupted continuation succeeds");
+    model.train(250).expect("uninterrupted continuation succeeds");
     let mut resumed = loaded;
-    resumed
-        .train(250)
-        .expect("checkpoint continuation succeeds");
+    resumed.train(250).expect("checkpoint continuation succeeds");
     assert_eq!(resumed.evaluate(), model.evaluate());
-    assert_eq!(resumed.predict_next('c'), model.predict_next('c'));
+    assert_eq!(
+        resumed.predict_next_context('c', 'f'),
+        model.predict_next_context('c', 'f')
+    );
 }
 
 #[test]
 fn checkpoint_loader_rejects_truncated_and_unknown_version_files() {
     let directory = tempdir().expect("temporary directory");
     let truncated = directory.path().join("truncated.json");
-    std::fs::write(&truncated, br#"{"version":1,"weights":["#).expect("write fixture");
+    std::fs::write(&truncated, br#"{ "version": 2, "weights":["#)
+        .expect("write fixture");
     assert!(Heart004Model::load_checkpoint(&truncated).is_err());
 
     let unknown = directory.path().join("unknown.json");
@@ -87,7 +113,7 @@ fn checkpoint_loader_rejects_incompatible_parameter_shapes() {
     let path = directory.path().join("wrong-shape.json");
     std::fs::write(
         &path,
-        br#"{"version":1,"vocabulary":"abcdef","embedding_dim":4,"seed":1,"training_steps":0,"embeddings":[],"output_weights":[],"output_bias":[]}"#,
+        br#"{"version":2,"vocabulary":"abcdef","context_length":2,"embedding_dim":4,"seed":1,"training_steps":0,"embeddings":[],"output_weights":[],"output_bias":[]}"#,
     )
     .expect("write fixture");
 

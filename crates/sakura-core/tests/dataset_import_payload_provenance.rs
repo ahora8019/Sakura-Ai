@@ -258,7 +258,7 @@ fn generated_provenance_record_obeys_the_same_record_size_limit_as_input() {
     let input = "approved input";
     let target = "approved target";
     let mut resolver = Resolver(Some(published(input, target)));
-    let input_line = format!("{}\\n", input_record(input, target));
+    let input_line = format!("{}\n", input_record(input, target));
     let options = DatasetImportOptions {
         max_record_bytes: input_line.len(),
         ..DatasetImportOptions::default()
@@ -300,7 +300,7 @@ fn resolver_unavailability_and_integrity_failures_are_distinct_and_fail_closed()
     for (resolver_error, expected_error) in cases {
         let root = temp_root();
         let source = format!(
-            "{}\\n",
+            "{}\n",
             input_record("approved input", "approved target")
         );
         let mut resolver = FailingResolver(resolver_error);

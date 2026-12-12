@@ -6,7 +6,7 @@
 //! manifest is atomically published.
 
 use std::fs::{self, File, OpenOptions};
-use std::io::{BufRead, BufWriter, Write};
+use std::io::{self, BufRead, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use rusqlite::{params, Connection, OptionalExtension, Transaction};

@@ -606,3 +606,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Tests added:** durable receipt round-trip, invalid HMAC rejection, nonce replay rejection, and revocation hiding the receipt from resolver lookups.
 - **Verification:** Test-first commit created. Workflow run lookup has not yet returned a run; no RED/CI failure or test-pass claim is made. No implementation or production ingestion activation.
 - **Next action:** Obtain the test-first CI result, then implement the smallest migration and receipt-store contract. Keep `main` untouched; no merge or PR.
+
+
+- **L0-C-002 RED verification:** GitHub Actions run #475 (ID `49023648455`) completed with formatting passing and Clippy failing at compile time, as expected for the test-first phase. The compiler confirms the new receipt API is absent: redaction scope helpers, authenticated registration/revocation methods, and the `RedactionReviewResolver` implementation are not yet present. Tests did not execute because compilation stopped. This is a deliberate RED result, not a regression in the previously green baseline.
+- **Next:** Implement schema v3 migration plus append-only authenticated receipt/revocation persistence, then rerun the complete CI suite. No production ingestion, merge, PR, or main-branch change.

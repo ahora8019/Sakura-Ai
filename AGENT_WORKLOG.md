@@ -406,3 +406,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Security review correction:** Reviewer proofs now bind the operation, evidence reference, and canonical metadata/revocation scope digest, not merely the actor and nonce. This prevents a valid proof from being substituted to approve different evidence or revoke a different item/reason. Tests now sign exact operation scopes.
+
+
+- **Proof binding refinement:** Tests now construct and sign the complete action/resource/scope tuple. Reviewer identity, key ID, nonce, operation, resource, canonical metadata digest, and validity window are all covered by HMAC.

@@ -149,7 +149,15 @@ fn invalid_or_expired_reviewer_proofs_fail_closed() {
     let keys = Keys;
     let auth = HmacReviewerAuthenticator::new(&keys, 300);
 
-    let mut forged = proof("nonce-000000000002", 90, 200);
+    let mut forged = proof(
+        "reviewer:alice",
+        "nonce-000000000002",
+        90,
+        200,
+        "record_evidence",
+        "evidence:one",
+        &ReviewerProof::evidence_scope_sha256(&evidence()),
+    );
     let replacement = if forged.signature_hex.starts_with('0') {
         "1"
     } else {

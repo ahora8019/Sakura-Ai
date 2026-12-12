@@ -542,6 +542,7 @@ impl<'a> HmacReviewerAuthenticator<'a> {
                 .chars()
                 .chain(proof.key_id.chars())
                 .chain(proof.nonce.chars())
+                .chain(proof.resource_ref.chars())
                 .any(char::is_control)
         {
             return Err(ReviewerAuthError::InvalidProof);

@@ -26,7 +26,7 @@ CREATE TRIGGER governance_evidence_no_delete BEFORE DELETE ON governance_evidenc
 const CREATE_REVIEW_SCHEMA: &str = "
 CREATE TABLE reviewer_nonces (
  reviewer_ref TEXT NOT NULL, key_id TEXT NOT NULL, nonce TEXT NOT NULL,
- operation TEXT NOT NULL CHECK(operation IN ('record_evidence', 'revoke_evidence')),
+ operation TEXT NOT NULL CHECK(operation IN ('record_evidence', 'revoke_evidence', 'record_redaction_review', 'revoke_redaction_review')),
  resource_ref TEXT NOT NULL CHECK(length(trim(resource_ref)) > 0),
  scope_sha256 TEXT NOT NULL CHECK(length(scope_sha256) = 64),
  signature_sha256 TEXT NOT NULL CHECK(length(signature_sha256) = 64),
@@ -448,9 +448,36 @@ impl SqliteAuthorityStore {
                         operation: "schema",
                     })?;
             }
+
+            (2, APPLICATION_ID) => {
+                let transaction = c.transaction_with_behavior(TransactionBehavior::Exclusive)
+                    .map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
+                transaction.execute_batch("
+                    DROP TRIGGER reviewer_nonces_no_update;
+                    DROP TRIGGER reviewer_nonces_no_delete;
+                    ALTER TABLE reviewer_nonces RENAME TO reviewer_nonces_v2;
+                    CREATE TABLE reviewer_nonces (
+                      reviewer_ref TEXT NOT NULL, key_id TEXT NOT NULL, nonce TEXT NOT NULL,
+                      operation TEXT NOT NULL CHECK(operation IN ('record_evidence', 'revoke_evidence', 'record_redaction_review', 'revoke_redaction_review')),
+                      resource_ref TEXT NOT NULL CHECK(length(trim(resource_ref)) > 0),
+                      scope_sha256 TEXT NOT NULL CHECK(length(scope_sha256) = 64),
+                      signature_sha256 TEXT NOT NULL CHECK(length(signature_sha256) = 64),
+                      issued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER NOT NULL,
+                      PRIMARY KEY (reviewer_ref, key_id, nonce)
+                    ) WITHOUT ROWID;
+                    INSERT INTO reviewer_nonces SELECT * FROM reviewer_nonces_v2;
+                    DROP TABLE reviewer_nonces_v2;
+                    CREATE TRIGGER reviewer_nonces_no_update BEFORE UPDATE ON reviewer_nonces BEGIN SELECT RAISE(ABORT, 'immutable'); END;
+                    CREATE TRIGGER reviewer_nonces_no_delete BEFORE DELETE ON reviewer_nonces BEGIN SELECT RAISE(ABORT, 'immutable'); END;
+                ")
+                .and_then(|()| transaction.execute_batch(CREATE_REDACTION_SCHEMA))
+                .and_then(|()| transaction.execute_batch("PRAGMA user_version=3;"))
+                .map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
+                transaction.commit().map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
+            }
             (SCHEMA_VERSION, APPLICATION_ID) => {
                 let n:i64=c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE (type='table' AND name IN('trusted_sources','governance_evidence','reviewer_nonces','evidence_revocations')) OR (type='trigger' AND name IN('trusted_sources_no_update','trusted_sources_no_delete','governance_evidence_no_update','governance_evidence_no_delete','reviewer_nonces_no_update','reviewer_nonces_no_delete','evidence_revocations_no_update','evidence_revocations_no_delete'))",[],|r|r.get(0)).map_err(|_|AuthorityStoreError::Database{operation:"schema"})?;
-                if n != 12 {
+                if n != 18 {
                     return Err(AuthorityStoreError::InvalidRecord);
                 }
             }

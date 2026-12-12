@@ -793,7 +793,6 @@ impl ReviewerProof {
         )
     }
 
-
     #[must_use]
     pub fn redaction_review_scope_sha256(e: &RedactionReviewEvidence) -> String {
         scope_sha256(

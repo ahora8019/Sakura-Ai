@@ -650,7 +650,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 ### HEART-005 — implementation and aggregate acceptance — 2026-12-13
-- **Status:** Aggregate acceptance gates passed; per-pattern limitation remains explicit. Do not claim robust learning of all three patterns or general reasoning. No production integration, PR, merge, or main-branch change.
+- **Status:** Aggregate-only gate passed, but the later strengthened per-pattern gate is not met. HEART-005 remains open. Do not claim robust learning of all three patterns or general reasoning. No production integration, PR, merge, or main-branch change.
 - **Branch:** `milestones/heart-005`; implementation branch remains isolated from `main`.
 - **Latest source/test commit before this worklog update:** `dc065e20fc6fc3b32dd67f27e7b89b4c7d4516e7`.
 - **Design:** Approved Product Owner design at `docs/superpowers/specs/2026-12-13-heart-005-multi-pattern-learning-design.md`; implementation plan at `docs/superpowers/plans/2026-12-13-heart-005-implementation-plan.md`.
@@ -674,3 +674,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Performance:** Seed-42 training (20,000 steps) 209,567,032 ns; inference average 277 ns/call over 20,000 calls; checkpoint 27,360 bytes; runtime-only peak RSS 2,756 KiB. These are hosted Linux x86_64 results only, not Android/ARM/mobile claims.
 - **Decision:** HEART-005's aggregate six-seed acceptance criteria pass. The current 48-unit design does not demonstrate per-pattern generalization for modular sum. Do not change architecture or claim complete mastery silently. Next decision is whether to open a separately approved design revision (e.g. stronger inductive bias/architecture) before a new milestone.
 - **Boundaries:** No Transformer, GPU, Burn/Candle, external ingestion, L0 changes, mobile deployment claims, PR, merge, or main-branch edits.
+
+
+### HEART-005 — strengthened per-pattern gate and current blocker — 2026-12-13
+- **Status:** OPEN / NOT COMPLETE. The Product Owner's stricter acceptance test now requires each rule family to beat its own train-only baseline for every fixed seed. Do not revert or weaken this test to obtain a green workflow.
+- **New acceptance test:** Commit `c83e3e76441a3bbc208979b55c1b1267c89f2b33` added a per-pattern baseline assertion for all six fixed seeds.
+- **Training-data correction:** Commit `a7f63285f645fb9ce38d9ca59cbef258db05819b` globally shuffles the already-stratified training and held-out partitions after per-pattern splitting, preventing long contiguous blocks of a single pattern in minibatches. Stratified counts and train/held-out disjointness remain intact.
+- **Hyperparameter experiments:** Subsequent configurations tested weight decay 0.0001, 0.0015, and learning rate 0.025. They did not satisfy the stricter per-pattern gate. Do not claim these variants as qualified.
+- **Latest dedicated workflow:** Run #34 (ID `49042664396`) passed Format and Clippy but failed the six-seed per-pattern acceptance test. First failure: seed 0 / ModularSum held-out cross-entropy 2.107047 vs its train-only baseline 1.804337. Because the test stops on the first failure, other per-pattern results for this exact configuration are not established by this run.
+- **Root Rust CI:** Run #650 (ID `49042664387`) passed on the code commit preceding the latest experiment configuration; no production runtime code changed.
+- **Latest code commit at this note:** `b1d6db64e2b9cecf90c924532fc3fc90aba27fea`. Latest spec clarification is recorded in `docs/superpowers/specs/2026-12-13-heart-005-multi-pattern-learning-design.md`.
+- **Current technical diagnosis:** The approved 21→48 ReLU MLP underfits ModularSum under the current synthetic split/training budget. Aggregate CE improvement is not enough under the strengthened gate. A different inductive bias or larger/revised architecture may be necessary.
+- **Next action:** Stop hyperparameter-only iteration unless a measurable hypothesis is available. Prepare a design revision comparing (a) wider 96/128-unit MLP, (b) a small interaction-feature/structured-input MLP, and (c) separate pattern-specific heads. Obtain Product Owner approval before changing the approved 48-unit architecture or training contract.
+- **Boundaries:** Keep the failing acceptance test. No main changes, PR, merge, L0 changes, external ingestion, GPU/Burn/Candle, or mobile claims.

@@ -1,12 +1,12 @@
 //! Foundational contracts and runtime primitives for Sakura AI.
 
 pub mod config;
-pub mod task;
 pub mod scheduler;
+pub mod task;
 
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
-pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
 pub use scheduler::{Scheduler, SchedulerError};
+pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
 
 /// The action the runtime should take after policy evaluation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -337,3 +337,23 @@ fn missing_registry_file_fails_closed_as_unavailable() {
 
     fs::remove_dir_all(root).unwrap();
 }
+
+
+#[test]
+fn registry_rejects_unknown_schema_versions_instead_of_reinitializing() {
+    let root = temp_root("schema-version");
+    fs::create_dir_all(&root).unwrap();
+    let database = root.join("provenance.sqlite3");
+    drop(ProvenanceRegistry::open(&database).unwrap());
+
+    let connection = Connection::open(&database).unwrap();
+    connection.pragma_update(None, "user_version", 999_i64).unwrap();
+    drop(connection);
+
+    assert_eq!(
+        ProvenanceRegistry::open(&database).unwrap_err(),
+        ProvenanceRegistryError::UnsupportedSchemaVersion { found: 999 }
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}

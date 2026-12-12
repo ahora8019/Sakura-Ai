@@ -1,0 +1,230 @@
+//! Bounded FIFO task scheduler with explicit backpressure and lifecycle control.
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+use crate::{ConfigError, RuntimeConfig, TaskError, TaskRecord, TaskStatus};
+
+/// Coordinates queued and active tasks without spawning threads or processes.
+/// A host runtime owns worker execution and calls the lifecycle methods below.
+pub struct Scheduler {
+    config: RuntimeConfig,
+    max_queued_tasks: usize,
+    queue: VecDeque<String>,
+    active: BTreeSet<String>,
+    tasks: BTreeMap<String, TaskRecord>,
+}
+
+impl Scheduler {
+    /// Construct a scheduler after validating runtime limits.
+    pub fn new(
+        config: RuntimeConfig,
+        max_queued_tasks: usize,
+    ) -> Result<Self, SchedulerError> {
+        config.validate().map_err(SchedulerError::InvalidConfig)?;
+        if max_queued_tasks == 0 {
+            return Err(SchedulerError::ZeroQueueCapacity);
+        }
+
+        Ok(Self {
+            config,
+            max_queued_tasks,
+            queue: VecDeque::new(),
+            active: BTreeSet::new(),
+            tasks: BTreeMap::new(),
+        })
+    }
+
+    /// Accept a task or return it intact when the pending queue is full.
+    pub fn submit(&mut self, mut task: TaskRecord) -> Result<(), SchedulerError> {
+        let id = task.id().to_owned();
+        if self.tasks.contains_key(&id) {
+            return Err(SchedulerError::DuplicateTaskId { id });
+        }
+        if self.queue.len() >= self.max_queued_tasks {
+            return Err(SchedulerError::QueueFull { task });
+        }
+
+        task.queue("accepted by scheduler")
+            .map_err(SchedulerError::Task)?;
+        self.queue.push_back(id.clone());
+        self.tasks.insert(id, task);
+        Ok(())
+    }
+
+    /// Start queued tasks in FIFO order until the configured active limit is met.
+    /// Returned IDs are leases for the host to hand to its worker executor.
+    pub fn dispatch_ready(&mut self) -> Vec<String> {
+        let mut dispatched = Vec::new();
+        while self.active.len() < self.config.max_concurrent_tasks {
+            let Some(id) = self.queue.pop_front() else {
+                break;
+            };
+            let Some(task) = self.tasks.get_mut(&id) else {
+                continue;
+            };
+            if task.start("dispatched by scheduler").is_ok() {
+                self.active.insert(id.clone());
+                dispatched.push(id);
+            }
+        }
+        dispatched
+    }
+
+    /// Consume one execution step for an active task.
+    pub fn consume_step(&mut self, id: &str) -> Result<(), SchedulerError> {
+        self.ensure_active(id)?;
+        self.tasks
+            .get_mut(id)
+            .ok_or_else(|| SchedulerError::UnknownTask { id: id.to_owned() })?
+            .consume_step()
+            .map_err(SchedulerError::Task)
+    }
+
+    /// Mark an active task complete and release its execution slot.
+    pub fn complete(&mut self, id: &str, reason: impl Into<String>) -> Result<(), SchedulerError> {
+        self.ensure_active(id)?;
+        self.tasks
+            .get_mut(id)
+            .ok_or_else(|| SchedulerError::UnknownTask { id: id.to_owned() })?
+            .complete(reason)
+            .map_err(SchedulerError::Task)?;
+        self.active.remove(id);
+        Ok(())
+    }
+
+    /// Mark an active task failed and release its execution slot.
+    pub fn fail(&mut self, id: &str, reason: impl Into<String>) -> Result<(), SchedulerError> {
+        self.ensure_active(id)?;
+        self.tasks
+            .get_mut(id)
+            .ok_or_else(|| SchedulerError::UnknownTask { id: id.to_owned() })?
+            .fail(reason)
+            .map_err(SchedulerError::Task)?;
+        self.active.remove(id);
+        Ok(())
+    }
+
+    /// Pause an active task for confirmation and release its execution slot.
+    pub fn request_confirmation(
+        &mut self,
+        id: &str,
+        reason: impl Into<String>,
+    ) -> Result<(), SchedulerError> {
+        self.ensure_active(id)?;
+        self.tasks
+            .get_mut(id)
+            .ok_or_else(|| SchedulerError::UnknownTask { id: id.to_owned() })?
+            .request_confirmation(reason)
+            .map_err(SchedulerError::Task)?;
+        self.active.remove(id);
+        Ok(())
+    }
+
+    /// Resume a confirmation-paused task if an execution slot is available.
+    pub fn resume(
+        &mut self,
+        id: &str,
+        reason: impl Into<String>,
+    ) -> Result<(), SchedulerError> {
+        if self.active.len() >= self.config.max_concurrent_tasks {
+            return Err(SchedulerError::CapacityFull);
+        }
+        let task = self
+            .tasks
+            .get_mut(id)
+            .ok_or_else(|| SchedulerError::UnknownTask { id: id.to_owned() })?;
+        task.resume(reason).map_err(SchedulerError::Task)?;
+        self.active.insert(id.to_owned());
+        Ok(())
+    }
+
+    /// Cancel a created/queued/running/paused task and release any queue or slot.
+    pub fn cancel(
+        &mut self,
+        id: &str,
+        reason: impl Into<String>,
+    ) -> Result<(), SchedulerError> {
+        let task = self
+            .tasks
+            .get_mut(id)
+            .ok_or_else(|| SchedulerError::UnknownTask { id: id.to_owned() })?;
+        task.cancel(reason).map_err(SchedulerError::Task)?;
+        self.queue.retain(|queued_id| queued_id != id);
+        self.active.remove(id);
+        Ok(())
+    }
+
+    /// Inspect a task record, including terminal records and its audit history.
+    #[must_use]
+    pub fn task(&self, id: &str) -> Option<&TaskRecord> {
+        self.tasks.get(id)
+    }
+
+    #[must_use]
+    pub fn active_count(&self) -> usize {
+        self.active.len()
+    }
+
+    #[must_use]
+    pub fn queued_count(&self) -> usize {
+        self.queue.len()
+    }
+
+    #[must_use]
+    pub const fn max_concurrent_tasks(&self) -> usize {
+        self.config.max_concurrent_tasks
+    }
+
+    #[must_use]
+    pub const fn max_queued_tasks(&self) -> usize {
+        self.max_queued_tasks
+    }
+
+    fn ensure_active(&self, id: &str) -> Result<(), SchedulerError> {
+        if !self.tasks.contains_key(id) {
+            return Err(SchedulerError::UnknownTask { id: id.to_owned() });
+        }
+        if !self.active.contains(id) {
+            return Err(SchedulerError::TaskNotActive { id: id.to_owned() });
+        }
+        Ok(())
+    }
+}
+
+/// Stable scheduler failures. Queue overflow returns ownership of the rejected task.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SchedulerError {
+    InvalidConfig(ConfigError),
+    ZeroQueueCapacity,
+    QueueFull { task: TaskRecord },
+    DuplicateTaskId { id: String },
+    CapacityFull,
+    UnknownTask { id: String },
+    TaskNotActive { id: String },
+    Task(TaskError),
+}
+
+impl SchedulerError {
+    #[must_use]
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::InvalidConfig(error) => error.code(),
+            Self::ZeroQueueCapacity => "scheduler.zero_queue_capacity",
+            Self::QueueFull { .. } => "scheduler.queue_full",
+            Self::DuplicateTaskId { .. } => "scheduler.duplicate_task_id",
+            Self::CapacityFull => "scheduler.capacity_full",
+            Self::UnknownTask { .. } => "scheduler.unknown_task",
+            Self::TaskNotActive { .. } => "scheduler.task_not_active",
+            Self::Task(error) => error.code(),
+        }
+    }
+
+    /// Recover the task rejected by queue backpressure, if this is that error.
+    #[must_use]
+    pub fn into_task(self) -> Option<TaskRecord> {
+        match self {
+            Self::QueueFull { task } => Some(task),
+            _ => None,
+        }
+    }
+}

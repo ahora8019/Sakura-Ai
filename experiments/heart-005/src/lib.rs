@@ -320,26 +320,17 @@ impl Heart005Model {
                 );
             }
 
-            let mut gradients = Vec::with_capacity(PARAMETER_COUNT);
-            gradients.extend(input_gradient.into_iter().map(|value| value / BATCH_SIZE as f64));
-            gradients.extend(hidden_bias_gradient.into_iter().map(|value| value / BATCH_SIZE as f64));
-            gradients.extend(output_gradient.into_iter().map(|value| value / BATCH_SIZE as f64));
-            gradients.extend(output_bias_gradient.into_iter().map(|value| value / BATCH_SIZE as f64));
-
-            let mut parameters = Vec::with_capacity(PARAMETER_COUNT);
-            parameters.extend_from_slice(&self.input_weights);
-            parameters.extend_from_slice(&self.hidden_bias);
-            parameters.extend_from_slice(&self.output_weights);
-            parameters.extend_from_slice(&self.output_bias);
-            adam_update(&mut parameters, &gradients, &mut self.first_moments, &mut self.second_moments, self.training_steps + 1);
             let mut cursor = 0;
-            self.input_weights.copy_from_slice(&parameters[cursor..cursor + self.input_weights.len()]);
-            cursor += self.input_weights.len();
-            self.hidden_bias.copy_from_slice(&parameters[cursor..cursor + self.hidden_bias.len()]);
-            cursor += self.hidden_bias.len();
-            self.output_weights.copy_from_slice(&parameters[cursor..cursor + self.output_weights.len()]);
-            cursor += self.output_weights.len();
-            self.output_bias.copy_from_slice(&parameters[cursor..cursor + self.output_bias.len()]);
+            let input_end = cursor + self.input_weights.len();
+            adam_update(&mut self.input_weights, &input_gradient, &mut self.first_moments[cursor..input_end], &mut self.second_moments[cursor..input_end], self.training_steps + 1);
+            cursor = input_end;
+            let hidden_end = cursor + self.hidden_bias.len();
+            adam_update(&mut self.hidden_bias, &hidden_bias_gradient, &mut self.first_moments[cursor..hidden_end], &mut self.second_moments[cursor..hidden_end], self.training_steps + 1);
+            cursor = hidden_end;
+            let output_end = cursor + self.output_weights.len();
+            adam_update(&mut self.output_weights, &output_gradient, &mut self.first_moments[cursor..output_end], &mut self.second_moments[cursor..output_end], self.training_steps + 1);
+            cursor = output_end;
+            adam_update(&mut self.output_bias, &output_bias_gradient, &mut self.first_moments[cursor..], &mut self.second_moments[cursor..], self.training_steps + 1);
             self.training_steps += 1;
         }
         Ok(())
@@ -546,14 +537,12 @@ impl Heart005Model {
         output_bias_gradient: &mut [f64; VOCABULARY_SIZE],
     ) {
         let input = encode(example);
-        let mut hidden_pre = [0.0; HIDDEN_SIZE];
         let mut hidden = [0.0; HIDDEN_SIZE];
         for unit in 0..HIDDEN_SIZE {
             let mut activation = self.hidden_bias[unit];
             for feature in 0..INPUT_SIZE {
                 activation += input[feature] * self.input_weights[feature * HIDDEN_SIZE + unit];
             }
-            hidden_pre[unit] = activation;
             hidden[unit] = activation.tanh();
         }
 
@@ -606,7 +595,7 @@ fn adam_update(
     let beta1_correction = 1.0 - ADAM_BETA1.powf(step as f64);
     let beta2_correction = 1.0 - ADAM_BETA2.powf(step as f64);
     for index in 0..parameters.len() {
-        let gradient = gradients[index];
+        let gradient = gradients[index] / BATCH_SIZE as f64;
         first_moments[index] = ADAM_BETA1 * first_moments[index] + (1.0 - ADAM_BETA1) * gradient;
         second_moments[index] = ADAM_BETA2 * second_moments[index] + (1.0 - ADAM_BETA2) * gradient * gradient;
         let first_hat = first_moments[index] / beta1_correction;

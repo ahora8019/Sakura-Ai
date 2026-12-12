@@ -85,42 +85,49 @@ impl DatasetStore {
             operation: "create_root",
         })?;
         let dataset_parent = canonical_root.join(dataset_id);
-        let parent_metadata = fs::symlink_metadata(&dataset_parent).map_err(|_| {
-            DatasetStoreError::Io { operation: "create_parent" }
-        })?;
+        let parent_metadata =
+            fs::symlink_metadata(&dataset_parent).map_err(|_| DatasetStoreError::Io {
+                operation: "create_parent",
+            })?;
         if parent_metadata.file_type().is_symlink() || !parent_metadata.is_dir() {
             return Err(DatasetStoreError::InvalidPathComponent);
         }
-        let canonical_parent = fs::canonicalize(&dataset_parent).map_err(|_| {
-            DatasetStoreError::Io { operation: "create_parent" }
-        })?;
+        let canonical_parent =
+            fs::canonicalize(&dataset_parent).map_err(|_| DatasetStoreError::Io {
+                operation: "create_parent",
+            })?;
         if !canonical_parent.starts_with(&canonical_root) {
             return Err(DatasetStoreError::InvalidPathComponent);
         }
 
         let published_path = canonical_parent.join(version);
-        let metadata = fs::symlink_metadata(&published_path).map_err(|_| {
-            DatasetStoreError::Io { operation: "read_manifest" }
-        })?;
+        let metadata =
+            fs::symlink_metadata(&published_path).map_err(|_| DatasetStoreError::Io {
+                operation: "read_manifest",
+            })?;
         if metadata.file_type().is_symlink() || !metadata.is_dir() {
             return Err(DatasetStoreError::InvalidPathComponent);
         }
 
         let manifest_path = published_path.join("manifest.json");
-        let manifest_metadata = fs::symlink_metadata(&manifest_path).map_err(|_| {
-            DatasetStoreError::Io { operation: "read_manifest" }
-        })?;
+        let manifest_metadata =
+            fs::symlink_metadata(&manifest_path).map_err(|_| DatasetStoreError::Io {
+                operation: "read_manifest",
+            })?;
         if manifest_metadata.file_type().is_symlink() || !manifest_metadata.is_file() {
             return Err(DatasetStoreError::InvalidPathComponent);
         }
-        let manifest_bytes = fs::read(manifest_path).map_err(|_| {
-            DatasetStoreError::Io { operation: "read_manifest" }
+        let manifest_bytes = fs::read(manifest_path).map_err(|_| DatasetStoreError::Io {
+            operation: "read_manifest",
         })?;
         let manifest: DatasetManifest = serde_json::from_slice(&manifest_bytes)
             .map_err(|_| DatasetStoreError::ManifestMismatch)?;
         let canonical_manifest = serde_json::to_vec_pretty(&manifest)
             .map_err(|_| DatasetStoreError::ManifestMismatch)?;
-        if canonical_manifest != manifest_bytes || manifest.dataset_id != dataset_id || manifest.version != version {
+        if canonical_manifest != manifest_bytes
+            || manifest.dataset_id != dataset_id
+            || manifest.version != version
+        {
             return Err(DatasetStoreError::ManifestMismatch);
         }
 
@@ -130,14 +137,15 @@ impl DatasetStore {
             (DatasetSplit::Test, "test.jsonl"),
         ] {
             let split_path = published_path.join(filename);
-            let split_metadata = fs::symlink_metadata(&split_path).map_err(|_| {
-                DatasetStoreError::Io { operation: "read_split" }
-            })?;
+            let split_metadata =
+                fs::symlink_metadata(&split_path).map_err(|_| DatasetStoreError::Io {
+                    operation: "read_split",
+                })?;
             if split_metadata.file_type().is_symlink() || !split_metadata.is_file() {
                 return Err(DatasetStoreError::InvalidPathComponent);
             }
-            let bytes = fs::read(split_path).map_err(|_| {
-                DatasetStoreError::Io { operation: "read_split" }
+            let bytes = fs::read(split_path).map_err(|_| DatasetStoreError::Io {
+                operation: "read_split",
             })?;
             if sha256_hex(&bytes) != manifest.split_sha256(split) {
                 return Err(DatasetStoreError::ChecksumMismatch { split });

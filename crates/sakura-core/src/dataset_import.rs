@@ -392,9 +392,7 @@ impl DatasetImporter {
                     field: "event_sequence_range",
                 });
             }
-            if published.payload_sha256()
-                != training_payload_sha256(&record.input, &record.target)
-            {
+            if published.payload_sha256() != training_payload_sha256(&record.input, &record.target) {
                 return Err(DatasetImportError::ProvenanceMismatch {
                     field: "payload_sha256",
                 });

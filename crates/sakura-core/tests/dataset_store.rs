@@ -118,6 +118,8 @@ fn dataset_store_error_codes_are_stable_for_all_io_operations() {
         ("sync_file", "dataset_store.sync_file_failed"),
         ("sync_staging", "dataset_store.sync_staging_failed"),
         ("publish", "dataset_store.publish_failed"),
+        ("read_manifest", "dataset_store.read_manifest_failed"),
+        ("read_split", "dataset_store.read_split_failed"),
         ("unknown", "dataset_store.io_failed"),
     ];
 
@@ -158,6 +160,28 @@ fn detects_partition_tampering_after_publication() {
         Err(DatasetStoreError::ChecksumMismatch {
             split: DatasetSplit::Train
         })
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn rejects_symlinked_partition_during_verification() {
+    use std::os::unix::fs::symlink;
+
+    let root = temp_root("symlink");
+    let artifact = artifact("synthetic-set", "1.0.0");
+    let store = DatasetStore::new(&root);
+    let published = store.publish(&artifact).unwrap();
+    let outside = root.join("outside.jsonl");
+    fs::write(&outside, b"external data").unwrap();
+
+    fs::remove_file(published.join("train.jsonl")).unwrap();
+    symlink(&outside, published.join("train.jsonl")).unwrap();
+
+    assert_eq!(
+        store.verify("synthetic-set", "1.0.0"),
+        Err(DatasetStoreError::InvalidPathComponent)
     );
     fs::remove_dir_all(root).unwrap();
 }

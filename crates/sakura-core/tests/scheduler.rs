@@ -81,7 +81,9 @@ fn confirmation_releases_slot_and_resume_waits_for_capacity() {
     scheduler.submit(task("b")).unwrap();
     scheduler.dispatch_ready();
 
-    scheduler\n        .request_confirmation("a", "approval required")\n        .unwrap();
+    scheduler
+        .request_confirmation("a", "approval required")
+        .unwrap();
     assert_eq!(
         scheduler.task("a").unwrap().status(),
         TaskStatus::AwaitingConfirmation
@@ -101,7 +103,9 @@ fn confirmation_releases_slot_and_resume_waits_for_capacity() {
 #[test]
 fn task_budget_exhaustion_can_be_failed_through_scheduler() {
     let mut scheduler = scheduler(1, 1);
-    scheduler\n        .submit(TaskRecord::new("limited", 1).unwrap())\n        .unwrap();
+    scheduler
+        .submit(TaskRecord::new("limited", 1).unwrap())
+        .unwrap();
     scheduler.dispatch_ready();
     scheduler.consume_step("limited").unwrap();
     assert_eq!(
@@ -110,7 +114,10 @@ fn task_budget_exhaustion_can_be_failed_through_scheduler() {
     );
 
     scheduler.fail("limited", "step budget exhausted").unwrap();
-    assert_eq!(\n        scheduler.task("limited").unwrap().status(),\n        TaskStatus::Failed\n    );
+    assert_eq!(
+        scheduler.task("limited").unwrap().status(),
+        TaskStatus::Failed
+    );
     assert_eq!(scheduler.active_count(), 0);
 }
 

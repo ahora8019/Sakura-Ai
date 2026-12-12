@@ -252,6 +252,22 @@ fn streaming_verification_rejects_records_without_jsonl_terminators() {
     }
     fs::write(&train, &bytes).unwrap();
 
+    // Keep the manifest consistent so the missing terminator is the failure.
+    let manifest_path = published.join("manifest.json");
+    let mut manifest = String::from_utf8(fs::read(&manifest_path).unwrap()).unwrap();
+    let digest = {
+        use sha2::{Digest, Sha256};
+        let digest = Sha256::digest(&bytes);
+        digest
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>()
+    };
+    let old_field = format!("\"train_sha256\": \"{}\"", artifact.manifest().train_sha256);
+    let new_field = format!("\"train_sha256\": \"{digest}\"");
+    manifest = manifest.replace(&old_field, &new_field);
+    fs::write(&manifest_path, manifest).unwrap();
+
     assert_eq!(
         store.verify_streaming("synthetic-set", "1.0.0", 1024 * 1024),
         Err(DatasetStoreError::InvalidJsonlRecord {

@@ -70,3 +70,16 @@ fn resource_limits_are_enforced_before_parameter_mutation() {
     assert_eq!(model.evaluate(), metrics_before);
     assert_eq!(model.training_steps(), u64::from(MAX_TRAINING_STEPS));
 }
+
+#[test]
+fn checkpoint_loader_rejects_incompatible_parameter_shapes() {
+    let directory = tempdir().expect("temporary directory");
+    let path = directory.path().join("wrong-shape.json");
+    std::fs::write(
+        &path,
+        br#"{"version":1,"vocabulary":"abcdef","embedding_dim":4,"seed":1,"training_steps":0,"embeddings":[],"output_weights":[],"output_bias":[]}"#,
+    )
+    .expect("write fixture");
+
+    assert!(Heart004Model::load_checkpoint(&path).is_err());
+}

@@ -2,11 +2,11 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use rusqlite::Connection;
 use sakura_core::{
     AuthorityStoreError, EvidenceStatus, GovernanceEvidence, HmacReviewerAuthenticator,
     ReviewerAuthError, ReviewerKeyResolver, ReviewerProof, SqliteAuthorityStore,
 };
-use rusqlite::Connection;
 use sha2::{Digest, Sha256};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -326,7 +326,6 @@ fn reviewer_cannot_revoke_another_reviewers_evidence() {
     assert!(store.resolve_evidence("evidence:one").unwrap().is_some());
     fs::remove_dir_all(root).unwrap();
 }
-
 
 #[test]
 fn signed_proof_cannot_be_substituted_for_altered_evidence_metadata() {

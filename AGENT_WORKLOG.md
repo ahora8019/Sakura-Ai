@@ -415,3 +415,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Formatting correction:** Run #393 (ID `48995588830`) failed only at rustfmt; Clippy/tests were skipped. Applied the exact rustfmt diff to the authority module and reviewer tests, preserving the additional migration and scope-substitution regressions.
+
+
+- **Formatting correction 3:** Run #395 (ID `48995710504`) found only test import ordering and one extra blank line in `reviewer_governance.rs`; implementation module formatting passed. Corrected both; awaiting full CI.

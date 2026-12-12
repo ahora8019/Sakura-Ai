@@ -523,3 +523,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Dependencies:** No new crates or custom error abstraction added.
 - **Repository boundary:** All work remained on `research/f1-feasibility`; `main` was not modified. No merge or PR was created.
 - **Next task:** `SAKURA-F2-C-002` — define structured logging/tracing and redaction rules, then implement the smallest backend-neutral contract with tests. Artifact/schema versioning and Windows support scope remain open for F2-C.
+
+
+### SAKURA-F2-C-002 — Structured logging and redaction (TDD start)
+- **Status:** In progress; test-first contract committed, implementation and CI verification pending.
+- **Branch:** `research/f1-feasibility`
+- **Test-first commit:** `2b9e06535e256858a7fa974ea56c07dbcaa457b7` adds `crates/sakura-core/tests/structured_logging.rs`.
+- **Design direction:** Keep logging backend-neutral and dependency-free. Structured records will contain a stable event code and typed numeric/boolean fields only; free-form strings, prompts, tool inputs/outputs, secrets, and arbitrary diagnostic messages are not valid field values. Apply the configured `LogLevel` threshold before forwarding records to a sink.
+- **TDD:** The new integration tests specify typed-field construction, in-memory sink delivery, configured severity filtering, and deterministic level ordering. The tests are expected to fail to compile until the public logging contract is implemented; no implementation has been added yet.
+- **Verification boundary:** No local Cargo toolchain is available in this workflow. GitHub Actions status for the test-first commit has not yet been returned; do not claim a RED CI run until a failed run is observed.
+- **Next action:** Implement the smallest safe contract in a dedicated Core module, export it, run formatting/Clippy/full workspace tests through GitHub Actions, and document the distinction between sanitized telemetry and the existing payload-bearing RuntimeEvent audit stream.

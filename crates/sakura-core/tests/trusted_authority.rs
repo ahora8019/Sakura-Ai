@@ -230,3 +230,92 @@ fn rejects_governance_evidence_that_is_missing_or_not_approved() {
     assert!(registry.resolve("trajectory-1").unwrap().is_none());
     fs::remove_dir_all(root).unwrap();
 }
+
+
+struct FailingAuthorities {
+    error: SourceAuthorityError,
+}
+
+impl TrustedSourceResolver for FailingAuthorities {
+    fn resolve_source(
+        &self,
+        _source_ref: &str,
+    ) -> Result<Option<TrustedSourceRecord>, SourceAuthorityError> {
+        Err(self.error)
+    }
+}
+
+impl GovernanceEvidenceResolver for FailingAuthorities {
+    fn resolve_evidence(
+        &self,
+        _evidence_ref: &str,
+    ) -> Result<Option<GovernanceEvidence>, SourceAuthorityError> {
+        Err(self.error)
+    }
+}
+
+#[test]
+fn rejects_missing_governance_evidence() {
+    let root = temp_root();
+    let (events, registry, authorities) = setup(&root);
+    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities);
+
+    assert_eq!(
+        service
+            .publish(request(
+                "source:primary",
+                "evidence:missing",
+                "group:conversation-1",
+            ))
+            .unwrap_err(),
+        TrustedPublicationError::GovernanceEvidenceNotFound
+    );
+    assert!(registry.resolve("trajectory-1").unwrap().is_none());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn authority_backend_unavailability_fails_closed() {
+    let root = temp_root();
+    let (events, registry, _) = setup(&root);
+    let failing = FailingAuthorities {
+        error: SourceAuthorityError::Unavailable,
+    };
+    let service = TrustedPublicationService::new(&events, &registry, &failing, &failing);
+
+    assert_eq!(
+        service
+            .publish(request(
+                "source:primary",
+                "evidence:42",
+                "group:conversation-1",
+            ))
+            .unwrap_err(),
+        TrustedPublicationError::SourceAuthorityUnavailable
+    );
+    assert!(registry.resolve("trajectory-1").unwrap().is_none());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn authority_integrity_failure_fails_closed() {
+    let root = temp_root();
+    let (events, registry, _) = setup(&root);
+    let failing = FailingAuthorities {
+        error: SourceAuthorityError::IntegrityFailure,
+    };
+    let service = TrustedPublicationService::new(&events, &registry, &failing, &failing);
+
+    assert_eq!(
+        service
+            .publish(request(
+                "source:primary",
+                "evidence:42",
+                "group:conversation-1",
+            ))
+            .unwrap_err(),
+        TrustedPublicationError::SourceAuthorityIntegrityFailure
+    );
+    assert!(registry.resolve("trajectory-1").unwrap().is_none());
+    fs::remove_dir_all(root).unwrap();
+}

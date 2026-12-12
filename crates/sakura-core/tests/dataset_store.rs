@@ -1,0 +1,108 @@
+use std::fs;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use sakura_core::{
+    DatasetBuilder, DatasetConfig, DatasetError, DatasetSplit, DatasetStore, DatasetStoreError,
+    EligibilityStatus, GovernanceAssessment, GovernanceStatus, QualityStatus, TrainingExample,
+    TrajectoryCandidate,
+};
+
+static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
+
+fn temp_root(label: &str) -> PathBuf {
+    std::env::temp_dir().join(format!(
+        "sakura-dataset-store-{label}-{}-{}",
+        std::process::id(),
+        NEXT_DIR.fetch_add(1, Ordering::Relaxed)
+    ))
+}
+
+fn artifact(dataset_id: &str, version: &str) -> sakura_core::DatasetArtifact {
+    let mut candidate =
+        TrajectoryCandidate::new("trajectory-1", "synthetic", "test", 1, 1).unwrap();
+    candidate.mark_redacted().unwrap();
+    candidate
+        .validate(
+            GovernanceAssessment {
+                authorization: GovernanceStatus::Approved,
+                consent: GovernanceStatus::Approved,
+                license: GovernanceStatus::Approved,
+                privacy: GovernanceStatus::Approved,
+            },
+            QualityStatus::Passed,
+        )
+        .unwrap();
+    candidate.mark_reviewed().unwrap();
+    candidate.publish().unwrap();
+    assert_eq!(candidate.status(), EligibilityStatus::Published);
+
+    let example =
+        TrainingExample::from_published(&candidate, "group-1", "question", "answer").unwrap();
+    DatasetBuilder::new(DatasetConfig {
+        dataset_id: dataset_id.to_owned(),
+        version: version.to_owned(),
+        preprocessing_revision: "test-v1".to_owned(),
+        seed: 7,
+        train_basis_points: 8_000,
+        validation_basis_points: 1_000,
+        test_basis_points: 1_000,
+    })
+    .build(vec![example])
+    .unwrap()
+}
+
+#[test]
+fn publishes_verified_immutable_dataset_directory() {
+    let root = temp_root("publish");
+    let artifact = artifact("synthetic-set", "1.0.0");
+
+    let published = DatasetStore::new(&root).publish(&artifact).unwrap();
+
+    assert_eq!(published, root.join("synthetic-set").join("1.0.0"));
+    assert_eq!(
+        fs::read(published.join("manifest.json")).unwrap(),
+        artifact.manifest_json()
+    );
+    assert_eq!(
+        fs::read(published.join("train.jsonl")).unwrap(),
+        artifact.split_bytes(DatasetSplit::Train)
+    );
+    assert_eq!(
+        fs::read(published.join("validation.jsonl")).unwrap(),
+        artifact.split_bytes(DatasetSplit::Validation)
+    );
+    assert_eq!(
+        fs::read(published.join("test.jsonl")).unwrap(),
+        artifact.split_bytes(DatasetSplit::Test)
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn refuses_to_overwrite_an_existing_published_version() {
+    let root = temp_root("immutable");
+    let artifact = artifact("synthetic-set", "1.0.0");
+    let store = DatasetStore::new(&root);
+
+    store.publish(&artifact).unwrap();
+    assert_eq!(
+        store.publish(&artifact),
+        Err(DatasetStoreError::VersionAlreadyExists)
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn rejects_path_traversal_in_dataset_identity() {
+    let root = temp_root("traversal");
+    let artifact = artifact("../outside", "1.0.0");
+
+    assert_eq!(
+        DatasetStore::new(&root).publish(&artifact),
+        Err(DatasetStoreError::InvalidPathComponent)
+    );
+    assert!(!root.parent().unwrap().join("outside").exists());
+}

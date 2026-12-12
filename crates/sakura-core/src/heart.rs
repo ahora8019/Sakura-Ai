@@ -6,7 +6,6 @@ const VOCABULARY_SIZE: usize = 256;
 const TRAINING_TEXT: &[u8] = b"abcdabcd";
 const PREDICTION_INPUT: u8 = b'a';
 const LEARNING_RATE: f64 = 1.0;
-const MAX_TRAINING_STEPS: u32 = 10_000;
 
 pub struct HeartTrainer;
 
@@ -60,7 +59,7 @@ impl HeartTrainer {
 fn invalid_request() -> WorkerFailure {
     WorkerFailure::new(
         "heart.invalid_request",
-        "expected 'seed=<u64> steps=<1..=10000>'",
+        "expected 'seed=<u64> steps=<positive-u32>'",
     )
 }
 
@@ -75,7 +74,7 @@ fn parse_request(input: &str) -> Result<(u64, u32), WorkerFailure> {
         .next()
         .and_then(|field| field.strip_prefix("steps="))
         .and_then(|value| value.parse::<u32>().ok())
-        .filter(|steps| (1..=MAX_TRAINING_STEPS).contains(steps))
+        .filter(|steps| *steps > 0)
         .ok_or_else(invalid_request)?;
 
     if fields.next().is_some() {

@@ -11,7 +11,9 @@ fn peak_rss_kib() -> Option<u64> {
 }
 
 fn executable_size_bytes() -> Option<u64> {
-    fs::metadata(std::env::current_exe().ok()?).ok().map(|metadata| metadata.len())
+    fs::metadata(std::env::current_exe().ok()?)
+        .ok()
+        .map(|metadata| metadata.len())
 }
 
 fn cpu_model() -> String {
@@ -34,15 +36,31 @@ fn nanos(duration: Duration) -> u128 {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let report = benchmark(100).map_err(std::io::Error::other)?;
     println!("HEART-003 benchmark (same 4x4 linear forward/backward workload)");
-    println!("os={} arch={}", std::env::consts::OS, std::env::consts::ARCH);
+    println!(
+        "os={} arch={}",
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
     println!("cpu={}", cpu_model());
-    println!("iterations_per_sample={} samples=5 warmup=5", report.iterations);
-    println!("burn_flex_device_init_ns={}", nanos(report.device_initialization));
-    println!("pure_rust_reference_avg_step_ns={}", nanos(report.baseline_step));
+    println!(
+        "iterations_per_sample={} samples=5 warmup=5",
+        report.iterations
+    );
+    println!(
+        "burn_flex_device_init_ns={}",
+        nanos(report.device_initialization)
+    );
+    println!(
+        "pure_rust_reference_avg_step_ns={}",
+        nanos(report.baseline_step)
+    );
     println!("burn_flex_avg_step_ns={}", nanos(report.burn_step));
     println!("loss={:.9}", report.result.loss);
     println!("gradient_l2={:.9}", report.result.gradient_l2);
-    println!("executable_size_bytes={}", executable_size_bytes().unwrap_or(0));
+    println!(
+        "executable_size_bytes={}",
+        executable_size_bytes().unwrap_or(0)
+    );
     println!("peak_rss_kib={}", peak_rss_kib().unwrap_or(0));
     Ok(())
 }

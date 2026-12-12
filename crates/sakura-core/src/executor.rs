@@ -60,6 +60,20 @@ impl WorkerDescriptor {
 pub trait Worker {
     fn descriptor(&self) -> WorkerDescriptor;
     fn execute(&mut self, request: WorkerRequest) -> Result<String, WorkerFailure>;
+
+    /// Execute while consuming the scheduler's step budget.
+    ///
+    /// The default implementation charges one step per worker invocation.
+    /// Workers that perform multiple bounded operations may override this
+    /// method and call the supplied function before each operation.
+    fn execute_with_step_budget(
+        &mut self,
+        request: WorkerRequest,
+        consume_step: &mut dyn FnMut() -> Result<(), WorkerFailure>,
+    ) -> Result<String, WorkerFailure> {
+        consume_step()?;
+        self.execute(request)
+    }
 }
 
 /// Input required by a worker, attached to a scheduled task.
@@ -231,31 +245,21 @@ impl WorkerExecutor {
                 continue;
             };
 
-            if let Err(error) = scheduler.consume_step(&task_id) {
-                let failure = WorkerFailure::new(
-                    error.code(),
-                    format!("task execution budget rejected: {}", error.code()),
-                );
-                let _ = scheduler.fail(&task_id, failure.message());
-                self.emit(
-                    sink,
-                    &task_id,
-                    RuntimeEventKind::TaskFailed,
-                    failure.message(),
-                );
-                results.push(WorkerExecution {
-                    task_id,
-                    result: Err(failure),
-                });
-                continue;
-            }
-
             self.emit(sink, &task_id, RuntimeEventKind::WorkerStarted, &worker_id);
-            let execution = self
-                .workers
-                .get_mut(&worker_id)
-                .expect("worker ID came from the registry")
-                .execute(request);
+            let execution = {
+                let mut consume_step = || {
+                    scheduler.consume_step(&task_id).map_err(|error| {
+                        WorkerFailure::new(
+                            error.code(),
+                            format!("task execution budget rejected: {}", error.code()),
+                        )
+                    })
+                };
+                self.workers
+                    .get_mut(&worker_id)
+                    .expect("worker ID came from the registry")
+                    .execute_with_step_budget(request, &mut consume_step)
+            };
 
             match execution {
                 Ok(output) => {

@@ -381,3 +381,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Trust boundary:** Persists host-supplied records; it does not authenticate the host process or reviewer, sign records, provide revocation, or resist an administrator replacing the database. SAKURA-LEARNING-016 addresses authenticated decision recording and revocation; production ingestion remains disabled.
 - **Tests:** Persistence across reopen, immutable duplicate rejection, unknown-reference behavior, and fail-closed empty-reference behavior. CI is the executable verification source; no local cargo run is claimed.
 - **Next action:** Verify CI for this implementation commit, then complete 016.
+
+
+- **CI correction:** GitHub Actions run #385 (ID `48994608863`) on implementation commit `fe2ff9c2d568a2218733f1f04ae9d58c6724f98c` failed at `cargo fmt --all -- --check` only; Clippy and tests were skipped. The failure was formatting-only in the new module and test import list. The exact rustfmt diff was applied. No compile/test success is claimed until a new CI run completes.

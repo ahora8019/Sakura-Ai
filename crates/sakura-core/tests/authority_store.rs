@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use sakura_core::{
-    EvidenceStatus, GovernanceEvidence, GovernanceEvidenceResolver, SqliteAuthorityStore,
-    SourceAuthorityError, TrustedSourceRecord, TrustedSourceResolver,
+    EvidenceStatus, GovernanceEvidence, GovernanceEvidenceResolver, SourceAuthorityError,
+    SqliteAuthorityStore, TrustedSourceRecord, TrustedSourceResolver,
 };
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);

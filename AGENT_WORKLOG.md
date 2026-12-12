@@ -182,7 +182,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 ### SAKURA-LEARNING-002 — Fail-closed trajectory eligibility contract
-- **Status:** Implemented on the foundation branch; CI verification pending.
+- **Status:** Implemented and CI-verified on the foundation branch.
 - **Goal:** Add the first executable learning-data domain contract without introducing a model framework or storing raw user content.
 - **Branch:** foundation/architecture-v0.1
 - **Files added:** crates/sakura-core/src/learning.rs, crates/sakura-core/tests/learning_eligibility.rs.
@@ -263,5 +263,5 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Implementation:** Buffered line-by-line reads; checks the record limit before extending the current line buffer; incremental SHA-256 and record counting; strict newline termination; private `DatasetRecordEnvelope` deserialization with unknown-field rejection, schema-version validation, and non-empty required strings. The verifier never deserializes into `TrainingExample`, so it cannot bypass published-candidate construction.
 - **Tests added:** valid streaming verification; per-record size cap; malformed JSON rejection while the manifest checksum is deliberately updated to isolate parsing; missing final newline rejection; stable new error codes. Tests were committed before implementation. The GitHub workflow lookup returned no run/status for the test-first commit, so no behavioral RED run is claimed.
 - **Limitations:** This is bounded-memory verification of already-persisted JSONL, not a streaming dataset builder/importer. `DatasetBuilder` still takes a Vec, sorts and deduplicates in memory, and builds complete split buffers. The manifest remains unsigned; checksums do not authenticate the publisher. Cross-process locking and symlink race protection are not provided.
-- **Verification:** No Rust toolchain is available in this execution environment. GitHub Actions lookup for the new commits has not returned a workflow run or status check yet; formatting, Clippy, and tests are therefore **not yet verified**. Do not claim the new tests pass until CI completes.
+- **Verification:** GitHub Actions run #209 (ID `48946983282`) on commit `2d33e32870fbaf8023a2f3c982aa1e1d4790785c` passed rustfmt, Clippy with warnings denied, and the full workspace suite: 94 passed, 0 failed. The first implementation CI attempt exposed a compatibility regression in error precedence (malformed tampered data was reported before its checksum mismatch); the verifier now completes the incremental digest before returning record-shape errors, preserving the existing checksum-tampering contract. A subsequent run passed all checks.
 - **Next action:** Obtain a green CI run, then design a provenance-preserving streaming import interface and disk-backed exact deduplication before claiming end-to-end bounded-memory dataset construction.

@@ -222,9 +222,7 @@ impl TrajectoryCandidate {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        GovernanceAssessment, GovernanceStatus, LearningError, TrajectoryCandidate,
-    };
+    use super::{GovernanceAssessment, GovernanceStatus, LearningError, TrajectoryCandidate};
 
     #[test]
     fn governance_requires_every_gate_to_be_approved() {

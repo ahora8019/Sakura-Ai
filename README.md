@@ -37,7 +37,7 @@ Specialists are capability modules, not automatically separate neural models. Ea
 ## Current status
 
 **Milestone:** F2 — Rust foundation (in progress)  
-**Implementation:** The Rust foundation now includes a policy-decision contract, permission-gated Tool interface, exact-capability Agent contract, validated runtime configuration, a bounded task lifecycle with audit events, and an in-process FIFO scheduler with concurrency limits and queue backpressure. The scheduler currently issues execution leases; a host worker executor is not implemented yet. GitHub Actions verifies formatting, Clippy, and tests on Linux. No trained model or learning pipeline exists yet.
+**Implementation:** The Rust foundation now includes a policy-decision contract, permission-gated Tool interface, exact-capability Agent contract, validated runtime configuration, a bounded task lifecycle with audit events, an in-process FIFO scheduler with concurrency limits and queue backpressure, a capability-based synchronous worker executor, and a structured event-sink interface. Worker execution is currently synchronous and in-process; no parallel worker pool or process isolation exists yet. GitHub Actions verifies formatting, Clippy, and tests on Linux. No trained model or learning pipeline exists yet.
 
 See the roadmap for milestone details and remaining acceptance criteria.
 

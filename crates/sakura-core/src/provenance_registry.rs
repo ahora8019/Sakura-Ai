@@ -321,8 +321,13 @@ impl ProvenanceRegistry {
     }
 
     fn connect(&self) -> Result<Connection, ProvenanceRegistryError> {
-        let metadata = fs::symlink_metadata(&self.database_path)
-            .map_err(|_| ProvenanceRegistryError::InvalidPath)?;
+        let metadata = fs::symlink_metadata(&self.database_path).map_err(|error| {
+            if error.kind() == std::io::ErrorKind::NotFound {
+                ProvenanceRegistryError::Database { operation: "open" }
+            } else {
+                ProvenanceRegistryError::InvalidPath
+            }
+        })?;
         if metadata.file_type().is_symlink() || !metadata.is_file() {
             return Err(ProvenanceRegistryError::InvalidPath);
         }

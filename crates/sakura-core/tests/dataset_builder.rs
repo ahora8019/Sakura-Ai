@@ -204,3 +204,48 @@ fn duplicate_trajectory_ids_with_conflicting_content_are_rejected() {
         Err(DatasetError::ConflictingTrajectoryId)
     );
 }
+
+#[test]
+fn builder_rejects_deserialized_records_with_unknown_schema_or_empty_fields() {
+    let invalid_schema = serde_json::json!({
+        "schema_version": "sakura.dataset-example.v999",
+        "trajectory_id": "id-1",
+        "group_id": "group-1",
+        "task_type": "task",
+        "requested_capability": "capability",
+        "input": "input",
+        "target": "target"
+    });
+    let decoded: TrainingExample = serde_json::from_value(invalid_schema).unwrap();
+    assert_eq!(
+        DatasetBuilder::new(config()).build(vec![decoded]),
+        Err(DatasetError::UnsupportedExampleSchema)
+    );
+
+    let empty_field = serde_json::json!({
+        "schema_version": "sakura.dataset-example.v1",
+        "trajectory_id": "id-2",
+        "group_id": "group-2",
+        "task_type": "task",
+        "requested_capability": "capability",
+        "input": " ",
+        "target": "target"
+    });
+    let decoded: TrainingExample = serde_json::from_value(empty_field).unwrap();
+    assert_eq!(
+        DatasetBuilder::new(config()).build(vec![decoded]),
+        Err(DatasetError::EmptyField { field: "input" })
+    );
+}
+
+#[test]
+fn dataset_errors_expose_stable_machine_readable_codes() {
+    assert_eq!(
+        DatasetError::CandidateNotPublished.code(),
+        "dataset.candidate_not_published"
+    );
+    assert_eq!(
+        DatasetError::InvalidSplitRatios.code(),
+        "dataset.invalid_split_ratios"
+    );
+}

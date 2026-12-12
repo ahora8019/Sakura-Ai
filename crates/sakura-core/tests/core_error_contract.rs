@@ -3,9 +3,13 @@ use std::fmt::Display;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use sakura_core::{
-    ConfigError, DatasetError, DatasetStoreError, EventStoreError, FileEventStore,
-    PublishedTrajectoryError, SchedulerError, TaskError, WorkerRegistryError,
+    AuthorityStoreError, ConfigError, DatasetError, DatasetImportError, DatasetQualityError,
+    DatasetStoreError, EventStoreError, FileEventStore, PermissionScope, ProvenanceRegistryError,
+    ProvenanceResolutionError, PublishedTrajectoryError, ReviewerAuthError, SchedulerError,
+    SourceAuthorityError, TaskError, ToolError, TrustedPublicationError, WorkerFailure,
+    WorkerRegistryError,
 };
+use sakura_core::learning::LearningError;
 
 fn assert_standard_error<E: Error + Display>(error: &E, expected_code: &str) {
     assert_eq!(error.to_string(), expected_code);
@@ -56,4 +60,65 @@ fn event_store_io_error_implements_standard_error_without_exposing_os_details() 
 
     let error: EventStoreError = FileEventStore::open(path).unwrap_err();
     assert_standard_error(&error, "event_store.io");
+}
+
+#[test]
+fn remaining_core_errors_implement_display_codes_and_source_chains() {
+    let reviewer = ReviewerAuthError::UnknownKey;
+    assert_standard_error(&reviewer, "reviewer_auth.unknown_key");
+    assert_eq!(reviewer.code(), "reviewer_auth.unknown_key");
+
+    let authority = AuthorityStoreError::Authentication(reviewer);
+    assert_standard_error(&authority, "authority_store.authentication_failed");
+    assert_eq!(
+        authority.source().unwrap().to_string(),
+        "reviewer_auth.unknown_key"
+    );
+
+    let import = DatasetImportError::InvalidConfiguration(DatasetError::EmptyDataset);
+    assert_standard_error(&import, "dataset.empty_dataset");
+    assert_eq!(
+        import.source().unwrap().to_string(),
+        "dataset.empty_dataset"
+    );
+
+    let quality = DatasetQualityError::DatasetStore(DatasetStoreError::ManifestMismatch);
+    assert_standard_error(&quality, "dataset_store.manifest_mismatch");
+    assert_eq!(
+        quality.source().unwrap().to_string(),
+        "dataset_store.manifest_mismatch"
+    );
+
+    let learning = LearningError::RedactionRequired;
+    assert_standard_error(&learning, "learning.redaction_required");
+    assert_eq!(learning.code(), "learning.redaction_required");
+
+    let provenance = ProvenanceResolutionError::IntegrityFailure;
+    assert_standard_error(&provenance, "provenance_resolution.integrity_failure");
+    assert_eq!(
+        provenance.code(),
+        "provenance_resolution.integrity_failure"
+    );
+
+    let source = SourceAuthorityError::Unavailable;
+    assert_standard_error(&source, "source_authority.unavailable");
+    assert_eq!(source.code(), "source_authority.unavailable");
+
+    let publication =
+        TrustedPublicationError::Registry(ProvenanceRegistryError::InvalidPath);
+    assert_standard_error(&publication, "provenance_registry.invalid_path");
+    assert_eq!(
+        publication.source().unwrap().to_string(),
+        "provenance_registry.invalid_path"
+    );
+
+    let worker = WorkerFailure::new("worker.example", "sensitive diagnostic");
+    assert_standard_error(&worker, "worker.example");
+    assert_eq!(worker.code(), "worker.example");
+
+    let tool = ToolError::PermissionDenied {
+        missing: PermissionScope::ExecuteProcess,
+    };
+    assert_standard_error(&tool, "tool.permission_denied");
+    assert_eq!(tool.code(), "tool.permission_denied");
 }

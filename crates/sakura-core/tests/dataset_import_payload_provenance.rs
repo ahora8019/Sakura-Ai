@@ -267,7 +267,6 @@ fn persisted_verification_rejects_payload_tampering_even_after_manifest_checksum
     fs::remove_dir_all(root).unwrap();
 }
 
-
 #[test]
 fn generated_provenance_record_obeys_the_same_record_size_limit_as_input() {
     let root = temp_root();
@@ -315,10 +314,7 @@ fn resolver_unavailability_and_integrity_failures_are_distinct_and_fail_closed()
 
     for (resolver_error, expected_error) in cases {
         let root = temp_root();
-        let source = format!(
-            "{}\n",
-            input_record("approved input", "approved target")
-        );
+        let source = format!("{}\n", input_record("approved input", "approved target"));
         let mut resolver = FailingResolver(resolver_error);
 
         let error = DatasetImporter::new(

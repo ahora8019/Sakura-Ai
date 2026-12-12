@@ -136,7 +136,11 @@ fn decode_record(line: &str) -> Result<RuntimeEvent, EventStoreError> {
             }
             (*sequence, *kind, *task_id, *detail)
         }
-        _ => return Err(EventStoreError::corrupt("record has an invalid field count")),
+        _ => {
+            return Err(EventStoreError::corrupt(
+                "record has an invalid field count",
+            ))
+        }
     };
     let sequence = sequence_field
         .parse::<u64>()

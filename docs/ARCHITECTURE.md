@@ -17,7 +17,7 @@ A modular Rust workspace with explicit interfaces. Start as a small, testable co
 | Neural backend | Model/backend abstraction | Rust library |
 | Tokenizer | Encode/decode contract | Rust library |
 | Training | Dataset, optimizer loop, checkpoints | Separate crate when validated |
-| Media adapters | Image/audio/video/animation model and editor interfaces | Separate adapters after feasibility review |
+| Media adapters | Image/audio/video/animation generation and editor interfaces | Separate adapters after feasibility review |
 | Specialists | Domain workflows, tools, evaluation | Independently versioned modules |
 
 ## Request lifecycle
@@ -25,16 +25,18 @@ A modular Rust workspace with explicit interfaces. Start as a small, testable co
 1. Receive a user goal and explicit constraints.
 2. Parse intent and modality; define completion criteria.
 3. Resolve the active Product-Owner-approved policy profile.
-4. Evaluate legal, consent, privacy, security, rights, and permission constraints.
-5. Check specialist/tool availability, licenses, and resource budgets.
-6. Build a bounded plan and request confirmation where required.
-7. Execute approved tools and collect outputs.
-8. Validate results against acceptance criteria and record provenance.
+4. Evaluate applicable legal, consent, privacy, security, and rights constraints.
+5. Check specialist/tool availability, licenses, permissions, age/access requirements where relevant, and resource budgets.
+6. Build a bounded plan and request confirmation only where required.
+7. Execute the permitted task through the appropriate specialist/tool adapter.
+8. Validate the actual result against acceptance criteria and record provenance.
 9. Return a concise report with evidence, failures, and remaining work.
 
 ## Policy decision contract
 
-The policy engine should return a structured decision: allow, allow_with_constraints, needs_confirmation, or deny. Each result includes a stable reason code, policy version, and optional constraints. Product preferences are configurable; legal, consent, privacy, security, and rights constraints are not overridden by a creative profile. Core policy evaluation must not be delegated to a third-party model provider.
+The policy engine should return a structured decision: `allow`, `allow_with_constraints`, `needs_confirmation`, or `deny`. Each result includes a stable reason code, policy version, and optional constraints. Product preferences are configurable by the Product Owner; applicable legal, consent, privacy, security, and rights constraints are not overridden by a creative profile.
+
+A refusal must identify its actual reason. The system must distinguish policy denial from missing capability, unavailable resources, missing authorization, and technical/provider failure. Core policy evaluation must not be delegated to a third-party model provider. When a request is allowed and feasible, the runtime should execute it rather than return instructions in place of the requested result.
 
 ## Module contracts
 
@@ -45,6 +47,7 @@ The policy engine should return a structured decision: allow, allow_with_constra
 - Long-running work must support cancellation and bounded retries.
 - Persisted task state must be versioned.
 - Every external model/tool adapter declares provider, model/version, license, data handling, and failure behavior.
+- Media-generation adapters must return the generated artifact or a precise failure, not only a prompt or textual description.
 
 ## Resource model
 
@@ -58,6 +61,7 @@ Track CPU availability, system RAM, accelerator type, accelerator memory, and ba
 - Destructive operations and external publication require approval.
 - Security testing requires a declared target scope and authorization.
 - Generated media records should retain model/tool provenance and relevant rights metadata.
+- Adult-oriented creative profiles, if released, require effective age assurance and must not be available to minors.
 
 ## Initial repository layout
 

@@ -6,7 +6,9 @@
 //! bounded-memory.
 
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Write};
+use std::io::{self, BufRead, BufReader, Write};
+
+use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -15,6 +17,11 @@ use sha2::{Digest, Sha256};
 use crate::dataset::{DatasetArtifact, DatasetManifest, DatasetSplit};
 
 static NEXT_STAGING_ID: AtomicU64 = AtomicU64::new(0);
+
+/// Default upper bound for one serialized JSONL record during verification.
+pub const DEFAULT_MAX_JSONL_RECORD_BYTES: usize = 1024 * 1024;
+
+const DATASET_RECORD_SCHEMA_VERSION: &str = "sakura.dataset-example.v1";
 
 /// Stable failures from dataset publication.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,12 +78,34 @@ impl DatasetStore {
 
     /// Loads a published manifest and verifies every persisted partition.
     ///
-    /// This detects content changes after publication; it does not authenticate
-    /// the manifest against an external signing key.
+    /// Verification is streaming and uses a 1 MiB default record limit. It
+    /// does not deserialize records into TrainingExample, so it cannot bypass
+    /// the published-trajectory eligibility constructor.
     pub fn verify(
         &self,
         dataset_id: &str,
         version: &str,
+    ) -> Result<DatasetManifest, DatasetStoreError> {
+        self.verify_streaming(
+            dataset_id,
+            version,
+            DEFAULT_MAX_JSONL_RECORD_BYTES,
+        )
+    }
+
+    /// Verifies persisted JSONL partitions with bounded per-record memory.
+    ///
+    /// The reader retains at most one record (up to max_record_bytes) plus
+    /// parser state at a time. SHA-256 and record counts are updated
+    /// incrementally. Every record must be newline-terminated, valid JSON,
+    /// match the current dataset-example schema, and contain non-empty fields.
+    /// This validates the persisted representation; it does not create
+    /// TrainingExample values or grant training eligibility.
+    pub fn verify_streaming(
+        &self,
+        dataset_id: &str,
+        version: &str,
+        max_record_bytes: usize,
     ) -> Result<DatasetManifest, DatasetStoreError> {
         validate_component(dataset_id)?;
         validate_component(version)?;
@@ -144,16 +173,13 @@ impl DatasetStore {
             if split_metadata.file_type().is_symlink() || !split_metadata.is_file() {
                 return Err(DatasetStoreError::InvalidPathComponent);
             }
-            let bytes = fs::read(split_path).map_err(|_| DatasetStoreError::Io {
-                operation: "read_split",
-            })?;
-            if sha256_hex(&bytes) != manifest.split_sha256(split) {
-                return Err(DatasetStoreError::ChecksumMismatch { split });
-            }
-            let count = bytes.iter().filter(|byte| **byte == b'\n').count();
-            if count != manifest.split_count(split) {
-                return Err(DatasetStoreError::CountMismatch { split });
-            }
+            verify_jsonl_partition(
+                &split_path,
+                split,
+                manifest.split_sha256(split),
+                manifest.split_count(split),
+                max_record_bytes,
+            )?;
         }
         Ok(manifest)
     }
@@ -234,6 +260,119 @@ impl DatasetStore {
 
         Ok(published_path)
     }
+}
+
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DatasetRecordEnvelope {
+    schema_version: String,
+    trajectory_id: String,
+    group_id: String,
+    task_type: String,
+    requested_capability: String,
+    input: String,
+    target: String,
+}
+
+impl DatasetRecordEnvelope {
+    fn validate(&self) -> bool {
+        self.schema_version == DATASET_RECORD_SCHEMA_VERSION
+            && [
+                self.trajectory_id.as_str(),
+                self.group_id.as_str(),
+                self.task_type.as_str(),
+                self.requested_capability.as_str(),
+                self.input.as_str(),
+                self.target.as_str(),
+            ]
+            .iter()
+            .all(|value| !value.trim().is_empty())
+    }
+}
+
+fn verify_jsonl_partition(
+    path: &Path,
+    split: DatasetSplit,
+    expected_sha256: &str,
+    expected_count: usize,
+    max_record_bytes: usize,
+) -> Result<(), DatasetStoreError> {
+    let file = File::open(path).map_err(|_| DatasetStoreError::Io {
+        operation: "read_split",
+    })?;
+    let mut reader = BufReader::new(file);
+    let mut hasher = Sha256::new();
+    let mut count = 0usize;
+
+    while let Some((line, terminated)) =
+        read_bounded_line(&mut reader, split, max_record_bytes)?
+    {
+        if !terminated || line.len() <= 1 {
+            return Err(DatasetStoreError::InvalidJsonlRecord { split });
+        }
+
+        let record_bytes = &line[..line.len() - 1];
+        let record: DatasetRecordEnvelope = serde_json::from_slice(record_bytes)
+            .map_err(|_| DatasetStoreError::InvalidJsonlRecord { split })?;
+        if !record.validate() {
+            return Err(DatasetStoreError::InvalidJsonlRecord { split });
+        }
+
+        hasher.update(&line);
+        count = count
+            .checked_add(1)
+            .ok_or(DatasetStoreError::CountMismatch { split })?;
+    }
+
+    if digest_hex(hasher.finalize().as_slice()) != expected_sha256 {
+        return Err(DatasetStoreError::ChecksumMismatch { split });
+    }
+    if count != expected_count {
+        return Err(DatasetStoreError::CountMismatch { split });
+    }
+    Ok(())
+}
+
+fn read_bounded_line<R: BufRead>(
+    reader: &mut R,
+    split: DatasetSplit,
+    max_record_bytes: usize,
+) -> Result<Option<(Vec<u8>, bool)>, DatasetStoreError> {
+    let mut line = Vec::new();
+    loop {
+        let available = reader.fill_buf().map_err(|_| DatasetStoreError::Io {
+            operation: "read_split",
+        })?;
+        if available.is_empty() {
+            return if line.is_empty() {
+                Ok(None)
+            } else {
+                Ok(Some((line, false)))
+            };
+        }
+
+        let newline = available.iter().position(|byte| *byte == b'\\n');
+        let take = newline.map_or(available.len(), |index| index + 1);
+        if line.len().saturating_add(take) > max_record_bytes {
+            return Err(DatasetStoreError::RecordTooLarge { split });
+        }
+        line.extend_from_slice(&available[..take]);
+        reader.consume(take);
+
+        if newline.is_some() {
+            return Ok(Some((line, true)));
+        }
+    }
+}
+
+fn digest_hex(digest: &[u8]) -> String {
+    let mut output = String::with_capacity(digest.len() * 2);
+    for byte in digest {
+        use std::fmt::Write as _;
+        write!(&mut output, "{byte:02x}").expect("writing to String cannot fail");
+    }
+    output
 }
 
 fn validate_component(value: &str) -> Result<(), DatasetStoreError> {

@@ -366,34 +366,34 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 ### SAKURA-LEARNING-015/016 — Durable authority and reviewer governance
-- **Status:** In progress; test-first commit prepared on `milestones/learning-015-016`.
+- **Status:** Completed and CI-verified on `milestones/learning-015-016` (no merge/PR).
 - **Base:** `milestones/learning-014` at `3b0c53230ea2cc21e9a9dfef7ee5951df033afba`.
 - **Approved scope:** SAKURA-LEARNING-015 implements durable SQLite source/governance authority stores; SAKURA-LEARNING-016 adds authenticated reviewer decision recording and append-only evidence revocation.
 - **Design constraints:** Reuse existing `rusqlite` and `sha2` dependencies; no production ingestion enablement, no training, no main-branch changes, no PR or merge without Product Owner request. Authority data is metadata-only. Host identity/key management remains an explicit trust boundary unless a reviewed local authenticator is implemented.
 - **TDD:** Add persistence, restart, immutability, and fail-closed resolver tests before implementation. CI outcome is pending and must be reported exactly.
 - **Files planned:** `crates/sakura-core/src/authority_store.rs`, `crates/sakura-core/tests/authority_store.rs`, `crates/sakura-core/src/lib.rs`, `docs/LEARNING_ARCHITECTURE.md`, `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
-- **Next action:** Implement SAKURA-LEARNING-015 against the failing test suite, then design and test reviewer authentication/revocation separately for 016.
+- **Next action:** Product Owner review of the trust boundaries and deployment plan; keep production ingestion disabled until host key management and deployment controls are reviewed.
 
 
 #### SAKURA-LEARNING-015 implementation update
-- **Status:** Implementation committed; CI verification pending.
+- **Status:** Completed; CI run #386 passed 149 workspace tests.
 - **Implementation:** Added `SqliteAuthorityStore` with versioned SQLite schema, source bindings, canonical governance evidence, append-only UPDATE/DELETE triggers, duplicate rejection, schema/application-ID checks, quick integrity check, symlink/non-regular-file checks, busy timeout, and resolver trait implementations.
 - **Trust boundary:** Persists host-supplied records; it does not authenticate the host process or reviewer, sign records, provide revocation, or resist an administrator replacing the database. SAKURA-LEARNING-016 addresses authenticated decision recording and revocation; production ingestion remains disabled.
 - **Tests:** Persistence across reopen, immutable duplicate rejection, unknown-reference behavior, and fail-closed empty-reference behavior. CI is the executable verification source; no local cargo run is claimed.
-- **Next action:** Verify CI for this implementation commit, then complete 016.
+- **Next action:** SAKURA-LEARNING-016 completed; see its final verification below.
 
 
 - **CI correction:** GitHub Actions run #385 (ID `48994608863`) on implementation commit `fe2ff9c2d568a2218733f1f04ae9d58c6724f98c` failed at `cargo fmt --all -- --check` only; Clippy and tests were skipped. The failure was formatting-only in the new module and test import list. The exact rustfmt diff was applied. No compile/test success is claimed until a new CI run completes.
 
 
 ### SAKURA-LEARNING-016 — Authenticated reviewer decisions and revocation
-- **Status:** Test-first specification committed; implementation pending.
+- **Status:** Completed and CI-verified; see final run #402 below.
 - **Base:** SAKURA-LEARNING-015 implementation commit `6467903dc4b5be6b20552e7291bc545e71d22f9d`.
 - **SAKURA-LEARNING-015 verification:** GitHub Actions run #386 (ID `48994763398`) passed formatting, Clippy with `-D warnings`, and `cargo test --workspace`: 149 passed, 0 failed (18 test targets including doc-tests).
 - **016 design:** HMAC-SHA-256 reviewer proofs with host-resolved per-reviewer keys and key IDs; bounded proof lifetime; constant-time signature comparison; unique persisted nonces; atomic evidence registration; append-only revocation records. Only the reviewer who created an evidence record may revoke it in this milestone. Key provisioning/rotation and the trusted host clock remain host responsibilities.
 - **TDD:** Added tests for authenticated approved evidence, rejection of unsigned approval, forged/expired proofs, nonce replay, successful revocation, and cross-reviewer revocation denial. Implementation must migrate the existing v1 authority schema to v2 without losing records.
 - **Production boundary:** No ingestion enablement, no PR, no merge, and no main changes. SQLite remains local and is not owner-resistant against database replacement.
-- **Next action:** Implement the v1-to-v2 migration and reviewer authentication/revocation APIs, then verify the full workspace CI.
+- **Next action:** Product Owner review of HMAC key provisioning, trusted-clock integration, and deployment identity policy before enabling production ingestion.
 
 
 - **SAKURA-LEARNING-016 implementation update:** HMAC-SHA-256 reviewer proofs, host-resolved key IDs, bounded expiry, constant-time signature comparison, persistent nonce replay protection, authenticated approval recording, and append-only self-revocation have been implemented. SQLite schema v1→v2 migration is included. New databases initialize directly at v2. CI verification is pending; no completion claim until all checks pass.
@@ -420,8 +420,8 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Formatting correction 3:** Run #395 (ID `48995710504`) found only test import ordering and one extra blank line in `reviewer_governance.rs`; implementation module formatting passed. Corrected both; awaiting full CI.
 
 
-### SAKURA-LEARNING-016 auditability refinement — test-first
-- **Status:** Test-first audit-query contract added; implementation pending.
+### SAKURA-LEARNING-016 auditability refinement
+- **Status:** Completed; full reviewer action metadata is persisted and queryable.
 - **Goal:** Persist the exact authenticated action, resource, signed scope, signature digest, key ID, validity window, nonce, and recorded timestamp, and expose a read-only audit lookup. The nonce ledger should double as an append-only reviewer decision audit, not merely a replay filter.
 - **TDD:** Added a test that queries both an approval and its later revocation by reviewer/key/nonce and checks the exact resource/scope/action plus signature digest and recorded timestamp.
 - **Next action:** Extend schema-v2 nonce rows with signed action metadata and implement the read-only audit query without storing raw HMAC signatures or secret keys.
@@ -440,3 +440,16 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Formatting correction 5:** Run #401 (ID `48996195698`) found only one extra blank line before the RFC 4231 unit-test module; removed it. The next CI run will execute the known-answer test and full workspace checks.
+
+
+### Final verification — SAKURA-LEARNING-015/016
+- **Status:** Both milestones completed on the isolated branch `milestones/learning-015-016`.
+- **Final branch HEAD:** `45bf2fdf609b4e8a91144ea5fa99e1d8ec3f42e6`.
+- **Base:** `milestones/learning-014` at `3b0c53230ea2cc21e9a9dfef7ee5951df033afba`.
+- **Final CI:** GitHub Actions run #402 (ID `48996241913`) completed successfully: `cargo fmt --all -- --check`, Clippy with `-D warnings`, and `cargo test --workspace`; 159 passed, 0 failed across 19 test targets including doc-tests. This includes the RFC 4231 HMAC-SHA-256 known-answer test, proof scope substitution regression, nonce replay, revocation, audit lookup, and v1→v2 migration coverage.
+- **SAKURA-LEARNING-015:** Versioned SQLite source/governance authority store, immutable source/evidence rows, durable resolver implementations, restart persistence, schema integrity checks, and transactional v1→v2 migration.
+- **SAKURA-LEARNING-016:** HMAC reviewer proof verification, per-reviewer/key-ID lookup contract, bounded expiry, exact action/resource/scope binding, constant-time signature comparison, nonce replay prevention, append-only reviewer audit ledger, authenticated evidence registration, self-revocation, and resolver fail-closed behavior for revoked evidence.
+- **Dependencies:** No new crates added; existing `rusqlite` and `sha2` reused.
+- **Explicit limits:** HMAC key provisioning/rotation/removal and trusted clock are host responsibilities. A reviewer may revoke only their own evidence; no administrator override or quorum is implemented. SQLite is local and not owner-resistant against privileged database replacement or schema tampering. Production ingestion/training remains disabled pending deployment security review.
+- **Repository safety:** `main` remained at `d11e1dae577dfaa3c54c054316654069244c96da`; no PR opened, no merge performed, and no production ingestion enabled.
+- **Next action:** Product Owner review; do not merge or enable production ingestion without explicit approval.

@@ -97,7 +97,7 @@ pub fn split_dataset(seed: u64) -> Result<DatasetSplit, Heart005Error> {
             .into_iter()
             .filter(|row| row.pattern == pattern)
             .collect();
-        let mut rng = DeterministicRng::new(seed ^ (pattern.index() as u64 + 1) * 0x9E37_79B9);
+        let mut rng = DeterministicRng::new(seed ^ ((pattern.index() as u64 + 1) * 0x9E37_79B9));
         shuffle(&mut rows, &mut rng);
         train.extend_from_slice(&rows[..162]);
         held_out.extend_from_slice(&rows[162..]);
@@ -435,7 +435,7 @@ impl Heart005Model {
         if metadata.len() > MAX_CHECKPOINT_BYTES {
             return Err(Heart005Error::CheckpointTooLarge);
         }
-        let mut file = File::open(path).map_err(|_| Heart005Error::Io)?;
+        let file = File::open(path).map_err(|_| Heart005Error::Io)?;
         let mut bytes = Vec::with_capacity(metadata.len() as usize);
         file.take(MAX_CHECKPOINT_BYTES + 1)
             .read_to_end(&mut bytes)

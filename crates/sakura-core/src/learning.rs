@@ -79,6 +79,27 @@ pub struct TrajectoryCandidate {
 }
 
 impl TrajectoryCandidate {
+    /// Reconstructs the published metadata projection of a record already
+    /// accepted by the trusted provenance registry. This is crate-private so
+    /// external callers must use the normal eligibility lifecycle.
+    pub(crate) fn from_published_metadata(
+        trajectory_id: impl Into<String>,
+        task_type: impl Into<String>,
+        requested_capability: impl Into<String>,
+        event_sequence_start: u64,
+        event_sequence_end: u64,
+    ) -> Result<Self, LearningError> {
+        let mut candidate = Self::new(
+            trajectory_id,
+            task_type,
+            requested_capability,
+            event_sequence_start,
+            event_sequence_end,
+        )?;
+        candidate.status = EligibilityStatus::Published;
+        Ok(candidate)
+    }
+
     /// Creates a candidate in quarantine. Event ranges are inclusive.
     pub fn new(
         trajectory_id: impl Into<String>,

@@ -33,7 +33,8 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Data outcome:** Use a Sakura-generated toy corpus for the first training-pipeline proof. TinyStories is on hold pending canonical license review; FineWeb-Edu is too large for the first local experiment and has ODC-By/Common Crawl conditions.
 - **Experiment proposal:** SAKURA-NN-001 — train a tiny character-level next-token model from random initialization, with held-out evaluation, a control baseline, checkpoint round-trip, and resource measurements.
 - **Verification:** New research and ADR files were created through GitHub. No code, build, benchmark, dataset download, or training run was executed.
-- **Blocker:** The exact target machine, OS, CPU, RAM, accelerator, and available storage have not been confirmed; therefore no device compatibility or training-time claim is made.
+- **Hardware lead:** Product Owner reports a potential Xiaomi Redmi 13C with 8 GB RAM as the candidate test device; it is not currently available for hands-on validation. Exact 4G/5G variant, SoC, Android version, free RAM/storage, and Termux environment remain unverified.
+- **Blocker:** Device-specific compatibility and training-time estimates remain unconfirmed; no build or benchmark has been run on this phone.
 - **Next action:** Confirm the machine that will run the first experiment, then validate Burn Flex CPU compilation/runtime on that exact environment. Compare Candle only if a concrete blocker or measurable benefit appears.
 
 ## Verification discipline

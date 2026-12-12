@@ -216,3 +216,23 @@ fn event_sink_trait_accepts_runtime_events() {
     assert_eq!(sink.events().len(), 1);
     assert_eq!(sink.events()[0].task_id, "manual");
 }
+
+#[test]
+fn queue_backpressure_returns_worker_request_without_losing_input() {
+    let mut scheduler = Scheduler::new(RuntimeConfig::default(), 1).unwrap();
+    scheduler
+        .submit_work(task("queued"), request("text.transform", "first"))
+        .unwrap();
+
+    let error = scheduler
+        .submit_work(task("overflow"), request("text.transform", "must be recoverable"))
+        .unwrap_err();
+
+    assert_eq!(error.code(), "scheduler.queue_full");
+    let (rejected_task, rejected_request) = error.into_parts().unwrap();
+    assert_eq!(rejected_task.id(), "overflow");
+    assert_eq!(
+        rejected_request.unwrap().input,
+        "must be recoverable"
+    );
+}

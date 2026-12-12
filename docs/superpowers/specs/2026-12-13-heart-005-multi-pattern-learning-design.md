@@ -96,3 +96,14 @@ The builder may choose internal module/function names, exact deterministic shuff
 ## Approval gate
 
 No implementation, scaffolding, dependency installation, or training code may begin until the Product Owner approves this design document. After approval, create the implementation plan under `docs/superpowers/plans/` and then execute HEART-005 test-first on this branch.
+
+
+## Validation results — 2026-12-13
+
+- **CI:** Dedicated HEART-005 workflow run #28 (ID `49042152540`) passed Format, Clippy, all 11 acceptance tests, release benchmark, and artifact upload. Workspace Rust CI run #642 (ID `49042152574`) passed.
+- **Environment:** Ubuntu 26.04, Linux x86_64, 2 vCPUs. Runtime-only peak RSS was 2,756 KiB after separating `cargo build` from the timed benchmark process.
+- **Aggregate held-out result:** Train-only baseline cross-entropy 1.78627113. All six seeds beat it: seed 0 = 1.61333468; seed 1 = 1.48445568; seed 7 = 1.73594289; seed 42 = 1.59485278; seed 2026 = 1.64977706; seed `u64::MAX` = 1.70661418.
+- **Held-out accuracy:** Across the six seeds, 27.8%–34.0%. This is above chance but still modest.
+- **Per-pattern caveat:** Modular product-plus-offset beat its per-pattern baseline for all six seeds. Folded XOR beat its baseline for five of six seeds. Modular sum did **not** beat its per-pattern baseline for any seed (held-out CE 1.7321–2.0637 vs baseline 1.8043; exact-match accuracy 14.8%–20.4%). Its training CE remained 1.0721–1.2977, indicating the current model/configuration underfits this rule.
+- **Performance:** Seed-42 20,000-step training took 209,567,032 ns; 20,000 inference calls averaged 277 ns/call; checkpoint size was 27,360 bytes. Runtime-only peak RSS: 2,756 KiB.
+- **Interpretation:** The aggregate six-seed acceptance gate passes, but the model has not mastered all three patterns individually. Do not describe HEART-005 as robust per-pattern generalization or general reasoning. A wider model or different inductive bias for modular sum requires a separately approved design change; do not silently change the approved 48-unit architecture.

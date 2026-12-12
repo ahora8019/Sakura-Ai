@@ -189,19 +189,19 @@ fn authenticated_revocation_hides_redaction_receipt_from_resolver() {
 
     store
         .revoke_redaction_review_authenticated(
-        &expected.evidence_ref,
-        "review withdrawn",
-        &proof(
-            "revoke_redaction_review",
             &expected.evidence_ref,
-            &ReviewerProof::redaction_revocation_scope_sha256(
+            "review withdrawn",
+            &proof(
+                "revoke_redaction_review",
+                &expected.evidence_ref,
+                &ReviewerProof::redaction_revocation_scope_sha256(
                     &expected.evidence_ref,
                     "review withdrawn",
                 ),
-            "nonce-redaction-0005",
-        ),
-        &auth,
-        101,
+                "nonce-redaction-0005",
+            ),
+            &auth,
+            101,
         )
         .unwrap();
 

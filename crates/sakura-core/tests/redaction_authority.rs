@@ -148,7 +148,7 @@ fn redaction_receipt_registration_rejects_replayed_nonce_and_invalid_hmac() {
 
     let mut invalid = proof(
         "record_redaction_review",
-        "redaction:forged",
+        &expected.evidence_ref,
         &ReviewerProof::redaction_review_scope_sha256(&expected),
         "nonce-redaction-0003",
     );

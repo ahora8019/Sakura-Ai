@@ -80,6 +80,10 @@ impl DatasetStore {
         Self { root: root.into() }
     }
 
+    pub(crate) fn root_path(&self) -> &Path {
+        &self.root
+    }
+
     /// Loads a published manifest and verifies every persisted partition.
     ///
     /// Verification is streaming and uses a 1 MiB default record limit. It

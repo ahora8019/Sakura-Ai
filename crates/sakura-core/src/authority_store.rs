@@ -669,7 +669,7 @@ impl SqliteAuthorityStore {
                     })?;
             }
             (SCHEMA_VERSION, APPLICATION_ID) => {
-                let n:i64=c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE (type='table' AND name IN('trusted_sources','governance_evidence','reviewer_nonces','evidence_revocations')) OR (type='trigger' AND name IN('trusted_sources_no_update','trusted_sources_no_delete','governance_evidence_no_update','governance_evidence_no_delete','reviewer_nonces_no_update','reviewer_nonces_no_delete','evidence_revocations_no_update','evidence_revocations_no_delete'))",[],|r|r.get(0)).map_err(|_|AuthorityStoreError::Database{operation:"schema"})?;
+                let n:i64=c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE (type='table' AND name IN('trusted_sources','governance_evidence','reviewer_nonces','evidence_revocations','redaction_reviews','redaction_review_revocations')) OR (type='trigger' AND name IN('trusted_sources_no_update','trusted_sources_no_delete','governance_evidence_no_update','governance_evidence_no_delete','reviewer_nonces_no_update','reviewer_nonces_no_delete','evidence_revocations_no_update','evidence_revocations_no_delete','redaction_reviews_no_update','redaction_reviews_no_delete','redaction_review_revocations_no_update','redaction_review_revocations_no_delete'))",[],|r|r.get(0)).map_err(|_|AuthorityStoreError::Database{operation:"schema"})?;
                 if n != 18 {
                     return Err(AuthorityStoreError::InvalidRecord);
                 }

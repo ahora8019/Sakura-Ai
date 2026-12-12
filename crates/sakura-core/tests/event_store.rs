@@ -8,7 +8,10 @@ fn temp_path(label: &str) -> std::path::PathBuf {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    std::env::temp_dir().join(format!("sakura-{label}-{}-{nonce}.events", std::process::id()))
+    std::env::temp_dir().join(format!(
+        "sakura-{label}-{}-{nonce}.events",
+        std::process::id()
+    ))
 }
 
 fn event(sequence: u64, task_id: &str, detail: &str) -> RuntimeEvent {
@@ -21,11 +24,19 @@ fn event_store_persists_events_and_recovers_them_after_reopen() {
     {
         let mut store = FileEventStore::open(&path).unwrap();
         store.append(event(1, "task-1", "completed")).unwrap();
-        store.append(event(2, "task-2", "output contains | and unicode 🌸")).unwrap();
+        store
+            .append(event(2, "task-2", "output contains | and unicode 🌸"))
+            .unwrap();
     }
 
     let store = FileEventStore::open(&path).unwrap();
-    assert_eq!(store.events(), &[event(1, "task-1", "completed"), event(2, "task-2", "output contains | and unicode 🌸")]);
+    assert_eq!(
+        store.events(),
+        &[
+            event(1, "task-1", "completed"),
+            event(2, "task-2", "output contains | and unicode 🌸")
+        ]
+    );
     fs::remove_file(path).unwrap();
 }
 

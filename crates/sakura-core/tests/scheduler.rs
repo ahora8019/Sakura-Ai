@@ -37,6 +37,7 @@ fn dispatch_respects_concurrency_and_preserves_fifo_order() {
 fn queue_capacity_applies_backpressure_without_losing_the_task() {
     let mut scheduler = scheduler(1, 1);
     scheduler.submit(task("a")).unwrap();
+    scheduler.dispatch_ready();
     scheduler.submit(task("b")).unwrap();
 
     let rejected = scheduler.submit(task("c")).unwrap_err();
@@ -145,7 +146,10 @@ fn task_records_remain_inspectable_after_completion() {
 
 #[test]
 fn scheduler_error_is_typed_and_preserves_rejected_task() {
-    let mut scheduler = scheduler(1, 0);
+    let mut scheduler = scheduler(1, 1);
+    scheduler.submit(task("active")).unwrap();
+    scheduler.dispatch_ready();
+    scheduler.submit(task("queued")).unwrap();
     let error: SchedulerError = scheduler.submit(task("blocked")).unwrap_err();
     assert_eq!(error.code(), "scheduler.queue_full");
     assert!(error.into_task().is_some());

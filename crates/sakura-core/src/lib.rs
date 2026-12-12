@@ -13,11 +13,11 @@ pub mod task;
 
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use dataset::{
-    DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError, DatasetManifest, DatasetSplit,
-    TrainingExample,
+    training_payload_sha256, DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError,
+    DatasetManifest, DatasetSplit, TrainingExample,
 };
 pub use dataset_import::{
-    training_payload_sha256, DatasetImportError, DatasetImportOptions, DatasetImporter,
+    DatasetImportError, DatasetImportOptions, DatasetImporter,
     ProvenanceResolutionError, PublishedTrajectoryResolver, DATASET_IMPORT_SCHEMA_VERSION,
 };
 pub use dataset_store::{DatasetStore, DatasetStoreError, DEFAULT_MAX_JSONL_RECORD_BYTES};

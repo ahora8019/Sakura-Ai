@@ -444,12 +444,13 @@ This file preserves concise, factual project continuity across agents and sessio
 
 ### Final verification — SAKURA-LEARNING-015/016
 - **Status:** Both milestones completed on the isolated branch `milestones/learning-015-016`.
-- **Final branch HEAD:** `45bf2fdf609b4e8a91144ea5fa99e1d8ec3f42e6`.
+- **Final verified implementation commit:** `45bf2fdf609b4e8a91144ea5fa99e1d8ec3f42e6` (subsequent commits are documentation-only).
 - **Base:** `milestones/learning-014` at `3b0c53230ea2cc21e9a9dfef7ee5951df033afba`.
-- **Final CI:** GitHub Actions run #402 (ID `48996241913`) completed successfully: `cargo fmt --all -- --check`, Clippy with `-D warnings`, and `cargo test --workspace`; 159 passed, 0 failed across 19 test targets including doc-tests. This includes the RFC 4231 HMAC-SHA-256 known-answer test, proof scope substitution regression, nonce replay, revocation, audit lookup, and v1→v2 migration coverage.
+- **Final implementation CI:** GitHub Actions run #402 (ID `48996241913`) completed successfully: `cargo fmt --all -- --check`, Clippy with `-D warnings`, and `cargo test --workspace`; 159 passed, 0 failed across 19 test targets including doc-tests. This includes the RFC 4231 HMAC-SHA-256 known-answer test, proof scope substitution regression, nonce replay, revocation, audit lookup, and v1→v2 migration coverage.
 - **SAKURA-LEARNING-015:** Versioned SQLite source/governance authority store, immutable source/evidence rows, durable resolver implementations, restart persistence, schema integrity checks, and transactional v1→v2 migration.
 - **SAKURA-LEARNING-016:** HMAC reviewer proof verification, per-reviewer/key-ID lookup contract, bounded expiry, exact action/resource/scope binding, constant-time signature comparison, nonce replay prevention, append-only reviewer audit ledger, authenticated evidence registration, self-revocation, and resolver fail-closed behavior for revoked evidence.
 - **Dependencies:** No new crates added; existing `rusqlite` and `sha2` reused.
 - **Explicit limits:** HMAC key provisioning/rotation/removal and trusted clock are host responsibilities. A reviewer may revoke only their own evidence; no administrator override or quorum is implemented. SQLite is local and not owner-resistant against privileged database replacement or schema tampering. Production ingestion/training remains disabled pending deployment security review.
+- **Documentation:** Final roadmap normalization commit `473794cdebf50b827daf3fda3c0eb4294874d5be`; it changes only line breaks in `docs/ROADMAP.md`.
 - **Repository safety:** `main` remained at `d11e1dae577dfaa3c54c054316654069244c96da`; no PR opened, no merge performed, and no production ingestion enabled.
 - **Next action:** Product Owner review; do not merge or enable production ingestion without explicit approval.

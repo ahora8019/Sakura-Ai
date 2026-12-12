@@ -409,3 +409,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Proof binding refinement:** Tests now construct and sign the complete action/resource/scope tuple. Reviewer identity, key ID, nonce, operation, resource, canonical metadata digest, and validity window are all covered by HMAC.
+
+
+- **Additional regression coverage:** Added exact-scope substitution rejection and a simulated schema-v1 database migration test proving that existing source/evidence records survive the v1→v2 upgrade. Updated the test HMAC helper to iterator-based XOR to keep Clippy clean.

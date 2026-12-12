@@ -6,6 +6,7 @@ use sakura_core::{
     AuthorityStoreError, EvidenceStatus, GovernanceEvidence, HmacReviewerAuthenticator,
     ReviewerAuthError, ReviewerKeyResolver, ReviewerProof, SqliteAuthorityStore,
 };
+use rusqlite::Connection;
 use sha2::{Digest, Sha256};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -60,9 +61,11 @@ fn hmac(key: &[u8], message: &[u8]) -> [u8; 32] {
     }
     let mut inner = [0x36_u8; 64];
     let mut outer = [0x5c_u8; 64];
-    for index in 0..64 {
-        inner[index] ^= block[index];
-        outer[index] ^= block[index];
+    for (inner_byte, key_byte) in inner.iter_mut().zip(block.iter()) {
+        *inner_byte ^= *key_byte;
+    }
+    for (outer_byte, key_byte) in outer.iter_mut().zip(block.iter()) {
+        *outer_byte ^= *key_byte;
     }
     let mut inner_hash = Sha256::new();
     inner_hash.update(inner);
@@ -265,5 +268,79 @@ fn reviewer_cannot_revoke_another_reviewers_evidence() {
         AuthorityStoreError::ReviewerMismatch
     );
     assert!(store.resolve_evidence("evidence:one").unwrap().is_some());
+    fs::remove_dir_all(root).unwrap();
+}
+
+
+#[test]
+fn signed_proof_cannot_be_substituted_for_altered_evidence_metadata() {
+    let root = root();
+    fs::create_dir_all(&root).unwrap();
+    let store = SqliteAuthorityStore::open(root.join("authority.sqlite3")).unwrap();
+    let keys = Keys;
+    let auth = HmacReviewerAuthenticator::new(&keys, 300);
+    let original = evidence();
+    let signed = proof(
+        "reviewer:alice",
+        "nonce-000000000009",
+        90,
+        200,
+        "record_evidence",
+        "evidence:one",
+        &ReviewerProof::evidence_scope_sha256(&original),
+    );
+    let mut altered = original;
+    altered.group_id = "group:attacker".to_owned();
+    assert_eq!(
+        store
+            .register_evidence_authenticated(&altered, &signed, &auth, 100)
+            .unwrap_err(),
+        AuthorityStoreError::Authentication(ReviewerAuthError::InvalidProof)
+    );
+    assert_eq!(store.resolve_evidence("evidence:one").unwrap(), None);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn version_one_authority_database_migrates_without_losing_records() {
+    let root = root();
+    fs::create_dir_all(&root).unwrap();
+    let database = root.join("authority.sqlite3");
+    let source = sakura_core::TrustedSourceRecord {
+        source_ref: "source:legacy".to_owned(),
+        event_store_path: root.join("legacy.events"),
+        group_id: "group:legacy".to_owned(),
+    };
+    let mut legacy_evidence = evidence();
+    legacy_evidence.review = EvidenceStatus::Unknown;
+    legacy_evidence.evidence_ref = "evidence:legacy".to_owned();
+    {
+        let store = SqliteAuthorityStore::open(&database).unwrap();
+        store.register_source(&source).unwrap();
+        store.register_evidence(&legacy_evidence).unwrap();
+    }
+    {
+        let connection = Connection::open(&database).unwrap();
+        connection
+            .execute_batch(
+                "DROP TRIGGER reviewer_nonces_no_update;
+                 DROP TRIGGER reviewer_nonces_no_delete;
+                 DROP TRIGGER evidence_revocations_no_update;
+                 DROP TRIGGER evidence_revocations_no_delete;
+                 DROP TABLE reviewer_nonces;
+                 DROP TABLE evidence_revocations;
+                 PRAGMA user_version = 1;",
+            )
+            .unwrap();
+    }
+    let migrated = SqliteAuthorityStore::open(&database).unwrap();
+    assert_eq!(
+        migrated.resolve_source("source:legacy").unwrap(),
+        Some(source)
+    );
+    assert_eq!(
+        migrated.resolve_evidence("evidence:legacy").unwrap(),
+        Some(legacy_evidence)
+    );
     fs::remove_dir_all(root).unwrap();
 }

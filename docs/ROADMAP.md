@@ -116,3 +116,17 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - Require tests and review before merging.
 - Do not mark a milestone complete based on code presence alone.
 - Record deviations and decisions in `docs/decisions/`.
+
+
+## Sequencing clarification — post-foundation delivery
+
+See [Implementation Sequence](IMPLEMENTATION_SEQUENCE.md) for the detailed task order and exit criteria. The agreed execution order is:
+
+1. Close the remaining F2 Core conventions and platform-support decisions.
+2. Close the L0 learning-data governance/review boundary while keeping production ingestion disabled.
+3. Specify and test a multilingual tokenizer baseline.
+4. Define the first tiny-model, backend-neutral training/checkpoint contracts.
+5. Run the first short Redmi 13C 4G compatibility gate (Rust build, then CPU tensor/autodiff smoke test).
+6. Implement the tiny neural prototype and later training/inference milestones only if the hardware gate supports them.
+
+The mobile gate is intentionally after portable contracts but before framework-specific neural implementation. It is not a full training benchmark. Do not claim Android training capacity from installed RAM or vendor specifications.

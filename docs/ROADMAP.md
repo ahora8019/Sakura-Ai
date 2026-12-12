@@ -25,7 +25,8 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Create the minimal Cargo workspace with one real `sakura-core` crate.
 - [x] Add GitHub Actions checks for formatting, Clippy, and tests (verified green on Linux CI).
 - [x] Define the initial policy-decision contract and table-driven unit tests.
-- [ ] Define error, configuration, logging, and versioning conventions.
+- [x] Define validated runtime configuration and stable configuration error codes.
+- [ ] Define shared core error, logging, and versioning conventions.
 - [x] Add the typed Tool interface and permission gate with tests.
 - [x] Add the typed Agent interface and exact task-capability matching tests.
 - [x] Verify formatting, Clippy, and tests on Linux CI.
@@ -64,7 +65,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 **Exit criteria:** runtime works on the declared baseline hardware and degrades gracefully.
 
 ## F7 — Agent and tools
-- [ ] Implement task lifecycle, budgets, cancellation, and audit events.
+- [x] Implement deterministic task lifecycle, per-task step budgets, cancellation, confirmation pauses, and in-memory audit events.
 - [ ] Define typed tool contracts and permission scopes.
 - [ ] Add isolated execution for untrusted workloads.
 

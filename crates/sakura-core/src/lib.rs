@@ -132,7 +132,8 @@ pub trait Tool {
 
     fn descriptor(&self) -> ToolDescriptor;
 
-    fn execute(&self, input: Self::Input, context: &ToolContext) -> Result<Self::Output, ToolError>;
+    fn execute(&self, input: Self::Input, context: &ToolContext)
+        -> Result<Self::Output, ToolError>;
 }
 
 /// Authorizes a tool against the invocation context before calling it.

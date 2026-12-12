@@ -70,7 +70,9 @@ pub struct DatasetConfig {
 impl DatasetConfig {
     fn validate(&self) -> Result<(), DatasetError> {
         if self.dataset_id.trim().is_empty() {
-            return Err(DatasetError::EmptyField { field: "dataset_id" });
+            return Err(DatasetError::EmptyField {
+                field: "dataset_id",
+            });
         }
         if self.version.trim().is_empty() {
             return Err(DatasetError::EmptyField { field: "version" });
@@ -353,8 +355,8 @@ impl DatasetBuilder {
             validation_sha256: sha256_hex(validation),
             test_sha256: sha256_hex(test),
         };
-        let manifest_json = serde_json::to_vec_pretty(&manifest)
-            .map_err(|_| DatasetError::SerializationFailed)?;
+        let manifest_json =
+            serde_json::to_vec_pretty(&manifest).map_err(|_| DatasetError::SerializationFailed)?;
 
         Ok(DatasetArtifact {
             manifest,
@@ -376,8 +378,7 @@ impl DatasetBuilder {
         ) % u64::from(BASIS_POINT_DENOMINATOR);
 
         let train_end = u64::from(self.config.train_basis_points);
-        let validation_end =
-            train_end + u64::from(self.config.validation_basis_points);
+        let validation_end = train_end + u64::from(self.config.validation_basis_points);
 
         if bucket < train_end {
             DatasetSplit::Train

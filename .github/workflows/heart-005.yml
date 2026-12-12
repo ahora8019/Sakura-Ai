@@ -1,0 +1,56 @@
+name: HEART-005 Multi-pattern MLP
+
+on:
+  push:
+    branches: [milestones/heart-005]
+    paths:
+      - "experiments/heart-005/**"
+      - ".github/workflows/heart-005.yml"
+      - "AGENT_WORKLOG.md"
+  pull_request:
+    branches: [milestones/heart-005]
+    paths:
+      - "experiments/heart-005/**"
+      - ".github/workflows/heart-005.yml"
+      - "AGENT_WORKLOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heart-005-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  multi-pattern-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Record environment
+        run: |
+          rustc --version
+          cargo --version
+          uname -a
+          lscpu
+      - name: Format
+        run: cargo fmt --manifest-path experiments/heart-005/Cargo.toml --all -- --check
+      - name: Clippy
+        run: cargo clippy --manifest-path experiments/heart-005/Cargo.toml --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --manifest-path experiments/heart-005/Cargo.toml --all-targets
+      - name: Release benchmark
+        if: success()
+        run: cargo run --release --manifest-path experiments/heart-005/Cargo.toml --example benchmark | tee heart005-benchmark-results.txt
+      - name: Upload benchmark evidence
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart-005-run-${{ github.run_id }}
+          path: |
+            experiments/heart-005/Cargo.lock
+            heart005-benchmark-results.txt
+          if-no-files-found: error

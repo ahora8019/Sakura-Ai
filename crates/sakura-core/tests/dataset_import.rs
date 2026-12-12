@@ -407,7 +407,6 @@ fn fails_closed_when_the_resolver_cannot_find_a_trajectory() {
     fs::remove_dir_all(root).unwrap();
 }
 
-
 #[cfg(unix)]
 #[test]
 fn streaming_import_rejects_symlinked_dataset_parent_before_reading_input() {

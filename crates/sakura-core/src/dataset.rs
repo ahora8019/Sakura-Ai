@@ -113,6 +113,11 @@ pub struct TrainingExample {
 }
 
 impl TrainingExample {
+    /// Creates a record only after the candidate has reached Published.
+    ///
+    /// The caller must pass already-reviewed and redacted content. `group_id`
+    /// must be a stable source/conversation lineage key shared by related
+    /// examples; changing it can invalidate the split-leakage guarantee.
     pub fn from_published(
         candidate: &TrajectoryCandidate,
         group_id: impl Into<String>,

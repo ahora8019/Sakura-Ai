@@ -513,3 +513,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI:** Enabled push checks for `research/**` so this working branch is actually covered. GitHub Actions run #419 (ID `49018340808`) on commit `9c64b476b635a05ab6b55380d0dd5cd4f7d9edd6` passed formatting, Clippy with warnings denied, and the full workspace suite: **162 passed, 0 failed**.
 - **Verification boundary:** Checks ran in GitHub Actions; no local Rust toolchain or on-device build was used. No dependencies were added. `main` was not modified; no merge or PR was created.
 - **Next action:** Finish the audit and standardize remaining public Core error types and nested causes; then specify structured logging/redaction and artifact schema/version compatibility.
+
+### SAKURA-F2-C-001 — Core error contract closeout
+- **Status:** Completed and CI-verified on `research/f1-feasibility`.
+- **Scope completed:** Audited all public Core error types and standardized all 19 with stable `code()`, `Display`, and `std::error::Error`. Added stable codes to previously uncoded `LearningError`, `ReviewerAuthError`, `ProvenanceResolutionError`, and `SourceAuthorityError`; added the `ToolError` code contract and standard error traits to `WorkerFailure`.
+- **Source chaining:** Added typed `Error::source()` for `SchedulerError`, `AuthorityStoreError`, `DatasetImportError`, `DatasetQualityError`, and `TrustedPublicationError`, only where nested typed causes are retained.
+- **Security/display rule:** Generic `Display` output is the stable error code. Diagnostic accessors remain explicit; arbitrary error messages, filesystem paths, prompt/tool payloads, and secrets are not folded into generic display text.
+- **Verification:** GitHub Actions run #424 (ID `49018816406`) on implementation commit `344038f9b65c11e893ef62aa9d5a67cc5ce1c3c7` passed `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`: **163 passed, 0 failed** across 20 test targets. The dedicated `core_error_contract` integration tests cover standard traits, stable display codes, and nested source chains.
+- **Dependencies:** No new crates or custom error abstraction added.
+- **Repository boundary:** All work remained on `research/f1-feasibility`; `main` was not modified. No merge or PR was created.
+- **Next task:** `SAKURA-F2-C-002` — define structured logging/tracing and redaction rules, then implement the smallest backend-neutral contract with tests. Artifact/schema versioning and Windows support scope remain open for F2-C.

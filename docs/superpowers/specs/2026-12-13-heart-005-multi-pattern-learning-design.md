@@ -1,8 +1,8 @@
 # HEART-005 — Multi-pattern compositional learning design
 
-- **Status:** DESIGN PROPOSED — awaiting Product Owner approval.
+- **Status:** APPROVED by Product Owner on 2026-12-13; implementation in progress.
 - **Branch:** `milestones/heart-005`, based on completed `milestones/heart-004` at `ada97affe922b291b0e7940b1fa93d3acb3e7d13`.
-- **Implementation status:** No product or experiment code has been changed for HEART-005. This document is a design gate only.
+- **Implementation status:** Isolated experiment scaffold and acceptance tests are present on this branch. No HEART-005 model code has been integrated into the production runtime.
 
 ## Intent
 

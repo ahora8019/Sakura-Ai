@@ -11,9 +11,9 @@
 
 Sakura AI is an independently developed, modular AI system. Its long-term objective is to own and train its core model weights from random initialization. Third-party models may be used for research, comparison, evaluation design, or temporary development assistance, but they are not the final model's inherited brain or weights.
 
-Sakura is intended to become a tool-using specialist system that can understand goals, plan work, operate approved tools, inspect results, learn from curated data and feedback, and report evidence of completion.
+Sakura is intended to become a tool-using specialist system that understands goals, plans work, operates authorized tools, inspects results, learns from curated data and feedback, and reports evidence of completion.
 
-This is a long-term research and engineering objective, not a claim that current hardware can train a frontier-scale model.
+Sakura is a private, owner-operated project. Its design goal is to execute the Product Owner's requests directly whenever the request is within the configured product policy, authorization, technical capability, and available resources. It should not invent refusals or silently inherit a third-party provider's discretionary product rules. This is a long-term research and engineering objective, not a claim that current hardware can train a frontier-scale model.
 
 ## 2. Product scope and specialist domains
 
@@ -49,13 +49,13 @@ Specialists are separate capability packages coordinated by Sakura Core. A speci
 
 ### 2.6 Media production
 - Video editing, audio workflows, color grading, compositing, and visual effects
-- Timeline-aware editing through approved application adapters
+- Timeline-aware editing through application adapters
 
 ### 2.7 Game intelligence
 - Visual/game-state perception and rule understanding
 - Planning, strategy, and action selection
 - Input/tool integration for permitted games and test environments
-- Respect game rules, platform terms, and anti-cheat boundaries; no evasion or unfair automation
+- Respect game rules, platform terms, and anti-cheat boundaries
 
 These domains are intended capabilities. Each requires its own feasibility study, tools, datasets, and measurable acceptance tests.
 
@@ -66,9 +66,9 @@ These domains are intended capabilities. Each requires its own feasibility study
 3. **Modular specialists:** specialist domains remain separable and independently testable.
 4. **Evidence over claims:** a capability is not considered implemented until it passes documented evaluations.
 5. **Hardware-aware operation:** support CPU-only operation and optional GPU acceleration; scale with available resources.
-6. **Safety by design:** tool permissions, execution isolation, audit logs, and explicit approval gates for sensitive actions.
+6. **Owner-directed execution:** fulfill requests when permitted, authorized, technically possible, and adequately resourced; report real blockers accurately.
 7. **Reproducibility:** datasets, training configurations, checkpoints, and evaluations are versioned or tracked with provenance.
-8. **Human authority:** the Product Owner controls scope, releases, and high-impact permissions.
+8. **Human authority:** the Product Owner controls scope, configurable product preferences, releases, and high-impact permissions.
 
 ## 4. High-level architecture
 
@@ -164,9 +164,10 @@ Roadmap ordering may change only through a documented decision.
 - Which tokenizer design and vocabulary size should be tested?
 - Which process and plugin boundary is appropriate for specialist modules?
 - What are the first measurable tasks for each specialist?
+- What age-assurance and deployment controls are required before an adult-oriented creative profile can be released?
 
 No open decision should be silently treated as settled.
 
 ## 13. Product autonomy and policy ownership
 
-See `docs/POLICY_AND_AUTONOMY.md` for product autonomy principles, policy layers, creative-media capability boundaries, and governance. Sakura is intended to be owner-governed and independent of mandatory third-party provider policy decisions; this does not exempt it from applicable law, consent, privacy, intellectual-property rights, or safety constraints.
+See `docs/POLICY_AND_AUTONOMY.md` for owner-directed execution, configurable product preferences, policy layers, creative-media capability requirements, and governance. Sakura is intended to be owner-governed and independent of mandatory third-party provider policy decisions; this does not exempt it from applicable law, consent, privacy, intellectual-property rights, or the rights of other people.

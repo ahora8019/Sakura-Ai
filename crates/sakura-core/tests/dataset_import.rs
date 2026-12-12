@@ -8,7 +8,7 @@ use sakura_core::{
     training_payload_sha256, DatasetConfig, DatasetImportError, DatasetImportOptions,
     DatasetImporter, DatasetStore, GovernanceAssessment, GovernanceStatus,
     ProvenanceResolutionError, PublishedTrajectory, PublishedTrajectoryError,
-    PublishedTrajectoryResolver, QualityStatus, TrajectoryCandidate,
+    PublishedTrajectoryResolver, QualityStatus, TrajectoryCandidate, DatasetStoreError,
 };
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);

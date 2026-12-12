@@ -59,3 +59,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Media capability:** Image/audio/video/animation must be actual modality-specific generation/editing tools that return artifacts, not prompt-only responses.
 - **Verification:** GitHub accepted the documentation writes. Fetch back all four changed/added files and verify the resulting branch state. No executable code, tests, model training, or media generation was performed.
 - **Next:** Verify persistence; then design the minimal Rust policy-decision contract and table-driven tests before implementing behavior.
+
+
+### SAKURA-CORE-001 — Minimal Rust workspace and policy contract
+- **Status:** Implemented on the foundation branch; first GitHub Actions run in progress.
+- **Goal:** Begin the executable Rust foundation without starting model training or selecting a neural backend.
+- **Branch:** `foundation/architecture-v0.1`
+- **Files added:** `Cargo.toml`, `crates/sakura-core/Cargo.toml`, `crates/sakura-core/src/lib.rs`, `.github/workflows/ci.yml`.
+- **Files updated:** `README.md`, `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
+- **Implementation:** Created a dependency-free Cargo workspace with one substantive core crate. Added typed policy outcomes, stable reason identifiers, an auditable decision structure, and execution-gating behavior. Added unit tests for the outcome gate, decision behavior, and stable reason codes.
+- **CI:** Added GitHub Actions for `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`.
+- **Verification:** All new source and workflow files were fetched back from GitHub successfully. The first workflow run was observed as `in_progress` (run ID `48925748909`) at the time of this entry. The local environment has no `rustc`/Cargo toolchain, so no local build or test result is claimed.
+- **Scope note:** This is a policy contract, not a policy evaluator or full agent runtime. Tool-level authorization remains mandatory. No model, tokenizer, training code, or external dependencies were added.
+- **Next action:** Inspect the CI result; fix any compiler/format/lint/test failures, then add the smallest typed Agent/Tool contracts with tests.

@@ -4,10 +4,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use sakura_core::{
-    DatasetConfig, DatasetImportOptions, DatasetImporter, DatasetStore, EligibilityStatus,
-    FileEventStore, GovernanceAssessment, GovernanceStatus, ProvenanceRegistry, QualityStatus,
-    RuntimeEvent, RuntimeEventKind, TrajectoryCandidate, TrustedPublicationRequest,
-    TrustedPublicationService, EvidenceStatus, GovernanceEvidence,
+    DatasetConfig, DatasetImportOptions, DatasetImporter, DatasetStore, EvidenceStatus, FileEventStore, GovernanceAssessment,
+    GovernanceEvidence, GovernanceStatus, ProvenanceRegistry, QualityStatus, RuntimeEvent,
+    RuntimeEventKind, TrajectoryCandidate, TrustedPublicationRequest, TrustedPublicationService,
 };
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -170,9 +169,10 @@ fn trusted_publication_survives_restart_and_imports_into_a_verified_dataset() {
             payload_target,
         )
     );
-    let (_, manifest) = DatasetImporter::new(store.clone(), config(), DatasetImportOptions::default())
-        .import(Cursor::new(source), &mut registry)
-        .unwrap();
+    let (_, manifest) =
+        DatasetImporter::new(store.clone(), config(), DatasetImportOptions::default())
+            .import(Cursor::new(source), &mut registry)
+            .unwrap();
 
     assert_eq!(manifest.unique_examples, 1);
     assert_eq!(manifest.input_examples, 1);
@@ -338,8 +338,10 @@ fn payload_digest_is_recomputed_and_mutated_target_cannot_import_as_original() {
             "original target",
         )
     );
-    assert!(DatasetImporter::new(store, config(), DatasetImportOptions::default())
-        .import(Cursor::new(source), &mut reopened)
-        .is_err());
+    assert!(
+        DatasetImporter::new(store, config(), DatasetImportOptions::default())
+            .import(Cursor::new(source), &mut reopened)
+            .is_err()
+    );
     fs::remove_dir_all(root).unwrap();
 }

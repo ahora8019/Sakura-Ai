@@ -24,18 +24,19 @@ Prove a complete, bounded neural-learning loop using a tiny character-level next
 - Fixed seeded initialization and deterministic sample order.
 - Hard maximum training-step budget; requests beyond it fail before mutating parameters.
 - Small explicit parameter-count ceiling and bounded checkpoint size.
-- Checkpoint includes format version, model dimensions, seed, training cursor, and parameters; loading validates all fields before constructing the model.
+- Checkpoint format version 2 includes vocabulary, context length, embedding dimensions, seed, training cursor, and parameters; loading validates all fields before constructing the model.
 - Save/load must preserve held-out metrics and fixed-input predictions.
 
 ## Acceptance gates
 
 1. Training loss decreases on the training split.
-2. Held-out cross-entropy improves over the train-only unigram baseline; otherwise report failure to generalize and do not claim success.
-3. Same seed/configuration reproduces metrics and predictions within documented deterministic guarantees.
-4. Save/load preserves predictions and evaluation metrics.
-5. Malformed, truncated, incompatible, oversized checkpoints fail closed.
-6. Step and parameter limits are enforced; report parameter count, checkpoint size, training steps, training time, inference latency, and peak memory where the environment exposes them.
-7. Format, Clippy, tests, and CI pass; exact environment and run IDs are recorded in `AGENT_WORKLOG.md`.
+2. Held-out cross-entropy improves over the train-only unigram baseline and held-out exact-match accuracy is at least 95%; otherwise report failure to generalize and do not claim success.
+3. All six held-out context pairs are predicted correctly by the acceptance test; do not describe this toy rule-learning result as broad language generalization.
+4. Same seed/configuration reproduces metrics and predictions within documented deterministic guarantees.
+5. Save/load preserves predictions and evaluation metrics.
+6. Malformed, truncated, incompatible, oversized checkpoints fail closed.
+7. Step and parameter limits are enforced; report parameter count, checkpoint size, training steps, training time, inference latency, and peak memory where the environment exposes them.
+8. Format, Clippy, tests, and CI pass; exact environment and run IDs are recorded in `AGENT_WORKLOG.md`.
 
 ## Explicit non-goals
 

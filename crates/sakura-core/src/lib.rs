@@ -40,8 +40,9 @@ pub use learning::{
 pub use process_worker::ProcessWorker;
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};
 pub use publication::{
-    EvidenceStatus, GovernanceEvidence, TrustedPublicationError, TrustedPublicationRequest,
-    TrustedPublicationResult, TrustedPublicationService,
+    EvidenceStatus, GovernanceEvidence, GovernanceEvidenceResolver, SourceAuthorityError,
+    TrustedPublicationError, TrustedPublicationRequest, TrustedPublicationResult,
+    TrustedPublicationService, TrustedSourceRecord, TrustedSourceResolver,
 };
 pub use scheduler::{Scheduler, SchedulerError};
 pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};

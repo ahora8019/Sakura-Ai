@@ -129,3 +129,35 @@ fn dataset_store_error_codes_are_stable_for_all_io_operations() {
         );
     }
 }
+
+
+#[test]
+fn verifies_a_published_dataset_and_returns_its_manifest() {
+    let root = temp_root("verify");
+    let artifact = artifact("synthetic-set", "1.0.0");
+    let store = DatasetStore::new(&root);
+    store.publish(&artifact).unwrap();
+
+    let manifest = store.verify("synthetic-set", "1.0.0").unwrap();
+
+    assert_eq!(manifest, *artifact.manifest());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn detects_partition_tampering_after_publication() {
+    let root = temp_root("tamper");
+    let artifact = artifact("synthetic-set", "1.0.0");
+    let store = DatasetStore::new(&root);
+    let published = store.publish(&artifact).unwrap();
+
+    fs::write(published.join("train.jsonl"), b"tampered\\n").unwrap();
+
+    assert_eq!(
+        store.verify("synthetic-set", "1.0.0"),
+        Err(DatasetStoreError::ChecksumMismatch {
+            split: DatasetSplit::Train
+        })
+    );
+    fs::remove_dir_all(root).unwrap();
+}

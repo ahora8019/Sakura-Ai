@@ -17,10 +17,7 @@ pub struct Scheduler {
 
 impl Scheduler {
     /// Construct a scheduler after validating runtime limits.
-    pub fn new(
-        config: RuntimeConfig,
-        max_queued_tasks: usize,
-    ) -> Result<Self, SchedulerError> {
+    pub fn new(config: RuntimeConfig, max_queued_tasks: usize) -> Result<Self, SchedulerError> {
         config.validate().map_err(SchedulerError::InvalidConfig)?;
         if max_queued_tasks == 0 {
             return Err(SchedulerError::ZeroQueueCapacity);
@@ -122,11 +119,7 @@ impl Scheduler {
     }
 
     /// Resume a confirmation-paused task if an execution slot is available.
-    pub fn resume(
-        &mut self,
-        id: &str,
-        reason: impl Into<String>,
-    ) -> Result<(), SchedulerError> {
+    pub fn resume(&mut self, id: &str, reason: impl Into<String>) -> Result<(), SchedulerError> {
         if self.active.len() >= self.config.max_concurrent_tasks {
             return Err(SchedulerError::CapacityFull);
         }
@@ -140,11 +133,7 @@ impl Scheduler {
     }
 
     /// Cancel a created/queued/running/paused task and release any queue or slot.
-    pub fn cancel(
-        &mut self,
-        id: &str,
-        reason: impl Into<String>,
-    ) -> Result<(), SchedulerError> {
+    pub fn cancel(&mut self, id: &str, reason: impl Into<String>) -> Result<(), SchedulerError> {
         let task = self
             .tasks
             .get_mut(id)

@@ -394,3 +394,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - **TDD:** Added tests for authenticated approved evidence, rejection of unsigned approval, forged/expired proofs, nonce replay, successful revocation, and cross-reviewer revocation denial. Implementation must migrate the existing v1 authority schema to v2 without losing records.
 - **Production boundary:** No ingestion enablement, no PR, no merge, and no main changes. SQLite remains local and is not owner-resistant against database replacement.
 - **Next action:** Implement the v1-to-v2 migration and reviewer authentication/revocation APIs, then verify the full workspace CI.
+
+
+- **SAKURA-LEARNING-016 implementation update:** HMAC-SHA-256 reviewer proofs, host-resolved key IDs, bounded expiry, constant-time signature comparison, persistent nonce replay protection, authenticated approval recording, and append-only self-revocation have been implemented. SQLite schema v1→v2 migration is included. New databases initialize directly at v2. CI verification is pending; no completion claim until all checks pass.

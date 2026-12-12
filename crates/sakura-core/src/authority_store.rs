@@ -310,7 +310,14 @@ impl SqliteAuthorityStore {
                     .map_err(|_| AuthorityStoreError::Database {
                         operation: "schema",
                     })?;
-                tx.execute_batch(CREATE_SCHEMA).and_then(|()|tx.execute_batch(&format!("PRAGMA application_id={APPLICATION_ID}; PRAGMA user_version={SCHEMA_VERSION};"))).map_err(|_|AuthorityStoreError::Database{operation:"schema"})?;
+                tx.execute_batch(CREATE_SCHEMA)
+                    .and_then(|()| tx.execute_batch(CREATE_REVIEW_SCHEMA))
+                    .and_then(|()| {
+                        tx.execute_batch(&format!(
+                            "PRAGMA application_id={APPLICATION_ID}; PRAGMA user_version={SCHEMA_VERSION};"
+                        ))
+                    })
+                    .map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
                 tx.commit().map_err(|_| AuthorityStoreError::Database {
                     operation: "schema",
                 })?;
@@ -326,7 +333,7 @@ impl SqliteAuthorityStore {
                 transaction.commit().map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
             }
             (SCHEMA_VERSION, APPLICATION_ID) => {
-                let n:i64=c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE (type='table' AND name IN('trusted_sources','governance_evidence')) OR (type='trigger' AND name IN('trusted_sources_no_update','trusted_sources_no_delete','governance_evidence_no_update','governance_evidence_no_delete'))",[],|r|r.get(0)).map_err(|_|AuthorityStoreError::Database{operation:"schema"})?;
+                let n:i64=c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE (type='table' AND name IN('trusted_sources','governance_evidence','reviewer_nonces','evidence_revocations')) OR (type='trigger' AND name IN('trusted_sources_no_update','trusted_sources_no_delete','governance_evidence_no_update','governance_evidence_no_delete','reviewer_nonces_no_update','reviewer_nonces_no_delete','evidence_revocations_no_update','evidence_revocations_no_delete'))",[],|r|r.get(0)).map_err(|_|AuthorityStoreError::Database{operation:"schema"})?;
                 if n != 12 {
                     return Err(AuthorityStoreError::InvalidRecord);
                 }
@@ -441,6 +448,7 @@ impl<'a> HmacReviewerAuthenticator<'a> {
         if proof.reviewer_ref.trim().is_empty()
             || proof.key_id.trim().is_empty()
             || proof.nonce.len() < 16
+            || !proof.nonce.bytes().all(|byte| byte.is_ascii_graphic())
             || proof.reviewer_ref.chars().chain(proof.key_id.chars())
                 .chain(proof.nonce.chars()).any(char::is_control)
         {

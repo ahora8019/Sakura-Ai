@@ -357,3 +357,14 @@ Production ingestion remains blocked until the host supplies audited durable res
 The store validates database paths, rejects symlinked/non-regular database files and symlinked parent directories, configures a five-second SQLite busy timeout and durable synchronous mode, verifies application/schema IDs and required schema objects, and runs `quick_check` on open. It reuses the existing `rusqlite` dependency and adds no crate.
 
 This is a durable local authority backend, not a cryptographic trust anchor. The host must still control database access and the process that inserts records. A privileged owner can replace the database or its schema; static path checks do not eliminate TOCTOU races. Reviewer authentication and evidence revocation remain separate work in 016. Production ingestion remains disabled until those controls and deployment identity/key management are reviewed.
+
+
+## 21. Authenticated reviewer decisions and evidence revocation — SAKURA-LEARNING-016
+
+Approved evidence can no longer be inserted through the unauthenticated `register_evidence` path. Approved records must use `register_evidence_authenticated` with a short-lived HMAC-SHA-256 proof. The proof binds reviewer reference, key ID, issue/expiry times, and a nonce in a domain-separated, length-prefixed payload. Verification rejects unknown keys, weak keys, malformed signatures, invalid time windows, overlong lifetimes, and signature mismatch. Signature comparison is constant-time.
+
+The host implements `ReviewerKeyResolver` to resolve per-reviewer key material by reviewer and key ID. Key provisioning, secure storage, rotation, removal, and the trusted clock are host responsibilities; key bytes must never be committed or stored in the authority database. The built-in verifier requires at least 256-bit key material. This is authentication by possession of a provisioned HMAC key, not proof of a person's civil identity.
+
+A successful proof nonce is consumed in the same SQLite transaction as the evidence insert or revocation. Replays fail. A reviewer may revoke only evidence they originally recorded; revocations require a fresh proof, a non-empty reason, and are append-only. Revoked evidence is hidden from resolver results, so the existing trusted publication service fails closed as though the reference were absent. There is no administrator override or multi-reviewer quorum in this milestone.
+
+Schema version 2 adds append-only reviewer nonce and evidence revocation tables. Existing v1 authority databases migrate transactionally without rewriting source or governance records. New databases initialize directly at v2. Local SQLite remains vulnerable to privileged database replacement/schema alteration and is not a distributed authority or owner-resistant audit log. Production ingestion remains disabled pending deployment review, host key management, trusted clock integration, and independent security review.

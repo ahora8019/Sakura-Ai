@@ -26,7 +26,7 @@ impl ReviewerKeyResolver for Keys {
         reviewer_ref: &str,
         key_id: &str,
     ) -> Result<Option<Vec<u8>>, ReviewerAuthError> {
-        Ok((reviewer_ref == "reviewer:alice" && key_id == "key:v1")
+        Ok(((reviewer_ref == "reviewer:alice" || reviewer_ref == "reviewer:bob") && key_id == "key:v1")
             .then(|| KEY.to_vec()))
     }
 }
@@ -128,7 +128,8 @@ fn invalid_or_expired_reviewer_proofs_fail_closed() {
     let auth = HmacReviewerAuthenticator::new(&keys, 300);
 
     let mut forged = proof("nonce-000000000002", 90, 200);
-    forged.signature_hex.replace_range(0..2, "00");
+    let replacement = if forged.signature_hex.starts_with('0') { "1" } else { "0" };
+    forged.signature_hex.replace_range(0..1, replacement);
     assert!(matches!(
         store.register_evidence_authenticated(&evidence(), &forged, &auth, 100),
         Err(AuthorityStoreError::Authentication(ReviewerAuthError::InvalidSignature))

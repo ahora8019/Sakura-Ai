@@ -382,8 +382,14 @@ fn version_one_authority_database_migrates_without_losing_records() {
                  DROP TRIGGER reviewer_nonces_no_delete;
                  DROP TRIGGER evidence_revocations_no_update;
                  DROP TRIGGER evidence_revocations_no_delete;
+                 DROP TRIGGER redaction_reviews_no_update;
+                 DROP TRIGGER redaction_reviews_no_delete;
+                 DROP TRIGGER redaction_review_revocations_no_update;
+                 DROP TRIGGER redaction_review_revocations_no_delete;
                  DROP TABLE reviewer_nonces;
                  DROP TABLE evidence_revocations;
+                 DROP TABLE redaction_review_revocations;
+                 DROP TABLE redaction_reviews;
                  PRAGMA user_version = 1;",
             )
             .unwrap();

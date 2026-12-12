@@ -6,9 +6,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use sakura_core::{
     DatasetConfig, DatasetImportOptions, DatasetImporter, DatasetStore, EvidenceStatus,
     FileEventStore, GovernanceAssessment, GovernanceEvidence, GovernanceEvidenceResolver,
-    GovernanceStatus, ProvenanceRegistry, QualityStatus, RuntimeEvent, RuntimeEventKind,
-    SourceAuthorityError, TrajectoryCandidate, TrustedPublicationRequest,
-    TrustedPublicationService, TrustedSourceRecord, TrustedSourceResolver,
+    GovernanceStatus, ProvenanceRegistry, QualityStatus, RedactionReviewEvidence,
+    RedactionReviewResolver, RuntimeEvent, RuntimeEventKind, SourceAuthorityError,
+    TrajectoryCandidate, TrustedPublicationRequest, TrustedPublicationService,
+    TrustedSourceRecord, TrustedSourceResolver,
 };
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -62,10 +63,11 @@ fn evidence() -> GovernanceEvidence {
 struct TestAuthorities {
     source: TrustedSourceRecord,
     evidence: GovernanceEvidence,
+    redaction: RedactionReviewEvidence,
 }
 
 impl TestAuthorities {
-    fn for_event_store(path: &std::path::Path) -> Self {
+    fn for_event_store(path: &std::path::Path, input: &str, target: &str) -> Self {
         Self {
             source: TrustedSourceRecord {
                 source_ref: "event-store:primary".to_owned(),
@@ -73,6 +75,18 @@ impl TestAuthorities {
                 group_id: "conversation:one".to_owned(),
             },
             evidence: evidence(),
+            redaction: RedactionReviewEvidence {
+                evidence_ref: "redaction:evidence-42".to_owned(),
+                reviewer_ref: "reviewer:human-17".to_owned(),
+                trajectory_id: "trajectory-1".to_owned(),
+                task_id: "task-1".to_owned(),
+                source_ref: "event-store:primary".to_owned(),
+                group_id: "conversation:one".to_owned(),
+                policy_id: "sakura.pii-redaction".to_owned(),
+                policy_version: "1.0.0".to_owned(),
+                payload_sha256: sakura_core::training_payload_sha256(input, target),
+                approved: true,
+            },
         }
     }
 }
@@ -92,6 +106,15 @@ impl GovernanceEvidenceResolver for TestAuthorities {
         evidence_ref: &str,
     ) -> Result<Option<GovernanceEvidence>, SourceAuthorityError> {
         Ok((evidence_ref == self.evidence.evidence_ref).then(|| self.evidence.clone()))
+    }
+}
+
+impl RedactionReviewResolver for TestAuthorities {
+    fn resolve_redaction_review(
+        &self,
+        evidence_ref: &str,
+    ) -> Result<Option<RedactionReviewEvidence>, SourceAuthorityError> {
+        Ok((evidence_ref == self.redaction.evidence_ref).then(|| self.redaction.clone()))
     }
 }
 
@@ -127,6 +150,7 @@ fn request(
         event_sequence_end: end,
         task_id: task_id.to_owned(),
         governance_evidence: evidence(),
+        redaction_evidence_ref: "redaction:evidence-42".to_owned(),
     }
 }
 
@@ -184,9 +208,10 @@ fn trusted_publication_survives_restart_and_imports_into_a_verified_dataset() {
     let payload_target = "implement parser";
     let result = {
         let events = FileEventStore::open(&event_path).unwrap();
-        let authorities = TestAuthorities::for_event_store(&event_path);
+        let authorities = TestAuthorities::for_event_store(&event_path, payload_input, payload_target);
         let registry = ProvenanceRegistry::open(&registry_path).unwrap();
         TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+            .with_redaction_review_resolver(&authorities)
             .publish(request(
                 "trajectory-1",
                 1,
@@ -236,13 +261,14 @@ fn rejects_a_range_that_claims_an_event_that_does_not_exist() {
         ],
     );
     let events = FileEventStore::open(&event_path).unwrap();
-    let authorities = TestAuthorities::for_event_store(&event_path);
+    let authorities = TestAuthorities::for_event_store(&event_path, "input", "target");
     let registry = ProvenanceRegistry::open(root.join("provenance.sqlite3")).unwrap();
 
     let mut publication = request("trajectory-1", 1, 3, "task-1", "input", "target");
     publication.candidate = candidate("trajectory-1", 1, 3, true);
     assert!(
         TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+            .with_redaction_review_resolver(&authorities)
             .publish(publication)
             .is_err()
     );
@@ -264,11 +290,12 @@ fn rejects_an_event_range_containing_another_tasks_event() {
         ],
     );
     let events = FileEventStore::open(&event_path).unwrap();
-    let authorities = TestAuthorities::for_event_store(&event_path);
+    let authorities = TestAuthorities::for_event_store(&event_path, "input", "target");
     let registry = ProvenanceRegistry::open(root.join("provenance.sqlite3")).unwrap();
 
     assert!(
         TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+            .with_redaction_review_resolver(&authorities)
             .publish(request("trajectory-1", 1, 3, "task-1", "input", "target"))
             .is_err()
     );
@@ -287,7 +314,7 @@ fn unknown_or_denied_governance_evidence_fails_closed() {
             &[("task-1", RuntimeEventKind::TaskCompleted, "completed")],
         );
         let events = FileEventStore::open(&event_path).unwrap();
-        let mut authorities = TestAuthorities::for_event_store(&event_path);
+        let mut authorities = TestAuthorities::for_event_store(&event_path, "input", "target");
         let registry = ProvenanceRegistry::open(root.join("provenance.sqlite3")).unwrap();
         let mut publication = request("trajectory-1", 1, 1, "task-1", "input", "target");
         publication.governance_evidence.consent = status;
@@ -295,6 +322,7 @@ fn unknown_or_denied_governance_evidence_fails_closed() {
 
         assert!(
             TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+            .with_redaction_review_resolver(&authorities)
                 .publish(publication)
                 .is_err()
         );
@@ -313,13 +341,14 @@ fn candidate_must_already_be_reviewed() {
         &[("task-1", RuntimeEventKind::TaskCompleted, "completed")],
     );
     let events = FileEventStore::open(&event_path).unwrap();
-    let authorities = TestAuthorities::for_event_store(&event_path);
+    let authorities = TestAuthorities::for_event_store(&event_path, "input", "target");
     let registry = ProvenanceRegistry::open(root.join("provenance.sqlite3")).unwrap();
     let mut publication = request("trajectory-1", 1, 1, "task-1", "input", "target");
     publication.candidate = candidate("trajectory-1", 1, 1, false);
 
     assert!(
         TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+            .with_redaction_review_resolver(&authorities)
             .publish(publication)
             .is_err()
     );
@@ -337,15 +366,16 @@ fn duplicate_trajectory_id_never_overwrites_the_first_registration() {
         &[("task-1", RuntimeEventKind::TaskCompleted, "completed")],
     );
     let events = FileEventStore::open(&event_path).unwrap();
-    let authorities = TestAuthorities::for_event_store(&event_path);
+    let authorities = TestAuthorities::for_event_store(&event_path, "input", "target");
     let registry = ProvenanceRegistry::open(root.join("provenance.sqlite3")).unwrap();
-    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities);
+    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+            .with_redaction_review_resolver(&authorities);
 
     let first = service
         .publish(request("trajectory-1", 1, 1, "task-1", "input", "first"))
         .unwrap();
     assert!(service
-        .publish(request("trajectory-1", 1, 1, "task-1", "input", "second"))
+        .publish(request("trajectory-1", 1, 1, "task-1", "input", "target"))
         .is_err());
     let stored = registry.resolve("trajectory-1").unwrap().unwrap();
 
@@ -363,10 +393,11 @@ fn payload_digest_is_recomputed_and_mutated_target_cannot_import_as_original() {
         &[("task-1", RuntimeEventKind::TaskCompleted, "completed")],
     );
     let events = FileEventStore::open(&event_path).unwrap();
-    let authorities = TestAuthorities::for_event_store(&event_path);
+    let authorities = TestAuthorities::for_event_store(&event_path, "original input", "mutated target");
     let registry_path = root.join("provenance.sqlite3");
     let registry = ProvenanceRegistry::open(&registry_path).unwrap();
     let result = TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+            .with_redaction_review_resolver(&authorities)
         .publish(request(
             "trajectory-1",
             1,

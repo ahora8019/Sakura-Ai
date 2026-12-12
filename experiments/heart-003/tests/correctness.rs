@@ -13,12 +13,18 @@ fn burn_flex_forward_and_backward_match_reference() {
         candidate.loss,
         reference.loss
     );
-    assert!(
-        (candidate.gradient_l2 - reference.gradient_l2).abs() <= TOLERANCE,
-        "gradient norm mismatch: candidate={} reference={}",
-        candidate.gradient_l2,
-        reference.gradient_l2
-    );
+    assert_eq!(candidate.gradient.len(), reference.gradient.len());
+    for (index, (actual, expected)) in candidate
+        .gradient
+        .iter()
+        .zip(reference.gradient.iter())
+        .enumerate()
+    {
+        assert!(
+            (actual - expected).abs() <= TOLERANCE,
+            "gradient mismatch at {index}: candidate={actual} reference={expected}"
+        );
+    }
 }
 
 #[test]

@@ -39,7 +39,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Define separate runtime telemetry, learning-data preparation, and offline training planes.
 - [x] Define a versioned trajectory envelope and explicit eligibility lifecycle.
 - [x] Record governance gates for provenance, consent/authorization, licensing, privacy, quality, deduplication, and leakage prevention.
-- [ ] Implement a dependency-light trajectory schema validator with tests.
+- [x] Implement the initial dependency-light trajectory metadata contract and fail-closed eligibility state machine (CI verification pending).
 - [ ] Implement deterministic JSONL import/export and dataset manifests.
 - [ ] Implement fail-closed eligibility/redaction interfaces and auditable rejection reasons.
 - [ ] Implement deterministic deduplication and leakage-safe dataset splitting.

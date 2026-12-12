@@ -12,3 +12,6 @@ serde_json = "1"
 tempfile = "3"
 
 [workspace]
+
+[profile.test]
+opt-level = 2

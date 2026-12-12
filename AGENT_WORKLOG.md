@@ -418,3 +418,10 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Formatting correction 3:** Run #395 (ID `48995710504`) found only test import ordering and one extra blank line in `reviewer_governance.rs`; implementation module formatting passed. Corrected both; awaiting full CI.
+
+
+### SAKURA-LEARNING-016 auditability refinement — test-first
+- **Status:** Test-first audit-query contract added; implementation pending.
+- **Goal:** Persist the exact authenticated action, resource, signed scope, signature digest, key ID, validity window, nonce, and recorded timestamp, and expose a read-only audit lookup. The nonce ledger should double as an append-only reviewer decision audit, not merely a replay filter.
+- **TDD:** Added a test that queries both an approval and its later revocation by reviewer/key/nonce and checks the exact resource/scope/action plus signature digest and recorded timestamp.
+- **Next action:** Extend schema-v2 nonce rows with signed action metadata and implement the read-only audit query without storing raw HMAC signatures or secret keys.

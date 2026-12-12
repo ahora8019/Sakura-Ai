@@ -399,3 +399,65 @@ fn version_one_authority_database_migrates_without_losing_records() {
     );
     fs::remove_dir_all(root).unwrap();
 }
+
+
+#[test]
+fn authenticated_actions_have_queryable_append_only_audit_records() {
+    let root = root();
+    fs::create_dir_all(&root).unwrap();
+    let store = SqliteAuthorityStore::open(root.join("authority.sqlite3")).unwrap();
+    let keys = Keys;
+    let auth = HmacReviewerAuthenticator::new(&keys, 300);
+    let record = evidence();
+    let approval_proof = proof(
+        "reviewer:alice",
+        "nonce-000000000010",
+        90,
+        200,
+        "record_evidence",
+        "evidence:one",
+        &ReviewerProof::evidence_scope_sha256(&record),
+    );
+    store
+        .register_evidence_authenticated(&record, &approval_proof, &auth, 100)
+        .unwrap();
+
+    let approval = store
+        .reviewer_decision("reviewer:alice", "key:v1", "nonce-000000000010")
+        .unwrap()
+        .unwrap();
+    assert_eq!(approval.operation, "record_evidence");
+    assert_eq!(approval.resource_ref, "evidence:one");
+    assert_eq!(
+        approval.scope_sha256,
+        ReviewerProof::evidence_scope_sha256(&record)
+    );
+    assert_eq!(approval.signature_sha256.len(), 64);
+
+    let revocation_proof = proof(
+        "reviewer:alice",
+        "nonce-000000000011",
+        100,
+        210,
+        "revoke_evidence",
+        "evidence:one",
+        &ReviewerProof::revocation_scope_sha256("evidence:one", "consent withdrawn"),
+    );
+    store
+        .revoke_evidence_authenticated(
+            "evidence:one",
+            "consent withdrawn",
+            &revocation_proof,
+            &auth,
+            110,
+        )
+        .unwrap();
+    let revocation = store
+        .reviewer_decision("reviewer:alice", "key:v1", "nonce-000000000011")
+        .unwrap()
+        .unwrap();
+    assert_eq!(revocation.operation, "revoke_evidence");
+    assert_eq!(revocation.resource_ref, "evidence:one");
+    assert_eq!(revocation.recorded_at, 110);
+    fs::remove_dir_all(root).unwrap();
+}

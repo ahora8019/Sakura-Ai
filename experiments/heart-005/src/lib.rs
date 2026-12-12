@@ -103,6 +103,14 @@ pub fn split_dataset(seed: u64) -> Result<DatasetSplit, Heart005Error> {
         train.extend_from_slice(&rows[..162]);
         held_out.extend_from_slice(&rows[162..]);
     }
+
+    // Mix the already-stratified partitions so mini-batches do not train
+    // one rule family in long consecutive blocks.
+    let mut train_rng = DeterministicRng::new(seed ^ 0xA076_1D64_78BD_642F);
+    shuffle(&mut train, &mut train_rng);
+    let mut held_out_rng = DeterministicRng::new(seed ^ 0xE703_7ED1_A0B4_28DB);
+    shuffle(&mut held_out, &mut held_out_rng);
+
     Ok(DatasetSplit { train, held_out })
 }
 

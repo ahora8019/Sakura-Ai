@@ -261,3 +261,19 @@ impl SchedulerError {
         }
     }
 }
+
+impl std::fmt::Display for SchedulerError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for SchedulerError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::InvalidConfig(error) => Some(error),
+            Self::Task(error) => Some(error),
+            _ => None,
+        }
+    }
+}

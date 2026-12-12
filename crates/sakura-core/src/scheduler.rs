@@ -6,6 +6,7 @@ use crate::{ConfigError, RuntimeConfig, TaskError, TaskRecord};
 
 /// Coordinates queued and active tasks without spawning threads or processes.
 /// A host runtime owns worker execution and calls the lifecycle methods below.
+#[derive(Debug)]
 pub struct Scheduler {
     config: RuntimeConfig,
     max_queued_tasks: usize,

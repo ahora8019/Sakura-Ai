@@ -236,9 +236,8 @@ fn registry_integrity_failure_maps_to_fail_closed_resolver_error() {
         "input",
         "target",
     );
-    let registry = ProvenanceRegistry::open(&database).unwrap();
+    let mut registry = ProvenanceRegistry::open(&database).unwrap();
     registry.register_published(&trajectory).unwrap();
-    drop(registry);
 
     let connection = Connection::open(&database).unwrap();
     connection
@@ -250,7 +249,6 @@ fn registry_integrity_failure_maps_to_fail_closed_resolver_error() {
         .unwrap();
     drop(connection);
 
-    let mut registry = ProvenanceRegistry::open(&database).unwrap();
     assert_eq!(
         registry.resolve_published("trajectory-1"),
         Err(sakura_core::ProvenanceResolutionError::IntegrityFailure)

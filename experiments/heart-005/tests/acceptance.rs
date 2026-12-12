@@ -159,7 +159,7 @@ fn checkpoint_rejects_truncated_unknown_version_and_non_finite_parameters() {
         Heart005Error::InvalidCheckpoint
     );
 
-    let mut model = Heart005Model::new(7).expect("valid model");
+    let model = Heart005Model::new(7).expect("valid model");
     model.save_checkpoint(&path).expect("save valid checkpoint");
     let mut value: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&path).expect("read checkpoint"))
@@ -195,7 +195,7 @@ fn checkpoint_size_limit_and_atomic_write_failure_are_safe() {
     );
 
     let missing_parent = directory.path().join("missing").join("checkpoint.json");
-    let mut model = Heart005Model::new(9).expect("valid model");
+    let model = Heart005Model::new(9).expect("valid model");
     assert_eq!(
         model.save_checkpoint(&missing_parent).unwrap_err(),
         Heart005Error::Io

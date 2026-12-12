@@ -1,0 +1,235 @@
+use std::fs;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use sakura_core::{
+    AuthorityStoreError, EvidenceStatus, GovernanceEvidence, HmacReviewerAuthenticator,
+    ReviewerAuthError, ReviewerKeyResolver, ReviewerProof, SqliteAuthorityStore,
+};
+use sha2::{Digest, Sha256};
+
+static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
+const KEY: &[u8] = b"test-only-reviewer-key-material-32-bytes";
+
+fn root() -> PathBuf {
+    std::env::temp_dir().join(format!(
+        "sakura-reviewer-governance-{}-{}",
+        std::process::id(),
+        NEXT_DIR.fetch_add(1, Ordering::Relaxed)
+    ))
+}
+
+struct Keys;
+impl ReviewerKeyResolver for Keys {
+    fn resolve_key(
+        &self,
+        reviewer_ref: &str,
+        key_id: &str,
+    ) -> Result<Option<Vec<u8>>, ReviewerAuthError> {
+        Ok((reviewer_ref == "reviewer:alice" && key_id == "key:v1")
+            .then(|| KEY.to_vec()))
+    }
+}
+
+fn evidence() -> GovernanceEvidence {
+    GovernanceEvidence {
+        authorization: EvidenceStatus::Approved,
+        consent: EvidenceStatus::Approved,
+        license: EvidenceStatus::Approved,
+        privacy: EvidenceStatus::Approved,
+        quality: EvidenceStatus::Approved,
+        review: EvidenceStatus::Approved,
+        reviewer_ref: "reviewer:alice".to_owned(),
+        evidence_ref: "evidence:one".to_owned(),
+        trajectory_id: "trajectory:one".to_owned(),
+        task_id: "task:one".to_owned(),
+        source_ref: "source:one".to_owned(),
+        group_id: "group:one".to_owned(),
+    }
+}
+
+fn hmac(key: &[u8], message: &[u8]) -> [u8; 32] {
+    let mut block = [0_u8; 64];
+    if key.len() > 64 {
+        block[..32].copy_from_slice(&Sha256::digest(key));
+    } else {
+        block[..key.len()].copy_from_slice(key);
+    }
+    let mut inner = [0x36_u8; 64];
+    let mut outer = [0x5c_u8; 64];
+    for index in 0..64 {
+        inner[index] ^= block[index];
+        outer[index] ^= block[index];
+    }
+    let mut inner_hash = Sha256::new();
+    inner_hash.update(inner);
+    inner_hash.update(message);
+    let digest = inner_hash.finalize();
+    let mut outer_hash = Sha256::new();
+    outer_hash.update(outer);
+    outer_hash.update(digest);
+    outer_hash.finalize().into()
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn proof(nonce: &str, issued_at: u64, expires_at: u64) -> ReviewerProof {
+    let mut proof = ReviewerProof {
+        reviewer_ref: "reviewer:alice".to_owned(),
+        key_id: "key:v1".to_owned(),
+        issued_at,
+        expires_at,
+        nonce: nonce.to_owned(),
+        signature_hex: String::new(),
+    };
+    proof.signature_hex = hex(&hmac(KEY, &proof.signing_payload()));
+    proof
+}
+
+#[test]
+fn approved_evidence_requires_authenticated_reviewer_and_survives_restart() {
+    let root = root();
+    fs::create_dir_all(&root).unwrap();
+    let database = root.join("authority.sqlite3");
+    let keys = Keys;
+    let auth = HmacReviewerAuthenticator::new(&keys, 300);
+    let expected = evidence();
+    {
+        let store = SqliteAuthorityStore::open(&database).unwrap();
+        store
+            .register_evidence_authenticated(&expected, &proof("nonce-000000000001", 90, 200), &auth, 100)
+            .unwrap();
+    }
+    let store = SqliteAuthorityStore::open(&database).unwrap();
+    assert_eq!(store.resolve_evidence("evidence:one").unwrap(), Some(expected));
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn unsigned_approved_evidence_is_rejected() {
+    let root = root();
+    fs::create_dir_all(&root).unwrap();
+    let store = SqliteAuthorityStore::open(root.join("authority.sqlite3")).unwrap();
+    assert_eq!(
+        store.register_evidence(&evidence()).unwrap_err(),
+        AuthorityStoreError::AuthenticationRequired
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn invalid_or_expired_reviewer_proofs_fail_closed() {
+    let root = root();
+    fs::create_dir_all(&root).unwrap();
+    let store = SqliteAuthorityStore::open(root.join("authority.sqlite3")).unwrap();
+    let keys = Keys;
+    let auth = HmacReviewerAuthenticator::new(&keys, 300);
+
+    let mut forged = proof("nonce-000000000002", 90, 200);
+    forged.signature_hex.replace_range(0..2, "00");
+    assert!(matches!(
+        store.register_evidence_authenticated(&evidence(), &forged, &auth, 100),
+        Err(AuthorityStoreError::Authentication(ReviewerAuthError::InvalidSignature))
+    ));
+    assert!(matches!(
+        store.register_evidence_authenticated(
+            &evidence(),
+            &proof("nonce-000000000003", 10, 20),
+            &auth,
+            100
+        ),
+        Err(AuthorityStoreError::Authentication(ReviewerAuthError::Expired))
+    ));
+    assert_eq!(store.resolve_evidence("evidence:one").unwrap(), None);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn reviewer_proof_nonce_cannot_be_replayed_for_another_evidence_record() {
+    let root = root();
+    fs::create_dir_all(&root).unwrap();
+    let store = SqliteAuthorityStore::open(root.join("authority.sqlite3")).unwrap();
+    let keys = Keys;
+    let auth = HmacReviewerAuthenticator::new(&keys, 300);
+    let first = proof("nonce-000000000004", 90, 200);
+    store
+        .register_evidence_authenticated(&evidence(), &first, &auth, 100)
+        .unwrap();
+
+    let mut second = evidence();
+    second.evidence_ref = "evidence:two".to_owned();
+    assert_eq!(
+        store
+            .register_evidence_authenticated(&second, &first, &auth, 100)
+            .unwrap_err(),
+        AuthorityStoreError::Replay
+    );
+    assert_eq!(store.resolve_evidence("evidence:two").unwrap(), None);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn authenticated_reviewer_can_revoke_own_evidence_and_resolver_hides_it() {
+    let root = root();
+    fs::create_dir_all(&root).unwrap();
+    let store = SqliteAuthorityStore::open(root.join("authority.sqlite3")).unwrap();
+    let keys = Keys;
+    let auth = HmacReviewerAuthenticator::new(&keys, 300);
+    store
+        .register_evidence_authenticated(
+            &evidence(),
+            &proof("nonce-000000000005", 90, 200),
+            &auth,
+            100,
+        )
+        .unwrap();
+
+    store
+        .revoke_evidence_authenticated(
+            "evidence:one",
+            "consent withdrawn",
+            &proof("nonce-000000000006", 100, 210),
+            &auth,
+            110,
+        )
+        .unwrap();
+    assert_eq!(store.resolve_evidence("evidence:one").unwrap(), None);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn reviewer_cannot_revoke_another_reviewers_evidence() {
+    let root = root();
+    fs::create_dir_all(&root).unwrap();
+    let store = SqliteAuthorityStore::open(root.join("authority.sqlite3")).unwrap();
+    let keys = Keys;
+    let auth = HmacReviewerAuthenticator::new(&keys, 300);
+    store
+        .register_evidence_authenticated(
+            &evidence(),
+            &proof("nonce-000000000007", 90, 200),
+            &auth,
+            100,
+        )
+        .unwrap();
+
+    let mut wrong_actor = proof("nonce-000000000008", 100, 210);
+    wrong_actor.reviewer_ref = "reviewer:bob".to_owned();
+    wrong_actor.signature_hex = hex(&hmac(KEY, &wrong_actor.signing_payload()));
+    assert_eq!(
+        store
+            .revoke_evidence_authenticated(
+                "evidence:one",
+                "attempted revocation",
+                &wrong_actor,
+                &auth,
+                110
+            )
+            .unwrap_err(),
+        AuthorityStoreError::ReviewerMismatch
+    );
+    assert!(store.resolve_evidence("evidence:one").unwrap().is_some());
+    fs::remove_dir_all(root).unwrap();
+}

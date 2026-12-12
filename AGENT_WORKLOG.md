@@ -384,3 +384,13 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **CI correction:** GitHub Actions run #385 (ID `48994608863`) on implementation commit `fe2ff9c2d568a2218733f1f04ae9d58c6724f98c` failed at `cargo fmt --all -- --check` only; Clippy and tests were skipped. The failure was formatting-only in the new module and test import list. The exact rustfmt diff was applied. No compile/test success is claimed until a new CI run completes.
+
+
+### SAKURA-LEARNING-016 — Authenticated reviewer decisions and revocation
+- **Status:** Test-first specification committed; implementation pending.
+- **Base:** SAKURA-LEARNING-015 implementation commit `6467903dc4b5be6b20552e7291bc545e71d22f9d`.
+- **SAKURA-LEARNING-015 verification:** GitHub Actions run #386 (ID `48994763398`) passed formatting, Clippy with `-D warnings`, and `cargo test --workspace`: 149 passed, 0 failed (18 test targets including doc-tests).
+- **016 design:** HMAC-SHA-256 reviewer proofs with host-resolved per-reviewer keys and key IDs; bounded proof lifetime; constant-time signature comparison; unique persisted nonces; atomic evidence registration; append-only revocation records. Only the reviewer who created an evidence record may revoke it in this milestone. Key provisioning/rotation and the trusted host clock remain host responsibilities.
+- **TDD:** Added tests for authenticated approved evidence, rejection of unsigned approval, forged/expired proofs, nonce replay, successful revocation, and cross-reviewer revocation denial. Implementation must migrate the existing v1 authority schema to v2 without losing records.
+- **Production boundary:** No ingestion enablement, no PR, no merge, and no main changes. SQLite remains local and is not owner-resistant against database replacement.
+- **Next action:** Implement the v1-to-v2 migration and reviewer authentication/revocation APIs, then verify the full workspace CI.

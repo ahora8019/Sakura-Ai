@@ -107,7 +107,6 @@ fn rejects_path_traversal_in_dataset_identity() {
     assert!(!root.parent().unwrap().join("outside").exists());
 }
 
-
 #[test]
 fn dataset_store_error_codes_are_stable_for_all_io_operations() {
     let cases = [

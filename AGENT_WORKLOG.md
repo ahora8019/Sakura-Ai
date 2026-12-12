@@ -12,7 +12,9 @@ This file preserves concise, factual project continuity across agents and sessio
 - Implementation status: Documentation only; no executable Rust code or trained model yet.
 - Provisional backend candidate: Burn 0.22.x + Flex CPU; Candle remains the principal alternative; no production backend decision is approved.
 - Product direction: Rust-first, Linux primary, Windows secondary, project-owned model weights trained from random initialization.
-- Specialist scope: software engineering, project management, cybersecurity, digital art, animation, Blender/3D production, video editing, and game intelligence.
+- Specialist scope: software engineering, project management, cybersecurity, digital art, animation, Blender/3D production, video editing, game intelligence, and modality-specific creative media generation.
+- Autonomy direction: owner-governed product preferences; no hidden third-party provider policy veto; execute allowed and feasible requests and report actual blockers accurately.
+- Adult-oriented creative profile: requested as a future, adult-only capability; not implemented or approved for release. Age assurance, adult fictional subjects, consent/rights protections, and applicable-law review are prerequisites.
 
 ## Task log
 
@@ -38,11 +40,22 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Next action:** Confirm the machine that will run the first experiment, then validate Burn Flex CPU compilation/runtime on that exact environment. Compare Candle only if a concrete blocker or measurable benefit appears.
 
 ### SAKURA-POLICY-001 — Product autonomy and policy architecture
-- **Status:** Documentation draft committed; requires Product Owner review.
+- **Status:** Initial documentation draft superseded by SAKURA-AUTONOMY-002.
 - **Goal:** Define independence from third-party provider policy decisions without confusing product autonomy with exemption from law or other people's rights.
 - **Files added:** `docs/POLICY_AND_AUTONOMY.md`.
 - **Files updated:** `docs/MASTER_SPEC.md`, `docs/ARCHITECTURE.md`, `AGENT_WORKLOG.md`.
-- **Design:** Owner-governed/versioned policy profiles; explicit legal, consent, privacy, security, and rights layers; structured policy outcomes; provider adapters are optional and cannot silently act as policy authority.
-- **Media scope:** Image/audio/video/animation are separate specialist adapters requiring verified models, licenses, compute, provenance, and evaluations. No adult-content generation feature is approved or implemented by this document.
-- **Verification:** New/updated documentation was written through GitHub; fetch-back verification is pending. No executable code, tests, model training, or media generation was performed.
-- **Next:** Fetch back changed files to verify persistence; then Product Owner review and specify minimal Rust policy-decision types with table-driven tests before implementation.
+- **Initial design:** Owner-governed/versioned policy profiles; explicit legal, consent, privacy, security, and rights layers; structured policy outcomes; provider adapters are optional and cannot silently act as policy authority.
+- **Initial media note:** The first draft stated that no adult-oriented generation feature was approved. That statement is superseded by the updated owner-requested future capability direction recorded below.
+- **Verification at the time:** Documentation writes completed; fetch-back was pending. No executable code, tests, model training, or media generation was performed.
+
+### SAKURA-AUTONOMY-002 — Owner-directed execution and creative policy
+- **Status:** Documentation committed; fetch-back verification pending.
+- **Goal:** Record the Product Owner's requirement that Sakura execute requests when permitted, authorized, technically capable, and adequately resourced, without inheriting a third-party provider's discretionary policy as a hidden veto.
+- **Branch:** `foundation/architecture-v0.1`
+- **Files updated:** `docs/POLICY_AND_AUTONOMY.md`, `docs/MASTER_SPEC.md`, `docs/ARCHITECTURE.md`.
+- **File added:** `docs/decisions/ADR-0002-owner-governed-creative-policy.md`.
+- **Design:** Owner-governed creative preferences; execution rather than empty refusal; transparent distinction between policy blocks, missing capability, insufficient resources, missing authorization, and technical/provider failure.
+- **Adult-oriented creative direction:** A future adult-only profile for fictional creative works is a requested capability. It is not implemented or releasable without effective age assurance, clearly adult fictional subjects, real-person consent/rights protections, and applicable-law/distribution review. It must not be available to minors.
+- **Media capability:** Image/audio/video/animation must be actual modality-specific generation/editing tools that return artifacts, not prompt-only responses.
+- **Verification:** GitHub accepted the documentation writes. Fetch back all four changed/added files and verify the resulting branch state. No executable code, tests, model training, or media generation was performed.
+- **Next:** Verify persistence; then design the minimal Rust policy-decision contract and table-driven tests before implementing behavior.

@@ -26,7 +26,8 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Add GitHub Actions checks for formatting, Clippy, and tests (verified green on Linux CI).
 - [x] Define the initial policy-decision contract and table-driven unit tests.
 - [x] Define validated runtime configuration and stable configuration error codes.
-- [ ] Define shared core error, logging, and versioning conventions.\n- [x] Implement bounded FIFO task scheduling, active-task limits, backpressure, and lifecycle controls (worker execution remains host-owned).
+- [ ] Define shared core error, logging, and versioning conventions.
+- [x] Implement bounded FIFO task scheduling, active-task limits, backpressure, and lifecycle controls (worker execution remains host-owned).
 - [x] Add the typed Tool interface and permission gate with tests.
 - [x] Add the typed Agent interface and exact task-capability matching tests.
 - [x] Verify formatting, Clippy, and tests on Linux CI.
@@ -65,7 +66,9 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 **Exit criteria:** runtime works on the declared baseline hardware and degrades gracefully.
 
 ## F7 — Agent and tools
-- [x] Implement deterministic task lifecycle, per-task step budgets, cancellation, confirmation pauses, and in-memory audit events.\n- [x] Implement bounded in-process scheduling with FIFO dispatch, queue backpressure, and active-task leases.\n- [ ] Integrate a real worker executor and verify execution isolation.
+- [x] Implement deterministic task lifecycle, per-task step budgets, cancellation, confirmation pauses, and in-memory audit events.
+- [x] Implement bounded in-process scheduling with FIFO dispatch, queue backpressure, and active-task leases.
+- [ ] Integrate a real worker executor and verify execution isolation.
 - [x] Define typed tool contracts and permission scopes.
 - [ ] Add isolated execution for untrusted workloads.
 

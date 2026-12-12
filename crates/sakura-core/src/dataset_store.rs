@@ -31,7 +31,7 @@ pub enum DatasetStoreError {
 impl DatasetStoreError {
     /// Returns a stable machine-readable error identifier.
     #[must_use]
-    pub const fn code(self) -> &'static str {
+    pub fn code(self) -> &'static str {
         match self {
             Self::InvalidPathComponent => "dataset_store.invalid_path_component",
             Self::VersionAlreadyExists => "dataset_store.version_already_exists",

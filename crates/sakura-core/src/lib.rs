@@ -81,7 +81,6 @@ impl PolicyDecision {
     }
 }
 
-
 /// A capability that must be explicitly granted before a tool can run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PermissionScope {
@@ -133,11 +132,7 @@ pub trait Tool {
 
     fn descriptor(&self) -> ToolDescriptor;
 
-    fn execute(
-        &self,
-        input: Self::Input,
-        context: &ToolContext,
-    ) -> Result<Self::Output, ToolError>;
+    fn execute(&self, input: Self::Input, context: &ToolContext) -> Result<Self::Output, ToolError>;
 }
 
 /// Authorizes a tool against the invocation context before calling it.

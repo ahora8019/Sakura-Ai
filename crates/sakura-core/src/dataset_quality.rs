@@ -63,7 +63,6 @@ impl DatasetQualityDecision {
             Self::Rejected => "rejected",
         }
     }
-
 }
 
 /// One partition's verified manifest summary.

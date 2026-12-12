@@ -543,3 +543,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **SAKURA-F2-C-002 CI update:** The initial test-first run #426 (ID `49019474810`) and subsequent runs #429–#432 failed only at `cargo fmt --all -- --check`; the workflow logs identified import ordering and one assertion line-wrap mismatch in `structured_logging.rs`. Both formatting issues were corrected. GitHub Actions run #433 (ID `49019676376`) on formatting-fix commit `c53d1546fc325a5b5cceb4c247f95d4e0cb036d7` has passed formatting and Clippy with warnings denied; `cargo test --workspace` is still running. No test-pass claim is made until the run completes.
+
+
+- **SAKURA-F2-C-002 final verification:** GitHub Actions run #433 (ID `49019676376`) completed successfully on implementation/test commit `c53d1546fc325a5b5cceb4c247f95d4e0cb036d7`: `cargo fmt --all -- --check` passed; `cargo clippy --workspace --all-targets -- -D warnings` passed; `cargo test --workspace` passed **167 tests, 0 failed, across 21 test targets** (including doc-tests). The four `structured_logging` integration tests passed. No local Cargo run or Android build was performed.
+- **Milestone status:** The backend-neutral scalar-only telemetry contract is implemented and CI-verified. This does not yet retrofit/redact `RuntimeEvent` or `FileEventStore`, add a tracing exporter, or define the persisted artifact versioning policy. Those remain explicit follow-up work.

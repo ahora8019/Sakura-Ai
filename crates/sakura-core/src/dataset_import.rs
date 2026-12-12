@@ -89,7 +89,7 @@ impl DatasetImportError {
             Self::InvalidOptions => "dataset_import.invalid_options",
             Self::InvalidConfiguration(error) => error.code(),
             Self::Store(error) => error.code(),
-            Self::Io { operation } => match operation {
+            Self::Io { operation } => match *operation {
                 "read_input" => "dataset_import.read_input_failed",
                 "create_partition" => "dataset_import.create_partition_failed",
                 "write_partition" => "dataset_import.write_partition_failed",
@@ -98,7 +98,7 @@ impl DatasetImportError {
                 "remove_database" => "dataset_import.remove_database_failed",
                 _ => "dataset_import.io_failed",
             },
-            Self::Database { operation } => match operation {
+            Self::Database { operation } => match *operation {
                 "open" => "dataset_import.database_open_failed",
                 "configure" => "dataset_import.database_configure_failed",
                 "schema" => "dataset_import.database_schema_failed",

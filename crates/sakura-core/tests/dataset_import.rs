@@ -6,9 +6,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use sakura_core::{
     training_payload_sha256, DatasetConfig, DatasetImportError, DatasetImportOptions,
-    DatasetImporter, DatasetStore, GovernanceAssessment, GovernanceStatus,
+    DatasetImporter, DatasetStore, DatasetStoreError, GovernanceAssessment, GovernanceStatus,
     ProvenanceResolutionError, PublishedTrajectory, PublishedTrajectoryError,
-    PublishedTrajectoryResolver, QualityStatus, TrajectoryCandidate, DatasetStoreError,
+    PublishedTrajectoryResolver, QualityStatus, TrajectoryCandidate,
 };
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);

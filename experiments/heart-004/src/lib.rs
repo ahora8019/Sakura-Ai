@@ -46,7 +46,7 @@ impl std::fmt::Display for Heart004Error {
 impl std::error::Error for Heart004Error {}
 
 #[derive(Serialize, Deserialize)]
-struct CheckpointV1 {
+struct CheckpointV2 {
     version: u32,
     vocabulary: String,
     context_length: usize,
@@ -174,7 +174,7 @@ impl Heart004Model {
     }
 
     pub fn save_checkpoint(&self, path: impl AsRef<Path>) -> Result<(), Heart004Error> {
-        let checkpoint = CheckpointV1 {
+        let checkpoint = CheckpointV2 {
             version: CHECKPOINT_VERSION,
             vocabulary: String::from_utf8_lossy(VOCABULARY).into_owned(),
             context_length: CONTEXT_LENGTH,
@@ -219,7 +219,7 @@ impl Heart004Model {
             return Err(Heart004Error::UnsupportedCheckpointVersion);
         }
 
-        let checkpoint: CheckpointV1 =
+        let checkpoint: CheckpointV2 =
             serde_json::from_value(value).map_err(|_| Heart004Error::InvalidCheckpoint)?;
         if checkpoint.vocabulary != String::from_utf8_lossy(VOCABULARY)
             || checkpoint.context_length != CONTEXT_LENGTH

@@ -149,8 +149,7 @@ fn imports_only_resolver_verified_published_trajectories_and_persists_provenance
         .map(|name| published_path.join(name))
         .find(|path| fs::metadata(path).unwrap().len() > 0)
         .unwrap();
-    let value: serde_json::Value =
-        serde_json::from_slice(&fs::read(record_path).unwrap()).unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&fs::read(record_path).unwrap()).unwrap();
     assert_eq!(value["trajectory_id"], "trajectory-1");
     assert_eq!(value["provenance"]["source_ref"], "event-store:primary");
     assert_eq!(value["provenance"]["event_sequence_start"], 12);

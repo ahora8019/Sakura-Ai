@@ -141,3 +141,97 @@ mod tests {
         }
     }
 }
+
+
+#[cfg(test)]
+mod tool_contract_tests {
+    use std::cell::Cell;
+
+    use super::{
+        execute_tool, PermissionScope, SideEffect, Tool, ToolContext, ToolDescriptor, ToolError,
+    };
+
+    struct EchoTool {
+        executed: Cell<bool>,
+        required_permissions: Vec<PermissionScope>,
+    }
+
+    impl Tool for EchoTool {
+        type Input = String;
+        type Output = String;
+
+        fn descriptor(&self) -> ToolDescriptor {
+            ToolDescriptor {
+                id: "test.echo".to_owned(),
+                version: "0.1.0".to_owned(),
+                required_permissions: self.required_permissions.clone(),
+                side_effect: SideEffect::ReadOnly,
+            }
+        }
+
+        fn execute(
+            &self,
+            input: Self::Input,
+            _context: &ToolContext,
+        ) -> Result<Self::Output, ToolError> {
+            self.executed.set(true);
+            Ok(input)
+        }
+    }
+
+    #[test]
+    fn tool_is_not_invoked_when_any_required_permission_is_missing() {
+        let tool = EchoTool {
+            executed: Cell::new(false),
+            required_permissions: vec![
+                PermissionScope::ReadFiles,
+                PermissionScope::ExecuteProcess,
+            ],
+        };
+        let context = ToolContext {
+            granted_permissions: vec![PermissionScope::ReadFiles],
+        };
+
+        let result = execute_tool(&tool, "payload".to_owned(), &context);
+
+        assert_eq!(
+            result,
+            Err(ToolError::PermissionDenied {
+                missing: PermissionScope::ExecuteProcess,
+            })
+        );
+        assert!(!tool.executed.get());
+    }
+
+    #[test]
+    fn tool_runs_when_all_required_permissions_are_granted() {
+        let tool = EchoTool {
+            executed: Cell::new(false),
+            required_permissions: vec![PermissionScope::ReadFiles],
+        };
+        let context = ToolContext {
+            granted_permissions: vec![PermissionScope::ReadFiles],
+        };
+
+        let result = execute_tool(&tool, "payload".to_owned(), &context);
+
+        assert_eq!(result, Ok("payload".to_owned()));
+        assert!(tool.executed.get());
+    }
+
+    #[test]
+    fn tool_without_required_permissions_can_run_with_empty_context() {
+        let tool = EchoTool {
+            executed: Cell::new(false),
+            required_permissions: Vec::new(),
+        };
+        let context = ToolContext {
+            granted_permissions: Vec::new(),
+        };
+
+        let result = execute_tool(&tool, "payload".to_owned(), &context);
+
+        assert_eq!(result, Ok("payload".to_owned()));
+        assert!(tool.executed.get());
+    }
+}

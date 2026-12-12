@@ -45,6 +45,9 @@ A refusal must identify its actual reason. The system must distinguish policy de
 - Core owns policy and authorization; specialists cannot grant themselves permissions.
 - Tool adapters declare required permissions and side effects.
 - Long-running work must support cancellation and bounded retries.
+- The initial task state machine supports created, queued, running, awaiting-confirmation, completed, failed, and cancelled states. Every accepted transition appends an ordered in-memory audit event with a reason.
+- Each task has a step budget; only running tasks can consume steps, and an exhausted budget rejects further work without increasing usage.
+- Runtime configuration must be validated before runtime services are initialized. Initial configuration covers concurrency, per-task step budget, memory budget, and log verbosity.
 - Persisted task state must be versioned.
 - Every external model/tool adapter declares provider, model/version, license, data handling, and failure behavior.
 - Media-generation adapters must return the generated artifact or a precise failure, not only a prompt or textual description.

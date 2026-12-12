@@ -29,7 +29,7 @@ pub enum EvidenceStatus {
 ///
 /// The record is bound to a single trajectory, task, source, and isolation group.
 /// The resolver is responsible for reading it from an access-controlled,
-/// durable governance system.
+/// durable governance system. It must not be reconstructed from request data.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GovernanceEvidence {
     pub authorization: EvidenceStatus,

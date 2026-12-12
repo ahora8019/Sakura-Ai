@@ -2,8 +2,8 @@
 
 pub mod config;
 pub mod dataset;
-pub mod dataset_store;
 pub mod dataset_import;
+pub mod dataset_store;
 pub mod event_store;
 pub mod executor;
 pub mod learning;
@@ -16,19 +16,19 @@ pub use dataset::{
     DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError, DatasetManifest, DatasetSplit,
     TrainingExample,
 };
-pub use dataset_store::{DatasetStore, DatasetStoreError, DEFAULT_MAX_JSONL_RECORD_BYTES};
 pub use dataset_import::{
     DatasetImportError, DatasetImportOptions, DatasetImporter, ProvenanceResolutionError,
     PublishedTrajectoryResolver, DATASET_IMPORT_SCHEMA_VERSION,
 };
+pub use dataset_store::{DatasetStore, DatasetStoreError, DEFAULT_MAX_JSONL_RECORD_BYTES};
 pub use event_store::{EventStoreError, FileEventStore};
 pub use executor::{
     EventSink, InMemoryEventSink, RuntimeEvent, RuntimeEventKind, Worker, WorkerDescriptor,
     WorkerExecution, WorkerExecutor, WorkerFailure, WorkerRegistryError, WorkerRequest,
 };
 pub use learning::{
-    EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, QualityStatus,
-    PublishedTrajectory, PublishedTrajectoryError, TrajectoryCandidate,
+    EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, PublishedTrajectory,
+    PublishedTrajectoryError, QualityStatus, TrajectoryCandidate,
 };
 pub use process_worker::ProcessWorker;
 pub use scheduler::{Scheduler, SchedulerError};

@@ -321,7 +321,6 @@ fn persistent_registry_is_a_real_resolver_for_streaming_dataset_import() {
     fs::remove_dir_all(root).unwrap();
 }
 
-
 #[test]
 fn missing_registry_file_fails_closed_as_unavailable() {
     let root = temp_root("missing-file");
@@ -338,7 +337,6 @@ fn missing_registry_file_fails_closed_as_unavailable() {
     fs::remove_dir_all(root).unwrap();
 }
 
-
 #[test]
 fn registry_rejects_unknown_schema_versions_instead_of_reinitializing() {
     let root = temp_root("schema-version");
@@ -347,7 +345,9 @@ fn registry_rejects_unknown_schema_versions_instead_of_reinitializing() {
     drop(ProvenanceRegistry::open(&database).unwrap());
 
     let connection = Connection::open(&database).unwrap();
-    connection.pragma_update(None, "user_version", 999_i64).unwrap();
+    connection
+        .pragma_update(None, "user_version", 999_i64)
+        .unwrap();
     drop(connection);
 
     assert_eq!(

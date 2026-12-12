@@ -6,7 +6,7 @@
 //! manifest is atomically published.
 
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, BufRead, BufReader, BufWriter, Write};
+use std::io::{BufRead, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
@@ -17,7 +17,7 @@ use crate::dataset::{
     DatasetConfig, DatasetError, DatasetManifest, DatasetSplit, DATASET_SCHEMA_VERSION_V2,
 };
 use crate::dataset_store::{DatasetStore, DatasetStoreError};
-use crate::learning::{PublishedTrajectory, PublishedTrajectoryError};
+use crate::learning::PublishedTrajectory;
 
 const IMPORT_SCHEMA_VERSION: &str = "sakura.learning-import.v1";
 const SPLIT_STRATEGY: &str = "sha256_seeded_group_v1";
@@ -520,7 +520,7 @@ impl DatasetImporter {
                 let record = row.map_err(|_| DatasetImportError::Database {
                     operation: "read_output",
                 })?;
-                let output = DatasetRecordV2::from(record);
+                let output = OwnedDatasetRecord::from_stored(record)?;
                 match builder.assign_group(&output.group_id) {
                     DatasetSplit::Train => train.write(&output)?,
                     DatasetSplit::Validation => validation.write(&output)?,
@@ -625,15 +625,6 @@ struct DatasetRecordV2<'a> {
     input: &'a str,
     target: &'a str,
     provenance: ProvenanceRecord<'a>,
-}
-
-impl<'a> From<StoredRecord> for DatasetRecordV2<'a> {
-    fn from(record: StoredRecord) -> Self {
-        // This conversion is performed by into_borrowed below; this impl is
-        // intentionally unavailable because the output borrows its owner.
-        let _ = record;
-        unreachable!("use DatasetRecordV2::owned")
-    }
 }
 
 #[derive(Debug, Serialize)]

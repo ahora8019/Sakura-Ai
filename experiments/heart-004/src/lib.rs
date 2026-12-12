@@ -121,18 +121,18 @@ impl Heart004Model {
 
     /// Generates a bounded continuation from exactly two initial characters.
     /// Each generated character advances the two-character context by one.
-    pub fn generate(
-        &self,
-        initial_context: &str,
-        steps: usize,
-    ) -> Result<String, Heart004Error> {
+    pub fn generate(&self, initial_context: &str, steps: usize) -> Result<String, Heart004Error> {
         if steps > MAX_GENERATION_STEPS {
             return Err(Heart004Error::GenerationTooLong);
         }
 
         let mut characters = initial_context.chars();
-        let mut first = characters.next().ok_or(Heart004Error::InvalidContextLength)?;
-        let mut second = characters.next().ok_or(Heart004Error::InvalidContextLength)?;
+        let mut first = characters
+            .next()
+            .ok_or(Heart004Error::InvalidContextLength)?;
+        let mut second = characters
+            .next()
+            .ok_or(Heart004Error::InvalidContextLength)?;
         if characters.next().is_some() {
             return Err(Heart004Error::InvalidContextLength);
         }

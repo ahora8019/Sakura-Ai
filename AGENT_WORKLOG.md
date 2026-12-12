@@ -243,12 +243,12 @@ This file preserves concise, factual project continuity across agents and sessio
 
  
 ### SAKURA-LEARNING-007 — Persisted dataset integrity verification
-- **Status:** Implemented on the foundation branch; CI verification pending.
+- **Status:** Implemented and CI-verified on the foundation branch.
 - **Goal:** Verify a stored immutable dataset after publication rather than trusting that files remain unchanged.
 - **API:** `DatasetStore::verify(dataset_id, version)` returns the parsed `DatasetManifest` only after checking safe identifiers, canonical manifest serialization, identity match, and all three partition SHA-256 checksums and line counts.
 - **Security hardening:** Reject symlinked version directories, manifests, and partition files during verification. Stable read error codes were added.
 - **Tests added:** Successful verify/manifest round-trip; partition tampering detection; Unix symlinked partition rejection; read-error code stability.
 - **Files updated:** `crates/sakura-core/src/dataset_store.rs`, `crates/sakura-core/tests/dataset_store.rs`, `docs/LEARNING_ARCHITECTURE.md`, `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
 - **Limitations:** A checksum in an unsigned manifest detects partition changes relative to that manifest; it does not provide authenticity against an attacker able to replace both manifest and data. Verification reads each partition fully into memory. No signature/key management, cross-process publication lock, crash-staging recovery, or bounded-memory importer is implemented.
-- **Verification:** GitHub Actions lookup for current branch commits returned no workflow runs/status checks. The code has not been compiled or tested in this environment; do not claim CI success.
-- **Next action:** Restore reliable CI evidence, then implement a streaming JSONL reader with bounded record size and validation before external-memory deduplication.
+- **Verification:** GitHub Actions run #188 (ID `48946248706`) on commit `93a7429eabb55dd4569a401ce0281e38d8785aa8` passed rustfmt, Clippy with warnings denied, and the full workspace suite: 89 passed, 0 failed. Earlier formatting-only failures were corrected before this run.
+- **Next action:** Implement a streaming JSONL reader with bounded record size and incremental checksum/count verification, without deserializing directly into `TrainingExample` or bypassing publication eligibility.

@@ -132,7 +132,6 @@ fn dataset_store_error_codes_are_stable_for_all_io_operations() {
     }
 }
 
-
 #[test]
 fn verifies_a_published_dataset_and_returns_its_manifest() {
     let root = temp_root("verify");

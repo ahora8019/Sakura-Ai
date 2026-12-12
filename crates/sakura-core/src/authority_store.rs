@@ -635,8 +635,11 @@ impl SqliteAuthorityStore {
             }
 
             (2, APPLICATION_ID) => {
-                let transaction = c.transaction_with_behavior(TransactionBehavior::Exclusive)
-                    .map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
+                let transaction = c
+                    .transaction_with_behavior(TransactionBehavior::Exclusive)
+                    .map_err(|_| AuthorityStoreError::Database {
+                        operation: "schema",
+                    })?;
                 transaction.execute_batch("
                     DROP TRIGGER reviewer_nonces_no_update;
                     DROP TRIGGER reviewer_nonces_no_delete;
@@ -658,7 +661,11 @@ impl SqliteAuthorityStore {
                 .and_then(|()| transaction.execute_batch(CREATE_REDACTION_SCHEMA))
                 .and_then(|()| transaction.execute_batch("PRAGMA user_version=3;"))
                 .map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
-                transaction.commit().map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
+                transaction
+                    .commit()
+                    .map_err(|_| AuthorityStoreError::Database {
+                        operation: "schema",
+                    })?;
             }
             (SCHEMA_VERSION, APPLICATION_ID) => {
                 let n:i64=c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE (type='table' AND name IN('trusted_sources','governance_evidence','reviewer_nonces','evidence_revocations')) OR (type='trigger' AND name IN('trusted_sources_no_update','trusted_sources_no_delete','governance_evidence_no_update','governance_evidence_no_delete','reviewer_nonces_no_update','reviewer_nonces_no_delete','evidence_revocations_no_update','evidence_revocations_no_delete'))",[],|r|r.get(0)).map_err(|_|AuthorityStoreError::Database{operation:"schema"})?;
@@ -713,7 +720,10 @@ impl TrustedSourceResolver for SqliteAuthorityStore {
 }
 
 impl RedactionReviewResolver for SqliteAuthorityStore {
-    fn resolve_redaction_review(&self, reference: &str) -> Result<Option<RedactionReviewEvidence>, SourceAuthorityError> {
+    fn resolve_redaction_review(
+        &self,
+        reference: &str,
+    ) -> Result<Option<RedactionReviewEvidence>, SourceAuthorityError> {
         SqliteAuthorityStore::resolve_redaction_review(self, reference).map_err(map_error)
     }
 }
@@ -784,17 +794,31 @@ impl ReviewerProof {
 
 
     #[must_use]
+    #[must_use]
     pub fn redaction_review_scope_sha256(e: &RedactionReviewEvidence) -> String {
-        scope_sha256(b"SAKURA-REDACTION-REVIEW-V1", &[
-            &e.evidence_ref, &e.reviewer_ref, &e.trajectory_id, &e.task_id, &e.source_ref,
-            &e.group_id, &e.policy_id, &e.policy_version, &e.payload_sha256,
-            if e.approved { "approved" } else { "denied" },
-        ])
+        scope_sha256(
+            b"SAKURA-REDACTION-REVIEW-V1",
+            &[
+                &e.evidence_ref,
+                &e.reviewer_ref,
+                &e.trajectory_id,
+                &e.task_id,
+                &e.source_ref,
+                &e.group_id,
+                &e.policy_id,
+                &e.policy_version,
+                &e.payload_sha256,
+                if e.approved { "approved" } else { "denied" },
+            ],
+        )
     }
 
     #[must_use]
     pub fn redaction_revocation_scope_sha256(evidence_ref: &str, reason: &str) -> String {
-        scope_sha256(b"SAKURA-REDACTION-REVOCATION-V1", &[evidence_ref, reason.trim()])
+        scope_sha256(
+            b"SAKURA-REDACTION-REVOCATION-V1",
+            &[evidence_ref, reason.trim()],
+        )
     }
 
     /// Computes the exact evidence/reason scope a reviewer must sign to revoke.
@@ -1084,11 +1108,22 @@ fn map_error(e: AuthorityStoreError) -> SourceAuthorityError {
 }
 
 fn validate_redaction_review(e: &RedactionReviewEvidence) -> Result<(), AuthorityStoreError> {
-    if [e.evidence_ref.as_str(),e.reviewer_ref.as_str(),e.trajectory_id.as_str(),e.task_id.as_str(),
-        e.source_ref.as_str(),e.group_id.as_str(),e.policy_id.as_str(),e.policy_version.as_str()]
-        .iter().any(|value| value.trim().is_empty())
+    if [
+        e.evidence_ref.as_str(),
+        e.reviewer_ref.as_str(),
+        e.trajectory_id.as_str(),
+        e.task_id.as_str(),
+        e.source_ref.as_str(),
+        e.group_id.as_str(),
+        e.policy_id.as_str(),
+        e.policy_version.as_str(),
+    ]
+    .iter()
+    .any(|value| value.trim().is_empty())
         || decode_signature(&e.payload_sha256).is_none()
-    { return Err(AuthorityStoreError::InvalidRecord); }
+    {
+        return Err(AuthorityStoreError::InvalidRecord);
+    }
     Ok(())
 }
 fn validate_evidence(e: &GovernanceEvidence) -> Result<(), AuthorityStoreError> {

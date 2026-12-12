@@ -371,3 +371,6 @@ Schema version 2 adds append-only reviewer nonce and evidence revocation tables.
 
 
 **Proof scope binding:** Each signed proof additionally binds an explicit operation (`record_evidence` or `revoke_evidence`), resource reference, and SHA-256 digest of the canonical evidence metadata or revocation reason. A proof for one record/action cannot be substituted for another. The host must sign the exact payload returned by `ReviewerProof::signing_payload` and compute the matching scope digest through the public scope helpers.
+
+
+The append-only reviewer nonce ledger is also the reviewer decision audit. Each consumed nonce stores the authenticated operation, resource reference, signed scope digest, signature digest, key ID, proof issue/expiry times, and recorded timestamp. `reviewer_decision` exposes a read-only lookup by reviewer/key/nonce. Raw signatures and secret keys are never persisted.

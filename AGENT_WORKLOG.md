@@ -425,3 +425,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Goal:** Persist the exact authenticated action, resource, signed scope, signature digest, key ID, validity window, nonce, and recorded timestamp, and expose a read-only audit lookup. The nonce ledger should double as an append-only reviewer decision audit, not merely a replay filter.
 - **TDD:** Added a test that queries both an approval and its later revocation by reviewer/key/nonce and checks the exact resource/scope/action plus signature digest and recorded timestamp.
 - **Next action:** Extend schema-v2 nonce rows with signed action metadata and implement the read-only audit query without storing raw HMAC signatures or secret keys.
+
+
+- **Auditability implementation:** The append-only nonce ledger now also stores the exact action, resource reference, canonical scope digest, signature digest, key ID, proof issue/expiry times, and recorded time. Added a read-only `reviewer_decision` lookup. Raw HMAC signatures and secret keys are not stored.

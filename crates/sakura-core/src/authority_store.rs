@@ -26,7 +26,12 @@ CREATE TRIGGER governance_evidence_no_delete BEFORE DELETE ON governance_evidenc
 const CREATE_REVIEW_SCHEMA: &str = "
 CREATE TABLE reviewer_nonces (
  reviewer_ref TEXT NOT NULL, key_id TEXT NOT NULL, nonce TEXT NOT NULL,
- consumed_at INTEGER NOT NULL, PRIMARY KEY (reviewer_ref, key_id, nonce)
+ operation TEXT NOT NULL CHECK(operation IN ('record_evidence', 'revoke_evidence')),
+ resource_ref TEXT NOT NULL CHECK(length(trim(resource_ref)) > 0),
+ scope_sha256 TEXT NOT NULL CHECK(length(scope_sha256) = 64),
+ signature_sha256 TEXT NOT NULL CHECK(length(signature_sha256) = 64),
+ issued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER NOT NULL,
+ PRIMARY KEY (reviewer_ref, key_id, nonce)
 ) WITHOUT ROWID;
 CREATE TABLE evidence_revocations (
  evidence_ref TEXT PRIMARY KEY NOT NULL REFERENCES governance_evidence(evidence_ref),
@@ -276,6 +281,41 @@ impl SqliteAuthorityStore {
                 operation: "insert",
             })?;
         Ok(())
+    }
+
+
+    /// Reads one immutable reviewer decision audit by its replay-protected identity.
+    pub fn reviewer_decision(
+        &self,
+        reviewer_ref: &str,
+        key_id: &str,
+        nonce: &str,
+    ) -> Result<Option<ReviewerDecisionAudit>, AuthorityStoreError> {
+        let connection = self.connect()?;
+        connection
+            .query_row(
+                "SELECT reviewer_ref, key_id, nonce, operation, resource_ref,
+                        scope_sha256, signature_sha256, issued_at, expires_at, consumed_at
+                 FROM reviewer_nonces
+                 WHERE reviewer_ref = ?1 AND key_id = ?2 AND nonce = ?3",
+                params![reviewer_ref, key_id, nonce],
+                |row| {
+                    Ok(ReviewerDecisionAudit {
+                        reviewer_ref: row.get(0)?,
+                        key_id: row.get(1)?,
+                        nonce: row.get(2)?,
+                        operation: row.get(3)?,
+                        resource_ref: row.get(4)?,
+                        scope_sha256: row.get(5)?,
+                        signature_sha256: row.get(6)?,
+                        issued_at: row.get(7)?,
+                        expires_at: row.get(8)?,
+                        recorded_at: row.get(9)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(|_| AuthorityStoreError::Database { operation: "query" })
     }
 
     pub fn resolve_source(
@@ -583,6 +623,12 @@ impl<'a> HmacReviewerAuthenticator<'a> {
             reviewer_ref: proof.reviewer_ref.clone(),
             key_id: proof.key_id.clone(),
             nonce: proof.nonce.clone(),
+            operation: proof.operation.clone(),
+            resource_ref: proof.resource_ref.clone(),
+            scope_sha256: proof.scope_sha256.clone(),
+            signature_sha256: hex_encode(&Sha256::digest(supplied)),
+            issued_at: proof.issued_at,
+            expires_at: proof.expires_at,
         })
     }
 }
@@ -591,6 +637,28 @@ pub struct AuthenticatedReviewer {
     reviewer_ref: String,
     key_id: String,
     nonce: String,
+    operation: String,
+    resource_ref: String,
+    scope_sha256: String,
+    signature_sha256: String,
+    issued_at: u64,
+    expires_at: u64,
+}
+
+/// Read-only metadata for one authenticated reviewer action. The raw HMAC
+/// signature and key material are never persisted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReviewerDecisionAudit {
+    pub reviewer_ref: String,
+    pub key_id: String,
+    pub nonce: String,
+    pub operation: String,
+    pub resource_ref: String,
+    pub scope_sha256: String,
+    pub signature_sha256: String,
+    pub issued_at: i64,
+    pub expires_at: i64,
+    pub recorded_at: i64,
 }
 fn consume_nonce(
     transaction: &Transaction<'_>,
@@ -641,8 +709,11 @@ fn scope_sha256(domain: &[u8], fields: &[&str]) -> String {
         payload.extend_from_slice(&(field.len() as u64).to_be_bytes());
         payload.extend_from_slice(field.as_bytes());
     }
-    let digest = Sha256::digest(payload);
-    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+    hex_encode(&Sha256::digest(payload))
+}
+
+fn hex_encode(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 fn hmac_sha256(key: &[u8], message: &[u8]) -> [u8; 32] {

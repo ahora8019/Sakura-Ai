@@ -8,7 +8,7 @@ on:
       - ".github/workflows/heart-005.yml"
       - "AGENT_WORKLOG.md"
   pull_request:
-    branches: [milestones/heart-005]
+    branches: [milestones/heart-005, experiments/heart-005-adam-tanh]
     paths:
       - "experiments/heart-005/**"
       - ".github/workflows/heart-005.yml"

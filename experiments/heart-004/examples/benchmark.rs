@@ -12,10 +12,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let metrics = model.evaluate();
 
     let inference_iterations = 20_000u32;
+    let alphabet = ['a', 'b', 'c', 'd', 'e', 'f'];
+    let mut prediction_checksum = 0u8;
     let inference_started = Instant::now();
-    for _ in 0..inference_iterations {
-        black_box(model.predict_next(black_box('a'))?);
+    for index in 0..inference_iterations {
+        let input = black_box(alphabet[index as usize % alphabet.len()]);
+        prediction_checksum ^= black_box(model.predict_next(input)? as u8);
     }
+    black_box(prediction_checksum);
     let inference_elapsed = inference_started.elapsed();
     let inference_ns = inference_elapsed.as_nanos() / u128::from(inference_iterations);
 

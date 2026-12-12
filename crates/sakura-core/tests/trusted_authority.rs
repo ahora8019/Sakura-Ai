@@ -47,7 +47,12 @@ fn setup(root: &Path) -> (FileEventStore, ProvenanceRegistry, TestAuthorities) {
     let event_path = root.join("runtime.events");
     let mut events = FileEventStore::open(&event_path).unwrap();
     events
-        .append(RuntimeEvent::new(1, "task-1", RuntimeEventKind::TaskCompleted, "done"))
+        .append(RuntimeEvent::new(
+            1,
+            "task-1",
+            RuntimeEventKind::TaskCompleted,
+            "done",
+        ))
         .unwrap();
 
     let registry = ProvenanceRegistry::open(root.join("provenance.sqlite3")).unwrap();
@@ -78,9 +83,14 @@ fn setup(root: &Path) -> (FileEventStore, ProvenanceRegistry, TestAuthorities) {
 fn request(source_ref: &str, evidence_ref: &str, group_id: &str) -> TrustedPublicationRequest {
     TrustedPublicationRequest {
         candidate: {
-            let mut candidate =
-                sakura_core::TrajectoryCandidate::new("trajectory-1", "coding", "code.generate", 1, 1)
-                    .unwrap();
+            let mut candidate = sakura_core::TrajectoryCandidate::new(
+                "trajectory-1",
+                "coding",
+                "code.generate",
+                1,
+                1,
+            )
+            .unwrap();
             candidate.mark_redacted().unwrap();
             candidate
                 .validate(
@@ -114,7 +124,11 @@ fn publication_resolves_source_and_governance_from_authoritative_resolvers() {
     let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities);
 
     let published = service
-        .publish(request("source:primary", "evidence:42", "group:conversation-1"))
+        .publish(request(
+            "source:primary",
+            "evidence:42",
+            "group:conversation-1",
+        ))
         .unwrap();
 
     assert_eq!(published.trajectory_id, "trajectory-1");
@@ -130,7 +144,11 @@ fn rejects_a_source_reference_that_does_not_resolve() {
 
     assert_eq!(
         service
-            .publish(request("source:forged", "evidence:42", "group:conversation-1"))
+            .publish(request(
+                "source:forged",
+                "evidence:42",
+                "group:conversation-1",
+            ))
             .unwrap_err(),
         TrustedPublicationError::SourceNotAuthorized
     );

@@ -467,3 +467,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Checks:** Documentation reviewed against current Burn, Candle, and Project Gutenberg primary sources. No build/test/benchmark was run because no verified target machine is available.
 - **Roadmap:** F1 remains open. Hardware inventory and target-specific compute validation are not complete; the framework comparison and first experiment specification are documented.
 - **Next action:** Confirm the exact Termux device/OS/ABI and capture CPU, RAM-available, and free-storage measurements. Then run a Burn Flex compile/tensor/autodiff smoke test before selecting a backend or estimating training time.
+
+
+### SAKURA-RESEARCH-003 — Redmi 13C 8 GB target confirmation
+- **Status:** Target device nominated; device-specific validation remains pending.
+- **Branch:** `research/f1-feasibility`
+- **Product Owner confirmation:** Xiaomi Redmi 13C with 8 GB RAM is the intended first mobile test target.
+- **Still unknown:** 4G vs 5G variant, exact SoC, Android version, whether Termux is installed and usable on this device, ABI, process-available RAM, free storage, and Rust/Cargo toolchain availability.
+- **Technical boundary:** 8 GB installed RAM is not 8 GB available to the training process. Android, background apps, native build tools, compiler/linker, and framework allocations consume additional memory and storage. No training-size or speed guarantee is made from installed RAM alone.
+- **Plan:** Confirm the 4G/5G variant and collect device diagnostics from Termux before choosing build features or running Burn Flex. Keep the first test CPU-only, short, and disposable; monitor temperature, battery, peak memory, build artifact size, and execution time.
+- **No execution claim:** No on-device build, benchmark, or training run has been performed yet.
+- **Next action:** Ask the Product Owner to confirm whether the phone is Redmi 13C 4G or 5G; then provide a read-only Termux inventory command and use its output to validate the Rust target/toolchain.

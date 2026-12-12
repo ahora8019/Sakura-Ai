@@ -216,3 +216,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Correction:** Updated the two tests to call mark_redacted() before exercising governance/quality rejection, and to assert that failed validation leaves the candidate in Redacted state. Production behavior was not weakened or changed.
 - **Verification:** GitHub Actions run #158 (ID `48942804346`) on commit `5cc572151a1ab66ef8177a6f9de94498aac76910` passed formatting, Clippy with warnings denied, and the full workspace test suite: 81 passed, 0 failed. Run #159 (ID `48942839755`) on the subsequent Worklog-only commit `7d2d930c5c6bfc3b9cf23a8b12b1045dfdfda684` also passed formatting, Clippy, and tests. The corrected eligibility tests now exercise governance/quality gates only after satisfying the redaction precondition.
 - **Next action:** Obtain CI verification for the corrected commit. If green, continue with a synthetic end-to-end dataset fixture and bounded-memory persistent writer design; keep training/model implementation deferred.
+
+### SAKURA-LEARNING-005 — Published-trajectory to dataset end-to-end fixture
+- **Status:** Implemented and CI-verified on the foundation branch.
+- **Branch:** foundation/architecture-v0.1
+- **Commit:** 14aaef7b195a562e5a2afc3c67b1564c432a0d89.
+- **Files updated:** crates/sakura-core/tests/dataset_builder.rs.
+- **Coverage:** Added one end-to-end integration test that creates a quarantined candidate, records redaction, validates all governance gates and quality, completes review/publication, constructs a TrainingExample, builds the dataset artifact, and verifies the published trajectory appears exactly once in the JSONL partitions with the expected schema and consistent manifest counts.
+- **Verification:** GitHub Actions run #161 (ID 48942919656) passed formatting, Clippy with warnings denied, and the full workspace suite: 82 passed, 0 failed.
+- **Limitations:** DatasetBuilder still accepts a Vec and retains the complete in-memory artifact; no persistent streaming writer or bounded-memory ingestion exists yet. Exact deduplication still requires an in-memory content index.
+- **Next action:** Design a persistence API with explicit atomicity, partial-write, checksum, and memory-bound semantics before implementing it. Do not label a writer bounded-memory while input sorting and exact deduplication remain O(N) in-memory.

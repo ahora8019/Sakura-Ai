@@ -27,7 +27,7 @@ The model is a controlled synthetic reasoning experiment, not a language model a
 - **Output:** one class in 0 through 5, rendered as `a` through `f`.
 - **Architecture:** concatenated one-hot features (3 pattern features + 3 × 6 symbol features = 21 inputs), one fully connected hidden layer of 48 units with ReLU, and a 6-class linear output with softmax cross-entropy.
 - **Trainable parameters:** 21 × 48 + 48 + 48 × 6 + 6 = 1,350.
-- **Optimizer:** deterministic pure-Rust SGD, with explicit learning-rate and step limits.
+- **Optimizer:** deterministic pure-Rust mini-batch SGD (batch size 16), learning rate 0.015, L2 weight decay 0.002 on weight matrices only, with the hard 20,000-step limit.
 - **Initialization:** seeded deterministic initialization; sample ordering is deterministic for a given seed/configuration.
 - **No new ML framework dependency.** The model remains isolated under `experiments/heart-005`; HEART-001/002 production runtime code is not modified.
 

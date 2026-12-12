@@ -361,7 +361,6 @@ fn registry_rejects_unknown_schema_versions_instead_of_reinitializing() {
     fs::remove_dir_all(root).unwrap();
 }
 
-
 #[test]
 fn missing_registry_table_is_reported_as_integrity_failure() {
     let root = temp_root("missing-table");

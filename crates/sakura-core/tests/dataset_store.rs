@@ -277,3 +277,22 @@ fn streaming_verification_accepts_valid_records_and_checks_the_manifest() {
     assert_eq!(manifest, *artifact.manifest());
     fs::remove_dir_all(root).unwrap();
 }
+
+
+#[test]
+fn streaming_verification_error_codes_are_stable() {
+    assert_eq!(
+        DatasetStoreError::RecordTooLarge {
+            split: DatasetSplit::Train
+        }
+        .code(),
+        "dataset_store.record_too_large"
+    );
+    assert_eq!(
+        DatasetStoreError::InvalidJsonlRecord {
+            split: DatasetSplit::Validation
+        }
+        .code(),
+        "dataset_store.invalid_jsonl_record"
+    );
+}

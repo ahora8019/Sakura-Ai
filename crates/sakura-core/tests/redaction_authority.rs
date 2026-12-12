@@ -177,14 +177,16 @@ fn schema_v2_migrates_to_v3_and_preserves_nonce_audit_rows() {
     }
     {
         let connection = Connection::open(&database).unwrap();
-        connection.execute(
-            "INSERT INTO reviewer_nonces(
+        connection
+            .execute(
+                "INSERT INTO reviewer_nonces(
                 reviewer_ref,key_id,nonce,operation,resource_ref,scope_sha256,
                 signature_sha256,issued_at,expires_at,consumed_at
              ) VALUES('reviewer:legacy','key:legacy','nonce-legacy-000001',
                       'record_evidence','evidence:legacy',?1,?1,90,200,100)",
-            [hex(&[7_u8; 32])],
-        ).unwrap();
+                [hex(&[7_u8; 32])],
+            )
+            .unwrap();
         connection.execute_batch("
             DROP TRIGGER redaction_reviews_no_update;
             DROP TRIGGER redaction_reviews_no_delete;
@@ -214,15 +216,16 @@ fn schema_v2_migrates_to_v3_and_preserves_nonce_audit_rows() {
 
     let _migrated = SqliteAuthorityStore::open(&database).unwrap();
     let connection = Connection::open(&database).unwrap();
-    let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0)).unwrap();
-    let nonce_count: i64 = connection.query_row("SELECT COUNT(*) FROM reviewer_nonces", [], |row| row.get(0)).unwrap();
+    let version: i64 = connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .unwrap();
+    let nonce_count: i64 = connection
+        .query_row("SELECT COUNT(*) FROM reviewer_nonces", [], |row| row.get(0))
+        .unwrap();
     assert_eq!(version, 3);
     assert_eq!(nonce_count, 1);
     assert_eq!(
-        RedactionReviewResolver::resolve_redaction_review(
-            &_migrated,
-            "redaction:legacy"
-        ).unwrap(),
+        RedactionReviewResolver::resolve_redaction_review(&_migrated, "redaction:legacy").unwrap(),
         None
     );
     fs::remove_dir_all(root).unwrap();

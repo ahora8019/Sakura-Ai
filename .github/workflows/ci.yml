@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - foundation/architecture-v0.1
+      - 'milestones/**'
   pull_request:
     branches:
       - main

@@ -96,7 +96,11 @@ fn burn_step_on(device: &Device) -> Result<StepResult, String> {
         .into_iter()
         .map(f64::from)
         .collect::<Vec<_>>();
-    let gradient_l2 = gradient.iter().map(|value| value * value).sum::<f64>().sqrt();
+    let gradient_l2 = gradient
+        .iter()
+        .map(|value| value * value)
+        .sum::<f64>()
+        .sqrt();
 
     Ok(StepResult {
         loss: loss_value,

@@ -218,10 +218,16 @@ pub enum SchedulerError {
         task: TaskRecord,
         request: Option<WorkerRequest>,
     },
-    DuplicateTaskId { id: String },
+    DuplicateTaskId {
+        id: String,
+    },
     CapacityFull,
-    UnknownTask { id: String },
-    TaskNotActive { id: String },
+    UnknownTask {
+        id: String,
+    },
+    TaskNotActive {
+        id: String,
+    },
     Task(TaskError),
 }
 

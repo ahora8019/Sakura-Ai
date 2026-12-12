@@ -58,7 +58,7 @@ impl Scheduler {
             return Err(SchedulerError::DuplicateTaskId { id });
         }
         if self.queue.len() >= self.max_queued_tasks {
-            return Err(SchedulerError::QueueFull { task });
+            return Err(SchedulerError::QueueFull { task, request });
         }
 
         task.queue("accepted by scheduler")
@@ -214,7 +214,10 @@ impl Scheduler {
 pub enum SchedulerError {
     InvalidConfig(ConfigError),
     ZeroQueueCapacity,
-    QueueFull { task: TaskRecord },
+    QueueFull {
+        task: TaskRecord,
+        request: Option<WorkerRequest>,
+    },
     DuplicateTaskId { id: String },
     CapacityFull,
     UnknownTask { id: String },
@@ -240,8 +243,14 @@ impl SchedulerError {
     /// Recover the task rejected by queue backpressure, if this is that error.
     #[must_use]
     pub fn into_task(self) -> Option<TaskRecord> {
+        self.into_parts().map(|(task, _request)| task)
+    }
+
+    /// Recover both the rejected task and its optional worker input.
+    #[must_use]
+    pub fn into_parts(self) -> Option<(TaskRecord, Option<WorkerRequest>)> {
         match self {
-            Self::QueueFull { task } => Some(task),
+            Self::QueueFull { task, request } => Some((task, request)),
             _ => None,
         }
     }

@@ -29,6 +29,6 @@ jobs:
           uname -a
           lscpu
       - name: Test benchmark correctness
-        run: cargo test --manifest-path experiments/heart-003/Cargo.toml --locked
+        run: cargo test --manifest-path experiments/heart-003/Cargo.toml
       - name: Run benchmark
-        run: cargo run --release --manifest-path experiments/heart-003/Cargo.toml --locked
+        run: cargo run --release --manifest-path experiments/heart-003/Cargo.toml

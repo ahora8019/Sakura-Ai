@@ -395,3 +395,55 @@ fn corrupted_quality_report_sidecar_never_returns_an_accepted_decision() {
     ));
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn rechecksummed_dataset_changes_invalidate_its_previous_quality_decision() {
+    let root = temp_root("stale-report");
+    let store = publish_examples(
+        &root,
+        "stale-set",
+        "1.0.0",
+        61,
+        vec![example("trajectory-a", "group-a", "input", "original target")],
+    );
+    let service = DatasetQualityService::new(store.clone());
+    assert_eq!(
+        service.evaluate("stale-set", "1.0.0").unwrap().decision,
+        DatasetQualityDecision::Accepted
+    );
+
+    let version_path = root.join("stale-set").join("1.0.0");
+    let mut manifest: sakura_core::DatasetManifest =
+        serde_json::from_slice(&fs::read(version_path.join("manifest.json")).unwrap()).unwrap();
+    let (split, filename) = [
+        (DatasetSplit::Train, "train.jsonl"),
+        (DatasetSplit::Validation, "validation.jsonl"),
+        (DatasetSplit::Test, "test.jsonl"),
+    ]
+    .into_iter()
+    .find(|(split, _)| manifest.split_count(*split) > 0)
+    .unwrap();
+    let path = version_path.join(filename);
+    let mut record = first_record(&path);
+    record["target"] = Value::String("tampered target".to_owned());
+    let bytes = format!("{}\n", serde_json::to_string(&record).unwrap());
+    fs::write(&path, &bytes).unwrap();
+    let digest = sha256_hex(bytes.as_bytes());
+    match split {
+        DatasetSplit::Train => manifest.train_sha256 = digest,
+        DatasetSplit::Validation => manifest.validation_sha256 = digest,
+        DatasetSplit::Test => manifest.test_sha256 = digest,
+    }
+    fs::write(
+        version_path.join("manifest.json"),
+        serde_json::to_vec_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    assert!(store.verify("stale-set", "1.0.0").is_ok());
+    assert!(matches!(
+        service.decision("stale-set", "1.0.0"),
+        Err(DatasetQualityError::CorruptReport)
+    ));
+    fs::remove_dir_all(root).unwrap();
+}

@@ -95,17 +95,13 @@ fn remaining_core_errors_implement_display_codes_and_source_chains() {
 
     let provenance = ProvenanceResolutionError::IntegrityFailure;
     assert_standard_error(&provenance, "provenance_resolution.integrity_failure");
-    assert_eq!(
-        provenance.code(),
-        "provenance_resolution.integrity_failure"
-    );
+    assert_eq!(provenance.code(), "provenance_resolution.integrity_failure");
 
     let source = SourceAuthorityError::Unavailable;
     assert_standard_error(&source, "source_authority.unavailable");
     assert_eq!(source.code(), "source_authority.unavailable");
 
-    let publication =
-        TrustedPublicationError::Registry(ProvenanceRegistryError::InvalidPath);
+    let publication = TrustedPublicationError::Registry(ProvenanceRegistryError::InvalidPath);
     assert_standard_error(&publication, "provenance_registry.invalid_path");
     assert_eq!(
         publication.source().unwrap().to_string(),

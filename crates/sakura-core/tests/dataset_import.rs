@@ -119,7 +119,7 @@ fn imports_only_resolver_verified_published_trajectories_and_persists_provenance
         15,
     ));
     let source = format!(
-        "{}\\n",
+        "{}\n",
         input_record(
             "trajectory-1",
             "conversation-1",
@@ -173,7 +173,7 @@ fn rejects_claimed_provenance_that_does_not_match_the_authoritative_resolver() {
         15,
     ));
     let source = format!(
-        "{}\\n",
+        "{}\n",
         input_record(
             "trajectory-1",
             "conversation-1",
@@ -243,8 +243,8 @@ fn disk_backed_deduplication_is_order_independent_and_keeps_lowest_trajectory_id
             "same answer",
         ),
     ]
-    .join("\\n")
-        + "\\n";
+    .join("\n")
+        + "\n";
 
     let (published_path, manifest) = DatasetImporter::new(
         store,
@@ -303,8 +303,8 @@ fn duplicate_trajectory_ids_are_rejected_even_when_payloads_differ() {
             "answer two",
         ),
     ]
-    .join("\\n")
-        + "\\n";
+    .join("\n")
+        + "\n";
 
     let error = DatasetImporter::new(
         store,
@@ -324,7 +324,7 @@ fn rejects_records_that_exceed_the_configured_limit_without_publishing() {
     let root = temp_root("record-limit");
     let store = DatasetStore::new(&root);
     let mut resolver = Resolver::default();
-    let source = format!("{}\\n", "x".repeat(256));
+    let source = format!("{}\n", "x".repeat(256));
     let options = DatasetImportOptions {
         max_record_bytes: 64,
         ..DatasetImportOptions::default()
@@ -356,7 +356,7 @@ fn fails_closed_when_the_resolver_cannot_find_a_trajectory() {
     let store = DatasetStore::new(&root);
     let mut resolver = Resolver::default();
     let source = format!(
-        "{}\\n",
+        "{}\n",
         input_record(
             "missing-trajectory",
             "conversation-1",

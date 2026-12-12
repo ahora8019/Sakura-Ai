@@ -1,4 +1,4 @@
-use heart004_experiment::{Heart004Model, MAX_TRAINING_STEPS};
+use heart004_experiment::{Heart004Error, Heart004Model, MAX_TRAINING_STEPS};
 use tempfile::tempdir;
 
 #[test]
@@ -44,6 +44,12 @@ fn save_load_preserves_predictions_and_evaluation() {
     assert_eq!(loaded.evaluate(), expected_metrics);
     assert_eq!(loaded.predict_next('c'), expected_prediction);
     assert_eq!(loaded.training_steps(), model.training_steps());
+
+    model.train(250).expect("uninterrupted continuation succeeds");
+    let mut resumed = loaded;
+    resumed.train(250).expect("checkpoint continuation succeeds");
+    assert_eq!(resumed.evaluate(), model.evaluate());
+    assert_eq!(resumed.predict_next('c'), model.predict_next('c'));
 }
 
 #[test]
@@ -82,4 +88,35 @@ fn checkpoint_loader_rejects_incompatible_parameter_shapes() {
     .expect("write fixture");
 
     assert!(Heart004Model::load_checkpoint(&path).is_err());
+}
+
+#[test]
+fn checkpoint_loader_rejects_oversized_files() {
+    let directory = tempdir().expect("temporary directory");
+    let path = directory.path().join("oversized.json");
+    std::fs::write(&path, vec![b' '; 65_537]).expect("write oversized fixture");
+
+    assert_eq!(
+        Heart004Model::load_checkpoint(&path),
+        Err(Heart004Error::CheckpointTooLarge)
+    );
+}
+
+#[test]
+fn failed_atomic_checkpoint_write_cleans_up_temporary_files() {
+    let model = Heart004Model::new(5).expect("valid model");
+    let directory = tempdir().expect("temporary directory");
+    let target_directory = directory.path().join("checkpoint-target");
+    std::fs::create_dir(&target_directory).expect("create conflicting target directory");
+
+    assert_eq!(
+        model.save_checkpoint(&target_directory),
+        Err(Heart004Error::Io)
+    );
+
+    let remaining: Vec<_> = std::fs::read_dir(directory.path())
+        .expect("read temporary directory")
+        .map(|entry| entry.expect("directory entry").file_name())
+        .collect();
+    assert_eq!(remaining, vec![std::ffi::OsString::from("checkpoint-target")]);
 }

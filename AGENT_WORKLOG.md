@@ -506,3 +506,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **CI #517 diagnosis:** Formatting passed. Clippy/test compilation failed because `Result::unwrap_err()` in the acceptance tests requires the success type `HeartModel` to implement `Debug`. Added `Debug` derives to `HeartModel` and its contained `LinearModel` in commit `9cca64c23fa8f2c7bad65ddb932b71a1ad09732b`. This was a compile-time test-harness/API ergonomics issue; no behavioral test had executed yet.
 - **Next gate:** Wait for CI on the updated branch head. If compilation succeeds, inspect actual acceptance-test results and fix behavioral defects before declaring HEART-002 complete.
+
+
+- **CI #519 diagnosis and correction:** Run #519 (ID `49028949336`) passed formatting but Clippy failed on two test-only warnings promoted to errors: an unused `HeartModelError` import and an unnecessary `mut` binding in `heart_checkpoint.rs`. Removed both in commit `22ac03afe607da22c13e98806f703f2cff09f921`. No behavioral tests ran in #519; HEART-002 remains unverified until the new branch-head CI completes all gates.

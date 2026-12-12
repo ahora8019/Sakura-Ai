@@ -17,8 +17,8 @@ pub use dataset::{
     DatasetManifest, DatasetSplit, TrainingExample,
 };
 pub use dataset_import::{
-    DatasetImportError, DatasetImportOptions, DatasetImporter,
-    ProvenanceResolutionError, PublishedTrajectoryResolver, DATASET_IMPORT_SCHEMA_VERSION,
+    DatasetImportError, DatasetImportOptions, DatasetImporter, ProvenanceResolutionError,
+    PublishedTrajectoryResolver, DATASET_IMPORT_SCHEMA_VERSION,
 };
 pub use dataset_store::{DatasetStore, DatasetStoreError, DEFAULT_MAX_JSONL_RECORD_BYTES};
 pub use event_store::{EventStoreError, FileEventStore};

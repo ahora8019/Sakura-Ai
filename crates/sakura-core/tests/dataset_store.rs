@@ -311,7 +311,6 @@ fn streaming_verification_error_codes_are_stable() {
     );
 }
 
-
 #[cfg(unix)]
 #[test]
 fn rejects_symlinked_dataset_parent_during_publication() {

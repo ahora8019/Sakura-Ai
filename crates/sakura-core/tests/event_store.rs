@@ -83,7 +83,6 @@ fn event_store_rejects_sequence_gaps_during_recovery() {
     fs::remove_file(path).unwrap();
 }
 
-
 #[test]
 fn event_store_writes_versioned_records_and_recovers_them() {
     let path = temp_path("versioned");

@@ -343,6 +343,14 @@ fn is_sha256_hex(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
+impl std::fmt::Display for PublishedTrajectoryError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for PublishedTrajectoryError {}
+
 #[cfg(test)]
 mod tests {
     use super::{GovernanceAssessment, GovernanceStatus, LearningError, TrajectoryCandidate};
@@ -390,11 +398,3 @@ mod tests {
         );
     }
 }
-
-impl std::fmt::Display for PublishedTrajectoryError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(self.code())
-    }
-}
-
-impl std::error::Error for PublishedTrajectoryError {}

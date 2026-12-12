@@ -3,7 +3,9 @@ use crate::publication::{
     EvidenceStatus, GovernanceEvidence, GovernanceEvidenceResolver, SourceAuthorityError,
     TrustedSourceRecord, TrustedSourceResolver,
 };
-use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior};
+use rusqlite::{
+    params, Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior,
+};
 use sha2::{Digest, Sha256};
 use std::fs::{self, OpenOptions};
 use std::path::{Path, PathBuf};
@@ -180,12 +182,16 @@ impl SqliteAuthorityStore {
         let mut connection = self.connect()?;
         let transaction = connection
             .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+            .map_err(|_| AuthorityStoreError::Database {
+                operation: "insert",
+            })?;
         consume_nonce(&transaction, &reviewer, now_unix_seconds)?;
         insert_evidence(&transaction, evidence)?;
         transaction
             .commit()
-            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+            .map_err(|_| AuthorityStoreError::Database {
+                operation: "insert",
+            })?;
         Ok(())
     }
 
@@ -206,12 +212,14 @@ impl SqliteAuthorityStore {
         let reviewer = authenticator
             .authenticate(proof, now_unix_seconds)
             .map_err(AuthorityStoreError::Authentication)?;
-        let now = i64::try_from(now_unix_seconds)
-            .map_err(|_| AuthorityStoreError::InvalidRecord)?;
+        let now =
+            i64::try_from(now_unix_seconds).map_err(|_| AuthorityStoreError::InvalidRecord)?;
         let mut connection = self.connect()?;
         let transaction = connection
             .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+            .map_err(|_| AuthorityStoreError::Database {
+                operation: "insert",
+            })?;
         consume_nonce(&transaction, &reviewer, now_unix_seconds)?;
         let stored_reviewer: Option<String> = transaction
             .query_row(
@@ -240,13 +248,17 @@ impl SqliteAuthorityStore {
                     reason.trim(),
                 ],
             )
-            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+            .map_err(|_| AuthorityStoreError::Database {
+                operation: "insert",
+            })?;
         if inserted == 0 {
             return Err(AuthorityStoreError::AlreadyRevoked);
         }
         transaction
             .commit()
-            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+            .map_err(|_| AuthorityStoreError::Database {
+                operation: "insert",
+            })?;
         Ok(())
     }
 
@@ -325,12 +337,22 @@ impl SqliteAuthorityStore {
             (1, APPLICATION_ID) => {
                 let transaction = c
                     .transaction_with_behavior(TransactionBehavior::Exclusive)
-                    .map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
+                    .map_err(|_| AuthorityStoreError::Database {
+                        operation: "schema",
+                    })?;
                 transaction
                     .execute_batch(CREATE_REVIEW_SCHEMA)
-                    .and_then(|()| transaction.execute_batch(&format!("PRAGMA user_version={SCHEMA_VERSION};")))
-                    .map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
-                transaction.commit().map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
+                    .and_then(|()| {
+                        transaction.execute_batch(&format!("PRAGMA user_version={SCHEMA_VERSION};"))
+                    })
+                    .map_err(|_| AuthorityStoreError::Database {
+                        operation: "schema",
+                    })?;
+                transaction
+                    .commit()
+                    .map_err(|_| AuthorityStoreError::Database {
+                        operation: "schema",
+                    })?;
             }
             (SCHEMA_VERSION, APPLICATION_ID) => {
                 let n:i64=c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE (type='table' AND name IN('trusted_sources','governance_evidence','reviewer_nonces','evidence_revocations')) OR (type='trigger' AND name IN('trusted_sources_no_update','trusted_sources_no_delete','governance_evidence_no_update','governance_evidence_no_delete','reviewer_nonces_no_update','reviewer_nonces_no_delete','evidence_revocations_no_update','evidence_revocations_no_delete'))",[],|r|r.get(0)).map_err(|_|AuthorityStoreError::Database{operation:"schema"})?;
@@ -420,13 +442,23 @@ impl ReviewerProof {
 /// Host-controlled lookup for per-reviewer HMAC keys. Key provisioning,
 /// storage, rotation, and revocation remain host application responsibilities.
 pub trait ReviewerKeyResolver {
-    fn resolve_key(&self, reviewer_ref: &str, key_id: &str)
-        -> Result<Option<Vec<u8>>, ReviewerAuthError>;
+    fn resolve_key(
+        &self,
+        reviewer_ref: &str,
+        key_id: &str,
+    ) -> Result<Option<Vec<u8>>, ReviewerAuthError>;
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ReviewerAuthError {
-    InvalidProof, UnknownKey, KeyUnavailable, WeakKey, NotYetValid,
-    Expired, LifetimeExceeded, InvalidSignature, InvalidConfiguration,
+    InvalidProof,
+    UnknownKey,
+    KeyUnavailable,
+    WeakKey,
+    NotYetValid,
+    Expired,
+    LifetimeExceeded,
+    InvalidSignature,
+    InvalidConfiguration,
 }
 pub struct HmacReviewerAuthenticator<'a> {
     keys: &'a dyn ReviewerKeyResolver,
@@ -435,7 +467,10 @@ pub struct HmacReviewerAuthenticator<'a> {
 impl<'a> HmacReviewerAuthenticator<'a> {
     #[must_use]
     pub const fn new(keys: &'a dyn ReviewerKeyResolver, max_lifetime_seconds: u64) -> Self {
-        Self { keys, max_lifetime_seconds }
+        Self {
+            keys,
+            max_lifetime_seconds,
+        }
     }
     pub fn authenticate(
         &self,
@@ -449,8 +484,12 @@ impl<'a> HmacReviewerAuthenticator<'a> {
             || proof.key_id.trim().is_empty()
             || proof.nonce.len() < 16
             || !proof.nonce.bytes().all(|byte| byte.is_ascii_graphic())
-            || proof.reviewer_ref.chars().chain(proof.key_id.chars())
-                .chain(proof.nonce.chars()).any(char::is_control)
+            || proof
+                .reviewer_ref
+                .chars()
+                .chain(proof.key_id.chars())
+                .chain(proof.nonce.chars())
+                .any(char::is_control)
         {
             return Err(ReviewerAuthError::InvalidProof);
         }
@@ -463,9 +502,11 @@ impl<'a> HmacReviewerAuthenticator<'a> {
         if proof.expires_at - proof.issued_at > self.max_lifetime_seconds {
             return Err(ReviewerAuthError::LifetimeExceeded);
         }
-        let supplied = decode_signature(&proof.signature_hex)
-            .ok_or(ReviewerAuthError::InvalidSignature)?;
-        let key = self.keys.resolve_key(&proof.reviewer_ref, &proof.key_id)?
+        let supplied =
+            decode_signature(&proof.signature_hex).ok_or(ReviewerAuthError::InvalidSignature)?;
+        let key = self
+            .keys
+            .resolve_key(&proof.reviewer_ref, &proof.key_id)?
             .ok_or(ReviewerAuthError::UnknownKey)?;
         if key.len() < 32 {
             return Err(ReviewerAuthError::WeakKey);
@@ -493,12 +534,23 @@ fn consume_nonce(
     now: u64,
 ) -> Result<(), AuthorityStoreError> {
     let consumed_at = i64::try_from(now).map_err(|_| AuthorityStoreError::InvalidRecord)?;
-    let inserted = transaction.execute(
-        "INSERT INTO reviewer_nonces(reviewer_ref,key_id,nonce,consumed_at)
+    let inserted = transaction
+        .execute(
+            "INSERT INTO reviewer_nonces(reviewer_ref,key_id,nonce,consumed_at)
          VALUES(?1,?2,?3,?4) ON CONFLICT(reviewer_ref,key_id,nonce) DO NOTHING",
-        params![reviewer.reviewer_ref, reviewer.key_id, reviewer.nonce, consumed_at],
-    ).map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
-    if inserted == 0 { return Err(AuthorityStoreError::Replay); }
+            params![
+                reviewer.reviewer_ref,
+                reviewer.key_id,
+                reviewer.nonce,
+                consumed_at
+            ],
+        )
+        .map_err(|_| AuthorityStoreError::Database {
+            operation: "insert",
+        })?;
+    if inserted == 0 {
+        return Err(AuthorityStoreError::Replay);
+    }
     Ok(())
 }
 fn insert_evidence(
@@ -513,17 +565,26 @@ fn insert_evidence(
             status_name(e.license),status_name(e.privacy),status_name(e.quality),
             status_name(e.review),e.reviewer_ref,e.trajectory_id,e.task_id,e.source_ref,e.group_id],
     ).map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
-    if inserted == 0 { return Err(AuthorityStoreError::DuplicateEvidence); }
+    if inserted == 0 {
+        return Err(AuthorityStoreError::DuplicateEvidence);
+    }
     Ok(())
 }
 fn hmac_sha256(key: &[u8], message: &[u8]) -> [u8; 32] {
     let mut key_block = [0_u8; 64];
-    if key.len() > 64 { key_block[..32].copy_from_slice(&Sha256::digest(key)); }
-    else { key_block[..key.len()].copy_from_slice(key); }
+    if key.len() > 64 {
+        key_block[..32].copy_from_slice(&Sha256::digest(key));
+    } else {
+        key_block[..key.len()].copy_from_slice(key);
+    }
     let mut inner_pad = [0x36_u8; 64];
     let mut outer_pad = [0x5c_u8; 64];
-    for (pad, byte) in inner_pad.iter_mut().zip(key_block.iter()) { *pad ^= *byte; }
-    for (pad, byte) in outer_pad.iter_mut().zip(key_block.iter()) { *pad ^= *byte; }
+    for (pad, byte) in inner_pad.iter_mut().zip(key_block.iter()) {
+        *pad ^= *byte;
+    }
+    for (pad, byte) in outer_pad.iter_mut().zip(key_block.iter()) {
+        *pad ^= *byte;
+    }
     let mut inner = Sha256::new();
     inner.update(inner_pad);
     inner.update(message);
@@ -534,7 +595,11 @@ fn hmac_sha256(key: &[u8], message: &[u8]) -> [u8; 32] {
     outer.finalize().into()
 }
 fn decode_signature(value: &str) -> Option<[u8; 32]> {
-    if value.len() != 64 || !value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+    if value.len() != 64
+        || !value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
         return None;
     }
     let mut decoded = [0_u8; 32];
@@ -547,7 +612,9 @@ fn decode_signature(value: &str) -> Option<[u8; 32]> {
 }
 fn constant_time_equal(left: &[u8; 32], right: &[u8; 32]) -> bool {
     let mut difference = 0_u8;
-    for (a, b) in left.iter().zip(right.iter()) { difference |= a ^ b; }
+    for (a, b) in left.iter().zip(right.iter()) {
+        difference |= a ^ b;
+    }
     difference == 0
 }
 

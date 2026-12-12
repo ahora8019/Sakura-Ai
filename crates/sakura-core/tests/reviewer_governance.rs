@@ -26,8 +26,11 @@ impl ReviewerKeyResolver for Keys {
         reviewer_ref: &str,
         key_id: &str,
     ) -> Result<Option<Vec<u8>>, ReviewerAuthError> {
-        Ok(((reviewer_ref == "reviewer:alice" || reviewer_ref == "reviewer:bob") && key_id == "key:v1")
-            .then(|| KEY.to_vec()))
+        Ok(
+            ((reviewer_ref == "reviewer:alice" || reviewer_ref == "reviewer:bob")
+                && key_id == "key:v1")
+                .then(|| KEY.to_vec()),
+        )
     }
 }
 
@@ -99,11 +102,19 @@ fn approved_evidence_requires_authenticated_reviewer_and_survives_restart() {
     {
         let store = SqliteAuthorityStore::open(&database).unwrap();
         store
-            .register_evidence_authenticated(&expected, &proof("nonce-000000000001", 90, 200), &auth, 100)
+            .register_evidence_authenticated(
+                &expected,
+                &proof("nonce-000000000001", 90, 200),
+                &auth,
+                100,
+            )
             .unwrap();
     }
     let store = SqliteAuthorityStore::open(&database).unwrap();
-    assert_eq!(store.resolve_evidence("evidence:one").unwrap(), Some(expected));
+    assert_eq!(
+        store.resolve_evidence("evidence:one").unwrap(),
+        Some(expected)
+    );
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -128,11 +139,17 @@ fn invalid_or_expired_reviewer_proofs_fail_closed() {
     let auth = HmacReviewerAuthenticator::new(&keys, 300);
 
     let mut forged = proof("nonce-000000000002", 90, 200);
-    let replacement = if forged.signature_hex.starts_with('0') { "1" } else { "0" };
+    let replacement = if forged.signature_hex.starts_with('0') {
+        "1"
+    } else {
+        "0"
+    };
     forged.signature_hex.replace_range(0..1, replacement);
     assert!(matches!(
         store.register_evidence_authenticated(&evidence(), &forged, &auth, 100),
-        Err(AuthorityStoreError::Authentication(ReviewerAuthError::InvalidSignature))
+        Err(AuthorityStoreError::Authentication(
+            ReviewerAuthError::InvalidSignature
+        ))
     ));
     assert!(matches!(
         store.register_evidence_authenticated(
@@ -141,7 +158,9 @@ fn invalid_or_expired_reviewer_proofs_fail_closed() {
             &auth,
             100
         ),
-        Err(AuthorityStoreError::Authentication(ReviewerAuthError::Expired))
+        Err(AuthorityStoreError::Authentication(
+            ReviewerAuthError::Expired
+        ))
     ));
     assert_eq!(store.resolve_evidence("evidence:one").unwrap(), None);
     fs::remove_dir_all(root).unwrap();

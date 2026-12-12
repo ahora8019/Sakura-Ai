@@ -397,3 +397,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **SAKURA-LEARNING-016 implementation update:** HMAC-SHA-256 reviewer proofs, host-resolved key IDs, bounded expiry, constant-time signature comparison, persistent nonce replay protection, authenticated approval recording, and append-only self-revocation have been implemented. SQLite schema v1→v2 migration is included. New databases initialize directly at v2. CI verification is pending; no completion claim until all checks pass.
+
+
+- **CI correction:** GitHub Actions run #389 (ID `48995296255`) on implementation commit `67e2f16667be0b52a55ade1e2599f7c54da5b522` failed at `cargo fmt --all -- --check` only; Clippy and tests were skipped. Applied the exact rustfmt changes to the authority module and reviewer governance tests. The next run is the executable verification gate.

@@ -183,7 +183,8 @@ impl HeartModel {
             weights: self.model.weights.clone(),
             bias: self.model.bias.to_vec(),
         };
-        let bytes = serde_json::to_vec(&checkpoint).map_err(|_| HeartModelError::InvalidCheckpoint)?;
+        let bytes =
+            serde_json::to_vec(&checkpoint).map_err(|_| HeartModelError::InvalidCheckpoint)?;
         if bytes.len() as u64 > MAX_CHECKPOINT_BYTES {
             return Err(HeartModelError::CheckpointTooLarge);
         }
@@ -246,7 +247,10 @@ impl HeartModel {
 }
 
 fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), HeartModelError> {
-    let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
     let file_name = path.file_name().ok_or(HeartModelError::Io)?;
     let mut temp_path = PathBuf::from(parent);
     let mut temp_file = None;
@@ -256,7 +260,11 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), HeartModelError> {
         let mut name = file_name.to_os_string();
         name.push(format!(".tmp-{}-{id}", std::process::id()));
         temp_path = parent.join(name);
-        match OpenOptions::new().write(true).create_new(true).open(&temp_path) {
+        match OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp_path)
+        {
             Ok(file) => {
                 temp_file = Some(file);
                 break;
@@ -317,7 +325,11 @@ impl LinearModel {
                     .iter()
                     .enumerate()
                     .map(|(index, value)| {
-                        let expected = if index == usize::from(*target) { 1.0 } else { 0.0 };
+                        let expected = if index == usize::from(*target) {
+                            1.0
+                        } else {
+                            0.0
+                        };
                         let difference = value - expected;
                         difference * difference
                     })
@@ -332,7 +344,11 @@ impl LinearModel {
         let start = usize::from(input) * VOCABULARY_SIZE;
         for index in 0..VOCABULARY_SIZE {
             let output = self.weights[start + index] + self.bias[index];
-            let expected = if index == usize::from(target) { 1.0 } else { 0.0 };
+            let expected = if index == usize::from(target) {
+                1.0
+            } else {
+                0.0
+            };
             let gradient = 2.0 * (output - expected) / VOCABULARY_SIZE as f64;
             self.weights[start + index] -= LEARNING_RATE * gradient;
             self.bias[index] -= LEARNING_RATE * gradient;
@@ -355,7 +371,9 @@ struct DeterministicRng {
 
 impl DeterministicRng {
     fn new(seed: u64) -> Self {
-        Self { state: seed ^ 0x9E37_79B9_7F4A_7C15 }
+        Self {
+            state: seed ^ 0x9E37_79B9_7F4A_7C15,
+        }
     }
 
     fn next_unit(&mut self) -> f64 {

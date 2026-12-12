@@ -320,3 +320,20 @@ fn persistent_registry_is_a_real_resolver_for_streaming_dataset_import() {
 
     fs::remove_dir_all(root).unwrap();
 }
+
+
+#[test]
+fn missing_registry_file_fails_closed_as_unavailable() {
+    let root = temp_root("missing-file");
+    fs::create_dir_all(&root).unwrap();
+    let database = root.join("provenance.sqlite3");
+    let mut registry = ProvenanceRegistry::open(&database).unwrap();
+    fs::remove_file(&database).unwrap();
+
+    assert_eq!(
+        registry.resolve_published("trajectory-1"),
+        Err(sakura_core::ProvenanceResolutionError::Unavailable)
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}

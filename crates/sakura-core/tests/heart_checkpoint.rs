@@ -88,9 +88,7 @@ fn wrong_shape_and_non_finite_parameters_are_rejected() {
     )
     .unwrap();
     assert_eq!(
-        HeartModel::load_checkpoint(&non_finite)
-            .unwrap_err()
-            .code(),
+        HeartModel::load_checkpoint(&non_finite).unwrap_err().code(),
         "heart.checkpoint_invalid"
     );
     fs::remove_file(non_finite).unwrap();

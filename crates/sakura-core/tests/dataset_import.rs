@@ -26,6 +26,8 @@ fn published_trajectory(
     group_id: &str,
     event_start: u64,
     event_end: u64,
+    trusted_input: &str,
+    trusted_target: &str,
 ) -> PublishedTrajectory {
     let mut candidate =
         TrajectoryCandidate::new(id, "coding", "code.generate", event_start, event_end).unwrap();
@@ -44,7 +46,13 @@ fn published_trajectory(
     candidate.mark_reviewed().unwrap();
     candidate.publish().unwrap();
 
-    PublishedTrajectory::new(candidate, source_ref, group_id).unwrap()
+    PublishedTrajectory::new(
+        candidate,
+        source_ref,
+        group_id,
+        training_payload_sha256(trusted_input, trusted_target),
+    )
+    .unwrap()
 }
 
 #[derive(Default)]
@@ -117,6 +125,8 @@ fn imports_only_resolver_verified_published_trajectories_and_persists_provenance
         "conversation-1",
         12,
         15,
+        "write a parser",
+        "implement parser",
     ));
     let source = format!(
         "{}\n",
@@ -152,6 +162,10 @@ fn imports_only_resolver_verified_published_trajectories_and_persists_provenance
     let value: serde_json::Value = serde_json::from_slice(&fs::read(record_path).unwrap()).unwrap();
     assert_eq!(value["trajectory_id"], "trajectory-1");
     assert_eq!(value["provenance"]["source_ref"], "event-store:primary");
+    assert_eq!(
+        value["provenance"]["payload_sha256"],
+        training_payload_sha256("write a parser", "implement parser")
+    );
     assert_eq!(value["provenance"]["event_sequence_start"], 12);
     assert_eq!(value["provenance"]["event_sequence_end"], 15);
     assert_eq!(store.verify("training-set", "1.0.0").unwrap(), manifest);
@@ -170,6 +184,8 @@ fn rejects_claimed_provenance_that_does_not_match_the_authoritative_resolver() {
         "conversation-1",
         12,
         15,
+        "question",
+        "answer",
     ));
     let source = format!(
         "{}\n",
@@ -213,6 +229,8 @@ fn disk_backed_deduplication_is_order_independent_and_keeps_lowest_trajectory_id
         "conversation-z",
         20,
         22,
+        "same question",
+        "same answer",
     ));
     resolver.insert(published_trajectory(
         "trajectory-a",
@@ -220,6 +238,8 @@ fn disk_backed_deduplication_is_order_independent_and_keeps_lowest_trajectory_id
         "conversation-a",
         10,
         12,
+        "same question",
+        "same answer",
     ));
 
     let source = [
@@ -280,6 +300,8 @@ fn duplicate_trajectory_ids_are_rejected_even_when_payloads_differ() {
         "conversation-1",
         12,
         15,
+        "question one",
+        "answer one",
     ));
     let source = [
         input_record(
@@ -343,7 +365,12 @@ fn refuses_to_wrap_an_unpublished_candidate_as_a_published_trajectory() {
         TrajectoryCandidate::new("trajectory-1", "coding", "code.generate", 1, 2).unwrap();
 
     assert_eq!(
-        PublishedTrajectory::new(candidate, "event-store:primary", "conversation-1"),
+        PublishedTrajectory::new(
+            candidate,
+            "event-store:primary",
+            "conversation-1",
+            training_payload_sha256("question", "answer"),
+        ),
         Err(PublishedTrajectoryError::CandidateNotPublished)
     );
 }

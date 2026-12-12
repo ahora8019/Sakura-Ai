@@ -13,9 +13,9 @@ pub const PARAMETER_COUNT: usize =
     INPUT_SIZE * HIDDEN_SIZE + HIDDEN_SIZE + HIDDEN_SIZE * VOCABULARY_SIZE + VOCABULARY_SIZE;
 pub const MAX_TRAINING_STEPS: u32 = 20_000;
 pub const MAX_CHECKPOINT_BYTES: u64 = 2 * 1024 * 1024;
-const BATCH_SIZE: usize = 8;
-const LEARNING_RATE: f64 = 0.02;
-const WEIGHT_DECAY: f64 = 0.001;
+const BATCH_SIZE: usize = 16;
+const LEARNING_RATE: f64 = 0.015;
+const WEIGHT_DECAY: f64 = 0.002;
 const CHECKPOINT_VERSION: u32 = 1;
 const RULE_SET_VERSION: u32 = 1;
 const VOCABULARY: &str = "abcdef";

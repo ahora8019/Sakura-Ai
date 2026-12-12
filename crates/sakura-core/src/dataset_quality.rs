@@ -271,8 +271,8 @@ impl DatasetQualityService {
         let Some((decision, reason, digest, report_bytes)) = stored else {
             return Ok(None);
         };
-        let report: DatasetQualityReport =
-            serde_json::from_slice(&report_bytes).map_err(|_| DatasetQualityError::CorruptReport)?;
+        let report: DatasetQualityReport = serde_json::from_slice(&report_bytes)
+            .map_err(|_| DatasetQualityError::CorruptReport)?;
         if report.dataset_id != dataset_id
             || report.version != version
             || report.decision.as_str() != decision

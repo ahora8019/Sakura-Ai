@@ -851,7 +851,6 @@ impl StoredEvidence {
     }
 }
 
-
 #[cfg(test)]
 mod hmac_tests {
     use super::{hex_encode, hmac_sha256};

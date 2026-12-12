@@ -437,3 +437,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Cryptographic primitive verification:** Added an RFC 4231 HMAC-SHA-256 known-answer unit test (test case 1) so the production HMAC implementation is checked against an independent standard vector rather than only against a duplicated test helper.
+
+
+- **Formatting correction 5:** Run #401 (ID `48996195698`) found only one extra blank line before the RFC 4231 unit-test module; removed it. The next CI run will execute the known-answer test and full workspace checks.

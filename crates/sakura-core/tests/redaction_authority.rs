@@ -27,8 +27,7 @@ impl ReviewerKeyResolver for Keys {
         reviewer_ref: &str,
         key_id: &str,
     ) -> Result<Option<Vec<u8>>, ReviewerAuthError> {
-        Ok((reviewer_ref == "reviewer:alice" && key_id == "key:v1")
-            .then(|| KEY.to_vec()))
+        Ok((reviewer_ref == "reviewer:alice" && key_id == "key:v1").then(|| KEY.to_vec()))
     }
 }
 
@@ -41,8 +40,12 @@ fn hmac(key: &[u8], message: &[u8]) -> [u8; 32] {
     }
     let mut inner = [0x36_u8; 64];
     let mut outer = [0x5c_u8; 64];
-    for (a, b) in inner.iter_mut().zip(block.iter()) { *a ^= *b; }
-    for (a, b) in outer.iter_mut().zip(block.iter()) { *a ^= *b; }
+    for (a, b) in inner.iter_mut().zip(block.iter()) {
+        *a ^= *b;
+    }
+    for (a, b) in outer.iter_mut().zip(block.iter()) {
+        *a ^= *b;
+    }
     let mut hash = Sha256::new();
     hash.update(inner);
     hash.update(message);
@@ -104,7 +107,9 @@ fn authenticated_redaction_receipt_is_durable_and_resolves_after_reopen() {
             &ReviewerProof::redaction_review_scope_sha256(&expected),
             "nonce-redaction-0001",
         );
-        store.register_redaction_review_authenticated(&expected, &proof, &auth, 100).unwrap();
+        store
+            .register_redaction_review_authenticated(&expected, &proof, &auth, 100)
+            .unwrap();
     }
 
     let store = SqliteAuthorityStore::open(&database).unwrap();
@@ -129,9 +134,13 @@ fn redaction_receipt_registration_rejects_replayed_nonce_and_invalid_hmac() {
         &ReviewerProof::redaction_review_scope_sha256(&expected),
         "nonce-redaction-0002",
     );
-    store.register_redaction_review_authenticated(&expected, &valid, &auth, 100).unwrap();
+    store
+        .register_redaction_review_authenticated(&expected, &valid, &auth, 100)
+        .unwrap();
     assert_eq!(
-        store.register_redaction_review_authenticated(&expected, &valid, &auth, 100).unwrap_err(),
+        store
+            .register_redaction_review_authenticated(&expected, &valid, &auth, 100)
+            .unwrap_err(),
         AuthorityStoreError::Replay
     );
 
@@ -141,10 +150,13 @@ fn redaction_receipt_registration_rejects_replayed_nonce_and_invalid_hmac() {
         &ReviewerProof::redaction_review_scope_sha256(&expected),
         "nonce-redaction-0003",
     );
-    invalid.signature_hex.replace_range(0..1, "0");
+    let replacement = if invalid.signature_hex.starts_with('0') { "1" } else { "0" };
+    invalid.signature_hex.replace_range(0..1, replacement);
     assert!(matches!(
         store.register_redaction_review_authenticated(&expected, &invalid, &auth, 100),
-        Err(AuthorityStoreError::Authentication(ReviewerAuthError::InvalidSignature))
+        Err(AuthorityStoreError::Authentication(
+            ReviewerAuthError::InvalidSignature
+        ))
     ));
     fs::remove_dir_all(root).unwrap();
 }
@@ -157,8 +169,9 @@ fn authenticated_revocation_hides_redaction_receipt_from_resolver() {
     let keys = Keys;
     let auth = HmacReviewerAuthenticator::new(&keys, 300);
     let expected = receipt();
-    store.register_redaction_review_authenticated(
-        &expected,
+    store
+        .register_redaction_review_authenticated(
+            &expected,
         &proof(
             "record_redaction_review",
             &expected.evidence_ref,
@@ -167,20 +180,26 @@ fn authenticated_revocation_hides_redaction_receipt_from_resolver() {
         ),
         &auth,
         100,
-    ).unwrap();
+        )
+        .unwrap();
 
-    store.revoke_redaction_review_authenticated(
+    store
+        .revoke_redaction_review_authenticated(
         &expected.evidence_ref,
         "review withdrawn",
         &proof(
             "revoke_redaction_review",
             &expected.evidence_ref,
-            &ReviewerProof::redaction_revocation_scope_sha256(&expected.evidence_ref, "review withdrawn"),
+            &ReviewerProof::redaction_revocation_scope_sha256(
+                    &expected.evidence_ref,
+                    "review withdrawn",
+                ),
             "nonce-redaction-0005",
         ),
         &auth,
         101,
-    ).unwrap();
+        )
+        .unwrap();
 
     assert_eq!(
         RedactionReviewResolver::resolve_redaction_review(&store, &expected.evidence_ref).unwrap(),

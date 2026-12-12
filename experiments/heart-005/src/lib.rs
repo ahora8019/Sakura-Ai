@@ -292,9 +292,8 @@ impl Heart005Model {
             let batch_index = self.training_steps % steps_per_epoch as u64;
             if epoch != active_epoch {
                 order = (0..split.train.len()).collect();
-                let mut rng = DeterministicRng::new(
-                    self.seed ^ epoch.wrapping_mul(0xD6E8_FEB8_6659_FD93),
-                );
+                let mut rng =
+                    DeterministicRng::new(self.seed ^ epoch.wrapping_mul(0xD6E8_FEB8_6659_FD93));
                 shuffle(&mut order, &mut rng);
                 active_epoch = epoch;
             }

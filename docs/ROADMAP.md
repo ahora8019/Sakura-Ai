@@ -27,7 +27,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Define the initial policy-decision contract and table-driven unit tests.
 - [ ] Define error, configuration, logging, and versioning conventions.
 - [x] Add the typed Tool interface and permission gate with tests.
-- [ ] Add the typed Agent interface and task-capability matching tests.
+- [x] Add the typed Agent interface and exact task-capability matching tests.
 - [x] Verify formatting, Clippy, and tests on Linux CI.
 - [ ] Explicitly scope or test Windows compatibility.
 

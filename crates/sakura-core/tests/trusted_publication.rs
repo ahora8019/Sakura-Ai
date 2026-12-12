@@ -185,7 +185,7 @@ fn trusted_publication_survives_restart_and_imports_into_a_verified_dataset() {
     let payload_target = "implement parser";
     let result = {
         let events = FileEventStore::open(&event_path).unwrap();
-    let mut authorities = TestAuthorities::for_event_store(&event_path);
+    let authorities = TestAuthorities::for_event_store(&event_path);
         let registry = ProvenanceRegistry::open(&registry_path).unwrap();
         TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
             .publish(request(
@@ -237,11 +237,12 @@ fn rejects_a_range_that_claims_an_event_that_does_not_exist() {
         ],
     );
     let events = FileEventStore::open(&event_path).unwrap();
+    let authorities = TestAuthorities::for_event_store(&event_path);
     let registry = ProvenanceRegistry::open(root.join("provenance.sqlite3")).unwrap();
 
     let mut publication = request("trajectory-1", 1, 3, "task-1", "input", "target");
     publication.candidate = candidate("trajectory-1", 1, 3, true);
-    assert!(TrustedPublicationService::new(&events, &registry)
+    assert!(TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
         .publish(publication)
         .is_err());
     assert_eq!(registry.resolve("trajectory-1").unwrap(), None);
@@ -262,9 +263,10 @@ fn rejects_an_event_range_containing_another_tasks_event() {
         ],
     );
     let events = FileEventStore::open(&event_path).unwrap();
+    let authorities = TestAuthorities::for_event_store(&event_path);
     let registry = ProvenanceRegistry::open(root.join("provenance.sqlite3")).unwrap();
 
-    assert!(TrustedPublicationService::new(&events, &registry)
+    assert!(TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
         .publish(request("trajectory-1", 1, 3, "task-1", "input", "target"))
         .is_err());
     assert_eq!(registry.resolve("trajectory-1").unwrap(), None);
@@ -282,11 +284,13 @@ fn unknown_or_denied_governance_evidence_fails_closed() {
             &[("task-1", RuntimeEventKind::TaskCompleted, "completed")],
         );
         let events = FileEventStore::open(&event_path).unwrap();
+        let mut authorities = TestAuthorities::for_event_store(&event_path);
         let registry = ProvenanceRegistry::open(root.join("provenance.sqlite3")).unwrap();
         let mut publication = request("trajectory-1", 1, 1, "task-1", "input", "target");
         publication.governance_evidence.consent = status;
+            authorities.evidence.consent = status;
 
-        assert!(TrustedPublicationService::new(&events, &registry)
+        assert!(TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
             .publish(publication)
             .is_err());
         assert_eq!(registry.resolve("trajectory-1").unwrap(), None);
@@ -304,11 +308,12 @@ fn candidate_must_already_be_reviewed() {
         &[("task-1", RuntimeEventKind::TaskCompleted, "completed")],
     );
     let events = FileEventStore::open(&event_path).unwrap();
+    let authorities = TestAuthorities::for_event_store(&event_path);
     let registry = ProvenanceRegistry::open(root.join("provenance.sqlite3")).unwrap();
     let mut publication = request("trajectory-1", 1, 1, "task-1", "input", "target");
     publication.candidate = candidate("trajectory-1", 1, 1, false);
 
-    assert!(TrustedPublicationService::new(&events, &registry)
+    assert!(TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
         .publish(publication)
         .is_err());
     assert_eq!(registry.resolve("trajectory-1").unwrap(), None);
@@ -325,8 +330,9 @@ fn duplicate_trajectory_id_never_overwrites_the_first_registration() {
         &[("task-1", RuntimeEventKind::TaskCompleted, "completed")],
     );
     let events = FileEventStore::open(&event_path).unwrap();
+    let authorities = TestAuthorities::for_event_store(&event_path);
     let registry = ProvenanceRegistry::open(root.join("provenance.sqlite3")).unwrap();
-    let service = TrustedPublicationService::new(&events, &registry);
+    let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities);
 
     let first = service
         .publish(request("trajectory-1", 1, 1, "task-1", "input", "first"))
@@ -350,9 +356,10 @@ fn payload_digest_is_recomputed_and_mutated_target_cannot_import_as_original() {
         &[("task-1", RuntimeEventKind::TaskCompleted, "completed")],
     );
     let events = FileEventStore::open(&event_path).unwrap();
+    let authorities = TestAuthorities::for_event_store(&event_path);
     let registry_path = root.join("provenance.sqlite3");
     let registry = ProvenanceRegistry::open(&registry_path).unwrap();
-    let result = TrustedPublicationService::new(&events, &registry)
+    let result = TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
         .publish(request(
             "trajectory-1",
             1,

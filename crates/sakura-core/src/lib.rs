@@ -3,8 +3,8 @@
 pub mod config;
 pub mod dataset;
 pub mod event_store;
-pub mod learning;
 pub mod executor;
+pub mod learning;
 pub mod process_worker;
 pub mod scheduler;
 pub mod task;
@@ -15,13 +15,13 @@ pub use dataset::{
     TrainingExample,
 };
 pub use event_store::{EventStoreError, FileEventStore};
-pub use learning::{
-    EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, QualityStatus,
-    TrajectoryCandidate,
-};
 pub use executor::{
     EventSink, InMemoryEventSink, RuntimeEvent, RuntimeEventKind, Worker, WorkerDescriptor,
     WorkerExecution, WorkerExecutor, WorkerFailure, WorkerRegistryError, WorkerRequest,
+};
+pub use learning::{
+    EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, QualityStatus,
+    TrajectoryCandidate,
 };
 pub use process_worker::ProcessWorker;
 pub use scheduler::{Scheduler, SchedulerError};

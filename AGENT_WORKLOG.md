@@ -428,3 +428,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Auditability implementation:** The append-only nonce ledger now also stores the exact action, resource reference, canonical scope digest, signature digest, key ID, proof issue/expiry times, and recorded time. Added a read-only `reviewer_decision` lookup. Raw HMAC signatures and secret keys are not stored.
+
+
+- **Audit persistence fix:** The nonce-consumption transaction now writes the full verified decision metadata into the append-only ledger (operation/resource/scope/signature digest/key/times), so the audit lookup is backed by durable rows rather than an uncorrelated replay marker.

@@ -666,15 +666,28 @@ fn consume_nonce(
     now: u64,
 ) -> Result<(), AuthorityStoreError> {
     let consumed_at = i64::try_from(now).map_err(|_| AuthorityStoreError::InvalidRecord)?;
+    let issued_at =
+        i64::try_from(reviewer.issued_at).map_err(|_| AuthorityStoreError::InvalidRecord)?;
+    let expires_at =
+        i64::try_from(reviewer.expires_at).map_err(|_| AuthorityStoreError::InvalidRecord)?;
     let inserted = transaction
         .execute(
-            "INSERT INTO reviewer_nonces(reviewer_ref,key_id,nonce,consumed_at)
-         VALUES(?1,?2,?3,?4) ON CONFLICT(reviewer_ref,key_id,nonce) DO NOTHING",
+            "INSERT INTO reviewer_nonces(
+                reviewer_ref, key_id, nonce, operation, resource_ref,
+                scope_sha256, signature_sha256, issued_at, expires_at, consumed_at
+             ) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+             ON CONFLICT(reviewer_ref, key_id, nonce) DO NOTHING",
             params![
                 reviewer.reviewer_ref,
                 reviewer.key_id,
                 reviewer.nonce,
-                consumed_at
+                reviewer.operation,
+                reviewer.resource_ref,
+                reviewer.scope_sha256,
+                reviewer.signature_sha256,
+                issued_at,
+                expires_at,
+                consumed_at,
             ],
         )
         .map_err(|_| AuthorityStoreError::Database {
@@ -685,6 +698,7 @@ fn consume_nonce(
     }
     Ok(())
 }
+
 fn insert_evidence(
     connection: &Connection,
     e: &GovernanceEvidence,

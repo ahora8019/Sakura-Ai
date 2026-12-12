@@ -196,7 +196,7 @@ fn persisted_verification_rejects_payload_tampering_even_after_manifest_checksum
     let input = "approved input";
     let target = "approved target";
     let mut resolver = Resolver(Some(published(input, target)));
-    let source = format!("{}\\n", input_record(input, target));
+    let source = format!("{}\n", input_record(input, target));
     let store = DatasetStore::new(&root);
 
     let (path, _) = DatasetImporter::new(
@@ -221,7 +221,7 @@ fn persisted_verification_rejects_payload_tampering_even_after_manifest_checksum
         serde_json::from_slice(&fs::read(&partition_path).unwrap()).unwrap();
     record["input"] = serde_json::Value::String("tampered input".to_owned());
     let mut tampered_partition = serde_json::to_vec(&record).unwrap();
-    tampered_partition.push(b'\\n');
+    tampered_partition.push(b'\n');
     fs::write(&partition_path, &tampered_partition).unwrap();
 
     use sha2::{Digest, Sha256};

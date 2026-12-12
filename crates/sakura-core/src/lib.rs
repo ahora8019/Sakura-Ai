@@ -142,7 +142,6 @@ mod tests {
     }
 }
 
-
 #[cfg(test)]
 mod tool_contract_tests {
     use std::cell::Cell;
@@ -183,10 +182,7 @@ mod tool_contract_tests {
     fn tool_is_not_invoked_when_any_required_permission_is_missing() {
         let tool = EchoTool {
             executed: Cell::new(false),
-            required_permissions: vec![
-                PermissionScope::ReadFiles,
-                PermissionScope::ExecuteProcess,
-            ],
+            required_permissions: vec![PermissionScope::ReadFiles, PermissionScope::ExecuteProcess],
         };
         let context = ToolContext {
             granted_permissions: vec![PermissionScope::ReadFiles],

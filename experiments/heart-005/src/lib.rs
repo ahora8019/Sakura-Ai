@@ -1,0 +1,638 @@
+//! HEART-005: deterministic multi-pattern compositional learning experiment.
+
+use serde::{Deserialize, Serialize};
+use std::fs::{self, File, OpenOptions};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+pub const VOCABULARY_SIZE: usize = 6;
+pub const HIDDEN_SIZE: usize = 48;
+pub const INPUT_SIZE: usize = 21;
+pub const PARAMETER_COUNT: usize =
+    INPUT_SIZE * HIDDEN_SIZE + HIDDEN_SIZE + HIDDEN_SIZE * VOCABULARY_SIZE + VOCABULARY_SIZE;
+pub const MAX_TRAINING_STEPS: u32 = 20_000;
+pub const MAX_CHECKPOINT_BYTES: u64 = 2 * 1024 * 1024;
+const BATCH_SIZE: usize = 8;
+const LEARNING_RATE: f64 = 0.045;
+const CHECKPOINT_VERSION: u32 = 1;
+const RULE_SET_VERSION: u32 = 1;
+const VOCABULARY: &str = "abcdef";
+static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[repr(u8)]
+pub enum PatternId {
+    ModularSum = 0,
+    ModularProductOffset = 1,
+    FoldedXor = 2,
+}
+
+impl PatternId {
+    pub const ALL: [Self; 3] = [
+        Self::ModularSum,
+        Self::ModularProductOffset,
+        Self::FoldedXor,
+    ];
+
+    pub const fn index(self) -> usize {
+        self as usize
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Example {
+    pub pattern: PatternId,
+    pub x: u8,
+    pub y: u8,
+    pub z: u8,
+    pub target: u8,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DatasetSplit {
+    pub train: Vec<Example>,
+    pub held_out: Vec<Example>,
+}
+
+impl DatasetSplit {
+    pub fn training_batches(&self) -> impl Iterator<Item = &[Example]> {
+        self.train.chunks(BATCH_SIZE)
+    }
+}
+
+pub fn generate_dataset() -> Vec<Example> {
+    let mut examples = Vec::with_capacity(3 * VOCABULARY_SIZE.pow(3));
+    for pattern in PatternId::ALL {
+        for x in 0..VOCABULARY_SIZE as u8 {
+            for y in 0..VOCABULARY_SIZE as u8 {
+                for z in 0..VOCABULARY_SIZE as u8 {
+                    examples.push(Example {
+                        pattern,
+                        x,
+                        y,
+                        z,
+                        target: reference_target(pattern, x, y, z),
+                    });
+                }
+            }
+        }
+    }
+    examples
+}
+
+pub fn reference_target(pattern: PatternId, x: u8, y: u8, z: u8) -> u8 {
+    match pattern {
+        PatternId::ModularSum => (x + y + z) % VOCABULARY_SIZE as u8,
+        PatternId::ModularProductOffset => (x * y + z) % VOCABULARY_SIZE as u8,
+        PatternId::FoldedXor => (x ^ y ^ z) % VOCABULARY_SIZE as u8,
+    }
+}
+
+pub fn split_dataset(seed: u64) -> Result<DatasetSplit, Heart005Error> {
+    let mut train = Vec::with_capacity(486);
+    let mut held_out = Vec::with_capacity(162);
+    for pattern in PatternId::ALL {
+        let mut rows: Vec<_> = generate_dataset()
+            .into_iter()
+            .filter(|row| row.pattern == pattern)
+            .collect();
+        let mut rng = DeterministicRng::new(seed ^ (pattern.index() as u64 + 1) * 0x9E37_79B9);
+        shuffle(&mut rows, &mut rng);
+        train.extend_from_slice(&rows[..162]);
+        held_out.extend_from_slice(&rows[162..]);
+    }
+    Ok(DatasetSplit { train, held_out })
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PatternBaseline {
+    pub cross_entropy: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BaselineMetrics {
+    pub overall_cross_entropy: f64,
+    pub per_pattern: Vec<PatternBaseline>,
+}
+
+impl BaselineMetrics {
+    pub fn from_training(split: &DatasetSplit) -> Self {
+        let mut counts = [[0usize; VOCABULARY_SIZE]; 3];
+        let mut totals = [0usize; 3];
+        for row in &split.train {
+            counts[row.pattern.index()][row.target as usize] += 1;
+            totals[row.pattern.index()] += 1;
+        }
+
+        let per_pattern: Vec<_> = PatternId::ALL
+            .iter()
+            .map(|pattern| {
+                let index = pattern.index();
+                let denominator = (totals[index] + VOCABULARY_SIZE) as f64;
+                let loss = split
+                    .held_out
+                    .iter()
+                    .filter(|row| row.pattern == *pattern)
+                    .map(|row| {
+                        let probability =
+                            (counts[index][row.target as usize] + 1) as f64 / denominator;
+                        -probability.ln()
+                    })
+                    .sum::<f64>()
+                    / split.held_out.iter().filter(|row| row.pattern == *pattern).count()
+                        as f64;
+                PatternBaseline {
+                    cross_entropy: loss,
+                }
+            })
+            .collect();
+
+        let overall_cross_entropy = per_pattern
+            .iter()
+            .map(|metric| metric.cross_entropy)
+            .sum::<f64>()
+            / per_pattern.len() as f64;
+        Self {
+            overall_cross_entropy,
+            per_pattern,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PatternEvaluation {
+    pub training_cross_entropy: f64,
+    pub held_out_cross_entropy: f64,
+    pub held_out_accuracy: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IncorrectExample {
+    pub pattern: PatternId,
+    pub x: u8,
+    pub y: u8,
+    pub z: u8,
+    pub expected: u8,
+    pub predicted: u8,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Evaluation {
+    pub training_cross_entropy: f64,
+    pub held_out_cross_entropy: f64,
+    pub held_out_accuracy: f64,
+    pub per_pattern: Vec<PatternEvaluation>,
+    pub confusion_matrix: Vec<Vec<usize>>,
+    pub incorrect_examples: Vec<IncorrectExample>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Heart005Error {
+    InvalidInput,
+    StepBudgetExceeded,
+    InvalidCheckpoint,
+    UnsupportedCheckpointVersion,
+    CheckpointTooLarge,
+    Io,
+}
+
+impl std::fmt::Display for Heart005Error {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{self:?}")
+    }
+}
+
+impl std::error::Error for Heart005Error {}
+
+#[derive(Serialize, Deserialize)]
+struct CheckpointV1 {
+    version: u32,
+    vocabulary: String,
+    input_size: usize,
+    hidden_size: usize,
+    output_size: usize,
+    rule_set_version: u32,
+    seed: u64,
+    training_steps: u64,
+    input_weights: Vec<f64>,
+    hidden_bias: Vec<f64>,
+    output_weights: Vec<f64>,
+    output_bias: Vec<f64>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Heart005Model {
+    seed: u64,
+    training_steps: u64,
+    input_weights: Vec<f64>,
+    hidden_bias: Vec<f64>,
+    output_weights: Vec<f64>,
+    output_bias: Vec<f64>,
+}
+
+impl Heart005Model {
+    pub fn new(seed: u64) -> Result<Self, Heart005Error> {
+        let mut rng = DeterministicRng::new(seed);
+        let input_scale = (6.0 / (INPUT_SIZE + HIDDEN_SIZE) as f64).sqrt();
+        let output_scale = (6.0 / (HIDDEN_SIZE + VOCABULARY_SIZE) as f64).sqrt();
+        let input_weights = (0..INPUT_SIZE * HIDDEN_SIZE)
+            .map(|_| (rng.next_unit() * 2.0 - 1.0) * input_scale)
+            .collect();
+        let output_weights = (0..HIDDEN_SIZE * VOCABULARY_SIZE)
+            .map(|_| (rng.next_unit() * 2.0 - 1.0) * output_scale)
+            .collect();
+
+        Ok(Self {
+            seed,
+            training_steps: 0,
+            input_weights,
+            hidden_bias: vec![0.0; HIDDEN_SIZE],
+            output_weights,
+            output_bias: vec![0.0; VOCABULARY_SIZE],
+        })
+    }
+
+    pub const fn parameter_count(&self) -> usize {
+        PARAMETER_COUNT
+    }
+
+    pub const fn training_steps(&self) -> u64 {
+        self.training_steps
+    }
+
+    pub fn predict(&self, example: Example) -> u8 {
+        argmax(&self.probabilities(example))
+    }
+
+    /// One optimizer step is one deterministic mini-batch update. The full
+    /// requested budget is validated before any parameter mutation.
+    pub fn train(
+        &mut self,
+        split: &DatasetSplit,
+        steps: u32,
+    ) -> Result<(), Heart005Error> {
+        if split.train.is_empty() || split.held_out.is_empty() {
+            return Err(Heart005Error::InvalidInput);
+        }
+        let next_steps = self
+            .training_steps
+            .checked_add(u64::from(steps))
+            .ok_or(Heart005Error::StepBudgetExceeded)?;
+        if next_steps > u64::from(MAX_TRAINING_STEPS) {
+            return Err(Heart005Error::StepBudgetExceeded);
+        }
+
+        for _ in 0..steps {
+            let start = (self.training_steps as usize * BATCH_SIZE) % split.train.len();
+            let mut input_gradient = vec![0.0; self.input_weights.len()];
+            let mut hidden_bias_gradient = [0.0; HIDDEN_SIZE];
+            let mut output_gradient = vec![0.0; self.output_weights.len()];
+            let mut output_bias_gradient = [0.0; VOCABULARY_SIZE];
+
+            for offset in 0..BATCH_SIZE {
+                let row = &split.train[(start + offset) % split.train.len()];
+                self.accumulate_gradient(
+                    *row,
+                    &mut input_gradient,
+                    &mut hidden_bias_gradient,
+                    &mut output_gradient,
+                    &mut output_bias_gradient,
+                );
+            }
+
+            let scale = LEARNING_RATE / BATCH_SIZE as f64;
+            for (weight, gradient) in self.input_weights.iter_mut().zip(input_gradient) {
+                *weight -= scale * gradient;
+            }
+            for (bias, gradient) in self.hidden_bias.iter_mut().zip(hidden_bias_gradient) {
+                *bias -= scale * gradient;
+            }
+            for (weight, gradient) in self.output_weights.iter_mut().zip(output_gradient) {
+                *weight -= scale * gradient;
+            }
+            for (bias, gradient) in self.output_bias.iter_mut().zip(output_bias_gradient) {
+                *bias -= scale * gradient;
+            }
+            self.training_steps += 1;
+        }
+        Ok(())
+    }
+
+    pub fn evaluate(&self, split: &DatasetSplit) -> Evaluation {
+        let training_cross_entropy = mean_loss(&split.train, |row| self.probabilities(*row));
+        let held_out_cross_entropy = mean_loss(&split.held_out, |row| self.probabilities(*row));
+        let correct = split
+            .held_out
+            .iter()
+            .filter(|row| self.predict(**row) == row.target)
+            .count();
+        let held_out_accuracy = correct as f64 / split.held_out.len() as f64;
+
+        let mut per_pattern = Vec::with_capacity(3);
+        for pattern in PatternId::ALL {
+            let train_rows: Vec<_> = split
+                .train
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .copied()
+                .collect();
+            let held_rows: Vec<_> = split
+                .held_out
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .copied()
+                .collect();
+            let pattern_correct = held_rows
+                .iter()
+                .filter(|row| self.predict(**row) == row.target)
+                .count();
+            per_pattern.push(PatternEvaluation {
+                training_cross_entropy: mean_loss(&train_rows, |row| self.probabilities(*row)),
+                held_out_cross_entropy: mean_loss(&held_rows, |row| self.probabilities(*row)),
+                held_out_accuracy: pattern_correct as f64 / held_rows.len() as f64,
+            });
+        }
+
+        let mut confusion_matrix = vec![vec![0usize; VOCABULARY_SIZE]; VOCABULARY_SIZE];
+        let mut incorrect_examples = Vec::new();
+        for row in &split.held_out {
+            let predicted = self.predict(*row);
+            confusion_matrix[row.target as usize][predicted as usize] += 1;
+            if predicted != row.target {
+                incorrect_examples.push(IncorrectExample {
+                    pattern: row.pattern,
+                    x: row.x,
+                    y: row.y,
+                    z: row.z,
+                    expected: row.target,
+                    predicted,
+                });
+            }
+        }
+
+        Evaluation {
+            training_cross_entropy,
+            held_out_cross_entropy,
+            held_out_accuracy,
+            per_pattern,
+            confusion_matrix,
+            incorrect_examples,
+        }
+    }
+
+    pub fn save_checkpoint(&self, path: impl AsRef<Path>) -> Result<(), Heart005Error> {
+        let checkpoint = CheckpointV1 {
+            version: CHECKPOINT_VERSION,
+            vocabulary: VOCABULARY.to_owned(),
+            input_size: INPUT_SIZE,
+            hidden_size: HIDDEN_SIZE,
+            output_size: VOCABULARY_SIZE,
+            rule_set_version: RULE_SET_VERSION,
+            seed: self.seed,
+            training_steps: self.training_steps,
+            input_weights: self.input_weights.clone(),
+            hidden_bias: self.hidden_bias.clone(),
+            output_weights: self.output_weights.clone(),
+            output_bias: self.output_bias.clone(),
+        };
+        let bytes = serde_json::to_vec(&checkpoint).map_err(|_| Heart005Error::InvalidCheckpoint)?;
+        if bytes.len() as u64 > MAX_CHECKPOINT_BYTES {
+            return Err(Heart005Error::CheckpointTooLarge);
+        }
+
+        let path = path.as_ref();
+        let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        let file_name = path.file_name().ok_or(Heart005Error::Io)?.to_string_lossy();
+        let temp_path = temporary_path(parent, &file_name);
+        let result = (|| {
+            let mut file = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&temp_path)
+                .map_err(|_| Heart005Error::Io)?;
+            file.write_all(&bytes).map_err(|_| Heart005Error::Io)?;
+            file.flush().map_err(|_| Heart005Error::Io)?;
+            file.sync_all().map_err(|_| Heart005Error::Io)?;
+            fs::rename(&temp_path, path).map_err(|_| Heart005Error::Io)?;
+            if let Ok(directory) = File::open(parent) {
+                let _ = directory.sync_all();
+            }
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = fs::remove_file(&temp_path);
+        }
+        result
+    }
+
+    pub fn load_checkpoint(path: impl AsRef<Path>) -> Result<Self, Heart005Error> {
+        let path = path.as_ref();
+        let metadata = fs::metadata(path).map_err(|_| Heart005Error::Io)?;
+        if metadata.len() > MAX_CHECKPOINT_BYTES {
+            return Err(Heart005Error::CheckpointTooLarge);
+        }
+        let mut file = File::open(path).map_err(|_| Heart005Error::Io)?;
+        let mut bytes = Vec::with_capacity(metadata.len() as usize);
+        file.take(MAX_CHECKPOINT_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| Heart005Error::Io)?;
+        if bytes.len() as u64 > MAX_CHECKPOINT_BYTES {
+            return Err(Heart005Error::CheckpointTooLarge);
+        }
+
+        let checkpoint: CheckpointV1 =
+            serde_json::from_slice(&bytes).map_err(|_| Heart005Error::InvalidCheckpoint)?;
+        if checkpoint.version != CHECKPOINT_VERSION {
+            return Err(Heart005Error::UnsupportedCheckpointVersion);
+        }
+        if checkpoint.vocabulary != VOCABULARY
+            || checkpoint.input_size != INPUT_SIZE
+            || checkpoint.hidden_size != HIDDEN_SIZE
+            || checkpoint.output_size != VOCABULARY_SIZE
+            || checkpoint.rule_set_version != RULE_SET_VERSION
+            || checkpoint.training_steps > u64::from(MAX_TRAINING_STEPS)
+            || checkpoint.input_weights.len() != INPUT_SIZE * HIDDEN_SIZE
+            || checkpoint.hidden_bias.len() != HIDDEN_SIZE
+            || checkpoint.output_weights.len() != HIDDEN_SIZE * VOCABULARY_SIZE
+            || checkpoint.output_bias.len() != VOCABULARY_SIZE
+            || !checkpoint
+                .input_weights
+                .iter()
+                .chain(checkpoint.hidden_bias.iter())
+                .chain(checkpoint.output_weights.iter())
+                .chain(checkpoint.output_bias.iter())
+                .all(|value| value.is_finite())
+        {
+            return Err(Heart005Error::InvalidCheckpoint);
+        }
+
+        Ok(Self {
+            seed: checkpoint.seed,
+            training_steps: checkpoint.training_steps,
+            input_weights: checkpoint.input_weights,
+            hidden_bias: checkpoint.hidden_bias,
+            output_weights: checkpoint.output_weights,
+            output_bias: checkpoint.output_bias,
+        })
+    }
+
+    fn probabilities(&self, example: Example) -> [f64; VOCABULARY_SIZE] {
+        let input = encode(example);
+        let mut hidden = [0.0; HIDDEN_SIZE];
+        for (unit, value) in hidden.iter_mut().enumerate() {
+            let mut activation = self.hidden_bias[unit];
+            for (feature, input_value) in input.iter().enumerate() {
+                activation += input_value * self.input_weights[feature * HIDDEN_SIZE + unit];
+            }
+            *value = activation.max(0.0);
+        }
+
+        let mut logits = [0.0; VOCABULARY_SIZE];
+        for (class, logit) in logits.iter_mut().enumerate() {
+            let mut value = self.output_bias[class];
+            for (unit, activation) in hidden.iter().enumerate() {
+                value += activation * self.output_weights[unit * VOCABULARY_SIZE + class];
+            }
+            *logit = value;
+        }
+        softmax(logits)
+    }
+
+    fn accumulate_gradient(
+        &self,
+        example: Example,
+        input_gradient: &mut [f64],
+        hidden_bias_gradient: &mut [f64; HIDDEN_SIZE],
+        output_gradient: &mut [f64],
+        output_bias_gradient: &mut [f64; VOCABULARY_SIZE],
+    ) {
+        let input = encode(example);
+        let mut hidden_pre = [0.0; HIDDEN_SIZE];
+        let mut hidden = [0.0; HIDDEN_SIZE];
+        for unit in 0..HIDDEN_SIZE {
+            let mut activation = self.hidden_bias[unit];
+            for feature in 0..INPUT_SIZE {
+                activation += input[feature] * self.input_weights[feature * HIDDEN_SIZE + unit];
+            }
+            hidden_pre[unit] = activation;
+            hidden[unit] = activation.max(0.0);
+        }
+
+        let mut logits = [0.0; VOCABULARY_SIZE];
+        for class in 0..VOCABULARY_SIZE {
+            let mut value = self.output_bias[class];
+            for unit in 0..HIDDEN_SIZE {
+                value += hidden[unit] * self.output_weights[unit * VOCABULARY_SIZE + class];
+            }
+            logits[class] = value;
+        }
+        let probabilities = softmax(logits);
+        let mut output_delta = probabilities;
+        output_delta[example.target as usize] -= 1.0;
+
+        let mut hidden_delta = [0.0; HIDDEN_SIZE];
+        for unit in 0..HIDDEN_SIZE {
+            let mut delta = 0.0;
+            for class in 0..VOCABULARY_SIZE {
+                output_gradient[unit * VOCABULARY_SIZE + class] +=
+                    hidden[unit] * output_delta[class];
+                delta += self.output_weights[unit * VOCABULARY_SIZE + class] * output_delta[class];
+            }
+            if hidden_pre[unit] > 0.0 {
+                hidden_delta[unit] = delta;
+                hidden_bias_gradient[unit] += delta;
+            }
+        }
+
+        for feature in 0..INPUT_SIZE {
+            for unit in 0..HIDDEN_SIZE {
+                input_gradient[feature * HIDDEN_SIZE + unit] +=
+                    input[feature] * hidden_delta[unit];
+            }
+        }
+        for class in 0..VOCABULARY_SIZE {
+            output_bias_gradient[class] += output_delta[class];
+        }
+    }
+}
+
+fn encode(example: Example) -> [f64; INPUT_SIZE] {
+    let mut input = [0.0; INPUT_SIZE];
+    input[example.pattern.index()] = 1.0;
+    input[3 + example.x as usize] = 1.0;
+    input[3 + VOCABULARY_SIZE + example.y as usize] = 1.0;
+    input[3 + 2 * VOCABULARY_SIZE + example.z as usize] = 1.0;
+    input
+}
+
+fn softmax(mut logits: [f64; VOCABULARY_SIZE]) -> [f64; VOCABULARY_SIZE] {
+    let maximum = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let mut total = 0.0;
+    for value in &mut logits {
+        *value = (*value - maximum).exp();
+        total += *value;
+    }
+    for value in &mut logits {
+        *value /= total;
+    }
+    logits
+}
+
+fn argmax(probabilities: &[f64; VOCABULARY_SIZE]) -> u8 {
+    probabilities
+        .iter()
+        .enumerate()
+        .max_by(|left, right| left.1.total_cmp(right.1))
+        .map(|(index, _)| index as u8)
+        .unwrap_or(0)
+}
+
+fn mean_loss<F>(rows: &[Example], mut probabilities: F) -> f64
+where
+    F: FnMut(&Example) -> [f64; VOCABULARY_SIZE],
+{
+    if rows.is_empty() {
+        return f64::NAN;
+    }
+    rows.iter()
+        .map(|row| -probabilities(row)[row.target as usize].max(1e-15).ln())
+        .sum::<f64>()
+        / rows.len() as f64
+}
+
+fn shuffle<T>(values: &mut [T], rng: &mut DeterministicRng) {
+    for index in (1..values.len()).rev() {
+        let other = (rng.next_u64() % (index as u64 + 1)) as usize;
+        values.swap(index, other);
+    }
+}
+
+fn temporary_path(parent: &Path, file_name: &str) -> PathBuf {
+    let id = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
+    parent.join(format!(".{file_name}.{}.{}.tmp", std::process::id(), id))
+}
+
+struct DeterministicRng {
+    state: u64,
+}
+
+impl DeterministicRng {
+    fn new(seed: u64) -> Self {
+        Self {
+            state: seed ^ 0xA076_1D64_78BD_642F,
+        }
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut value = self.state;
+        value = (value ^ (value >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        value = (value ^ (value >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        value ^ (value >> 31)
+    }
+
+    fn next_unit(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 / ((1u64 << 53) as f64)
+    }
+}

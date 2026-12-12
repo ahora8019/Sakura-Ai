@@ -108,10 +108,12 @@ impl ProvenanceRegistry {
             .file_name()
             .filter(|name| !name.is_empty())
             .ok_or(ProvenanceRegistryError::InvalidPath)?;
-        let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty())
+        let parent = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
-        let parent_metadata = fs::symlink_metadata(parent)
-            .map_err(|_| ProvenanceRegistryError::InvalidPath)?;
+        let parent_metadata =
+            fs::symlink_metadata(parent).map_err(|_| ProvenanceRegistryError::InvalidPath)?;
         if parent_metadata.file_type().is_symlink() || !parent_metadata.is_dir() {
             return Err(ProvenanceRegistryError::InvalidPath);
         }
@@ -222,12 +224,9 @@ impl ProvenanceRegistry {
                 },
             )
             .optional()
-            .map_err(|_| ProvenanceRegistryError::Database {
-                operation: "query",
-            })?;
+            .map_err(|_| ProvenanceRegistryError::Database { operation: "query" })?;
 
-        raw.map(StoredTrajectory::into_published)
-            .transpose()
+        raw.map(StoredTrajectory::into_published).transpose()
     }
 
     fn initialize(&self) -> Result<(), ProvenanceRegistryError> {
@@ -327,13 +326,9 @@ impl ProvenanceRegistry {
         if metadata.file_type().is_symlink() || !metadata.is_file() {
             return Err(ProvenanceRegistryError::InvalidPath);
         }
-        let connection = Connection::open_with_flags(
-            &self.database_path,
-            OpenFlags::SQLITE_OPEN_READ_WRITE,
-        )
-        .map_err(|_| ProvenanceRegistryError::Database {
-            operation: "open",
-        })?;
+        let connection =
+            Connection::open_with_flags(&self.database_path, OpenFlags::SQLITE_OPEN_READ_WRITE)
+                .map_err(|_| ProvenanceRegistryError::Database { operation: "open" })?;
         connection
             .busy_timeout(BUSY_TIMEOUT)
             .map_err(|_| ProvenanceRegistryError::Database {

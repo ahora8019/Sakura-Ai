@@ -229,7 +229,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 ### SAKURA-LEARNING-006 — Atomic persistent dataset publication
-- **Status:** Implemented on the foundation branch; CI verification pending.
+- **Status:** Implemented and CI-verified on the foundation branch.
 - **Goal:** Persist a completed DatasetArtifact as an immutable version without exposing partially written output.
 - **Branch:** foundation/architecture-v0.1.
 - **Files added:** `crates/sakura-core/src/dataset_store.rs`, `crates/sakura-core/tests/dataset_store.rs`.
@@ -264,4 +264,4 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Tests added:** valid streaming verification; per-record size cap; malformed JSON rejection while the manifest checksum is deliberately updated to isolate parsing; missing final newline rejection; stable new error codes. Tests were committed before implementation. The GitHub workflow lookup returned no run/status for the test-first commit, so no behavioral RED run is claimed.
 - **Limitations:** This is bounded-memory verification of already-persisted JSONL, not a streaming dataset builder/importer. `DatasetBuilder` still takes a Vec, sorts and deduplicates in memory, and builds complete split buffers. The manifest remains unsigned; checksums do not authenticate the publisher. Cross-process locking and symlink race protection are not provided.
 - **Verification:** GitHub Actions run #209 (ID `48946983282`) on commit `2d33e32870fbaf8023a2f3c982aa1e1d4790785c` passed rustfmt, Clippy with warnings denied, and the full workspace suite: 94 passed, 0 failed. The first implementation CI attempt exposed a compatibility regression in error precedence (malformed tampered data was reported before its checksum mismatch); the verifier now completes the incremental digest before returning record-shape errors, preserving the existing checksum-tampering contract. A subsequent run passed all checks.
-- **Next action:** Obtain a green CI run, then design a provenance-preserving streaming import interface and disk-backed exact deduplication before claiming end-to-end bounded-memory dataset construction.
+- **Next action:** Design a provenance-preserving streaming import interface and disk-backed exact deduplication before claiming end-to-end bounded-memory dataset construction.

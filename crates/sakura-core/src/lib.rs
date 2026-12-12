@@ -114,16 +114,25 @@ mod tests {
     #[test]
     fn reason_codes_are_stable_machine_readable_identifiers() {
         let cases = [
-            (DecisionReason::AuthorizedAndFeasible, "authorized_and_feasible"),
+            (
+                DecisionReason::AuthorizedAndFeasible,
+                "authorized_and_feasible",
+            ),
             (DecisionReason::OwnerPreference, "owner_preference"),
-            (DecisionReason::MissingAuthorization, "missing_authorization"),
+            (
+                DecisionReason::MissingAuthorization,
+                "missing_authorization",
+            ),
             (DecisionReason::LegalConstraint, "legal_constraint"),
             (DecisionReason::ConsentRequired, "consent_required"),
             (DecisionReason::PrivacyConstraint, "privacy_constraint"),
             (DecisionReason::SecurityConstraint, "security_constraint"),
             (DecisionReason::RightsConstraint, "rights_constraint"),
             (DecisionReason::MissingCapability, "missing_capability"),
-            (DecisionReason::InsufficientResources, "insufficient_resources"),
+            (
+                DecisionReason::InsufficientResources,
+                "insufficient_resources",
+            ),
             (DecisionReason::TechnicalFailure, "technical_failure"),
         ];
 

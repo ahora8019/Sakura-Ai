@@ -82,3 +82,55 @@ fn event_store_rejects_sequence_gaps_during_recovery() {
     assert_eq!(error.code(), "event_store.invalid_sequence");
     fs::remove_file(path).unwrap();
 }
+
+
+#[test]
+fn event_store_writes_versioned_records_and_recovers_them() {
+    let path = temp_path("versioned");
+    {
+        let mut store = FileEventStore::open(&path).unwrap();
+        store.append(event(1, "task-v1", "versioned")).unwrap();
+    }
+
+    let contents = fs::read_to_string(&path).unwrap();
+    assert!(contents.starts_with("1|1|task_completed|"));
+
+    let store = FileEventStore::open(&path).unwrap();
+    assert_eq!(store.events(), &[event(1, "task-v1", "versioned")]);
+    fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn event_store_reads_legacy_records_and_appends_versioned_records() {
+    let path = temp_path("legacy-mixed");
+    fs::write(&path, b"1|task_completed|6c6567616379|6f6c64\\n").unwrap();
+
+    {
+        let mut store = FileEventStore::open(&path).unwrap();
+        assert_eq!(store.events(), &[event(1, "legacy", "old")]);
+        store.append(event(2, "new", "v1")).unwrap();
+    }
+
+    let contents = fs::read_to_string(&path).unwrap();
+    let lines: Vec<&str> = contents.lines().collect();
+    assert_eq!(lines.len(), 2);
+    assert!(lines[0].starts_with("1|task_completed|"));
+    assert!(lines[1].starts_with("1|2|task_completed|"));
+
+    let store = FileEventStore::open(&path).unwrap();
+    assert_eq!(
+        store.events(),
+        &[event(1, "legacy", "old"), event(2, "new", "v1")]
+    );
+    fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn event_store_fails_closed_on_unknown_record_versions() {
+    let path = temp_path("future-version");
+    fs::write(&path, b"99|1|task_completed|61|6f6b\\n").unwrap();
+
+    let error = FileEventStore::open(&path).unwrap_err();
+    assert_eq!(error.code(), "event_store.unsupported_version");
+    fs::remove_file(path).unwrap();
+}

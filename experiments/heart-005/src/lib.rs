@@ -507,7 +507,7 @@ impl Heart005Model {
     }
 
     fn probabilities(&self, example: Example) -> [f64; VOCABULARY_SIZE] {
-        let input = encode(example);
+        let input = encode_features(example);
         let mut hidden = [0.0; HIDDEN_SIZE];
         for (unit, value) in hidden.iter_mut().enumerate() {
             let mut activation = self.hidden_bias[unit];
@@ -605,7 +605,7 @@ fn adam_update(
     }
 }
 
-fn encode(example: Example) -> [f64; INPUT_SIZE] {
+pub fn encode_features(example: Example) -> [f64; INPUT_SIZE] {
     let mut input = [0.0; INPUT_SIZE];
     input[example.pattern.index()] = 1.0;
     input[3 + example.x as usize] = 1.0;

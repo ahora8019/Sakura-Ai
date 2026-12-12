@@ -14,6 +14,8 @@ use crate::learning::{EligibilityStatus, TrajectoryCandidate};
 
 const DATASET_SCHEMA_VERSION: &str = "sakura.dataset-example.v1";
 const BASIS_POINT_DENOMINATOR: u32 = 10_000;
+const SPLIT_STRATEGY: &str = "sha256_seeded_group_v1";
+const DEDUPLICATION_STRATEGY: &str = "exact_content_v1";
 
 /// Stable error types returned by dataset construction.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,6 +59,8 @@ pub enum DatasetSplit {
 pub struct DatasetConfig {
     pub dataset_id: String,
     pub version: String,
+    /// Revision of the preprocessing code/configuration used for this build.
+    pub preprocessing_revision: String,
     pub seed: u64,
     pub train_basis_points: u32,
     pub validation_basis_points: u32,
@@ -70,6 +74,11 @@ impl DatasetConfig {
         }
         if self.version.trim().is_empty() {
             return Err(DatasetError::EmptyField { field: "version" });
+        }
+        if self.preprocessing_revision.trim().is_empty() {
+            return Err(DatasetError::EmptyField {
+                field: "preprocessing_revision",
+            });
         }
 
         let total = self
@@ -175,6 +184,9 @@ pub struct DatasetManifest {
     pub dataset_id: String,
     pub version: String,
     pub schema_version: String,
+    pub preprocessing_revision: String,
+    pub split_strategy: String,
+    pub deduplication_strategy: String,
     pub seed: u64,
     pub input_examples: usize,
     pub duplicate_examples_removed: usize,
@@ -321,6 +333,9 @@ impl DatasetBuilder {
             dataset_id: self.config.dataset_id.clone(),
             version: self.config.version.clone(),
             schema_version: DATASET_SCHEMA_VERSION.to_owned(),
+            preprocessing_revision: self.config.preprocessing_revision.clone(),
+            split_strategy: SPLIT_STRATEGY.to_owned(),
+            deduplication_strategy: DEDUPLICATION_STRATEGY.to_owned(),
             seed: self.config.seed,
             input_examples,
             duplicate_examples_removed,

@@ -127,15 +127,14 @@ impl TaskRecord {
         Ok(())
     }
 
-    fn transition(
-        &mut self,
-        next: TaskStatus,
-        reason: impl Into<String>,
-    ) -> Result<(), TaskError> {
+    fn transition(&mut self, next: TaskStatus, reason: impl Into<String>) -> Result<(), TaskError> {
         let allowed = match self.status {
             TaskStatus::Created => matches!(next, TaskStatus::Queued | TaskStatus::Cancelled),
             TaskStatus::Queued => {
-                matches!(next, TaskStatus::Running | TaskStatus::Failed | TaskStatus::Cancelled)
+                matches!(
+                    next,
+                    TaskStatus::Running | TaskStatus::Failed | TaskStatus::Cancelled
+                )
             }
             TaskStatus::Running => matches!(
                 next,

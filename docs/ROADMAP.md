@@ -6,16 +6,18 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Confirm private GitHub repository and default branch.
 - [x] Establish architecture and project conventions.
 - [ ] Review this draft with the Product Owner.
-- [ ] Record unresolved decisions as Architecture Decision Records (ADRs).
+- [x] Record unresolved decisions as Architecture Decision Records (ADRs).
 
 **Exit criteria:** approved scope, documented boundaries, and a repeatable contribution workflow.
 
 ## F1 — Feasibility research
 - [ ] Inventory actual development and training hardware.
-- [ ] Compare Rust neural frameworks and CPU/GPU backend support.
-- [ ] Estimate compute, memory, and storage for tiny-model experiments.
+- [x] Compare Rust neural frameworks and CPU/GPU backend support (documentation research; no benchmark).
+- [ ] Estimate compute, memory, and storage for tiny-model experiments on the confirmed device.
 - [ ] Identify lawful, suitable training/evaluation datasets and licenses.
 - [ ] Define initial model and tokenizer experiment.
+
+**Current provisional direction:** Burn 0.22.x + Flex CPU for the first training-pipeline experiment; Candle remains the principal alternative. See `docs/research/RUST_ML_BACKEND_RESEARCH.md` and proposed `docs/decisions/ADR-0001-rust-ml-backend-evaluation.md`.
 
 **Exit criteria:** a documented, evidence-backed technical choice and a small experiment that fits available resources.
 

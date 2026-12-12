@@ -158,7 +158,9 @@ impl TrustedPublicationError {
             Self::GovernanceEvidenceMismatch => "trusted_publication.governance_evidence_mismatch",
             Self::SourceNotAuthorized => "trusted_publication.source_not_authorized",
             Self::SourceAuthorityUnavailable => "trusted_publication.authority_unavailable",
-            Self::SourceAuthorityIntegrityFailure => "trusted_publication.authority_integrity_failure",
+            Self::SourceAuthorityIntegrityFailure => {
+                "trusted_publication.authority_integrity_failure"
+            },
             Self::EmptyTaskId => "trusted_publication.empty_task_id",
             Self::EmptySourceRef => "trusted_publication.empty_source_ref",
             Self::EmptyGroupId => "trusted_publication.empty_group_id",
@@ -343,6 +345,8 @@ impl<'a> TrustedPublicationService<'a> {
 fn map_authority_error(error: SourceAuthorityError) -> TrustedPublicationError {
     match error {
         SourceAuthorityError::Unavailable => TrustedPublicationError::SourceAuthorityUnavailable,
-        SourceAuthorityError::IntegrityFailure => TrustedPublicationError::SourceAuthorityIntegrityFailure,
+        SourceAuthorityError::IntegrityFailure => {
+            TrustedPublicationError::SourceAuthorityIntegrityFailure
+        },
     }
 }

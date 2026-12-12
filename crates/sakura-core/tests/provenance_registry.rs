@@ -360,3 +360,29 @@ fn registry_rejects_unknown_schema_versions_instead_of_reinitializing() {
 
     fs::remove_dir_all(root).unwrap();
 }
+
+
+#[test]
+fn missing_registry_table_is_reported_as_integrity_failure() {
+    let root = temp_root("missing-table");
+    fs::create_dir_all(&root).unwrap();
+    let database = root.join("provenance.sqlite3");
+    let mut registry = ProvenanceRegistry::open(&database).unwrap();
+
+    let connection = Connection::open(&database).unwrap();
+    connection
+        .execute_batch(
+            "DROP TRIGGER published_trajectories_no_update;
+             DROP TRIGGER published_trajectories_no_delete;
+             DROP TABLE published_trajectories;",
+        )
+        .unwrap();
+    drop(connection);
+
+    assert_eq!(
+        registry.resolve_published("trajectory-1"),
+        Err(sakura_core::ProvenanceResolutionError::IntegrityFailure)
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}

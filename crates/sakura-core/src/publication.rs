@@ -6,6 +6,8 @@
 //! evidence; production callers must load GovernanceEvidence from an
 //! authoritative, access-controlled, persisted governance source.
 
+use std::path::PathBuf;
+
 use serde::{Deserialize, Serialize};
 
 use crate::dataset::training_payload_sha256;
@@ -38,6 +40,11 @@ pub struct GovernanceEvidence {
     pub review: EvidenceStatus,
     pub reviewer_ref: String,
     pub evidence_ref: String,
+    /// Publication identity this evidence authorizes.
+    pub trajectory_id: String,
+    pub task_id: String,
+    pub source_ref: String,
+    pub group_id: String,
 }
 
 impl GovernanceEvidence {
@@ -76,6 +83,38 @@ pub struct TrustedPublicationRequest {
     pub governance_evidence: GovernanceEvidence,
 }
 
+/// A trusted source record binds a source reference to one event log and
+/// one data-isolation group. The resolver must use a host-controlled registry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrustedSourceRecord {
+    pub source_ref: String,
+    pub event_store_path: PathBuf,
+    pub group_id: String,
+}
+
+/// Fail-closed failure modes from an authority backend.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceAuthorityError {
+    Unavailable,
+    IntegrityFailure,
+}
+
+/// Resolves source references using an authoritative host-controlled registry.
+pub trait TrustedSourceResolver {
+    fn resolve_source(
+        &self,
+        source_ref: &str,
+    ) -> Result<Option<TrustedSourceRecord>, SourceAuthorityError>;
+}
+
+/// Resolves persisted governance evidence by its opaque stable reference.
+pub trait GovernanceEvidenceResolver {
+    fn resolve_evidence(
+        &self,
+        evidence_ref: &str,
+    ) -> Result<Option<GovernanceEvidence>, SourceAuthorityError>;
+}
+
 /// Minimal confirmation returned after durable provenance registration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrustedPublicationResult {
@@ -92,6 +131,11 @@ pub enum TrustedPublicationError {
     EventRangeNotFound,
     EventTaskMismatch,
     GovernanceNotApproved,
+    GovernanceEvidenceNotFound,
+    GovernanceEvidenceMismatch,
+    SourceNotAuthorized,
+    SourceAuthorityUnavailable,
+    SourceAuthorityIntegrityFailure,
     EmptyTaskId,
     EmptySourceRef,
     EmptyGroupId,
@@ -110,6 +154,11 @@ impl TrustedPublicationError {
             Self::EventRangeNotFound => "trusted_publication.event_range_not_found",
             Self::EventTaskMismatch => "trusted_publication.event_task_mismatch",
             Self::GovernanceNotApproved => "trusted_publication.governance_not_approved",
+            Self::GovernanceEvidenceNotFound => "trusted_publication.governance_evidence_not_found",
+            Self::GovernanceEvidenceMismatch => "trusted_publication.governance_evidence_mismatch",
+            Self::SourceNotAuthorized => "trusted_publication.source_not_authorized",
+            Self::SourceAuthorityUnavailable => "trusted_publication.authority_unavailable",
+            Self::SourceAuthorityIntegrityFailure => "trusted_publication.authority_integrity_failure",
             Self::EmptyTaskId => "trusted_publication.empty_task_id",
             Self::EmptySourceRef => "trusted_publication.empty_source_ref",
             Self::EmptyGroupId => "trusted_publication.empty_group_id",
@@ -141,16 +190,25 @@ impl From<ProvenanceRegistryError> for TrustedPublicationError {
 pub struct TrustedPublicationService<'a> {
     event_store: &'a FileEventStore,
     registry: &'a ProvenanceRegistry,
+    source_resolver: &'a dyn TrustedSourceResolver,
+    governance_resolver: &'a dyn GovernanceEvidenceResolver,
 }
 
 impl<'a> TrustedPublicationService<'a> {
     /// Binds the service to one validated event store and one provenance
     /// registry. The caller is the trusted application boundary.
     #[must_use]
-    pub const fn new(event_store: &'a FileEventStore, registry: &'a ProvenanceRegistry) -> Self {
+    pub const fn new(
+        event_store: &'a FileEventStore,
+        registry: &'a ProvenanceRegistry,
+        source_resolver: &'a dyn TrustedSourceResolver,
+        governance_resolver: &'a dyn GovernanceEvidenceResolver,
+    ) -> Self {
         Self {
             event_store,
             registry,
+            source_resolver,
+            governance_resolver,
         }
     }
 
@@ -174,6 +232,38 @@ impl<'a> TrustedPublicationService<'a> {
         }
         if request.group_id.trim().is_empty() {
             return Err(TrustedPublicationError::EmptyGroupId);
+        }
+
+        // Resolve source identity and scope from the trusted host registry.
+        let source = self
+            .source_resolver
+            .resolve_source(&request.source_ref)
+            .map_err(map_authority_error)?
+            .ok_or(TrustedPublicationError::SourceNotAuthorized)?;
+        if source.source_ref != request.source_ref
+            || source.event_store_path != self.event_store.path()
+            || source.group_id != request.group_id
+        {
+            return Err(TrustedPublicationError::SourceNotAuthorized);
+        }
+
+        // The request's snapshot is only a restrictive hint; the persisted
+        // authority record is the actual source of publication permission.
+        let evidence = self
+            .governance_resolver
+            .resolve_evidence(&request.governance_evidence.evidence_ref)
+            .map_err(map_authority_error)?
+            .ok_or(TrustedPublicationError::GovernanceEvidenceNotFound)?;
+        if evidence.evidence_ref != request.governance_evidence.evidence_ref
+            || evidence.trajectory_id != request.candidate.trajectory_id()
+            || evidence.task_id != request.task_id
+            || evidence.source_ref != request.source_ref
+            || evidence.group_id != request.group_id
+        {
+            return Err(TrustedPublicationError::GovernanceEvidenceMismatch);
+        }
+        if !evidence.is_fully_approved() {
+            return Err(TrustedPublicationError::GovernanceNotApproved);
         }
 
         let candidate_range = request.candidate.event_sequence_range();
@@ -247,5 +337,12 @@ impl<'a> TrustedPublicationService<'a> {
         } else {
             Err(TrustedPublicationError::EventRangeNotFound)
         }
+    }
+}
+
+fn map_authority_error(error: SourceAuthorityError) -> TrustedPublicationError {
+    match error {
+        SourceAuthorityError::Unavailable => TrustedPublicationError::SourceAuthorityUnavailable,
+        SourceAuthorityError::IntegrityFailure => TrustedPublicationError::SourceAuthorityIntegrityFailure,
     }
 }

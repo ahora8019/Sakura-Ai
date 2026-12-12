@@ -111,3 +111,10 @@ All public Core error types at this revision implement `std::fmt::Display` and `
 The public `Display` representation is the stable code, not an arbitrary diagnostic string. This keeps generic logs and integrations predictable and avoids accidentally exposing filesystem paths, user content, prompts, tool output, or secrets through generic error formatting. Wrapper errors expose retained typed causes through `Error::source()`: `SchedulerError`, `AuthorityStoreError`, `DatasetImportError`, `DatasetQualityError`, and `TrustedPublicationError`. An error must not claim a source cause that it has discarded. In particular, `EventStoreError` keeps its existing diagnostic accessor but its public display remains the stable code; it does not pretend to retain the original I/O error.
 
 No custom error trait or dependency was added. Error codes are compatibility identifiers and must not be changed casually.
+
+
+## Structured telemetry and redaction boundary
+
+The Core structured telemetry contract is backend-neutral and dependency-free. `StructuredLogRecord` contains a stable static event code and static field keys with scalar-only values (unsigned integer, signed integer, or boolean). It intentionally has no arbitrary string field, so prompts, user content, tool inputs/outputs, secrets, and free-form diagnostics cannot be copied into this telemetry record through the typed API. The configured `LogLevel` is applied before a record reaches a sink. The in-memory sink is for tests and local diagnostics; production exporters remain host adapters and must preserve the same allowlist.
+
+This telemetry stream is distinct from `RuntimeEvent` and `FileEventStore`. Runtime events currently retain task identifiers and a free-form detail string for lifecycle/audit compatibility; they are not automatically sanitized and must not be treated as safe diagnostic logs or training data. A host must not forward those payload-bearing events to general-purpose logs without an explicit reviewed redaction/allowlist adapter. No tracing/logging dependency or external exporter is introduced in this milestone.

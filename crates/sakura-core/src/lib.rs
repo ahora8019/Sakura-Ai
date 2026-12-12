@@ -309,3 +309,45 @@ mod tool_contract_tests {
         assert!(tool.executed.get());
     }
 }
+
+
+#[cfg(test)]
+mod agent_contract_tests {
+    use super::{Agent, AgentDescriptor, AgentTask};
+
+    struct CodingAgent;
+
+    impl Agent for CodingAgent {
+        fn descriptor(&self) -> AgentDescriptor {
+            AgentDescriptor {
+                id: "coding".to_owned(),
+                version: "0.1.0".to_owned(),
+                capabilities: vec!["code.review".to_owned(), "code.generate".to_owned()],
+            }
+        }
+    }
+
+    #[test]
+    fn agent_matches_only_an_exactly_declared_capability() {
+        let agent = CodingAgent;
+
+        assert!(agent.can_handle(&AgentTask {
+            capability: "code.review".to_owned(),
+        }));
+        assert!(!agent.can_handle(&AgentTask {
+            capability: "code".to_owned(),
+        }));
+        assert!(!agent.can_handle(&AgentTask {
+            capability: "video.edit".to_owned(),
+        }));
+    }
+
+    #[test]
+    fn agent_descriptor_exposes_stable_identity_and_version() {
+        let descriptor = CodingAgent.descriptor();
+
+        assert_eq!(descriptor.id, "coding");
+        assert_eq!(descriptor.version, "0.1.0");
+        assert_eq!(descriptor.capabilities.len(), 2);
+    }
+}

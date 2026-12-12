@@ -26,7 +26,8 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Add GitHub Actions checks for formatting, Clippy, and tests (verified green on Linux CI).
 - [x] Define the initial policy-decision contract and table-driven unit tests.
 - [ ] Define error, configuration, logging, and versioning conventions.
-- [ ] Add typed Agent and Tool interfaces.
+- [x] Add the typed Tool interface and permission gate with tests.
+- [ ] Add the typed Agent interface and task-capability matching tests.
 - [x] Verify formatting, Clippy, and tests on Linux CI.
 - [ ] Explicitly scope or test Windows compatibility.
 

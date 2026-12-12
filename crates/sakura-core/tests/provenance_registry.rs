@@ -88,8 +88,8 @@ fn registry_reopens_and_resolves_published_metadata_without_storing_payload_text
         "trajectory-1",
         "event-store:primary",
         "conversation-1",
-        7,
-        9,
+        u64::MAX - 1,
+        u64::MAX,
         "reviewed input",
         "reviewed target",
     );

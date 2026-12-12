@@ -107,3 +107,12 @@ No implementation, scaffolding, dependency installation, or training code may be
 - **Per-pattern caveat:** Modular product-plus-offset beat its per-pattern baseline for all six seeds. Folded XOR beat its baseline for five of six seeds. Modular sum did **not** beat its per-pattern baseline for any seed (held-out CE 1.7321–2.0637 vs baseline 1.8043; exact-match accuracy 14.8%–20.4%). Its training CE remained 1.0721–1.2977, indicating the current model/configuration underfits this rule.
 - **Performance:** Seed-42 20,000-step training took 209,567,032 ns; 20,000 inference calls averaged 277 ns/call; checkpoint size was 27,360 bytes. Runtime-only peak RSS: 2,756 KiB.
 - **Interpretation:** The aggregate six-seed acceptance gate passes, but the model has not mastered all three patterns individually. Do not describe HEART-005 as robust per-pattern generalization or general reasoning. A wider model or different inductive bias for modular sum requires a separately approved design change; do not silently change the approved 48-unit architecture.
+
+
+## Acceptance-gate clarification — 2026-12-13
+
+The acceptance suite was subsequently strengthened on the milestone branch: **each of the three patterns must beat its own train-only baseline for every fixed seed**, in addition to the aggregate comparison. This stricter criterion supersedes any interpretation that aggregate improvement alone is sufficient for completion.
+
+- The acceptance assertion is in `experiments/heart-005/tests/acceptance.rs` within `six_fixed_seeds_produce_repeatable_metrics_and_predictions`.
+- Current status: **NOT COMPLETE under the strengthened gate.** The current configuration fails first on seed 0 / ModularSum (held-out CE 2.107047 vs per-pattern baseline 1.804337) in the latest run #34 (ID `49042664396`). Other per-pattern outcomes for that latest configuration are not yet established because the test stops at the first failing assertion.
+- Do not weaken or remove this gate to make CI green. A revised architecture/inductive bias or a demonstrably better training configuration is required. Any change to the approved 48-unit architecture must be reviewed as a design revision before implementation.

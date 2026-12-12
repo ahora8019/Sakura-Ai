@@ -159,7 +159,6 @@ pub fn execute_tool<T: Tool>(
     tool.execute(input, context)
 }
 
-
 /// Stable identity and advertised capabilities for one specialist agent.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AgentDescriptor {

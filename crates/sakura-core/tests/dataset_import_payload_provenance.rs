@@ -7,8 +7,7 @@ use sakura_core::{
     training_payload_sha256, DatasetConfig, DatasetImportError, DatasetImportOptions,
     DatasetImporter, DatasetStore, GovernanceAssessment, GovernanceStatus,
     ProvenanceResolutionError, PublishedTrajectory, PublishedTrajectoryError,
-    PublishedTrajectoryResolver, QualityStatus,
-    TrajectoryCandidate,
+    PublishedTrajectoryResolver, QualityStatus, TrajectoryCandidate,
 };
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -145,8 +144,7 @@ fn verified_payload_digest_is_persisted_in_dataset_provenance() {
         .map(|name| path.join(name))
         .find(|file| fs::metadata(file).unwrap().len() > 0)
         .unwrap();
-    let record: serde_json::Value =
-        serde_json::from_slice(&fs::read(partition).unwrap()).unwrap();
+    let record: serde_json::Value = serde_json::from_slice(&fs::read(partition).unwrap()).unwrap();
 
     assert_eq!(
         record["provenance"]["payload_sha256"],
@@ -160,7 +158,6 @@ fn verified_payload_digest_is_persisted_in_dataset_provenance() {
     );
     fs::remove_dir_all(root).unwrap();
 }
-
 
 #[test]
 fn published_trajectory_rejects_non_sha256_payload_digest() {

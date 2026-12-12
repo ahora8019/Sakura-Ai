@@ -26,7 +26,7 @@ fn training_reduces_loss_and_generalizes_to_unseen_second_characters() {
 }
 
 #[test]
-fn unseen_context_combinations_predict_the_first_character() {
+fn all_held_out_context_combinations_predict_the_first_character() {
     let mut model = Heart004Model::new(2026).expect("valid model");
     model.train(4_000).expect("training succeeds");
 
@@ -181,4 +181,38 @@ fn generation_rejects_invalid_context_and_excessive_length() {
         model.generate("ab", 129),
         Err(Heart004Error::GenerationTooLong)
     );
+}
+
+
+#[test]
+fn full_context_grid_generalizes_across_independent_initialization_seeds() {
+    let seeds = [0, 1, 7, 42, 2026, u64::MAX];
+
+    for seed in seeds {
+        let mut model = Heart004Model::new(seed).expect("valid model");
+        model.train(6_000).expect("training succeeds within budget");
+
+        for first in VOCABULARY.iter().copied() {
+            for second in VOCABULARY.iter().copied() {
+                let first_char = char::from(first);
+                let second_char = char::from(second);
+                let prediction = model
+                    .predict_next_context(first_char, second_char)
+                    .expect("valid context");
+                assert_eq!(
+                    prediction, first_char,
+                    "seed {seed} failed on context {first_char}{second_char}"
+                );
+
+                let expected = format!("{first_char}{second_char}{first_char}{second_char}{first_char}{second_char}");
+                let generated = model
+                    .generate(&format!("{first_char}{second_char}"), 4)
+                    .expect("generation succeeds");
+                assert_eq!(
+                    generated, expected,
+                    "seed {seed} generated incorrectly from context {first_char}{second_char}"
+                );
+            }
+        }
+    }
 }

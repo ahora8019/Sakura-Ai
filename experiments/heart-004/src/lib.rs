@@ -241,7 +241,7 @@ impl Heart004Model {
         probabilities[target] -= 1.0;
 
         let mut embedding_gradients = [[0.0; EMBEDDING_DIM]; CONTEXT_LENGTH];
-        for (position, character) in input.iter().copied().enumerate() {
+        for (position, _character) in input.iter().copied().enumerate() {
             for dimension in 0..EMBEDDING_DIM {
                 for (class, probability) in probabilities.iter().copied().enumerate() {
                     let weight_index =

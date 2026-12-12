@@ -850,3 +850,19 @@ impl StoredEvidence {
         Ok(e)
     }
 }
+
+
+#[cfg(test)]
+mod hmac_tests {
+    use super::{hex_encode, hmac_sha256};
+
+    #[test]
+    fn hmac_sha256_matches_rfc_4231_test_case_one() {
+        let key = [0x0b_u8; 20];
+        let digest = hmac_sha256(&key, b"Hi There");
+        assert_eq!(
+            hex_encode(&digest),
+            "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
+        );
+    }
+}

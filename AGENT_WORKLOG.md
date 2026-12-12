@@ -434,3 +434,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Formatting correction 4:** Run #399 (ID `48996007876`) found only extra blank lines before the reviewer audit API and its test; formatting/lint/test execution was otherwise blocked at the format gate. Removed the blank lines and will rerun CI.
+
+
+- **Cryptographic primitive verification:** Added an RFC 4231 HMAC-SHA-256 known-answer unit test (test case 1) so the production HMAC implementation is checked against an independent standard vector rather than only against a duplicated test helper.

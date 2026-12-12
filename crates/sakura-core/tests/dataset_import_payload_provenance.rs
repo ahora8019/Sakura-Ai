@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::fs;
 use std::io::Cursor;
 use std::path::PathBuf;
@@ -7,7 +6,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use sakura_core::{
     training_payload_sha256, DatasetConfig, DatasetImportError, DatasetImportOptions,
     DatasetImporter, DatasetStore, GovernanceAssessment, GovernanceStatus,
-    ProvenanceResolutionError, PublishedTrajectory, PublishedTrajectoryError,\n    PublishedTrajectoryResolver, QualityStatus,
+    ProvenanceResolutionError, PublishedTrajectory, PublishedTrajectoryError,
+    PublishedTrajectoryResolver, QualityStatus,
     TrajectoryCandidate,
 };
 

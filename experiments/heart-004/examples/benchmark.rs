@@ -19,10 +19,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let inference_elapsed = inference_started.elapsed();
     let inference_ns = inference_elapsed.as_nanos() / u128::from(inference_iterations);
 
-    let checkpoint_path = std::env::temp_dir().join(format!(
-        "heart004-benchmark-{}.json",
-        std::process::id()
-    ));
+    let checkpoint_path =
+        std::env::temp_dir().join(format!("heart004-benchmark-{}.json", std::process::id()));
     model.save_checkpoint(&checkpoint_path)?;
     let checkpoint_bytes = std::fs::metadata(&checkpoint_path)?.len();
     std::fs::remove_file(&checkpoint_path)?;
@@ -33,8 +31,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("parameter_count={}", model.parameter_count());
     println!("training_steps={steps}");
     println!("training_elapsed_ns={}", training_elapsed.as_nanos());
-    println!("training_cross_entropy={:.8}", metrics.training_cross_entropy);
-    println!("held_out_cross_entropy={:.8}", metrics.held_out_cross_entropy);
+    println!(
+        "training_cross_entropy={:.8}",
+        metrics.training_cross_entropy
+    );
+    println!(
+        "held_out_cross_entropy={:.8}",
+        metrics.held_out_cross_entropy
+    );
     println!(
         "unigram_baseline_cross_entropy={:.8}",
         metrics.unigram_baseline_cross_entropy

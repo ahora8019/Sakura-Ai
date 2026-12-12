@@ -165,7 +165,11 @@ fn rejects_source_bound_to_a_different_event_store() {
 
     assert_eq!(
         service
-            .publish(request("source:primary", "evidence:42", "group:conversation-1"))
+            .publish(request(
+                "source:primary",
+                "evidence:42",
+                "group:conversation-1",
+            ))
             .unwrap_err(),
         TrustedPublicationError::SourceNotAuthorized
     );
@@ -181,7 +185,11 @@ fn rejects_governance_evidence_not_bound_to_the_exact_publication() {
 
     assert_eq!(
         service
-            .publish(request("source:primary", "evidence:42", "group:conversation-1"))
+            .publish(request(
+                "source:primary",
+                "evidence:42",
+                "group:conversation-1",
+            ))
             .unwrap_err(),
         TrustedPublicationError::GovernanceEvidenceMismatch
     );
@@ -198,7 +206,11 @@ fn rejects_governance_evidence_that_is_missing_or_not_approved() {
 
     assert_eq!(
         service
-            .publish(request("source:primary", "evidence:42", "group:conversation-1"))
+            .publish(request(
+                "source:primary",
+                "evidence:42",
+                "group:conversation-1",
+            ))
             .unwrap_err(),
         TrustedPublicationError::GovernanceNotApproved
     );

@@ -15,6 +15,10 @@ on:
       - ".github/workflows/heart-003.yml"
   workflow_dispatch:
 
+concurrency:
+  group: heart-003-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   burn-flex-cpu:
     runs-on: ubuntu-latest
@@ -28,7 +32,15 @@ jobs:
           cargo --version
           uname -a
           lscpu
+      - name: Format
+        run: cargo fmt --manifest-path experiments/heart-003/Cargo.toml -- --check
+      - name: Clippy
+        run: cargo clippy --manifest-path experiments/heart-003/Cargo.toml --all-targets -- -D warnings
       - name: Test benchmark correctness
         run: cargo test --manifest-path experiments/heart-003/Cargo.toml
       - name: Run benchmark
         run: cargo run --release --manifest-path experiments/heart-003/Cargo.toml
+      - name: Record dependency and build footprint
+        run: |
+          cargo tree --manifest-path experiments/heart-003/Cargo.toml -e normal --prefix none | sort -u | wc -l
+          du -sb target/release/deps target/release/heart003-bench

@@ -310,7 +310,6 @@ mod tool_contract_tests {
     }
 }
 
-
 #[cfg(test)]
 mod agent_contract_tests {
     use super::{Agent, AgentDescriptor, AgentTask};

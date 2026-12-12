@@ -21,6 +21,7 @@ static NEXT_STAGING_ID: AtomicU64 = AtomicU64::new(0);
 pub const DEFAULT_MAX_JSONL_RECORD_BYTES: usize = 1024 * 1024;
 
 const DATASET_RECORD_SCHEMA_VERSION: &str = "sakura.dataset-example.v1";
+const DATASET_RECORD_SCHEMA_VERSION_V2: &str = "sakura.dataset-example.v2";
 
 /// Stable failures from dataset publication.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -155,6 +156,10 @@ impl DatasetStore {
         if canonical_manifest != manifest_bytes
             || manifest.dataset_id != dataset_id
             || manifest.version != version
+            || !matches!(
+                manifest.schema_version.as_str(),
+                DATASET_RECORD_SCHEMA_VERSION | DATASET_RECORD_SCHEMA_VERSION_V2
+            )
         {
             return Err(DatasetStoreError::ManifestMismatch);
         }
@@ -175,6 +180,7 @@ impl DatasetStore {
             verify_jsonl_partition(
                 &split_path,
                 split,
+                &manifest.schema_version,
                 manifest.split_sha256(split),
                 manifest.split_count(split),
                 max_record_bytes,
@@ -182,6 +188,91 @@ impl DatasetStore {
         }
         Ok(manifest)
     }
+    /// Runs a bounded-memory dataset writer inside a same-filesystem staging
+    /// directory and atomically publishes the completed directory.
+    ///
+    /// The callback owns file creation and validation. Its result is returned
+    /// only after the staging directory has been synced and renamed into the
+    /// immutable dataset version path.
+    pub(crate) fn publish_generated<T, E, F>(
+        &self,
+        dataset_id: &str,
+        version: &str,
+        build: F,
+    ) -> Result<(PathBuf, T), E>
+    where
+        E: From<DatasetStoreError>,
+        F: FnOnce(&Path) -> Result<T, E>,
+    {
+        validate_component(dataset_id).map_err(E::from)?;
+        validate_component(version).map_err(E::from)?;
+
+        fs::create_dir_all(&self.root).map_err(|_| {
+            E::from(DatasetStoreError::Io {
+                operation: "create_root",
+            })
+        })?;
+        let canonical_root = fs::canonicalize(&self.root).map_err(|_| {
+            E::from(DatasetStoreError::Io {
+                operation: "create_root",
+            })
+        })?;
+        let dataset_parent = canonical_root.join(dataset_id);
+        fs::create_dir_all(&dataset_parent).map_err(|_| {
+            E::from(DatasetStoreError::Io {
+                operation: "create_parent",
+            })
+        })?;
+        let canonical_parent = fs::canonicalize(&dataset_parent).map_err(|_| {
+            E::from(DatasetStoreError::Io {
+                operation: "create_parent",
+            })
+        })?;
+        if !canonical_parent.starts_with(&canonical_root) {
+            return Err(E::from(DatasetStoreError::InvalidPathComponent));
+        }
+
+        let published_path = canonical_parent.join(version);
+        match fs::symlink_metadata(&published_path) {
+            Ok(_) => return Err(E::from(DatasetStoreError::VersionAlreadyExists)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(_) => {
+                return Err(E::from(DatasetStoreError::Io {
+                    operation: "publish",
+                }));
+            }
+        }
+
+        let staging_path = create_staging_dir(&canonical_parent).map_err(E::from)?;
+        let mut staging = StagingDirectory::new(staging_path.clone());
+        let value = build(&staging_path)?;
+
+        File::open(&staging_path)
+            .and_then(|directory| directory.sync_all())
+            .map_err(|_| {
+                E::from(DatasetStoreError::Io {
+                    operation: "sync_staging",
+                })
+            })?;
+
+        fs::rename(staging.path(), &published_path).map_err(|error| {
+            if error.kind() == io::ErrorKind::AlreadyExists || published_path.exists() {
+                E::from(DatasetStoreError::VersionAlreadyExists)
+            } else {
+                E::from(DatasetStoreError::Io {
+                    operation: "publish",
+                })
+            }
+        })?;
+        staging.disarm();
+
+        File::open(&canonical_parent)
+            .and_then(|directory| directory.sync_all())
+            .map_err(|_| E::from(DatasetStoreError::DurabilityUncertain))?;
+
+        Ok((published_path, value))
+    }
+
     /// Writes and atomically publishes one complete dataset version.
     ///
     /// The returned path is visible only after all payload files have been
@@ -271,27 +362,51 @@ struct DatasetRecordEnvelope {
     requested_capability: String,
     input: String,
     target: String,
+    #[serde(default)]
+    provenance: Option<DatasetProvenanceEnvelope>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DatasetProvenanceEnvelope {
+    source_ref: String,
+    event_sequence_start: u64,
+    event_sequence_end: u64,
 }
 
 impl DatasetRecordEnvelope {
-    fn validate(&self) -> bool {
-        self.schema_version == DATASET_RECORD_SCHEMA_VERSION
-            && [
-                self.trajectory_id.as_str(),
-                self.group_id.as_str(),
-                self.task_type.as_str(),
-                self.requested_capability.as_str(),
-                self.input.as_str(),
-                self.target.as_str(),
-            ]
-            .iter()
-            .all(|value| !value.trim().is_empty())
+    fn validate(&self, expected_schema_version: &str) -> bool {
+        let fields_are_non_empty = [
+            self.trajectory_id.as_str(),
+            self.group_id.as_str(),
+            self.task_type.as_str(),
+            self.requested_capability.as_str(),
+            self.input.as_str(),
+            self.target.as_str(),
+        ]
+        .iter()
+        .all(|value| !value.trim().is_empty());
+
+        if !fields_are_non_empty || self.schema_version != expected_schema_version {
+            return false;
+        }
+
+        match (expected_schema_version, &self.provenance) {
+            (DATASET_RECORD_SCHEMA_VERSION, None) => true,
+            (DATASET_RECORD_SCHEMA_VERSION_V2, Some(provenance)) => {
+                !provenance.source_ref.trim().is_empty()
+                    && provenance.event_sequence_start > 0
+                    && provenance.event_sequence_end >= provenance.event_sequence_start
+            }
+            _ => false,
+        }
     }
 }
 
 fn verify_jsonl_partition(
     path: &Path,
     split: DatasetSplit,
+    expected_schema_version: &str,
     expected_sha256: &str,
     expected_count: usize,
     max_record_bytes: usize,
@@ -311,7 +426,7 @@ fn verify_jsonl_partition(
             let record_bytes = &line[..line.len() - 1];
             let parsed = serde_json::from_slice::<DatasetRecordEnvelope>(record_bytes);
             match parsed {
-                Ok(record) if record.validate() => {}
+                Ok(record) if record.validate(expected_schema_version) => {}
                 _ => invalid_record = true,
             }
         }

@@ -1,6 +1,6 @@
 use sakura_core::{
-    LogLevel, RuntimeConfig, StructuredLogRecord, StructuredLogSink, StructuredLogValue,
-    InMemoryStructuredLogSink,
+    InMemoryStructuredLogSink, LogLevel, RuntimeConfig, StructuredLogRecord, StructuredLogSink,
+    StructuredLogValue,
 };
 
 #[test]
@@ -13,7 +13,10 @@ fn structured_log_record_contains_only_typed_non_text_fields() {
     assert_eq!(record.event_code(), "worker.completed");
     assert_eq!(record.fields().len(), 2);
     assert_eq!(record.fields()[0].key(), "duration_ms");
-    assert_eq!(record.fields()[0].value(), StructuredLogValue::Unsigned(42));
+    assert_eq!(
+        record.fields()[0].value(),
+        StructuredLogValue::Unsigned(42)
+    );
 }
 
 #[test]

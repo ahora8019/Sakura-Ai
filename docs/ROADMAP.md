@@ -31,7 +31,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Add the typed Tool interface and permission gate with tests.
 - [x] Add the typed Agent interface and exact task-capability matching tests.
 - [x] Verify formatting, Clippy, and tests on Linux CI.
-- [ ] Explicitly scope or test Windows compatibility.
+- [x] Explicitly scope platform validation for this milestone (Linux CI baseline; Windows/macOS unvalidated; see ADR-0002).
 
 **Exit criteria:** CI passes on Linux; the Core/Agent/Tool boundaries are documented and tested. Do not mark F2 complete until the workflow is green.
 

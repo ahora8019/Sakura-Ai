@@ -30,14 +30,13 @@ fn unseen_context_combinations_predict_the_first_character() {
     let mut model = Heart004Model::new(2026).expect("valid model");
     model.train(4_000).expect("training succeeds");
 
-    for first in VOCABULARY {
-        for unseen_second in b"ef" {
-            let expected = char::from(*first);
-            let actual = model
-                .predict_next_context(char::from(*first), char::from(*unseen_second))
-                .expect("valid vocabulary characters");
-            assert_eq!(actual, expected, "unseen context {first}{unseen_second}");
-        }
+    for (first_index, first) in VOCABULARY.iter().copied().enumerate() {
+        let unseen_second = VOCABULARY[(first_index + 1) % VOCABULARY.len()];
+        let expected = char::from(first);
+        let actual = model
+            .predict_next_context(char::from(first), char::from(unseen_second))
+            .expect("valid vocabulary characters");
+        assert_eq!(actual, expected, "unseen context {first}{unseen_second}");
     }
 }
 

@@ -224,10 +224,7 @@ fn streaming_verification_rejects_malformed_jsonl_records() {
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>()
     };
-    let old_field = format!(
-        "\"train_sha256\": \"{}\"",
-        artifact.manifest().train_sha256
-    );
+    let old_field = format!("\"train_sha256\": \"{}\"", artifact.manifest().train_sha256);
     let new_field = format!("\"train_sha256\": \"{digest}\"");
     manifest = manifest.replace(&old_field, &new_field);
     fs::write(&manifest_path, manifest).unwrap();

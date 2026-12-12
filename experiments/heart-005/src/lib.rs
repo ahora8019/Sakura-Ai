@@ -223,7 +223,7 @@ impl std::fmt::Display for Heart005Error {
 impl std::error::Error for Heart005Error {}
 
 #[derive(Serialize, Deserialize)]
-struct CheckpointV1 {
+struct CheckpointV2 {
     version: u32,
     vocabulary: String,
     input_size: usize,
@@ -399,7 +399,7 @@ impl Heart005Model {
     }
 
     pub fn save_checkpoint(&self, path: impl AsRef<Path>) -> Result<(), Heart005Error> {
-        let checkpoint = CheckpointV1 {
+        let checkpoint = CheckpointV2 {
             version: CHECKPOINT_VERSION,
             vocabulary: VOCABULARY.to_owned(),
             input_size: INPUT_SIZE,
@@ -464,7 +464,7 @@ impl Heart005Model {
             return Err(Heart005Error::CheckpointTooLarge);
         }
 
-        let checkpoint: CheckpointV1 =
+        let checkpoint: CheckpointV2 =
             serde_json::from_slice(&bytes).map_err(|_| Heart005Error::InvalidCheckpoint)?;
         if checkpoint.version != CHECKPOINT_VERSION {
             return Err(Heart005Error::UnsupportedCheckpointVersion);

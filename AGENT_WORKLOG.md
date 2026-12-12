@@ -363,3 +363,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Explicit limits:** The new resolver traits are host-supplied authority contracts, not concrete persistence backends. No SQLite source/governance authority store, reviewer authentication, signatures, key management, revocation, cryptographic source identity, or owner-resistant tamper evidence has been implemented. Production ingestion must remain disabled until audited durable resolvers and actor authentication are supplied. File path binding does not eliminate filesystem replacement/TOCTOU races.
 - **Verification:** 16 test suites plus the doc-test target completed; the new authority suite contributes 8 passing tests. No dependencies were added.
 - **Next action:** Implement a concrete durable source/governance authority backend, reviewer authentication, and revocation semantics before allowing any production ingestion or training.
+
+
+### SAKURA-LEARNING-015/016 — Durable authority and reviewer governance
+- **Status:** In progress; test-first commit prepared on `milestones/learning-015-016`.
+- **Base:** `milestones/learning-014` at `3b0c53230ea2cc21e9a9dfef7ee5951df033afba`.
+- **Approved scope:** SAKURA-LEARNING-015 implements durable SQLite source/governance authority stores; SAKURA-LEARNING-016 adds authenticated reviewer decision recording and append-only evidence revocation.
+- **Design constraints:** Reuse existing `rusqlite` and `sha2` dependencies; no production ingestion enablement, no training, no main-branch changes, no PR or merge without Product Owner request. Authority data is metadata-only. Host identity/key management remains an explicit trust boundary unless a reviewed local authenticator is implemented.
+- **TDD:** Add persistence, restart, immutability, and fail-closed resolver tests before implementation. CI outcome is pending and must be reported exactly.
+- **Files planned:** `crates/sakura-core/src/authority_store.rs`, `crates/sakura-core/tests/authority_store.rs`, `crates/sakura-core/src/lib.rs`, `docs/LEARNING_ARCHITECTURE.md`, `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
+- **Next action:** Implement SAKURA-LEARNING-015 against the failing test suite, then design and test reviewer authentication/revocation separately for 016.

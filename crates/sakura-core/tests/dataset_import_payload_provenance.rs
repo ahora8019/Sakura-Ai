@@ -225,14 +225,15 @@ fn persisted_verification_rejects_payload_tampering_even_after_manifest_checksum
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
     let manifest_path = path.join("manifest.json");
-    let mut manifest: serde_json::Value =
+    let original_manifest: serde_json::Value =
         serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
-    manifest[checksum_field] = serde_json::Value::String(checksum);
-    fs::write(
-        &manifest_path,
-        serde_json::to_vec_pretty(&manifest).unwrap(),
-    )
-    .unwrap();
+    let original_checksum = original_manifest[checksum_field].as_str().unwrap();
+    let original_field = format!("\\\"{checksum_field}\\\": \\\"{original_checksum}\\\"");
+    let replacement_field = format!("\\\"{checksum_field}\\\": \\\"{checksum}\\\"");
+    let manifest_text = String::from_utf8(fs::read(&manifest_path).unwrap()).unwrap();
+    let updated_manifest = manifest_text.replace(&original_field, &replacement_field);
+    assert_ne!(updated_manifest, manifest_text);
+    fs::write(&manifest_path, updated_manifest).unwrap();
 
     let expected_split = match split {
         "train" => sakura_core::DatasetSplit::Train,

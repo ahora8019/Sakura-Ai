@@ -64,16 +64,6 @@ impl DatasetQualityDecision {
         }
     }
 
-    fn parse(value: &str) -> Result<Self, DatasetQualityError> {
-        match value {
-            "accepted" => Ok(Self::Accepted),
-            "quarantined" => Ok(Self::Quarantined),
-            "rejected" => Ok(Self::Rejected),
-            _ => Err(DatasetQualityError::Database {
-                operation: "invalid_decision",
-            }),
-        }
-    }
 }
 
 /// One partition's verified manifest summary.

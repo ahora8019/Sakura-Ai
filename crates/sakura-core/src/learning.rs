@@ -220,6 +220,85 @@ impl TrajectoryCandidate {
     }
 }
 
+
+/// A published trajectory paired with provenance resolved by a trusted
+/// application-level source of record.
+///
+/// The source reference and group identifier are not accepted as authoritative
+/// merely because they appear in an import file. A resolver must construct this
+/// value from its trusted metadata store after verifying that relationship.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PublishedTrajectory {
+    candidate: TrajectoryCandidate,
+    source_ref: String,
+    group_id: String,
+}
+
+/// Construction failures for a provenance-resolved published trajectory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PublishedTrajectoryError {
+    CandidateNotPublished,
+    EmptySourceRef,
+    EmptyGroupId,
+}
+
+impl PublishedTrajectoryError {
+    /// Returns a stable machine-readable error identifier.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::CandidateNotPublished => "published_trajectory.candidate_not_published",
+            Self::EmptySourceRef => "published_trajectory.empty_source_ref",
+            Self::EmptyGroupId => "published_trajectory.empty_group_id",
+        }
+    }
+}
+
+impl PublishedTrajectory {
+    /// Binds an already-published candidate to authoritative source/group
+    /// metadata supplied by the trusted provenance resolver.
+    pub fn new(
+        candidate: TrajectoryCandidate,
+        source_ref: impl Into<String>,
+        group_id: impl Into<String>,
+    ) -> Result<Self, PublishedTrajectoryError> {
+        if candidate.status() != EligibilityStatus::Published {
+            return Err(PublishedTrajectoryError::CandidateNotPublished);
+        }
+
+        let source_ref = source_ref.into();
+        if source_ref.trim().is_empty() {
+            return Err(PublishedTrajectoryError::EmptySourceRef);
+        }
+
+        let group_id = group_id.into();
+        if group_id.trim().is_empty() {
+            return Err(PublishedTrajectoryError::EmptyGroupId);
+        }
+
+        Ok(Self {
+            candidate,
+            source_ref,
+            group_id,
+        })
+    }
+
+    #[must_use]
+    pub fn candidate(&self) -> &TrajectoryCandidate {
+        &self.candidate
+    }
+
+    #[must_use]
+    pub fn source_ref(&self) -> &str {
+        &self.source_ref
+    }
+
+    #[must_use]
+    pub fn group_id(&self) -> &str {
+        &self.group_id
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{GovernanceAssessment, GovernanceStatus, LearningError, TrajectoryCandidate};

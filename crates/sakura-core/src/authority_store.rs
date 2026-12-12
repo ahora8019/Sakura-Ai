@@ -319,7 +319,6 @@ impl SqliteAuthorityStore {
         Ok(())
     }
 
-
     pub fn register_redaction_review_authenticated(
         &self,
         evidence: &RedactionReviewEvidence,
@@ -456,7 +455,9 @@ impl SqliteAuthorityStore {
                     reason.trim()
                 ],
             )
-            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+            .map_err(|_| AuthorityStoreError::Database {
+                operation: "insert",
+            })?;
         if inserted == 0 {
             return Err(AuthorityStoreError::AlreadyRevoked);
         }
@@ -794,7 +795,6 @@ impl ReviewerProof {
 
 
     #[must_use]
-    #[must_use]
     pub fn redaction_review_scope_sha256(e: &RedactionReviewEvidence) -> String {
         scope_sha256(
             b"SAKURA-REDACTION-REVIEW-V1",
@@ -905,7 +905,10 @@ impl<'a> HmacReviewerAuthenticator<'a> {
             || decode_signature(&proof.scope_sha256).is_none()
             || !matches!(
                 proof.operation.as_str(),
-                "record_evidence" | "revoke_evidence" | "record_redaction_review" | "revoke_redaction_review"
+                "record_evidence"
+                    | "revoke_evidence"
+                    | "record_redaction_review"
+                    | "revoke_redaction_review"
             )
             || proof
                 .reviewer_ref

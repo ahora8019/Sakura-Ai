@@ -123,3 +123,12 @@ This telemetry stream is distinct from `RuntimeEvent` and `FileEventStore`. Runt
 ## Persisted event-log format compatibility
 
 New `FileEventStore` appends use a per-record schema prefix: `1|sequence|kind|hex(task_id UTF-8)|hex(detail UTF-8)`. The prior four-field versionless record is treated as legacy version 0 and remains readable. A legacy log may contain legacy records followed by version-1 records after a new append; readers accept this mixed sequence while preserving the existing contiguous event-sequence invariant. Unknown explicit versions fail closed with `event_store.unsupported_version`; malformed records continue to fail closed. No in-place rewrite or automatic migration of existing event files occurs.
+
+
+## Payload-bound redaction review receipt
+
+The trusted publication path now accepts a separate `RedactionReviewEvidence` resolved by the host-provided `RedactionReviewResolver`. A receipt binds its opaque reference, reviewer, trajectory, task, source, isolation group, redaction policy ID/version, approval decision, and SHA-256 digest of the post-redaction input/target payload. `TrustedPublicationService` recomputes the digest from the exact payload supplied for publication and checks every binding before provenance registration. Missing resolver/receipt, denied review, or any mismatch fails closed.
+
+This is an API-level trust boundary, not a built-in PII detector or a cryptographic authority implementation. The resolver must return canonical durable evidence from a host-controlled store. The current integration fixtures use in-memory resolvers only; authenticated receipt recording, append-only persistence, revocation, and schema migration are still pending. Production ingestion remains disabled.
+
+**Remaining bypass:** the legacy public `TrainingExample::from_published` API still accepts arbitrary caller-provided strings after checking only the candidate lifecycle status. It is not equivalent to the trusted publication path. L0-C cannot exit until dataset construction is changed to consume provenance-resolved, digest-bound published payloads (or the legacy bypass is made inaccessible).

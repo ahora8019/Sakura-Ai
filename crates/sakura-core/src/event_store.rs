@@ -113,7 +113,7 @@ impl FileEventStore {
 
 fn encode_record(event: &RuntimeEvent) -> String {
     format!(
-        "{}|{}|{}|{}\n",
+        "1|{}|{}|{}|{}\n",
         event.sequence,
         kind_name(event.kind),
         encode_hex(event.task_id.as_bytes()),

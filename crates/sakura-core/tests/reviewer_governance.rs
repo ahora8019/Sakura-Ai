@@ -400,7 +400,6 @@ fn version_one_authority_database_migrates_without_losing_records() {
     fs::remove_dir_all(root).unwrap();
 }
 
-
 #[test]
 fn authenticated_actions_have_queryable_append_only_audit_records() {
     let root = root();

@@ -283,7 +283,6 @@ impl SqliteAuthorityStore {
         Ok(())
     }
 
-
     /// Reads one immutable reviewer decision audit by its replay-protected identity.
     pub fn reviewer_decision(
         &self,

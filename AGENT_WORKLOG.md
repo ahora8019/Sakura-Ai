@@ -431,3 +431,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Audit persistence fix:** The nonce-consumption transaction now writes the full verified decision metadata into the append-only ledger (operation/resource/scope/signature digest/key/times), so the audit lookup is backed by durable rows rather than an uncorrelated replay marker.
+
+
+- **Formatting correction 4:** Run #399 (ID `48996007876`) found only extra blank lines before the reviewer audit API and its test; formatting/lint/test execution was otherwise blocked at the format gate. Removed the blank lines and will rerun CI.

@@ -2,7 +2,7 @@ name: HEART-005 Multi-pattern MLP
 
 on:
   push:
-    branches: [milestones/heart-005]
+    branches: [milestones/heart-005, experiments/heart-005-adam-tanh]
     paths:
       - "experiments/heart-005/**"
       - ".github/workflows/heart-005.yml"

@@ -25,11 +25,11 @@ pub enum EvidenceStatus {
     Denied,
 }
 
-/// Persisted governance snapshot supplied by the trusted application layer.
+/// Governance snapshot returned by an authoritative host resolver.
 ///
-/// The adapter checks every status and requires both opaque references to be
-/// non-empty. It does not resolve, authenticate, or retain the referenced
-/// evidence itself.
+/// The record is bound to a single trajectory, task, source, and isolation group.
+/// The resolver is responsible for reading it from an access-controlled,
+/// durable governance system.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GovernanceEvidence {
     pub authorization: EvidenceStatus,
@@ -241,7 +241,7 @@ impl<'a> TrustedPublicationService<'a> {
             .map_err(map_authority_error)?
             .ok_or(TrustedPublicationError::SourceNotAuthorized)?;
         if source.source_ref != request.source_ref
-            || source.event_store_path != self.event_store.path()
+            || source.event_store_path.as_path() != self.event_store.path()
             || source.group_id != request.group_id
         {
             return Err(TrustedPublicationError::SourceNotAuthorized);

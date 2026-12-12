@@ -250,8 +250,7 @@ impl Heart004Model {
             for dimension in 0..EMBEDDING_DIM {
                 let embedding = self.embeddings[embedding_start + dimension];
                 for (class, probability) in probabilities.iter().copied().enumerate() {
-                    let weight_index =
-                        (position * EMBEDDING_DIM + dimension) * VOCAB_SIZE + class;
+                    let weight_index = (position * EMBEDDING_DIM + dimension) * VOCAB_SIZE + class;
                     self.output_weights[weight_index] -= LEARNING_RATE * embedding * probability;
                 }
                 self.embeddings[embedding_start + dimension] -=

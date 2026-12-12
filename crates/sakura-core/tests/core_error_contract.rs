@@ -2,6 +2,7 @@ use std::error::Error;
 use std::fmt::Display;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use sakura_core::learning::LearningError;
 use sakura_core::{
     AuthorityStoreError, ConfigError, DatasetError, DatasetImportError, DatasetQualityError,
     DatasetStoreError, EventStoreError, FileEventStore, PermissionScope, ProvenanceRegistryError,
@@ -9,7 +10,6 @@ use sakura_core::{
     SourceAuthorityError, TaskError, ToolError, TrustedPublicationError, WorkerFailure,
     WorkerRegistryError,
 };
-use sakura_core::learning::LearningError;
 
 fn assert_standard_error<E: Error + Display>(error: &E, expected_code: &str) {
     assert_eq!(error.to_string(), expected_code);

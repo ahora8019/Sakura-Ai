@@ -220,7 +220,6 @@ impl TrajectoryCandidate {
     }
 }
 
-
 /// A published trajectory paired with provenance resolved by a trusted
 /// application-level source of record.
 ///

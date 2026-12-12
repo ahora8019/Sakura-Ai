@@ -112,3 +112,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** GitHub Actions run `48929470774` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and all tests. The task lifecycle integration suite reports 8 passed, 0 failed; configuration validation has 5 tests. Existing core/agent/tool tests remain included in the workspace run.
 - **Limitations:** Configuration is currently constructed in code; environment/file loading is not implemented. Audit events are in-memory only and are not crash-durable. The step budget counts explicit runtime steps, not wall-clock time, token usage, or actual memory consumption. No scheduler, worker pool, process sandbox, persistence, or cancellation token for async work exists yet.
 - **Next action:** Implement a central structured CoreError contract and an event-sink/logging abstraction, then build a bounded in-process scheduler that consumes RuntimeConfig and TaskRecord rather than introducing a distributed runtime.
+
+
+### SAKURA-RUNTIME-002 — Bounded in-process scheduler
+- **Status:** Implemented on the foundation branch; CI verification pending.
+- **Goal:** Coordinate task admission, FIFO dispatch, bounded active leases, backpressure, cancellation, confirmation pauses, and terminal outcomes using the existing runtime configuration and task state machine.
+- **Branch:** `foundation/architecture-v0.1`
+- **Files added:** `crates/sakura-core/src/scheduler.rs`, `crates/sakura-core/tests/scheduler.rs`.
+- **Files updated:** `crates/sakura-core/src/lib.rs`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `README.md`, `AGENT_WORKLOG.md`.
+- **Implementation:** Added a FIFO pending queue, a configured maximum active-task count, a bounded pending-queue capacity, duplicate-ID protection, retained task records, step consumption, completion/failure/cancellation, and confirmation pause/resume. Queue overflow returns the original rejected task to the caller. Scheduler errors expose stable codes.
+- **TDD evidence:** The scheduler integration test file was committed before the scheduler implementation. The initial RED result was not independently captured by GitHub Actions before implementation; do not treat it as verified. Ten integration scenarios now cover concurrency limits, FIFO dispatch, backpressure and task recovery, duplicate IDs, cancellation, confirmation/capacity, step-budget failure, invalid configuration, retained audit records, and typed errors.
+- **Verification:** Source and tests were fetched back from GitHub. Workflow run `48932180106` (run #44) was observed queued at the time of this entry; no passing CI result is claimed yet.
+- **Important boundary:** This is an in-process scheduler/control plane, not a worker pool. `dispatch_ready` issues active task IDs as execution leases; a host executor must perform the actual work and report outcomes. No threads, async runtime, process sandbox, persistence, or true parallel worker execution have been added. Active leases are bounded; actual resource consumption is not yet enforced.
+- **Next action:** Verify the latest CI run, fix any compiler/Clippy/test failures, then design the worker-executor boundary and durable event sink as the next milestone.

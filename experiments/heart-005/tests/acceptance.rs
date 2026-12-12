@@ -31,11 +31,19 @@ fn split_is_stratified_deterministic_disjoint_and_complete() {
 
     for pattern in PatternId::ALL {
         assert_eq!(
-            first.train.iter().filter(|row| row.pattern == pattern).count(),
+            first
+                .train
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .count(),
             162
         );
         assert_eq!(
-            first.held_out.iter().filter(|row| row.pattern == pattern).count(),
+            first
+                .held_out
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .count(),
             54
         );
     }
@@ -54,12 +62,10 @@ fn split_is_stratified_deterministic_disjoint_and_complete() {
 fn train_iterator_never_contains_held_out_examples() {
     let split = split_dataset(7).expect("valid split");
     let held_out: HashSet<_> = split.held_out.iter().copied().collect();
-    assert!(
-        split
-            .training_batches()
-            .flatten()
-            .all(|row| !held_out.contains(row))
-    );
+    assert!(split
+        .training_batches()
+        .flatten()
+        .all(|row| !held_out.contains(row)));
 }
 
 #[test]
@@ -96,11 +102,9 @@ fn held_out_metrics_are_reported_against_train_only_baseline_for_each_pattern() 
 
     assert!(evaluation.held_out_cross_entropy < baseline.overall_cross_entropy);
     for pattern in PatternId::ALL {
-        assert!(
-            evaluation.per_pattern[pattern.index()]
-                .held_out_cross_entropy
-                .is_finite()
-        );
+        assert!(evaluation.per_pattern[pattern.index()]
+            .held_out_cross_entropy
+            .is_finite());
         assert!(baseline.per_pattern[pattern.index()]
             .cross_entropy
             .is_finite());

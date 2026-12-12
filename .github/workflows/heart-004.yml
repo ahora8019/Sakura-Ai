@@ -43,4 +43,12 @@ jobs:
       - name: Tests
         run: cargo test --manifest-path experiments/heart-004/Cargo.toml --all-targets
       - name: Release benchmark
-        run: cargo run --release --manifest-path experiments/heart-004/Cargo.toml --example benchmark
+        run: cargo run --release --manifest-path experiments/heart-004/Cargo.toml --example benchmark | tee heart004-benchmark-results.txt
+      - name: Upload benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart-004-run-${{ github.run_id }}
+          path: |
+            experiments/heart-004/Cargo.lock
+            heart004-benchmark-results.txt
+          if-no-files-found: error

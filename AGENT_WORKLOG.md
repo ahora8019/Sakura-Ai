@@ -631,3 +631,19 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Limits:** 20,000 training steps, no external/private data, no production runtime changes, no Transformer/GPU/Burn/Candle/mobile claims, no L0 changes, no PR/merge/main edits.
 - **Approval gate:** The design must be explicitly approved before writing the implementation plan or any experiment code. After approval, create the plan under `docs/superpowers/plans/`, then implement test-first.
 - **Verification:** GitHub accepted the design document commit `15a2e5d7b2ace5049cf2f00ad11866b3c3f24ee5`. No code, tests, training, or benchmark has been run for HEART-005.
+
+
+### HEART-005 — approval, implementation plan, acceptance RED, and first implementation — 2026-12-13
+- **Status:** Model implementation is in progress; first implementation commit pushed. Acceptance GREEN and benchmark qualification are pending.
+- **Branch:** `milestones/heart-005`; base is completed HEART-004 commit `ada97affe922b291b0e7940b1fa93d3acb3e7d13`.
+- **Product Owner approval:** Explicit approval received for the HEART-005 design before implementation.
+- **Design:** `docs/superpowers/specs/2026-12-13-heart-005-multi-pattern-learning-design.md` (approved).
+- **Plan:** `docs/superpowers/plans/2026-12-13-heart-005-implementation-plan.md`.
+- **Files added so far:** isolated Cargo package `experiments/heart-005`, acceptance tests, dedicated workflow, MLP library, and benchmark example. No HEART-001/002 production runtime code was modified.
+- **Model:** 21 one-hot input features, 48 ReLU hidden units, 6 output classes, 1,350 parameters; pure-Rust deterministic mini-batch SGD. Dataset consists of 648 internally generated examples across modular sum, modular product-plus-offset, and folded XOR rules.
+- **Split/evaluation contract:** 162 train and 54 held-out examples per pattern; deterministic stratification; train-only smoothed per-pattern baseline; overall/per-pattern CE and accuracy; confusion matrix and error examples; six fixed seeds.
+- **TDD RED evidence:** Dedicated HEART-005 run #3 (ID `49040453976`) passed Format and failed Clippy compilation because the acceptance tests imported the not-yet-implemented `heart005_experiment` library. This is the expected missing-implementation RED. Earlier runs #1/#2 failed only because rustfmt corrections were required and are not claimed as behavioral RED.
+- **Current implementation verification:** Pending. The first MLP implementation commit is `0063c9231257eb16f5f34831856629bffb87882c`; benchmark and workflow resource capture were added afterward. Wait for the latest branch-head dedicated workflow before reporting compile/test results.
+- **Resource constraints:** 20,000 optimizer-step cap; 2 MiB checkpoint bound; no external/private data. Benchmark records hosted runner environment and peak RSS when available.
+- **Next:** Run latest HEART-005 workflow; resolve compiler/test/metric failures with evidence. Do not mark milestone complete unless held-out cross-entropy beats the train-only baseline and all acceptance/CI gates pass.
+- **No-go boundaries:** No Transformer, GPU, Burn/Candle, mobile claims, L0 changes, external ingestion, PR, merge, or main-branch edits.

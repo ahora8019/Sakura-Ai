@@ -373,7 +373,7 @@ fn duplicate_trajectory_id_never_overwrites_the_first_registration() {
         .with_redaction_review_resolver(&authorities);
 
     let first = service
-        .publish(request("trajectory-1", 1, 1, "task-1", "input", "first"))
+        .publish(request("trajectory-1", 1, 1, "task-1", "input", "target"))
         .unwrap();
     assert!(service
         .publish(request("trajectory-1", 1, 1, "task-1", "input", "target"))

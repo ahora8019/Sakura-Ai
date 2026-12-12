@@ -1,6 +1,6 @@
 use heart005_experiment::{
     generate_dataset, split_dataset, BaselineMetrics, Heart005Error, Heart005Model, PatternId,
-    MAX_TRAINING_STEPS, PARAMETER_COUNT,
+    MAX_TRAINING_STEPS, PARAMETER_COUNT, ACTIVATION_NAME, OPTIMIZER_NAME, LEARNING_RATE, WEIGHT_DECAY,
 };
 use std::collections::HashSet;
 use tempfile::tempdir;
@@ -80,6 +80,11 @@ fn baseline_is_computed_from_training_targets_only_and_per_pattern() {
 #[test]
 fn model_has_documented_parameter_count_and_learns_training_data() {
     assert_eq!(PARAMETER_COUNT, 1_350);
+    assert_eq!(MAX_TRAINING_STEPS, 100_000);
+    assert_eq!(ACTIVATION_NAME, "tanh");
+    assert_eq!(OPTIMIZER_NAME, "adam");
+    assert_eq!(LEARNING_RATE, 0.01);
+    assert_eq!(WEIGHT_DECAY, 0.0);
     let split = split_dataset(42).expect("valid split");
     let mut model = Heart005Model::new(42).expect("valid model");
     assert_eq!(model.parameter_count(), PARAMETER_COUNT);
@@ -96,7 +101,7 @@ fn model_has_documented_parameter_count_and_learns_training_data() {
 fn held_out_metrics_are_reported_against_train_only_baseline_for_each_pattern() {
     let split = split_dataset(42).expect("valid split");
     let mut model = Heart005Model::new(42).expect("valid model");
-    model.train(&split, 20_000).expect("training succeeds");
+    model.train(&split, MAX_TRAINING_STEPS).expect("training succeeds");
     let evaluation = model.evaluate(&split);
     let baseline = BaselineMetrics::from_training(&split);
 

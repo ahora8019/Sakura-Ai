@@ -5,9 +5,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use sakura_core::{
     DatasetConfig, DatasetImportOptions, DatasetImporter, DatasetStore, EvidenceStatus,
-    FileEventStore, GovernanceAssessment, GovernanceEvidence, GovernanceStatus, ProvenanceRegistry,
-    QualityStatus, RuntimeEvent, RuntimeEventKind, TrajectoryCandidate, TrustedPublicationRequest,
-    TrustedPublicationService,
+    FileEventStore, GovernanceAssessment, GovernanceEvidence, GovernanceEvidenceResolver,
+    GovernanceStatus, ProvenanceRegistry, QualityStatus, RuntimeEvent, RuntimeEventKind,
+    SourceAuthorityError, TrajectoryCandidate, TrustedPublicationRequest, TrustedPublicationService,
+    TrustedSourceRecord, TrustedSourceResolver,
 };
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -51,6 +52,47 @@ fn evidence() -> GovernanceEvidence {
         review: EvidenceStatus::Approved,
         reviewer_ref: "reviewer:human-17".to_owned(),
         evidence_ref: "governance:evidence-42".to_owned(),
+        trajectory_id: "trajectory-1".to_owned(),
+        task_id: "task-1".to_owned(),
+        source_ref: "event-store:primary".to_owned(),
+        group_id: "conversation:one".to_owned(),
+    }
+}
+
+
+struct TestAuthorities {
+    source: TrustedSourceRecord,
+    evidence: GovernanceEvidence,
+}
+
+impl TestAuthorities {
+    fn for_event_store(path: &std::path::Path) -> Self {
+        Self {
+            source: TrustedSourceRecord {
+                source_ref: "event-store:primary".to_owned(),
+                event_store_path: path.to_path_buf(),
+                group_id: "conversation:one".to_owned(),
+            },
+            evidence: evidence(),
+        }
+    }
+}
+
+impl TrustedSourceResolver for TestAuthorities {
+    fn resolve_source(
+        &self,
+        source_ref: &str,
+    ) -> Result<Option<TrustedSourceRecord>, SourceAuthorityError> {
+        Ok((source_ref == self.source.source_ref).then(|| self.source.clone()))
+    }
+}
+
+impl GovernanceEvidenceResolver for TestAuthorities {
+    fn resolve_evidence(
+        &self,
+        evidence_ref: &str,
+    ) -> Result<Option<GovernanceEvidence>, SourceAuthorityError> {
+        Ok((evidence_ref == self.evidence.evidence_ref).then(|| self.evidence.clone()))
     }
 }
 
@@ -143,8 +185,9 @@ fn trusted_publication_survives_restart_and_imports_into_a_verified_dataset() {
     let payload_target = "implement parser";
     let result = {
         let events = FileEventStore::open(&event_path).unwrap();
+    let mut authorities = TestAuthorities::for_event_store(&event_path);
         let registry = ProvenanceRegistry::open(&registry_path).unwrap();
-        TrustedPublicationService::new(&events, &registry)
+        TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
             .publish(request(
                 "trajectory-1",
                 1,

@@ -332,11 +332,7 @@ impl DatasetQualityService {
                             split: split.as_str(),
                         }
                     })?;
-                if record.trajectory_id.trim().is_empty()
-                    || record.group_id.trim().is_empty()
-                    || record.input.trim().is_empty()
-                    || record.target.trim().is_empty()
-                {
+                if !record.is_valid() {
                     return Err(DatasetQualityError::InvalidRecord {
                         split: split.as_str(),
                     });
@@ -525,6 +521,36 @@ struct QualityProvenance {
     payload_sha256: String,
     event_sequence_start: u64,
     event_sequence_end: u64,
+}
+
+impl QualityRecord {
+    fn is_valid(&self) -> bool {
+        let fields_are_non_empty = [
+            self.trajectory_id.as_str(),
+            self.group_id.as_str(),
+            self.task_type.as_str(),
+            self.requested_capability.as_str(),
+            self.input.as_str(),
+            self.target.as_str(),
+        ]
+        .iter()
+        .all(|value| !value.trim().is_empty());
+
+        if !fields_are_non_empty {
+            return false;
+        }
+
+        match (self.schema_version.as_str(), &self.provenance) {
+            ("sakura.dataset-example.v1", None) => true,
+            ("sakura.dataset-example.v2", Some(provenance)) => {
+                !provenance.source_ref.trim().is_empty()
+                    && is_sha256_hex(&provenance.payload_sha256)
+                    && provenance.event_sequence_start > 0
+                    && provenance.event_sequence_end >= provenance.event_sequence_start
+            }
+            _ => false,
+        }
+    }
 }
 
 struct QualityScan {
@@ -762,6 +788,13 @@ fn open_quality_database(path: &Path) -> Result<Connection, DatasetQualityError>
         });
     }
     Ok(connection)
+}
+
+fn is_sha256_hex(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {

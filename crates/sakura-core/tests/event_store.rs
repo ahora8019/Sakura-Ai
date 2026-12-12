@@ -102,7 +102,7 @@ fn event_store_writes_versioned_records_and_recovers_them() {
 #[test]
 fn event_store_reads_legacy_records_and_appends_versioned_records() {
     let path = temp_path("legacy-mixed");
-    fs::write(&path, b"1|task_completed|6c6567616379|6f6c64\\n").unwrap();
+    fs::write(&path, b"1|task_completed|6c6567616379|6f6c64\n").unwrap();
 
     {
         let mut store = FileEventStore::open(&path).unwrap();
@@ -127,7 +127,7 @@ fn event_store_reads_legacy_records_and_appends_versioned_records() {
 #[test]
 fn event_store_fails_closed_on_unknown_record_versions() {
     let path = temp_path("future-version");
-    fs::write(&path, b"99|1|task_completed|61|6f6b\\n").unwrap();
+    fs::write(&path, b"99|1|task_completed|61|6f6b\n").unwrap();
 
     let error = FileEventStore::open(&path).unwrap_err();
     assert_eq!(error.code(), "event_store.unsupported_version");

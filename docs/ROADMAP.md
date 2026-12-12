@@ -43,7 +43,8 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Implement deterministic JSONL export and dataset manifests with per-split SHA-256 checksums, preprocessing revision, and explicit algorithm identifiers.
 - [ ] Connect the eligibility lifecycle to a provenance-aware redaction/review interface; the current builder trusts already-reviewed content supplied by its caller.
 - [x] Implement deterministic exact-content deduplication and group-aware train/validation/test splitting.
-- [ ] Add JSONL import and bounded-memory persistent dataset writing.
+- [x] Add atomic persistent publication for completed in-memory dataset artifacts, including manifest/checksum verification.
+- [ ] Add JSONL import and bounded-memory dataset construction with external-memory sorting/deduplication.
 - [ ] Add near-duplicate contamination detection and runtime-event-store ingestion.
 - [ ] Prove end-to-end publication using a small Sakura-generated synthetic corpus.
 

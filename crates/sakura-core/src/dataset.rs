@@ -282,6 +282,7 @@ impl DatasetBuilder {
                 return Err(DatasetError::ConflictingTrajectoryId);
             }
         }
+        drop(trajectory_ids);
 
         // Deduplicate exact training content globally before assigning splits.
         // Sorting by trajectory ID makes the retained representative stable.

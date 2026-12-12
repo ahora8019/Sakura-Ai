@@ -9,7 +9,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - Active foundation branch: `foundation/architecture-v0.1`
 - Visibility: Private
 - Current milestone: F1 — Feasibility research (partial; hardware validation remains open)
-- Implementation status: Documentation only; no executable Rust code or trained model yet.
+- Implementation status: Initial executable Rust core contract exists; no model, tokenizer, or training pipeline yet.
 - Provisional backend candidate: Burn 0.22.x + Flex CPU; Candle remains the principal alternative; no production backend decision is approved.
 - Product direction: Rust-first, Linux primary, Windows secondary, project-owned model weights trained from random initialization.
 - Specialist scope: software engineering, project management, cybersecurity, digital art, animation, Blender/3D production, video editing, game intelligence, and modality-specific creative media generation.
@@ -62,13 +62,13 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 ### SAKURA-CORE-001 — Minimal Rust workspace and policy contract
-- **Status:** Implemented on the foundation branch; first GitHub Actions run in progress.
+- **Status:** Implemented and CI-verified on the foundation branch.
 - **Goal:** Begin the executable Rust foundation without starting model training or selecting a neural backend.
 - **Branch:** `foundation/architecture-v0.1`
 - **Files added:** `Cargo.toml`, `crates/sakura-core/Cargo.toml`, `crates/sakura-core/src/lib.rs`, `.github/workflows/ci.yml`.
 - **Files updated:** `README.md`, `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
 - **Implementation:** Created a dependency-free Cargo workspace with one substantive core crate. Added typed policy outcomes, stable reason identifiers, an auditable decision structure, and execution-gating behavior. Added unit tests for the outcome gate, decision behavior, and stable reason codes.
 - **CI:** Added GitHub Actions for `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`.
-- **Verification:** All new source and workflow files were fetched back from GitHub successfully. The first workflow run was observed as `in_progress` (run ID `48925748909`) at the time of this entry. The local environment has no `rustc`/Cargo toolchain, so no local build or test result is claimed.
+- **Verification:** First CI run (ID `48925748909`) failed at formatting only. Formatting was corrected in commit `6500f3857d0876dc7005b6d1fa3a5fd76fcab70d`. Follow-up CI run (ID `48925884670`) passed formatting, Clippy, and all workspace tests. All files were fetched back from GitHub. Local Rust toolchain is unavailable, so verification was performed by GitHub Actions.
 - **Scope note:** This is a policy contract, not a policy evaluator or full agent runtime. Tool-level authorization remains mandatory. No model, tokenizer, training code, or external dependencies were added.
-- **Next action:** Inspect the CI result; fix any compiler/format/lint/test failures, then add the smallest typed Agent/Tool contracts with tests.
+- **Next action:** Add the smallest typed Tool contract and permission gate with tests, then define Agent interfaces.

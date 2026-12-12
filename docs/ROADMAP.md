@@ -39,7 +39,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Define separate runtime telemetry, learning-data preparation, and offline training planes.
 - [x] Define a versioned trajectory envelope and explicit eligibility lifecycle.
 - [x] Record governance gates for provenance, consent/authorization, licensing, privacy, quality, deduplication, and leakage prevention.
-- [x] Implement the initial dependency-light trajectory metadata contract and fail-closed eligibility state machine (CI verification pending).
+- [x] Implement the initial dependency-light trajectory metadata contract and fail-closed eligibility state machine.
 - [x] Implement deterministic JSONL export and dataset manifests with per-split SHA-256 checksums, preprocessing revision, and explicit algorithm identifiers.
 - [ ] Connect the eligibility lifecycle to a provenance-aware redaction/review interface; the current builder trusts already-reviewed content supplied by its caller.
 - [x] Implement deterministic exact-content deduplication and group-aware train/validation/test splitting.
@@ -47,6 +47,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Add persisted-artifact verification and reject symlinked manifests/partitions.
 - [x] Stream persisted JSONL verification with incremental checksums/counts and a configurable per-record size cap.
 - [x] Add provenance-aware streaming JSONL import with disk-backed exact deduplication, bounded input/output records, and atomic publication.
+- [x] Add an append-only SQLite provenance registry implementing the persistent published-trajectory resolver.
 - [ ] Add near-duplicate contamination detection and runtime-event-store ingestion.
 - [x] Prove end-to-end publication and post-publication verification using synthetic published trajectories and resolver fixtures.
 

@@ -250,3 +250,71 @@ fn persisted_verification_rejects_payload_tampering_even_after_manifest_checksum
 
     fs::remove_dir_all(root).unwrap();
 }
+
+
+#[test]
+fn generated_provenance_record_obeys_the_same_record_size_limit_as_input() {
+    let root = temp_root();
+    let input = "approved input";
+    let target = "approved target";
+    let mut resolver = Resolver(Some(published(input, target)));
+    let input_line = format!("{}\\n", input_record(input, target));
+    let options = DatasetImportOptions {
+        max_record_bytes: input_line.len(),
+        ..DatasetImportOptions::default()
+    };
+
+    let error = DatasetImporter::new(DatasetStore::new(&root), config(), options)
+        .import(Cursor::new(input_line), &mut resolver)
+        .unwrap_err();
+
+    assert_eq!(error, DatasetImportError::RecordTooLarge { line: 1 });
+    assert!(!root.join("payload-check").join("1.0.0").exists());
+    fs::remove_dir_all(root).unwrap();
+}
+
+struct FailingResolver(ProvenanceResolutionError);
+
+impl PublishedTrajectoryResolver for FailingResolver {
+    fn resolve_published(
+        &mut self,
+        _trajectory_id: &str,
+    ) -> Result<Option<PublishedTrajectory>, ProvenanceResolutionError> {
+        Err(self.0)
+    }
+}
+
+#[test]
+fn resolver_unavailability_and_integrity_failures_are_distinct_and_fail_closed() {
+    let cases = [
+        (
+            ProvenanceResolutionError::Unavailable,
+            DatasetImportError::ResolverUnavailable,
+        ),
+        (
+            ProvenanceResolutionError::IntegrityFailure,
+            DatasetImportError::ProvenanceIntegrityFailure,
+        ),
+    ];
+
+    for (resolver_error, expected_error) in cases {
+        let root = temp_root();
+        let source = format!(
+            "{}\\n",
+            input_record("approved input", "approved target")
+        );
+        let mut resolver = FailingResolver(resolver_error);
+
+        let error = DatasetImporter::new(
+            DatasetStore::new(&root),
+            config(),
+            DatasetImportOptions::default(),
+        )
+        .import(Cursor::new(source), &mut resolver)
+        .unwrap_err();
+
+        assert_eq!(error, expected_error);
+        assert!(!root.join("payload-check").join("1.0.0").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+}

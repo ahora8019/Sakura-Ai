@@ -97,9 +97,7 @@ impl TrajectoryCandidate {
             });
         }
         if task_type.trim().is_empty() {
-            return Err(LearningError::EmptyField {
-                field: "task_type",
-            });
+            return Err(LearningError::EmptyField { field: "task_type" });
         }
         if requested_capability.trim().is_empty() {
             return Err(LearningError::EmptyField {
@@ -253,8 +251,7 @@ mod tests {
 
     #[test]
     fn candidate_exposes_only_metadata_references() {
-        let candidate =
-            TrajectoryCandidate::new("t-1", "task", "capability", 3, 5).unwrap();
+        let candidate = TrajectoryCandidate::new("t-1", "task", "capability", 3, 5).unwrap();
 
         assert_eq!(candidate.trajectory_id(), "t-1");
         assert_eq!(candidate.task_type(), "task");
@@ -264,8 +261,7 @@ mod tests {
 
     #[test]
     fn empty_rejection_reason_is_not_accepted() {
-        let mut candidate =
-            TrajectoryCandidate::new("t-1", "task", "capability", 3, 5).unwrap();
+        let mut candidate = TrajectoryCandidate::new("t-1", "task", "capability", 3, 5).unwrap();
 
         assert_eq!(
             candidate.reject("  "),

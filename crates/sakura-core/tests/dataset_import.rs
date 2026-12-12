@@ -262,8 +262,7 @@ fn disk_backed_deduplication_is_order_independent_and_keeps_lowest_trajectory_id
         .map(|name| published_path.join(name))
         .find(|path| fs::metadata(path).unwrap().len() > 0)
         .unwrap();
-    let value: serde_json::Value =
-        serde_json::from_slice(&fs::read(record_path).unwrap()).unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&fs::read(record_path).unwrap()).unwrap();
     assert_eq!(value["trajectory_id"], "trajectory-a");
     assert_eq!(value["provenance"]["source_ref"], "event-store:a");
 

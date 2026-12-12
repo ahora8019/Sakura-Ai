@@ -302,28 +302,34 @@ fn verify_jsonl_partition(
     let mut reader = BufReader::new(file);
     let mut hasher = Sha256::new();
     let mut count = 0usize;
+    let mut invalid_record = false;
 
     while let Some((line, terminated)) = read_bounded_line(&mut reader, split, max_record_bytes)? {
         if !terminated || line.len() <= 1 {
-            return Err(DatasetStoreError::InvalidJsonlRecord { split });
-        }
-
-        let record_bytes = &line[..line.len() - 1];
-        let record: DatasetRecordEnvelope = serde_json::from_slice(record_bytes)
-            .map_err(|_| DatasetStoreError::InvalidJsonlRecord { split })?;
-        if !record.validate() {
-            return Err(DatasetStoreError::InvalidJsonlRecord { split });
+            invalid_record = true;
+        } else {
+            let record_bytes = &line[..line.len() - 1];
+            let parsed = serde_json::from_slice::<DatasetRecordEnvelope>(record_bytes);
+            match parsed {
+                Ok(record) if record.validate() => {}
+                _ => invalid_record = true,
+            }
         }
 
         hasher.update(&line);
-        count = count
-            .checked_add(1)
-            .ok_or(DatasetStoreError::CountMismatch { split })?;
+        if terminated {
+            count = count
+                .checked_add(1)
+                .ok_or(DatasetStoreError::CountMismatch { split })?;
+        }
     }
 
     let digest = hasher.finalize();
     if digest_hex(&digest) != expected_sha256 {
         return Err(DatasetStoreError::ChecksumMismatch { split });
+    }
+    if invalid_record {
+        return Err(DatasetStoreError::InvalidJsonlRecord { split });
     }
     if count != expected_count {
         return Err(DatasetStoreError::CountMismatch { split });

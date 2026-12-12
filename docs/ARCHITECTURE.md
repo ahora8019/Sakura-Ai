@@ -52,7 +52,8 @@ A refusal must identify its actual reason. The system must distinguish policy de
 - The scheduler owns task records and lifecycle transitions, including step accounting, completion/failure, cancellation, and confirmation pause/resume.
 - A capability-based worker registry selects an exact-match worker deterministically by worker ID. The first executor is synchronous and sequential, even when the scheduler leases a batch of tasks; it does not claim parallel execution.
 - Worker execution returns an output or a typed failure. A structured event-sink interface receives sequenced worker/task lifecycle events; the provided in-memory sink is not durable persistence.
-- Workers execute in the host process with no sandbox or isolation. Do not register untrusted worker implementations until process isolation and permission enforcement are added.
+- Workers still execute in the host process with no sandbox or isolation. Do not register untrusted worker implementations until process isolation and permission enforcement are added.
+- Process isolation, child-process lifecycle management, enforced wall-clock timeouts, and cancellation-aware termination remain outstanding.
 - Persisted task state must be versioned.
 - Every external model/tool adapter declares provider, model/version, license, data handling, and failure behavior.
 - Media-generation adapters must return the generated artifact or a precise failure, not only a prompt or textual description.

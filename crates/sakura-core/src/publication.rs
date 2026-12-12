@@ -186,7 +186,7 @@ impl From<ProvenanceRegistryError> for TrustedPublicationError {
     }
 }
 
-/// Verifies event and governance prerequisites before registering a trajectory.
+/// Verifies source, governance, and event prerequisites before registering a trajectory.
 ///
 /// The FileEventStore must already have been opened successfully, which means
 /// its complete log has passed record decoding and global sequence validation.

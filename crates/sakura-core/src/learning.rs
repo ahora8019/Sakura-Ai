@@ -251,6 +251,7 @@ impl PublishedTrajectoryError {
             Self::CandidateNotPublished => "published_trajectory.candidate_not_published",
             Self::EmptySourceRef => "published_trajectory.empty_source_ref",
             Self::EmptyGroupId => "published_trajectory.empty_group_id",
+            Self::InvalidPayloadDigest => "published_trajectory.invalid_payload_digest",
         }
     }
 }

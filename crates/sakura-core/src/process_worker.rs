@@ -98,13 +98,14 @@ impl Worker for ProcessWorker {
                 )
             })?;
 
+        let max_output_bytes = self.max_output_bytes;
         let mut stdin = child.stdin.take().expect("piped stdin must be available");
         let writer = thread::spawn(move || stdin.write_all(request_line.as_bytes()));
 
         let overflow = Arc::new(AtomicBool::new(false));
         let stdout = child.stdout.take().expect("piped stdout must be available");
         let stdout_overflow = Arc::clone(&overflow);
-        let stdout_reader = thread::spawn(move || read_bounded(stdout, self.max_output_bytes, stdout_overflow));
+        let stdout_reader = thread::spawn(move || read_bounded(stdout, max_output_bytes, stdout_overflow));
 
         let stderr = child.stderr.take().expect("piped stderr must be available");
         let stderr_reader = thread::spawn(move || read_bounded(stderr, 4096, Arc::new(AtomicBool::new(false))));
@@ -112,7 +113,7 @@ impl Worker for ProcessWorker {
         let started = Instant::now();
         let status = loop {
             match child.try_wait() {
-                Ok(Some(status)) => break Some(status),
+                Ok(Some(status)) => break status,
                 Ok(None) => {}
                 Err(error) => {
                     let _ = child.kill();
@@ -150,15 +151,17 @@ impl Worker for ProcessWorker {
             thread::sleep(Duration::from_millis(5));
         };
 
-        let write_result = writer.join().map_err(|_| {
-            WorkerFailure::new("worker_process.stdin_failed", "stdin writer thread panicked")
-        })?;
-        let (stdout, stdout_overflow) = stdout_reader.join().map_err(|_| {
-            WorkerFailure::new("worker_process.stdout_failed", "stdout reader thread panicked")
-        })??;
-        let (stderr, _) = stderr_reader.join().map_err(|_| {
-            WorkerFailure::new("worker_process.stderr_failed", "stderr reader thread panicked")
-        })??;
+        let write_result = writer
+            .join()
+            .map_err(|_| WorkerFailure::new("worker_process.stdin_failed", "stdin writer thread panicked"))?;
+        let (stdout, stdout_overflow) = stdout_reader
+            .join()
+            .map_err(|_| WorkerFailure::new("worker_process.stdout_failed", "stdout reader thread panicked"))?
+            .map_err(|error| WorkerFailure::new("worker_process.stdout_failed", error.to_string()))?;
+        let (stderr, _) = stderr_reader
+            .join()
+            .map_err(|_| WorkerFailure::new("worker_process.stderr_failed", "stderr reader thread panicked"))?
+            .map_err(|error| WorkerFailure::new("worker_process.stderr_failed", error.to_string()))?;
 
         if stdout_overflow {
             return Err(WorkerFailure::new(
@@ -173,7 +176,7 @@ impl Worker for ProcessWorker {
             ));
         }
 
-        let status = status.expect("loop exits only after a child status is available");
+        
         if !status.success() {
             return Err(WorkerFailure::new(
                 "worker_process.nonzero_exit",

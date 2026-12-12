@@ -198,7 +198,7 @@ impl HeartModel {
             return Err(HeartModelError::CheckpointTooLarge);
         }
 
-        let mut file = File::open(path).map_err(|_| HeartModelError::Io)?;
+        let file = File::open(path).map_err(|_| HeartModelError::Io)?;
         let mut bytes = Vec::with_capacity(metadata.len() as usize);
         file.take(MAX_CHECKPOINT_BYTES + 1)
             .read_to_end(&mut bytes)

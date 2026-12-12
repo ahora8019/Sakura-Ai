@@ -502,3 +502,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Static review adjustment:** Removed an unnecessary mutable binding in checkpoint loading in commit `c57d36eccfc25deb46c81bf4461007e6b7726dae` before treating the implementation as verified. The final branch-head CI must include this commit.
+
+
+- **CI #517 diagnosis:** Formatting passed. Clippy/test compilation failed because `Result::unwrap_err()` in the acceptance tests requires the success type `HeartModel` to implement `Debug`. Added `Debug` derives to `HeartModel` and its contained `LinearModel` in commit `9cca64c23fa8f2c7bad65ddb932b71a1ad09732b`. This was a compile-time test-harness/API ergonomics issue; no behavioral test had executed yet.
+- **Next gate:** Wait for CI on the updated branch head. If compilation succeeds, inspect actual acceptance-test results and fix behavioral defects before declaring HEART-002 complete.

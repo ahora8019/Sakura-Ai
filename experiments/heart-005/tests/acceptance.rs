@@ -207,6 +207,19 @@ fn checkpoint_size_limit_and_atomic_write_failure_are_safe() {
         Heart005Error::Io
     );
     assert!(!missing_parent.exists());
+
+    let blocked_target = directory.path().join("existing-directory");
+    std::fs::create_dir(&blocked_target).unwrap();
+    assert_eq!(
+        model.save_checkpoint(&blocked_target).unwrap_err(),
+        Heart005Error::Io
+    );
+    let leftover_temps = std::fs::read_dir(directory.path())
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
+        .count();
+    assert_eq!(leftover_temps, 0);
 }
 
 #[test]

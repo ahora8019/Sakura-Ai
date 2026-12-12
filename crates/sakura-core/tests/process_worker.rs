@@ -25,6 +25,7 @@ fn subprocess_worker_fixture() {
             println!("SAKURA/1 OK 6f6b");
         }
         "malformed" => println!("not-a-protocol-record"),
+        "remote_error" => println!("SAKURA/1 ERR remote.failure 6e6f7065"),
         "oversized" => println!("SAKURA/1 OK {}", "a".repeat(8192)),
         _ => process::exit(9),
     }
@@ -89,4 +90,39 @@ fn subprocess_worker_enforces_stdout_size_limit() {
         .execute(WorkerRequest::new("test.echo", "ignored"))
         .unwrap_err();
     assert_eq!(failure.code(), "worker_process.output_too_large");
+}
+
+#[test]
+fn subprocess_worker_maps_remote_error_records_to_typed_failure() {
+    let mut worker = fixture("remote_error", Duration::from_secs(3), 4096);
+    let failure = worker
+        .execute(WorkerRequest::new("test.echo", "ignored"))
+        .unwrap_err();
+    assert_eq!(failure.code(), "worker_process.remote_failure");
+    assert_eq!(failure.message(), "nope");
+}
+
+#[test]
+fn subprocess_worker_rejects_undeclared_capabilities_before_spawning() {
+    let mut worker = fixture("echo", Duration::from_secs(3), 4096);
+    let failure = worker
+        .execute(WorkerRequest::new("test.other", "ignored"))
+        .unwrap_err();
+    assert_eq!(failure.code(), "worker_process.capability_mismatch");
+}
+
+#[test]
+fn subprocess_worker_reports_missing_executable() {
+    let mut worker = ProcessWorker::new(
+        "missing",
+        vec!["test.echo".to_owned()],
+        "/definitely/not/a/real/sakura-worker",
+        Vec::new(),
+        Duration::from_secs(1),
+        4096,
+    );
+    let failure = worker
+        .execute(WorkerRequest::new("test.echo", "ignored"))
+        .unwrap_err();
+    assert_eq!(failure.code(), "worker_process.spawn_failed");
 }

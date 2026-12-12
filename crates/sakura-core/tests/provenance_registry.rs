@@ -241,6 +241,9 @@ fn registry_integrity_failure_maps_to_fail_closed_resolver_error() {
 
     let connection = Connection::open(&database).unwrap();
     connection
+        .pragma_update(None, "ignore_check_constraints", 1_i64)
+        .unwrap();
+    connection
         .execute_batch(
             "DROP TRIGGER published_trajectories_no_update;
              UPDATE published_trajectories SET payload_sha256 = 'invalid'

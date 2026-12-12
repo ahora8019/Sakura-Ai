@@ -106,6 +106,14 @@ impl WorkerFailure {
     }
 }
 
+impl std::fmt::Display for WorkerFailure {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for WorkerFailure {}
+
 /// Result of one attempted task execution.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkerExecution {

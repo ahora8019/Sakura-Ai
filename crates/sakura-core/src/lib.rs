@@ -170,6 +170,24 @@ pub enum ToolError {
     ExecutionFailed { code: String },
 }
 
+impl ToolError {
+    #[must_use]
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::PermissionDenied { .. } => "tool.permission_denied",
+            Self::ExecutionFailed { .. } => "tool.execution_failed",
+        }
+    }
+}
+
+impl std::fmt::Display for ToolError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for ToolError {}
+
 /// A statically typed tool contract.
 ///
 /// Associated input/output types avoid forcing a serialization format before

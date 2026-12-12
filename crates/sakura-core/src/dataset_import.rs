@@ -50,6 +50,24 @@ pub enum ProvenanceResolutionError {
     IntegrityFailure,
 }
 
+impl ProvenanceResolutionError {
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Unavailable => "provenance_resolution.unavailable",
+            Self::IntegrityFailure => "provenance_resolution.integrity_failure",
+        }
+    }
+}
+
+impl std::fmt::Display for ProvenanceResolutionError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for ProvenanceResolutionError {}
+
 /// Resolves trajectory identifiers against the application's trusted source
 /// of record. Implementations must not construct results from the import file
 /// alone; the returned group/source metadata must be authoritative.
@@ -132,7 +150,15 @@ impl std::fmt::Display for DatasetImportError {
     }
 }
 
-impl std::error::Error for DatasetImportError {}
+impl std::error::Error for DatasetImportError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::InvalidConfiguration(error) => Some(error),
+            Self::Store(error) => Some(error),
+            _ => None,
+        }
+    }
+}
 
 impl From<DatasetStoreError> for DatasetImportError {
     fn from(error: DatasetStoreError) -> Self {

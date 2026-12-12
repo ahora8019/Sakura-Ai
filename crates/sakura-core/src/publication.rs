@@ -99,6 +99,24 @@ pub enum SourceAuthorityError {
     IntegrityFailure,
 }
 
+impl SourceAuthorityError {
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Unavailable => "source_authority.unavailable",
+            Self::IntegrityFailure => "source_authority.integrity_failure",
+        }
+    }
+}
+
+impl std::fmt::Display for SourceAuthorityError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for SourceAuthorityError {}
+
 /// Resolves source references using an authoritative host-controlled registry.
 /// Implementations must not treat a request-provided source reference as proof.
 pub trait TrustedSourceResolver {
@@ -178,7 +196,14 @@ impl std::fmt::Display for TrustedPublicationError {
     }
 }
 
-impl std::error::Error for TrustedPublicationError {}
+impl std::error::Error for TrustedPublicationError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Registry(error) => Some(error),
+            _ => None,
+        }
+    }
+}
 
 impl From<ProvenanceRegistryError> for TrustedPublicationError {
     fn from(error: ProvenanceRegistryError) -> Self {

@@ -92,7 +92,14 @@ impl std::fmt::Display for AuthorityStoreError {
         f.write_str(self.code())
     }
 }
-impl std::error::Error for AuthorityStoreError {}
+impl std::error::Error for AuthorityStoreError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Authentication(error) => Some(error),
+            _ => None,
+        }
+    }
+}
 
 /// Append-only local SQLite implementation of both host authority resolver contracts.
 /// It is not a cryptographic trust anchor and does not authenticate record writers.
@@ -556,6 +563,31 @@ pub enum ReviewerAuthError {
     InvalidSignature,
     InvalidConfiguration,
 }
+impl ReviewerAuthError {
+    #[must_use]
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::InvalidProof => "reviewer_auth.invalid_proof",
+            Self::UnknownKey => "reviewer_auth.unknown_key",
+            Self::KeyUnavailable => "reviewer_auth.key_unavailable",
+            Self::WeakKey => "reviewer_auth.weak_key",
+            Self::NotYetValid => "reviewer_auth.not_yet_valid",
+            Self::Expired => "reviewer_auth.expired",
+            Self::LifetimeExceeded => "reviewer_auth.lifetime_exceeded",
+            Self::InvalidSignature => "reviewer_auth.invalid_signature",
+            Self::InvalidConfiguration => "reviewer_auth.invalid_configuration",
+        }
+    }
+}
+
+impl std::fmt::Display for ReviewerAuthError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for ReviewerAuthError {}
+
 pub struct HmacReviewerAuthenticator<'a> {
     keys: &'a dyn ReviewerKeyResolver,
     max_lifetime_seconds: u64,

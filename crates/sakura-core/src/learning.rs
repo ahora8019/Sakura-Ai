@@ -64,6 +64,30 @@ pub enum LearningError {
     EmptyRejectionReason,
 }
 
+impl LearningError {
+    #[must_use]
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::EmptyField { .. } => "learning.empty_field",
+            Self::InvalidEventRange => "learning.invalid_event_range",
+            Self::InvalidTransition => "learning.invalid_transition",
+            Self::GovernanceNotApproved => "learning.governance_not_approved",
+            Self::RedactionRequired => "learning.redaction_required",
+            Self::QualityNotPassed => "learning.quality_not_passed",
+            Self::ReviewRequired => "learning.review_required",
+            Self::EmptyRejectionReason => "learning.empty_rejection_reason",
+        }
+    }
+}
+
+impl std::fmt::Display for LearningError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for LearningError {}
+
 /// Metadata-only candidate reference. User prompts and model/tool payloads are
 /// intentionally kept outside this type and should live in an access-controlled
 /// content store.

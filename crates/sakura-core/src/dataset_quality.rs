@@ -159,7 +159,14 @@ impl std::fmt::Display for DatasetQualityError {
     }
 }
 
-impl std::error::Error for DatasetQualityError {}
+impl std::error::Error for DatasetQualityError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::DatasetStore(error) => Some(error),
+            _ => None,
+        }
+    }
+}
 
 impl From<DatasetStoreError> for DatasetQualityError {
     fn from(error: DatasetStoreError) -> Self {

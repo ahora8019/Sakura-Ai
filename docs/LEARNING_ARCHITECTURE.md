@@ -321,3 +321,14 @@ A cross-split normalized collision, duplicate trajectory ID, or group appearing 
 The sidecar is separate from the immutable dataset directory contents. Quarantine/rejection never rewrites or deletes the dataset files. Every evaluate/reject/decision operation verifies the dataset version first; checksum or record verification failure prevents a decision from being recorded or read as accepted. Tests include a rechecksummed group-leakage fixture, an un-rechecksummed checksum-tampering fixture, terminal reject-to-accept rejection, and byte-for-byte report stability.
 
 The scanner reads one bounded JSONL record at a time (1 MiB default), but its in-memory sets/maps retain trajectory IDs, group IDs, and normalized content keys. Its index memory is therefore O(N) in the number and size of unique examples; it is not a hard bounded-RSS or disk-backed quality index. The report hash is a deterministic integrity checksum, not a signature. Sidecar triggers do not protect against a database owner who can replace the file or drop the triggers. Static symlink checks do not eliminate TOCTOU races. PII detection, semantic near-duplicates, full Unicode case folding, signed manifests, and training/model code remain out of scope.
+
+
+### 18.1 Post-implementation integrity review — SAKURA-LEARNING-013
+
+A follow-up review found that reading only the `decision` column from the quality sidecar was insufficient: a damaged or inconsistent stored report could otherwise be presented as an Accepted decision. `DatasetQualityService::decision` now reads the complete row and fails closed unless the report JSON parses, reserializes to the exact stored canonical bytes, matches the row's dataset/version/decision/reason/digest, has a valid recomputed report-body SHA-256, and has a collision count matching its collision list.
+
+The decision lookup also compares the stored report's manifest schema, seed, preprocessing revision, per-split counts, and per-split checksums against the manifest returned by the current streaming `DatasetStore::verify`. Therefore, a dataset version whose contents and manifest were both changed and rechecksummed cannot continue to reuse an earlier Accepted sidecar decision.
+
+A regression fixture deliberately drops and recreates the normal UPDATE trigger to simulate sidecar report corruption while preserving the expected schema; malformed report bytes must return `dataset_quality.corrupt_report`. Another fixture changes a persisted record, recomputes its partition checksum and manifest, and proves that the previous decision no longer matches the verified version.
+
+This is integrity validation, not authentication: an owner who can replace the dataset and sidecar can also recompute unsigned checksums and forge a self-consistent report. The sidecar remains local and unsigned; signatures, trusted key management, and owner-resistant authenticity are not implemented.

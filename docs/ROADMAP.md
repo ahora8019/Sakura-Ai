@@ -23,11 +23,12 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 
 ## F2 — Rust foundation
 - [x] Create the minimal Cargo workspace with one real `sakura-core` crate.
-- [x] Add GitHub Actions checks for formatting, Clippy, and tests (first run pending).
+- [x] Add GitHub Actions checks for formatting, Clippy, and tests (verified green on Linux CI).
 - [x] Define the initial policy-decision contract and table-driven unit tests.
 - [ ] Define error, configuration, logging, and versioning conventions.
 - [ ] Add typed Agent and Tool interfaces.
-- [ ] Verify Linux CI and explicitly scope or test Windows compatibility.
+- [x] Verify formatting, Clippy, and tests on Linux CI.
+- [ ] Explicitly scope or test Windows compatibility.
 
 **Exit criteria:** CI passes on Linux; the Core/Agent/Tool boundaries are documented and tested. Do not mark F2 complete until the workflow is green.
 

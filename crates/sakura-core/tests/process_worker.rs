@@ -24,7 +24,11 @@ fn subprocess_worker_fixture() {
             thread::sleep(Duration::from_millis(500));
             println!("SAKURA/1 OK 6f6b");
         }
-        "malformed" => println!("not-a-protocol-record"),
+        "malformed" => {
+            let mut input = String::new();
+            std::io::stdin().read_to_string(&mut input).unwrap();
+            println!("not-a-protocol-record");
+        }
         "remote_error" => println!("SAKURA/1 ERR remote.failure 6e6f7065"),
         "oversized" => println!("SAKURA/1 OK {}", "a".repeat(8192)),
         _ => process::exit(9),

@@ -364,3 +364,34 @@ fn rejection_requires_a_non_empty_reason_and_version_verification() {
     assert_eq!(service.decision("reason-set", "1.0.0").unwrap(), None);
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn corrupted_quality_report_sidecar_never_returns_an_accepted_decision() {
+    let root = temp_root("corrupt-sidecar");
+    let store = publish_examples(
+        &root,
+        "corrupt-set",
+        "1.0.0",
+        59,
+        vec![example("trajectory-a", "group-a", "input", "target")],
+    );
+    let service = DatasetQualityService::new(store);
+    service.evaluate("corrupt-set", "1.0.0").unwrap();
+
+    let database = rusqlite::Connection::open(root.join(".sakura-dataset-quality.sqlite3"))
+        .unwrap();
+    database
+        .execute_batch(
+            "DROP TRIGGER dataset_quality_decisions_no_update;
+             UPDATE dataset_quality_decisions
+             SET report_json = x'7b7d'
+             WHERE dataset_id = 'corrupt-set' AND version = '1.0.0';",
+        )
+        .unwrap();
+
+    assert!(matches!(
+        service.decision("corrupt-set", "1.0.0"),
+        Err(DatasetQualityError::CorruptReport)
+    ));
+    fs::remove_dir_all(root).unwrap();
+}

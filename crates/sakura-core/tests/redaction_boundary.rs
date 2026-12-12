@@ -167,8 +167,7 @@ fn publication_rejects_redaction_receipt_for_different_payload() {
 
 #[test]
 fn publication_rejects_unapproved_redaction_receipt() {
-    let payload_sha256 =
-        sakura_core::training_payload_sha256("redacted input", "redacted target");
+    let payload_sha256 = sakura_core::training_payload_sha256("redacted input", "redacted target");
     let (root, events, registry, mut authorities) = setup("denied", &payload_sha256);
     authorities.redaction.approved = false;
     let service = TrustedPublicationService::new(&events, &registry, &authorities, &authorities)

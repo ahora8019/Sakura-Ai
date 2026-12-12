@@ -7,11 +7,10 @@
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufRead, BufReader, Write};
-
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 use crate::dataset::{DatasetArtifact, DatasetManifest, DatasetSplit};

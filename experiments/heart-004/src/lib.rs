@@ -104,11 +104,7 @@ impl Heart004Model {
         Ok(())
     }
 
-    pub fn predict_next_context(
-        &self,
-        first: char,
-        second: char,
-    ) -> Result<char, Heart004Error> {
+    pub fn predict_next_context(&self, first: char, second: char) -> Result<char, Heart004Error> {
         let input = [vocabulary_index(first)?, vocabulary_index(second)?];
         let logits = self.logits(input);
         let predicted = logits
@@ -222,12 +218,10 @@ impl Heart004Model {
         let mut logits = self.output_bias.clone();
         for (class, logit) in logits.iter_mut().enumerate() {
             for (position, character) in input.iter().copied().enumerate() {
-                let embedding_start =
-                    (position * VOCAB_SIZE + character) * EMBEDDING_DIM;
+                let embedding_start = (position * VOCAB_SIZE + character) * EMBEDDING_DIM;
                 for dimension in 0..EMBEDDING_DIM {
                     let embedding = self.embeddings[embedding_start + dimension];
-                    let weight_index =
-                        (position * EMBEDDING_DIM + dimension) * VOCAB_SIZE + class;
+                    let weight_index = (position * EMBEDDING_DIM + dimension) * VOCAB_SIZE + class;
                     *logit += embedding * self.output_weights[weight_index];
                 }
             }
@@ -253,15 +247,13 @@ impl Heart004Model {
         }
 
         for (position, character) in input.iter().copied().enumerate() {
-            let embedding_start =
-                (position * VOCAB_SIZE + character) * EMBEDDING_DIM;
+            let embedding_start = (position * VOCAB_SIZE + character) * EMBEDDING_DIM;
             for dimension in 0..EMBEDDING_DIM {
                 let embedding = self.embeddings[embedding_start + dimension];
                 for (class, probability) in probabilities.iter().copied().enumerate() {
                     let weight_index =
                         (position * EMBEDDING_DIM + dimension) * VOCAB_SIZE + class;
-                    self.output_weights[weight_index] -=
-                        LEARNING_RATE * embedding * probability;
+                    self.output_weights[weight_index] -= LEARNING_RATE * embedding * probability;
                 }
                 self.embeddings[embedding_start + dimension] -=
                     LEARNING_RATE * embedding_gradients[position][dimension];

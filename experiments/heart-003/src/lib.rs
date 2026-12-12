@@ -21,10 +21,11 @@ const TARGET: [[f32; 4]; 4] = [
     [1.50, 1.30, 1.70, 1.40],
 ];
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct StepResult {
     pub loss: f64,
     pub gradient_l2: f64,
+    pub gradient: Vec<f64>,
 }
 
 #[derive(Debug)]
@@ -48,19 +49,20 @@ pub fn reference_step() -> StepResult {
     }
 
     let mut loss = 0.0;
-    let mut gradient_squared = 0.0;
+    let mut gradient = Vec::with_capacity(16);
     for row in 0..4 {
         for column in 0..4 {
             let difference = prediction[row][column] - f64::from(TARGET[row][column]);
             loss += difference * difference;
-            let gradient = 2.0 * difference / 16.0;
-            gradient_squared += gradient * gradient;
+            gradient.push(2.0 * difference / 16.0);
         }
     }
+    let gradient_l2 = gradient.iter().map(|value| value * value).sum::<f64>().sqrt();
 
     StepResult {
         loss: loss / 16.0,
-        gradient_l2: gradient_squared.sqrt(),
+        gradient_l2,
+        gradient,
     }
 }
 
@@ -83,17 +85,19 @@ fn burn_step_on(device: &Device) -> Result<StepResult, String> {
         .ok_or_else(|| "Burn did not retain the weight gradient".to_owned())?;
 
     let loss_value = f64::from(loss.into_scalar::<f32>());
-    let gradient_l2 = f64::from(
-        weight_gradient
-            .powf_scalar(2.0)
-            .sum()
-            .into_scalar::<f32>()
-            .sqrt(),
-    );
+    let gradient = weight_gradient
+        .into_data()
+        .try_to_vec::<f32>()
+        .map_err(|error| error.to_string())?
+        .into_iter()
+        .map(f64::from)
+        .collect::<Vec<_>>();
+    let gradient_l2 = gradient.iter().map(|value| value * value).sum::<f64>().sqrt();
 
     Ok(StepResult {
         loss: loss_value,
         gradient_l2,
+        gradient,
     })
 }
 
@@ -116,6 +120,7 @@ pub fn benchmark(iterations: u32) -> Result<BenchmarkReport, String> {
     let mut result = StepResult {
         loss: 0.0,
         gradient_l2: 0.0,
+        gradient: Vec::new(),
     };
 
     for _ in 0..5 {

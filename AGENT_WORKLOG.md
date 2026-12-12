@@ -96,3 +96,19 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** GitHub Actions run `48926480169` passed formatting, Clippy with warnings denied, and all 8 unit tests (8 passed, 0 failed). 
 - **Limitations:** This contract describes and matches capabilities only. It does not execute tasks, select among multiple agents, plan workflows, or provide async orchestration.
 - **Next action:** Specify error/configuration/logging conventions before adding task lifecycle state or cancellation behavior.
+
+
+### SAKURA-RUNTIME-001 — Runtime configuration and bounded task lifecycle
+- **Status:** Implemented and CI-verified on the foundation branch.
+- **Goal:** Establish a meaningful runtime foundation: validated resource limits, explicit task state transitions, cancellation, confirmation pauses, step budgets, and an ordered audit trail.
+- **Branch:** `foundation/architecture-v0.1`
+- **Files added:** `crates/sakura-core/src/config.rs`, `crates/sakura-core/src/task.rs`, `crates/sakura-core/tests/config_validation.rs`, `crates/sakura-core/tests/task_lifecycle.rs`.
+- **Files updated:** `crates/sakura-core/src/lib.rs`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `README.md`, `AGENT_WORKLOG.md`.
+- **Runtime configuration:** Added defaults and validation for maximum concurrent tasks, per-task step budget, minimum memory budget, and log level. Invalid zero limits and insufficient memory are rejected with stable error codes.
+- **Task lifecycle:** Added Created, Queued, Running, AwaitingConfirmation, Completed, Failed, and Cancelled states. Only explicitly allowed transitions succeed. Cancellation is supported before and during execution; terminal tasks cannot restart. Confirmation pauses can resume only to Running.
+- **Execution budget:** A task can consume steps only while Running. Exceeding its configured step budget returns a stable error and does not increment usage.
+- **Audit trail:** Each accepted state transition appends a monotonically sequenced in-memory event containing source state, destination state, and reason.
+- **TDD evidence:** Added integration tests for configuration validation and task behavior before implementing the modules. Initial CI runs exposed formatting-only failures; those were corrected based on rustfmt output.
+- **Verification:** GitHub Actions run `48929470774` passed `cargo fmt --all -- --check`, Clippy with warnings denied, and all tests. The task lifecycle integration suite reports 8 passed, 0 failed; configuration validation has 5 tests. Existing core/agent/tool tests remain included in the workspace run.
+- **Limitations:** Configuration is currently constructed in code; environment/file loading is not implemented. Audit events are in-memory only and are not crash-durable. The step budget counts explicit runtime steps, not wall-clock time, token usage, or actual memory consumption. No scheduler, worker pool, process sandbox, persistence, or cancellation token for async work exists yet.
+- **Next action:** Implement a central structured CoreError contract and an event-sink/logging abstraction, then build a bounded in-process scheduler that consumes RuntimeConfig and TaskRecord rather than introducing a distributed runtime.

@@ -213,7 +213,7 @@ fn streaming_verification_rejects_malformed_jsonl_records() {
 
     // Keep the manifest checksum consistent so this exercises record parsing,
     // not merely the integrity check.
-    let malformed = b"{not-json}\\n";
+    let malformed = b"{not-json}\n";
     fs::write(&train, malformed).unwrap();
     let manifest_path = published.join("manifest.json");
     let mut manifest: serde_json::Value =
@@ -248,7 +248,7 @@ fn streaming_verification_rejects_records_without_jsonl_terminators() {
     let published = store.publish(&artifact).unwrap();
     let train = published.join("train.jsonl");
     let mut bytes = fs::read(&train).unwrap();
-    if bytes.last() == Some(&b'\\n') {
+    if bytes.last() == Some(&b'\n') {
         bytes.pop();
     }
     fs::write(&train, &bytes).unwrap();

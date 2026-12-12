@@ -226,3 +226,17 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** GitHub Actions run #161 (ID 48942919656) passed formatting, Clippy with warnings denied, and the full workspace suite: 82 passed, 0 failed.
 - **Limitations:** DatasetBuilder still accepts a Vec and retains the complete in-memory artifact; no persistent streaming writer or bounded-memory ingestion exists yet. Exact deduplication still requires an in-memory content index.
 - **Next action:** Design a persistence API with explicit atomicity, partial-write, checksum, and memory-bound semantics before implementing it. Do not label a writer bounded-memory while input sorting and exact deduplication remain O(N) in-memory.
+
+
+### SAKURA-LEARNING-006 — Atomic persistent dataset publication
+- **Status:** Implemented on the foundation branch; CI verification pending.
+- **Goal:** Persist a completed DatasetArtifact as an immutable version without exposing partially written output.
+- **Branch:** foundation/architecture-v0.1.
+- **Files added:** `crates/sakura-core/src/dataset_store.rs`, `crates/sakura-core/tests/dataset_store.rs`.
+- **Files updated:** `crates/sakura-core/src/lib.rs`, `docs/LEARNING_ARCHITECTURE.md`, `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
+- **API:** `DatasetStore::new(root).publish(&artifact)` returns the published version path. Public errors have stable codes.
+- **Publication protocol:** Validate safe single-component dataset/version identifiers; verify manifest serialization, per-split SHA-256, and JSONL line counts; create a unique staging directory under the destination parent; write each file with create-new semantics and sync it; sync the staging directory; atomically rename the complete directory to dataset_id/version; then sync the parent directory. Existing versions are rejected. A failure before rename triggers best-effort staging cleanup. A parent-directory sync failure after rename is reported distinctly as durability-uncertain because the published directory may already be visible.
+- **Tests added:** Publish all four files and compare bytes; reject an existing immutable version; reject path traversal in dataset identity.
+- **Important boundaries:** This persists an already-built in-memory artifact. It does not make DatasetBuilder streaming or bounded-memory: sorting, exact deduplication, and partition buffers remain O(N). No JSONL importer, external-memory deduplication, runtime-event ingestion, abandoned-staging recovery, or cross-process writer coordination is implemented. Directory sync and atomic rename behavior must be verified per target OS/filesystem; Linux CI is the current verification target.
+- **TDD/CI:** Tests were committed first in commit d817fd55c56226250a9b285445f010d3681b239d. Implementation and exports followed. The GitHub connector has not yet returned a workflow run or status check for the current commits, so compilation, formatting, Clippy, and test success are not claimed.
+- **Next action:** Obtain a green CI run, add failure-injection coverage for staging cleanup and durability reporting, then design JSONL import and external-memory deduplication before claiming bounded-memory ingestion.

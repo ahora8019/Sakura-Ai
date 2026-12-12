@@ -385,7 +385,12 @@ fn corrupted_quality_report_sidecar_never_returns_an_accepted_decision() {
             "DROP TRIGGER dataset_quality_decisions_no_update;
              UPDATE dataset_quality_decisions
              SET report_json = x'7b7d'
-             WHERE dataset_id = 'corrupt-set' AND version = '1.0.0';",
+             WHERE dataset_id = 'corrupt-set' AND version = '1.0.0';
+             CREATE TRIGGER dataset_quality_decisions_no_update
+             BEFORE UPDATE ON dataset_quality_decisions
+             BEGIN
+                 SELECT RAISE(ABORT, 'dataset quality decisions are immutable');
+             END;",
         )
         .unwrap();
 

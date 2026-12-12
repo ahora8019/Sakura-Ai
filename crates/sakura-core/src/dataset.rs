@@ -217,7 +217,7 @@ pub struct DatasetArtifact {
 
 impl DatasetArtifact {
     #[must_use]
-    pub const fn manifest(&self) -> &DatasetManifest {
+    pub fn manifest(&self) -> &DatasetManifest {
         &self.manifest
     }
 
@@ -240,7 +240,7 @@ pub struct DatasetBuilder {
 
 impl DatasetBuilder {
     #[must_use]
-    pub const fn new(config: DatasetConfig) -> Self {
+    pub fn new(config: DatasetConfig) -> Self {
         Self { config }
     }
 
@@ -269,14 +269,19 @@ impl DatasetBuilder {
         // Deduplicate exact training content globally before assigning splits.
         // Sorting by trajectory ID makes the retained representative stable.
         let mut seen_content = BTreeSet::new();
-        examples.retain(|example| {
-            seen_content.insert((
-                example.task_type.as_str(),
-                example.requested_capability.as_str(),
-                example.input.as_str(),
-                example.target.as_str(),
-            ))
-        });
+        let mut unique_examples = Vec::with_capacity(examples.len());
+        for example in examples {
+            let content_key = (
+                example.task_type.clone(),
+                example.requested_capability.clone(),
+                example.input.clone(),
+                example.target.clone(),
+            );
+            if seen_content.insert(content_key) {
+                unique_examples.push(example);
+            }
+        }
+        let examples = unique_examples;
 
         let duplicate_examples_removed = input_examples - examples.len();
         if examples.is_empty() {

@@ -614,7 +614,6 @@ struct ImportRecord {
     task_type: String,
     requested_capability: String,
     source_ref: String,
-    payload_sha256: String,
     event_sequence_start: u64,
     event_sequence_end: u64,
     input: String,

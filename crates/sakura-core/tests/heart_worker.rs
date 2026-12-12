@@ -68,6 +68,7 @@ fn registered_heart_worker_executes_model_step_and_emits_lifecycle_events() {
     assert_eq!(events[0].kind, RuntimeEventKind::WorkerStarted);
     assert_eq!(events[1].kind, RuntimeEventKind::TaskCompleted);
     assert_eq!(events[0].task_id, "heart-events");
+    assert_eq!(events[0].detail, "heart.trainer");
     assert_eq!(events[1].task_id, "heart-events");
 }
 

@@ -8,6 +8,7 @@ pub mod dataset_quality;
 pub mod dataset_store;
 pub mod event_store;
 pub mod executor;
+pub mod heart;
 pub mod learning;
 pub mod process_worker;
 pub mod provenance_registry;
@@ -34,6 +35,7 @@ pub use dataset_quality::{
 };
 pub use dataset_store::{DatasetStore, DatasetStoreError, DEFAULT_MAX_JSONL_RECORD_BYTES};
 pub use event_store::{EventStoreError, FileEventStore};
+pub use heart::HeartTrainer;
 pub use executor::{
     EventSink, InMemoryEventSink, RuntimeEvent, RuntimeEventKind, Worker, WorkerDescriptor,
     WorkerExecution, WorkerExecutor, WorkerFailure, WorkerRegistryError, WorkerRequest,

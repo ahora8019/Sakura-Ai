@@ -22,7 +22,7 @@ The first phone session is a compatibility check, not a training session. It sho
 1. Define shared error conventions across Core modules.
 2. Define structured logging/tracing conventions without leaking secrets or sensitive payloads.
 3. Define schema/API compatibility and versioning conventions for persisted task/event/dataset artifacts.
-4. Resolve the Windows support scope: either add a Windows CI job and platform tests, or explicitly document Linux-only support for this milestone. Do not claim Windows compatibility from source inspection.
+4. **Resolved by ADR-0002:** F2's verified CI baseline is Linux (`ubuntu-latest`); Windows/macOS remain unvalidated, not declared unsupported. Add dedicated CI and process/filesystem coverage before claiming those targets.
 5. Review process-worker limitations: direct-child timeout is not process-tree termination; process separation is not a sandbox; scheduler cancellation is not yet propagated into an in-flight child.
 
 **Exit criteria:** Linux CI passes on this branch; formatting, Clippy with warnings denied, unit/integration/doc tests pass; Core conventions are documented; platform support claims are explicit; no untrusted worker is treated as sandboxed.

@@ -616,3 +616,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Implementation commit:** `17617ca288c8fae7ae7d6360cc5d6950d5dbc934` on `research/f1-feasibility`.
 - **Verification:** CI run #484 (ID `49024451001`) has passed formatting and is currently running Clippy; tests have not started yet. No green CI claim is made.
 - **Remaining L0-C-002 checks:** Add/verify migration-specific regression coverage and publication fail-closed coverage for revoked/unknown receipts; inspect Clippy and test output and fix any issues. L0-C remains open until the dataset-builder bypass is also closed. Production ingestion remains disabled.
+
+
+- **L0-C-002 regression follow-up:** Added a v2→v3 migration test that seeds a legacy reviewer nonce, reconstructs the v2 nonce constraint, opens the store, and checks the audit row survives while no legacy record becomes a redaction receipt. The first implementation CI exposed two concrete issues: schema integrity validation still counted only v2 objects (fixed in `19a1c6f`), and the invalid-HMAC test initially supplied a mismatched resource reference, so it exercised proof-scope rejection instead of signature verification (fixture corrected in `9fad671`).
+- **Verification state:** CI run #488 (ID `49024603445`) is still running against the migration-regression test commit; formatting has passed and Clippy is running. The latest HMAC-fixture correction has its own CI run pending discovery. Do not mark L0-C-002 complete until all checks pass and publication-level fail-closed regressions are added.

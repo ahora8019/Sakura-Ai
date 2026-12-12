@@ -102,9 +102,9 @@ fn task_budget_exhaustion_can_be_failed_through_scheduler() {
     let mut scheduler = scheduler(1, 1);
     scheduler.submit(TaskRecord::new("limited", 1).unwrap()).unwrap();
     scheduler.dispatch_ready();
-    scheduler.task_mut("limited").unwrap().consume_step().unwrap();
+    scheduler.consume_step("limited").unwrap();
     assert_eq!(
-        scheduler.task_mut("limited").unwrap().consume_step().unwrap_err().code(),
+        scheduler.consume_step("limited").unwrap_err().code(),
         "task.step_budget_exceeded"
     );
 

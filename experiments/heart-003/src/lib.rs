@@ -111,21 +111,31 @@ pub fn benchmark(iterations: u32) -> Result<BenchmarkReport, String> {
         black_box(burn_step_on(&device)?);
     }
 
-    let baseline_started = Instant::now();
-    for _ in 0..iterations {
-        black_box(reference_step());
-    }
-    let baseline_step = baseline_started.elapsed() / iterations;
-
-    let burn_started = Instant::now();
+    let mut baseline_samples = Vec::with_capacity(5);
+    let mut burn_samples = Vec::with_capacity(5);
     let mut result = StepResult {
         loss: 0.0,
         gradient_l2: 0.0,
     };
-    for _ in 0..iterations {
-        result = black_box(burn_step_on(&device)?);
+
+    for _ in 0..5 {
+        let baseline_started = Instant::now();
+        for _ in 0..iterations {
+            black_box(reference_step());
+        }
+        baseline_samples.push(baseline_started.elapsed() / iterations);
+
+        let burn_started = Instant::now();
+        for _ in 0..iterations {
+            result = black_box(burn_step_on(&device)?);
+        }
+        burn_samples.push(burn_started.elapsed() / iterations);
     }
-    let burn_step = burn_started.elapsed() / iterations;
+
+    baseline_samples.sort_by_key(Duration::as_nanos);
+    burn_samples.sort_by_key(Duration::as_nanos);
+    let baseline_step = baseline_samples[baseline_samples.len() / 2];
+    let burn_step = burn_samples[burn_samples.len() / 2];
 
     Ok(BenchmarkReport {
         device_initialization,

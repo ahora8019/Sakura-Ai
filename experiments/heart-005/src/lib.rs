@@ -283,31 +283,15 @@ impl Heart005Model {
             return Err(Heart005Error::StepBudgetExceeded);
         }
 
-        let steps_per_epoch = split.train.len().div_ceil(BATCH_SIZE);
-        let mut active_epoch = u64::MAX;
-        let mut order = Vec::with_capacity(split.train.len());
-
         for _ in 0..steps {
-            let epoch = self.training_steps / steps_per_epoch as u64;
-            let batch_index = self.training_steps % steps_per_epoch as u64;
-            if epoch != active_epoch {
-                order = (0..split.train.len()).collect();
-                let mut rng =
-                    DeterministicRng::new(self.seed ^ epoch.wrapping_mul(0xD6E8_FEB8_6659_FD93));
-                shuffle(&mut order, &mut rng);
-                active_epoch = epoch;
-            }
-
-            let start = batch_index as usize * BATCH_SIZE;
-            let end = (start + BATCH_SIZE).min(order.len());
-            let batch_count = end - start;
+            let start = (self.training_steps as usize * BATCH_SIZE) % split.train.len();
             let mut input_gradient = vec![0.0; self.input_weights.len()];
             let mut hidden_bias_gradient = [0.0; HIDDEN_SIZE];
             let mut output_gradient = vec![0.0; self.output_weights.len()];
             let mut output_bias_gradient = [0.0; VOCABULARY_SIZE];
 
-            for sample_index in &order[start..end] {
-                let row = &split.train[*sample_index];
+            for offset in 0..BATCH_SIZE {
+                let row = &split.train[(start + offset) % split.train.len()];
                 self.accumulate_gradient(
                     *row,
                     &mut input_gradient,
@@ -317,7 +301,7 @@ impl Heart005Model {
                 );
             }
 
-            let scale = LEARNING_RATE / batch_count as f64;
+            let scale = LEARNING_RATE / BATCH_SIZE as f64;
             for (weight, gradient) in self.input_weights.iter_mut().zip(input_gradient) {
                 *weight = *weight * (1.0 - LEARNING_RATE * WEIGHT_DECAY) - scale * gradient;
             }

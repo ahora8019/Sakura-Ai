@@ -32,7 +32,7 @@ The first phone session is a compatibility check, not a training session. It sho
 **Existing implementation:** fail-closed trajectory eligibility, deterministic JSONL dataset construction/import, group-aware splits, manifests/checksums, persistent atomic publication, provenance registry, SQLite authority store, reviewer HMAC proofs, replay protection, revocation, and quality decisions.
 
 **Remaining work:**
-1. Specify and implement the boundary that connects eligibility to redaction/review; current dataset builders trust the caller to provide already-reviewed/redacted content.
+1. **Partially implemented:** Core trusted publication now requires a payload-bound redaction-review receipt resolved by a host authority interface. Still required: authenticated durable receipt recording/resolution/revocation, and removal of the direct `TrainingExample::from_published` bypass so dataset builders consume only digest-bound published content.
 2. Define the host trust boundary for reviewer key provisioning, trusted time, durable resolver implementations, and authority database access.
 3. Keep production ingestion disabled until host identity/key management and independent security review are complete.
 4. Add an end-to-end regression that demonstrates a candidate cannot be published when required provenance/governance evidence is unknown, revoked, mismatched, or unreviewed.

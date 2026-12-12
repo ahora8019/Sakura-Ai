@@ -2,13 +2,13 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use serde_json::Value;
-use sha2::{Digest, Sha256};
 use sakura_core::{
     DatasetBuilder, DatasetConfig, DatasetQualityDecision, DatasetQualityError,
     DatasetQualityService, DatasetSplit, DatasetStore, GovernanceAssessment, GovernanceStatus,
     QualityStatus, TrainingExample, TrajectoryCandidate,
 };
+use serde_json::Value;
+use sha2::{Digest, Sha256};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
@@ -33,8 +33,7 @@ fn config(dataset_id: &str, version: &str, seed: u64) -> DatasetConfig {
 }
 
 fn example(id: &str, group: &str, input: &str, target: &str) -> TrainingExample {
-    let mut candidate =
-        TrajectoryCandidate::new(id, "coding", "code.generate", 1, 1).unwrap();
+    let mut candidate = TrajectoryCandidate::new(id, "coding", "code.generate", 1, 1).unwrap();
     candidate.mark_redacted().unwrap();
     candidate
         .validate(
@@ -132,8 +131,14 @@ fn clean_published_version_gets_an_explicit_accepted_report() {
     assert_eq!(report.dataset_id, "clean-set");
     assert_eq!(report.version, "1.0.0");
     assert_eq!(report.manifest_schema_version, "sakura.dataset-example.v1");
-    assert_eq!(report.preprocessing_revision, "quality-test-preprocessing-v1");
-    assert_eq!(report.train.count + report.validation.count + report.test.count, 3);
+    assert_eq!(
+        report.preprocessing_revision,
+        "quality-test-preprocessing-v1"
+    );
+    assert_eq!(
+        report.train.count + report.validation.count + report.test.count,
+        3
+    );
     assert_eq!(
         service.decision("clean-set", "1.0.0").unwrap(),
         Some(DatasetQualityDecision::Accepted)
@@ -332,7 +337,10 @@ fn report_bytes_and_digest_are_stable_across_repeated_evaluation() {
     let first = service.evaluate("stable-set", "1.0.0").unwrap();
     let second = service.evaluate("stable-set", "1.0.0").unwrap();
 
-    assert_eq!(first.canonical_bytes().unwrap(), second.canonical_bytes().unwrap());
+    assert_eq!(
+        first.canonical_bytes().unwrap(),
+        second.canonical_bytes().unwrap()
+    );
     assert_eq!(first.report_sha256, second.report_sha256);
     assert_eq!(first.report_sha256.len(), 64);
     fs::remove_dir_all(root).unwrap();

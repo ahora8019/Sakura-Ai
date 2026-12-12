@@ -106,3 +106,27 @@ fn rejects_path_traversal_in_dataset_identity() {
     );
     assert!(!root.parent().unwrap().join("outside").exists());
 }
+
+
+#[test]
+fn dataset_store_error_codes_are_stable_for_all_io_operations() {
+    let cases = [
+        ("create_root", "dataset_store.create_root_failed"),
+        ("create_parent", "dataset_store.create_parent_failed"),
+        ("create_staging", "dataset_store.create_staging_failed"),
+        ("create_file", "dataset_store.create_file_failed"),
+        ("write_file", "dataset_store.write_file_failed"),
+        ("sync_file", "dataset_store.sync_file_failed"),
+        ("sync_staging", "dataset_store.sync_staging_failed"),
+        ("publish", "dataset_store.publish_failed"),
+        ("unknown", "dataset_store.io_failed"),
+    ];
+
+    for (operation, expected) in cases {
+        assert_eq!(
+            DatasetStoreError::Io { operation }.code(),
+            expected,
+            "unexpected error code for operation {operation}"
+        );
+    }
+}

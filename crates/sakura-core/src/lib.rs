@@ -1,8 +1,10 @@
-//! Foundational contracts for Sakura AI.
-//!
-//! This crate intentionally starts with stable, dependency-free domain types.
-//! Runtime orchestration and policy evaluation will be added only after their
-//! behavior and permission boundaries are specified.
+//! Foundational contracts and runtime primitives for Sakura AI.
+
+pub mod config;
+pub mod task;
+
+pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
+pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
 
 /// The action the runtime should take after policy evaluation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -42,3 +42,5 @@ jobs:
         run: cargo clippy --manifest-path experiments/heart-004/Cargo.toml --all-targets -- -D warnings
       - name: Tests
         run: cargo test --manifest-path experiments/heart-004/Cargo.toml --all-targets
+      - name: Release benchmark
+        run: cargo run --release --manifest-path experiments/heart-004/Cargo.toml --example benchmark

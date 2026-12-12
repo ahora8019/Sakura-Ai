@@ -116,6 +116,22 @@ fn held_out_metrics_are_reported_against_train_only_baseline_for_each_pattern() 
             .is_finite());
     }
     assert!(evaluation.incorrect_examples.len() <= split.held_out.len());
+    assert_eq!(
+        evaluation
+            .confusion_matrix
+            .iter()
+            .flatten()
+            .sum::<usize>(),
+        split.held_out.len()
+    );
+    assert_eq!(
+        evaluation.incorrect_examples.len(),
+        (split.held_out.len() as f64 * (1.0 - evaluation.held_out_accuracy)).round() as usize
+    );
+    assert!(evaluation
+        .incorrect_examples
+        .iter()
+        .all(|example| example.expected != example.predicted));
 }
 
 #[test]
@@ -245,4 +261,19 @@ fn hard_step_budget_rejects_overflow_before_mutating_model() {
     );
     assert_eq!(before, model.evaluate(&split));
     assert_eq!(model.training_steps(), 0);
+
+    let mut nearly_exhausted = Heart005Model::new(42).expect("valid model");
+    nearly_exhausted
+        .train(&split, MAX_TRAINING_STEPS - 1)
+        .expect("all but one step");
+    let before = nearly_exhausted.evaluate(&split);
+    assert_eq!(
+        nearly_exhausted.train(&split, 2).unwrap_err(),
+        Heart005Error::StepBudgetExceeded
+    );
+    assert_eq!(before, nearly_exhausted.evaluate(&split));
+    assert_eq!(
+        nearly_exhausted.training_steps(),
+        u64::from(MAX_TRAINING_STEPS - 1)
+    );
 }

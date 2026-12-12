@@ -1,8 +1,8 @@
 //! Foundational contracts and runtime primitives for Sakura AI.
 
 pub mod config;
-pub mod executor;
 pub mod event_store;
+pub mod executor;
 pub mod scheduler;
 pub mod task;
 

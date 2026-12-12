@@ -682,6 +682,7 @@ struct OwnedDatasetRecord {
     input: String,
     target: String,
     source_ref: String,
+    payload_sha256: String,
     event_sequence_start: u64,
     event_sequence_end: u64,
 }

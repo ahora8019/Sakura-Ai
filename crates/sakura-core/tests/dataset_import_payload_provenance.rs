@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use sakura_core::{
     training_payload_sha256, DatasetConfig, DatasetImportError, DatasetImportOptions,
     DatasetImporter, DatasetStore, GovernanceAssessment, GovernanceStatus,
-    ProvenanceResolutionError, PublishedTrajectory, PublishedTrajectoryResolver, QualityStatus,
+    ProvenanceResolutionError, PublishedTrajectory, PublishedTrajectoryError,\n    PublishedTrajectoryResolver, QualityStatus,
     TrajectoryCandidate,
 };
 
@@ -159,4 +159,35 @@ fn verified_payload_digest_is_persisted_in_dataset_provenance() {
         manifest
     );
     fs::remove_dir_all(root).unwrap();
+}
+
+
+#[test]
+fn published_trajectory_rejects_non_sha256_payload_digest() {
+    let mut candidate =
+        TrajectoryCandidate::new("trajectory-1", "coding", "code.generate", 4, 8).unwrap();
+    candidate.mark_redacted().unwrap();
+    candidate
+        .validate(
+            GovernanceAssessment {
+                authorization: GovernanceStatus::Approved,
+                consent: GovernanceStatus::Approved,
+                license: GovernanceStatus::Approved,
+                privacy: GovernanceStatus::Approved,
+            },
+            QualityStatus::Passed,
+        )
+        .unwrap();
+    candidate.mark_reviewed().unwrap();
+    candidate.publish().unwrap();
+
+    assert_eq!(
+        PublishedTrajectory::new(
+            candidate,
+            "event-store:primary",
+            "conversation-1",
+            "not-a-sha256-digest"
+        ),
+        Err(PublishedTrajectoryError::InvalidPayloadDigest)
+    );
 }

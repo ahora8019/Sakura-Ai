@@ -105,10 +105,12 @@ impl Worker for ProcessWorker {
         let overflow = Arc::new(AtomicBool::new(false));
         let stdout = child.stdout.take().expect("piped stdout must be available");
         let stdout_overflow = Arc::clone(&overflow);
-        let stdout_reader = thread::spawn(move || read_bounded(stdout, max_output_bytes, stdout_overflow));
+        let stdout_reader =
+            thread::spawn(move || read_bounded(stdout, max_output_bytes, stdout_overflow));
 
         let stderr = child.stderr.take().expect("piped stderr must be available");
-        let stderr_reader = thread::spawn(move || read_bounded(stderr, 4096, Arc::new(AtomicBool::new(false))));
+        let stderr_reader =
+            thread::spawn(move || read_bounded(stderr, 4096, Arc::new(AtomicBool::new(false))));
 
         let started = Instant::now();
         let status = loop {
@@ -151,17 +153,34 @@ impl Worker for ProcessWorker {
             thread::sleep(Duration::from_millis(5));
         };
 
-        let write_result = writer
-            .join()
-            .map_err(|_| WorkerFailure::new("worker_process.stdin_failed", "stdin writer thread panicked"))?;
+        let write_result = writer.join().map_err(|_| {
+            WorkerFailure::new(
+                "worker_process.stdin_failed",
+                "stdin writer thread panicked",
+            )
+        })?;
         let (stdout, stdout_overflow) = stdout_reader
             .join()
-            .map_err(|_| WorkerFailure::new("worker_process.stdout_failed", "stdout reader thread panicked"))?
-            .map_err(|error| WorkerFailure::new("worker_process.stdout_failed", error.to_string()))?;
+            .map_err(|_| {
+                WorkerFailure::new(
+                    "worker_process.stdout_failed",
+                    "stdout reader thread panicked",
+                )
+            })?
+            .map_err(|error| {
+                WorkerFailure::new("worker_process.stdout_failed", error.to_string())
+            })?;
         let (stderr, _) = stderr_reader
             .join()
-            .map_err(|_| WorkerFailure::new("worker_process.stderr_failed", "stderr reader thread panicked"))?
-            .map_err(|error| WorkerFailure::new("worker_process.stderr_failed", error.to_string()))?;
+            .map_err(|_| {
+                WorkerFailure::new(
+                    "worker_process.stderr_failed",
+                    "stderr reader thread panicked",
+                )
+            })?
+            .map_err(|error| {
+                WorkerFailure::new("worker_process.stderr_failed", error.to_string())
+            })?;
 
         if stdout_overflow {
             return Err(WorkerFailure::new(
@@ -176,7 +195,6 @@ impl Worker for ProcessWorker {
             ));
         }
 
-        
         if !status.success() {
             return Err(WorkerFailure::new(
                 "worker_process.nonzero_exit",
@@ -235,15 +253,11 @@ fn decode_response(output: &[u8]) -> Result<String, WorkerFailure> {
 
     let fields: Vec<&str> = records[0].split_whitespace().collect();
     match fields.as_slice() {
-        ["SAKURA/1", "OK", payload] => decode_hex(payload).map_err(|message| {
-            WorkerFailure::new("worker_process.invalid_protocol", message)
-        }),
+        ["SAKURA/1", "OK", payload] => decode_hex(payload)
+            .map_err(|message| WorkerFailure::new("worker_process.invalid_protocol", message)),
         ["SAKURA/1", "ERR", _code, message] => {
             let message = decode_hex(message).unwrap_or_else(|_| "invalid remote error".to_owned());
-            Err(WorkerFailure::new(
-                "worker_process.remote_failure",
-                message,
-            ))
+            Err(WorkerFailure::new("worker_process.remote_failure", message))
         }
         _ => Err(WorkerFailure::new(
             "worker_process.invalid_protocol",

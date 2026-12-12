@@ -14,7 +14,8 @@ pub const PARAMETER_COUNT: usize =
 pub const MAX_TRAINING_STEPS: u32 = 20_000;
 pub const MAX_CHECKPOINT_BYTES: u64 = 2 * 1024 * 1024;
 const BATCH_SIZE: usize = 8;
-const LEARNING_RATE: f64 = 0.045;
+const LEARNING_RATE: f64 = 0.02;
+const WEIGHT_DECAY: f64 = 0.001;
 const CHECKPOINT_VERSION: u32 = 1;
 const RULE_SET_VERSION: u32 = 1;
 const VOCABULARY: &str = "abcdef";
@@ -302,13 +303,13 @@ impl Heart005Model {
 
             let scale = LEARNING_RATE / BATCH_SIZE as f64;
             for (weight, gradient) in self.input_weights.iter_mut().zip(input_gradient) {
-                *weight -= scale * gradient;
+                *weight = *weight * (1.0 - LEARNING_RATE * WEIGHT_DECAY) - scale * gradient;
             }
             for (bias, gradient) in self.hidden_bias.iter_mut().zip(hidden_bias_gradient) {
                 *bias -= scale * gradient;
             }
             for (weight, gradient) in self.output_weights.iter_mut().zip(output_gradient) {
-                *weight -= scale * gradient;
+                *weight = *weight * (1.0 - LEARNING_RATE * WEIGHT_DECAY) - scale * gradient;
             }
             for (bias, gradient) in self.output_bias.iter_mut().zip(output_bias_gradient) {
                 *bias -= scale * gradient;

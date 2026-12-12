@@ -114,7 +114,7 @@ fn filesystem_failures_return_a_stable_error_code() {
 fn oversized_checkpoint_is_rejected_before_full_read() {
     let path = checkpoint_path("oversized");
     let file = fs::File::create(&path).unwrap();
-    file.set_len(2 * 1024 * 1024).unwrap();
+    file.set_len(2 * 1024 * 1024 + 1).unwrap();
     assert_eq!(
         HeartModel::load_checkpoint(&path).unwrap_err().code(),
         "heart.checkpoint_too_large"

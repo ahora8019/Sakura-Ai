@@ -231,6 +231,7 @@ pub struct PublishedTrajectory {
     candidate: TrajectoryCandidate,
     source_ref: String,
     group_id: String,
+    payload_sha256: String,
 }
 
 /// Construction failures for a provenance-resolved published trajectory.
@@ -239,6 +240,7 @@ pub enum PublishedTrajectoryError {
     CandidateNotPublished,
     EmptySourceRef,
     EmptyGroupId,
+    InvalidPayloadDigest,
 }
 
 impl PublishedTrajectoryError {
@@ -260,6 +262,7 @@ impl PublishedTrajectory {
         candidate: TrajectoryCandidate,
         source_ref: impl Into<String>,
         group_id: impl Into<String>,
+        payload_sha256: impl Into<String>,
     ) -> Result<Self, PublishedTrajectoryError> {
         if candidate.status() != EligibilityStatus::Published {
             return Err(PublishedTrajectoryError::CandidateNotPublished);
@@ -275,10 +278,16 @@ impl PublishedTrajectory {
             return Err(PublishedTrajectoryError::EmptyGroupId);
         }
 
+        let payload_sha256 = payload_sha256.into();
+        if !is_sha256_hex(&payload_sha256) {
+            return Err(PublishedTrajectoryError::InvalidPayloadDigest);
+        }
+
         Ok(Self {
             candidate,
             source_ref: source_ref.trim().to_owned(),
             group_id: group_id.trim().to_owned(),
+            payload_sha256,
         })
     }
 
@@ -296,6 +305,20 @@ impl PublishedTrajectory {
     pub fn group_id(&self) -> &str {
         &self.group_id
     }
+
+    /// SHA-256 digest of the reviewed input/target payload, computed by the
+    /// trusted provenance adapter using the documented length-prefixed format.
+    #[must_use]
+    pub fn payload_sha256(&self) -> &str {
+        &self.payload_sha256
+    }
+}
+
+fn is_sha256_hex(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
 #[cfg(test)]

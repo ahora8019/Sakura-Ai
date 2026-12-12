@@ -1,5 +1,6 @@
 //! Foundational contracts and runtime primitives for Sakura AI.
 
+pub mod authority_store;
 pub mod config;
 pub mod dataset;
 pub mod dataset_import;
@@ -14,6 +15,7 @@ pub mod publication;
 pub mod scheduler;
 pub mod task;
 
+pub use authority_store::{AuthorityStoreError, SqliteAuthorityStore};
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use dataset::{
     training_payload_sha256, DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError,

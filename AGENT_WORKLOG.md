@@ -373,3 +373,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **TDD:** Add persistence, restart, immutability, and fail-closed resolver tests before implementation. CI outcome is pending and must be reported exactly.
 - **Files planned:** `crates/sakura-core/src/authority_store.rs`, `crates/sakura-core/tests/authority_store.rs`, `crates/sakura-core/src/lib.rs`, `docs/LEARNING_ARCHITECTURE.md`, `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
 - **Next action:** Implement SAKURA-LEARNING-015 against the failing test suite, then design and test reviewer authentication/revocation separately for 016.
+
+
+#### SAKURA-LEARNING-015 implementation update
+- **Status:** Implementation committed; CI verification pending.
+- **Implementation:** Added `SqliteAuthorityStore` with versioned SQLite schema, source bindings, canonical governance evidence, append-only UPDATE/DELETE triggers, duplicate rejection, schema/application-ID checks, quick integrity check, symlink/non-regular-file checks, busy timeout, and resolver trait implementations.
+- **Trust boundary:** Persists host-supplied records; it does not authenticate the host process or reviewer, sign records, provide revocation, or resist an administrator replacing the database. SAKURA-LEARNING-016 addresses authenticated decision recording and revocation; production ingestion remains disabled.
+- **Tests:** Persistence across reopen, immutable duplicate rejection, unknown-reference behavior, and fail-closed empty-reference behavior. CI is the executable verification source; no local cargo run is claimed.
+- **Next action:** Verify CI for this implementation commit, then complete 016.

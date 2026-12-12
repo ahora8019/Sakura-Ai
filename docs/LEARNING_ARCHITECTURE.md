@@ -348,3 +348,12 @@ The resolver traits are capability boundaries, not persistence implementations. 
 The source path comparison binds the source record to the event-store path supplied to this service. It is not a cryptographic file identity, does not prove event details correspond to the training payload, and does not eliminate filesystem replacement/TOCTOU races. The event range is still verified for contiguity and task ownership by the opened event-store snapshot.
 
 Production ingestion remains blocked until the host supplies audited durable resolver implementations, authenticates the actors allowed to approve evidence, and defines revocation/retention semantics. The existing public low-level registry insertion method also remains a trusted internal API and must not be exposed to untrusted callers.
+
+
+## 20. Durable source and governance authority store — SAKURA-LEARNING-015
+
+`SqliteAuthorityStore` is the first concrete local implementation of the host authority resolver contracts. It stores source-to-event-log/group bindings and canonical governance evidence metadata in a versioned SQLite database. Both tables reject UPDATE/DELETE operations through triggers; duplicate references cannot overwrite prior records. Unknown references resolve to `None`, and malformed stored governance statuses fail as integrity errors.
+
+The store validates database paths, rejects symlinked/non-regular database files and symlinked parent directories, configures a five-second SQLite busy timeout and durable synchronous mode, verifies application/schema IDs and required schema objects, and runs `quick_check` on open. It reuses the existing `rusqlite` dependency and adds no crate.
+
+This is a durable local authority backend, not a cryptographic trust anchor. The host must still control database access and the process that inserts records. A privileged owner can replace the database or its schema; static path checks do not eliminate TOCTOU races. Reviewer authentication and evidence revocation remain separate work in 016. Production ingestion remains disabled until those controls and deployment identity/key management are reviewed.

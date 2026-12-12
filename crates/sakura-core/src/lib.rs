@@ -3,6 +3,7 @@
 pub mod config;
 pub mod dataset;
 pub mod dataset_import;
+pub mod dataset_quality;
 pub mod dataset_store;
 pub mod event_store;
 pub mod executor;
@@ -21,6 +22,10 @@ pub use dataset::{
 pub use dataset_import::{
     DatasetImportError, DatasetImportOptions, DatasetImporter, ProvenanceResolutionError,
     PublishedTrajectoryResolver, DATASET_IMPORT_SCHEMA_VERSION,
+};
+pub use dataset_quality::{
+    CrossSplitCollision, DatasetQualityDecision, DatasetQualityError, DatasetQualityReport,
+    DatasetQualityService, DatasetSplitQuality,
 };
 pub use dataset_store::{DatasetStore, DatasetStoreError, DEFAULT_MAX_JSONL_RECORD_BYTES};
 pub use event_store::{EventStoreError, FileEventStore};

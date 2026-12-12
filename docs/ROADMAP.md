@@ -44,7 +44,8 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [ ] Connect the eligibility lifecycle to a provenance-aware redaction/review interface; the current builder trusts already-reviewed content supplied by its caller.
 - [x] Implement deterministic exact-content deduplication and group-aware train/validation/test splitting.
 - [x] Add atomic persistent publication for completed in-memory dataset artifacts, including manifest/checksum verification.
-- [x] Add persisted-artifact verification and reject symlinked manifests/partitions.\n- [x] Stream persisted JSONL verification with incremental checksums/counts and a configurable per-record size cap.
+- [x] Add persisted-artifact verification and reject symlinked manifests/partitions.
+- [x] Stream persisted JSONL verification with incremental checksums/counts and a configurable per-record size cap.
 - [ ] Add provenance-preserving JSONL import and bounded-memory dataset construction with external-memory sorting/deduplication.
 - [ ] Add near-duplicate contamination detection and runtime-event-store ingestion.
 - [ ] Prove end-to-end publication using a small Sakura-generated synthetic corpus.

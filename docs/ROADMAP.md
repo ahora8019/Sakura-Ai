@@ -70,10 +70,11 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Implement bounded in-process scheduling with FIFO dispatch, queue backpressure, and active-task leases.
 - [x] Integrate a capability-based synchronous worker executor and structured event-sink abstraction.
 - [x] Add a durable append-only local event store with recovery and corruption detection.
-- [ ] Add isolated worker subprocess execution with cancellation-aware timeouts.
+- [x] Add a subprocess worker adapter with bounded output and direct-child wall-clock timeout.
+- [ ] Integrate scheduler cancellation with in-flight subprocess termination.
 - [ ] Add parallel worker execution with cancellation-aware coordination.
 - [x] Define typed tool contracts and permission scopes.
-- [ ] Add OS-level sandboxing and resource/permission restrictions for untrusted workloads.
+- [ ] Add OS-level sandboxing, process-tree termination, and resource/permission restrictions for untrusted workloads.
 
 **Exit criteria:** a bounded agent completes a safe, deterministic tool task with evidence.
 

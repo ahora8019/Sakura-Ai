@@ -17,17 +17,19 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [ ] Identify lawful, suitable training/evaluation datasets and licenses.
 - [ ] Define initial model and tokenizer experiment.
 
-**Current provisional direction:** Burn 0.22.x + Flex CPU for the first training-pipeline experiment; Candle remains the principal alternative. See `docs/research/RUST_ML_BACKEND_RESEARCH.md` and proposed `docs/decisions/ADR-0001-rust-ml-backend-evaluation.md`.
+**Current provisional direction:** Burn 0.22.x + Flex CPU for the first training-pipeline experiment; Candle remains the principal alternative. See `docs/research/RUST_ML_BACKEND_RESEARCH.md` and `docs/decisions/ADR-0001-rust-ml-backend-evaluation.md`.
 
 **Exit criteria:** a documented, evidence-backed technical choice and a small experiment that fits available resources.
 
 ## F2 — Rust foundation
-- [ ] Create minimal Cargo workspace.
-- [ ] Add formatting, lint, test, and CI checks.
+- [x] Create the minimal Cargo workspace with one real `sakura-core` crate.
+- [x] Add GitHub Actions checks for formatting, Clippy, and tests (first run pending).
+- [x] Define the initial policy-decision contract and table-driven unit tests.
 - [ ] Define error, configuration, logging, and versioning conventions.
-- [ ] Add the smallest useful Core/Agent/Tool interfaces.
+- [ ] Add typed Agent and Tool interfaces.
+- [ ] Verify Linux CI and explicitly scope or test Windows compatibility.
 
-**Exit criteria:** CI passes on Linux; Windows compatibility is tested or explicitly scoped.
+**Exit criteria:** CI passes on Linux; the Core/Agent/Tool boundaries are documented and tested. Do not mark F2 complete until the workflow is green.
 
 ## F3 — Tokenizer prototype
 - [ ] Select a tokenizer approach based on language coverage and implementation constraints.

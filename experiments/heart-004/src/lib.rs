@@ -14,6 +14,7 @@ const LEARNING_RATE: f64 = 0.15;
 const CHECKPOINT_VERSION: u32 = 2;
 const MAX_CHECKPOINT_BYTES: u64 = 64 * 1024;
 pub const MAX_TRAINING_STEPS: u32 = 10_000;
+pub const MAX_GENERATION_STEPS: usize = 128;
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -27,6 +28,8 @@ pub struct Evaluation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Heart004Error {
     InvalidCharacter,
+    InvalidContextLength,
+    GenerationTooLong,
     StepBudgetExceeded,
     InvalidCheckpoint,
     UnsupportedCheckpointVersion,
@@ -114,6 +117,36 @@ impl Heart004Model {
             .map(|(index, _)| index)
             .ok_or(Heart004Error::InvalidCheckpoint)?;
         Ok(char::from(VOCABULARY[predicted]))
+    }
+
+    /// Generates a bounded continuation from exactly two initial characters.
+    /// Each generated character advances the two-character context by one.
+    pub fn generate(
+        &self,
+        initial_context: &str,
+        steps: usize,
+    ) -> Result<String, Heart004Error> {
+        if steps > MAX_GENERATION_STEPS {
+            return Err(Heart004Error::GenerationTooLong);
+        }
+
+        let mut characters = initial_context.chars();
+        let mut first = characters.next().ok_or(Heart004Error::InvalidContextLength)?;
+        let mut second = characters.next().ok_or(Heart004Error::InvalidContextLength)?;
+        if characters.next().is_some() {
+            return Err(Heart004Error::InvalidContextLength);
+        }
+        vocabulary_index(first)?;
+        vocabulary_index(second)?;
+
+        let mut output = String::with_capacity(steps);
+        for _ in 0..steps {
+            let next = self.predict_next_context(first, second)?;
+            output.push(next);
+            first = second;
+            second = next;
+        }
+        Ok(output)
     }
 
     #[must_use]

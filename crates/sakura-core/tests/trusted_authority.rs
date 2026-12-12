@@ -5,9 +5,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use sakura_core::{
     EvidenceStatus, FileEventStore, GovernanceEvidence, GovernanceEvidenceResolver,
     ProvenanceRegistry, RedactionReviewEvidence, RedactionReviewResolver, RuntimeEvent,
-    RuntimeEventKind, SourceAuthorityError, TrustedPublicationError,
-    TrustedPublicationRequest, TrustedPublicationService, TrustedSourceRecord,
-    TrustedSourceResolver,
+    RuntimeEventKind, SourceAuthorityError, TrustedPublicationError, TrustedPublicationRequest,
+    TrustedPublicationService, TrustedSourceRecord, TrustedSourceResolver,
 };
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);

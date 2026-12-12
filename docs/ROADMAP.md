@@ -68,7 +68,9 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 ## F7 — Agent and tools
 - [x] Implement deterministic task lifecycle, per-task step budgets, cancellation, confirmation pauses, and in-memory audit events.
 - [x] Implement bounded in-process scheduling with FIFO dispatch, queue backpressure, and active-task leases.
-- [x] Integrate a capability-based synchronous worker executor and structured event-sink abstraction.\n- [ ] Add parallel worker execution with cancellation-aware coordination.\n- [ ] Add process isolation for untrusted workloads.
+- [x] Integrate a capability-based synchronous worker executor and structured event-sink abstraction.
+- [ ] Add parallel worker execution with cancellation-aware coordination.
+- [ ] Add process isolation for untrusted workloads.
 - [x] Define typed tool contracts and permission scopes.
 - [ ] Add isolated execution for untrusted workloads.
 

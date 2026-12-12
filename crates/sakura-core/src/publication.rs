@@ -100,6 +100,7 @@ pub enum SourceAuthorityError {
 }
 
 /// Resolves source references using an authoritative host-controlled registry.
+/// Implementations must not treat a request-provided source reference as proof.
 pub trait TrustedSourceResolver {
     fn resolve_source(
         &self,
@@ -108,6 +109,7 @@ pub trait TrustedSourceResolver {
 }
 
 /// Resolves persisted governance evidence by its opaque stable reference.
+/// Implementations must enforce access control and return the canonical stored record.
 pub trait GovernanceEvidenceResolver {
     fn resolve_evidence(
         &self,

@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use sha2::{Digest, Sha256};
 
-use crate::dataset::{DatasetArtifact, DatasetSplit};
+use crate::dataset::{DatasetArtifact, DatasetManifest, DatasetSplit};
 
 static NEXT_STAGING_ID: AtomicU64 = AtomicU64::new(0);
 
@@ -47,6 +47,8 @@ impl DatasetStoreError {
                 "sync_file" => "dataset_store.sync_file_failed",
                 "sync_staging" => "dataset_store.sync_staging_failed",
                 "publish" => "dataset_store.publish_failed",
+                "read_manifest" => "dataset_store.read_manifest_failed",
+                "read_split" => "dataset_store.read_split_failed",
                 _ => "dataset_store.io_failed",
             },
             Self::DurabilityUncertain => "dataset_store.durability_uncertain",
@@ -67,6 +69,66 @@ impl DatasetStore {
         Self { root: root.into() }
     }
 
+    /// Loads a published manifest and verifies every persisted partition.
+    ///
+    /// This detects content changes after publication; it does not authenticate
+    /// the manifest against an external signing key.
+    pub fn verify(
+        &self,
+        dataset_id: &str,
+        version: &str,
+    ) -> Result<DatasetManifest, DatasetStoreError> {
+        validate_component(dataset_id)?;
+        validate_component(version)?;
+
+        let canonical_root = fs::canonicalize(&self.root).map_err(|_| DatasetStoreError::Io {
+            operation: "create_root",
+        })?;
+        let dataset_parent = canonical_root.join(dataset_id);
+        let canonical_parent = fs::canonicalize(&dataset_parent).map_err(|_| {
+            DatasetStoreError::Io { operation: "create_parent" }
+        })?;
+        if !canonical_parent.starts_with(&canonical_root) {
+            return Err(DatasetStoreError::InvalidPathComponent);
+        }
+
+        let published_path = canonical_parent.join(version);
+        let metadata = fs::symlink_metadata(&published_path).map_err(|_| {
+            DatasetStoreError::Io { operation: "read_manifest" }
+        })?;
+        if metadata.file_type().is_symlink() || !metadata.is_dir() {
+            return Err(DatasetStoreError::InvalidPathComponent);
+        }
+
+        let manifest_bytes = fs::read(published_path.join("manifest.json")).map_err(|_| {
+            DatasetStoreError::Io { operation: "read_manifest" }
+        })?;
+        let manifest: DatasetManifest = serde_json::from_slice(&manifest_bytes)
+            .map_err(|_| DatasetStoreError::ManifestMismatch)?;
+        let canonical_manifest = serde_json::to_vec_pretty(&manifest)
+            .map_err(|_| DatasetStoreError::ManifestMismatch)?;
+        if canonical_manifest != manifest_bytes || manifest.dataset_id != dataset_id || manifest.version != version {
+            return Err(DatasetStoreError::ManifestMismatch);
+        }
+
+        for (split, filename) in [
+            (DatasetSplit::Train, "train.jsonl"),
+            (DatasetSplit::Validation, "validation.jsonl"),
+            (DatasetSplit::Test, "test.jsonl"),
+        ] {
+            let bytes = fs::read(published_path.join(filename)).map_err(|_| {
+                DatasetStoreError::Io { operation: "read_split" }
+            })?;
+            if sha256_hex(&bytes) != manifest.split_sha256(split) {
+                return Err(DatasetStoreError::ChecksumMismatch { split });
+            }
+            let count = bytes.iter().filter(|byte| **byte == b'\n').count();
+            if count != manifest.split_count(split) {
+                return Err(DatasetStoreError::CountMismatch { split });
+            }
+        }
+        Ok(manifest)
+    }
     /// Writes and atomically publishes one complete dataset version.
     ///
     /// The returned path is visible only after all payload files have been

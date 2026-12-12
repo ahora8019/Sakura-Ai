@@ -89,11 +89,7 @@ impl DatasetStore {
         dataset_id: &str,
         version: &str,
     ) -> Result<DatasetManifest, DatasetStoreError> {
-        self.verify_streaming(
-            dataset_id,
-            version,
-            DEFAULT_MAX_JSONL_RECORD_BYTES,
-        )
+        self.verify_streaming(dataset_id, version, DEFAULT_MAX_JSONL_RECORD_BYTES)
     }
 
     /// Verifies persisted JSONL partitions with bounded per-record memory.
@@ -265,7 +261,6 @@ impl DatasetStore {
     }
 }
 
-
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DatasetRecordEnvelope {
@@ -308,9 +303,7 @@ fn verify_jsonl_partition(
     let mut hasher = Sha256::new();
     let mut count = 0usize;
 
-    while let Some((line, terminated)) =
-        read_bounded_line(&mut reader, split, max_record_bytes)?
-    {
+    while let Some((line, terminated)) = read_bounded_line(&mut reader, split, max_record_bytes)? {
         if !terminated || line.len() <= 1 {
             return Err(DatasetStoreError::InvalidJsonlRecord { split });
         }

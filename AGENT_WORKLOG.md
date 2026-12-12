@@ -454,3 +454,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Documentation:** Final roadmap normalization commit `473794cdebf50b827daf3fda3c0eb4294874d5be`; it changes only line breaks in `docs/ROADMAP.md`.
 - **Repository safety:** `main` remained at `d11e1dae577dfaa3c54c054316654069244c96da`; no PR opened, no merge performed, and no production ingestion enabled.
 - **Next action:** Product Owner review; do not merge or enable production ingestion without explicit approval.
+
+
+### SAKURA-HEART-001 — First runtime-hosted linear training pulse
+- **Status:** Implemented; CI verification pending. Do not mark complete until all five acceptance tests and the full workspace checks pass.
+- **Branch:** `milestones/heart-001`, created from `milestones/learning-015-016` at base commit `9813ecc86ac33f79839db4a84492daaebab7fd72`.
+- **Scope:** Added a deterministic, dependency-free 256-byte-vocabulary linear model (`y = Wx + b`), SGD updates, mean squared error, fixed in-code training text, fixed prediction input, and a stable key-value output. No tokenizer, external dataset, model backend, Burn, Candle, or persistence was added.
+- **Worker contract:** `heart.trainer` advertises only the exact capability `model.step`. Requests use `seed=<u64> steps=<1..=10000>`; malformed requests fail with `heart.invalid_request` before consuming a scheduler step. Prediction is the model's argmax for the fixed training-pattern byte `a`, constrained by the 256-output vocabulary.
+- **Runtime integration:** Extended the existing Worker contract with a default step-budget-aware execution method. Existing workers still consume one scheduler step per invocation; HeartTrainer consumes one scheduler step before each SGD update. WorkerStarted, TaskCompleted, and TaskFailed continue through WorkerExecutor and the supplied EventSink. Acceptance tests use InMemoryEventSink only; no EventStore was introduced.
+- **TDD RED evidence:** Five acceptance tests were committed before implementation in commit `a2c3537620d0f3771e60cd2e027ff316c0a53798`. After a formatting-only correction, CI run #495 (ID `49025925786`) passed formatting and failed Clippy compilation exactly because `sakura_core::heart` did not yet exist; tests were skipped. This is the expected RED signal.
+- **Implementation commits:** `e8c3935891601e6e747433b47e7214b106358e24` (trainer), `c6f8bdfadee4cc4abb3121eb705677409a00c8f1` (one-hot target correction), `880daf7c58de40d80970575a1423b712395a5329` (per-operation scheduler step-budget hook), and `a895ffc105e158d738baa5a14cf27b0210dda522` (module export).
+- **Governance boundary:** L0 remains open. Its only remaining item is connecting the eligibility lifecycle to the provenance-aware redaction/review interface. No L0 authority, publication, dataset-quality, or dataset-import files were changed by this milestone.
+- **Verification:** CI for implementation commits is in progress. No GREEN claim is made yet. Final status must be based on the latest branch-head workflow after all changes.
+- **Next:** Resolve any CI findings, prove all five acceptance criteria, run full `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`, then append exact final CI evidence. If loss does not decrease, keep this milestone open.

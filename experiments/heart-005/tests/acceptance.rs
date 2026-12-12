@@ -117,11 +117,7 @@ fn held_out_metrics_are_reported_against_train_only_baseline_for_each_pattern() 
     }
     assert!(evaluation.incorrect_examples.len() <= split.held_out.len());
     assert_eq!(
-        evaluation
-            .confusion_matrix
-            .iter()
-            .flatten()
-            .sum::<usize>(),
+        evaluation.confusion_matrix.iter().flatten().sum::<usize>(),
         split.held_out.len()
     );
     assert_eq!(

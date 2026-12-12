@@ -152,15 +152,17 @@ impl HeartModel {
     }
 
     pub fn train_steps(&mut self, steps: u32) -> Result<(), HeartModelError> {
+        // Validate the entire cursor advance before mutating any model parameter.
+        self.training_steps
+            .checked_add(u64::from(steps))
+            .ok_or(HeartModelError::InvalidCheckpoint)?;
+
         let pairs = training_pairs();
         for _ in 0..steps {
             let pair_index = (self.training_steps % pairs.len() as u64) as usize;
             let (input, target) = pairs[pair_index];
             self.model.train_one(input, target);
-            self.training_steps = self
-                .training_steps
-                .checked_add(1)
-                .ok_or(HeartModelError::InvalidCheckpoint)?;
+            self.training_steps += 1;
         }
         Ok(())
     }

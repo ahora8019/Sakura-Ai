@@ -285,3 +285,24 @@ The registry is a durable publication index, not an independent authorization au
 The registry stores references and a content digest, not the underlying event records or governance evidence. It does not yet fetch and verify the referenced range from `FileEventStore`, persist signed reviewer/consent records, support revocation, sign records, or provide tamper evidence against an attacker who can modify the SQLite file and its schema. SQL triggers protect against accidental/API-level mutation, not a database owner who can drop the triggers. The database is local to one host; no replication or distributed writer protocol is provided.
 
 The importer can now use a persistent resolver across process restarts, but a production deployment still needs a trusted publication service and a source adapter that verifies event-store contents and governance evidence before registration.
+
+
+## 17. Trusted publication adapter
+
+`TrustedPublicationService` is the production application boundary in front of `ProvenanceRegistry::register_published`. It accepts a candidate that is already `Reviewed`, the reviewed input/target text for the duration of the call, authoritative source/group references, the inclusive event range and claimed runtime task ID, and a `GovernanceEvidence` snapshot.
+
+Before registration, the service:
+- requires all six evidence decisions (authorization, consent, license, privacy, quality, and review) to be explicitly `Approved`;
+- requires non-empty reviewer and evidence references;
+- requires the request range to be valid and exactly match the candidate's range;
+- verifies every event in the inclusive range exists in the opened `FileEventStore`, is contiguous, and belongs to the claimed task ID;
+- recomputes `training_payload_sha256(input, target)` itself;
+- transitions the reviewed candidate to `Published`, constructs the metadata-only `PublishedTrajectory`, and only then calls `register_published`.
+
+The event log remains sequence/kind/task-ID/detail metadata. Event detail is never interpreted as training input or target text. Input and target are held only while the digest is computed; neither the event store nor provenance registry receives the text.
+
+`GovernanceEvidence` is a serializable snapshot that the trusted caller must load from its persisted, access-controlled governance source. The adapter checks the six statuses and non-empty opaque references, but it does not fetch or cryptographically authenticate the evidence, prove the identity of the caller/reviewer, or persist the evidence body. A non-empty `evidence_ref` is a reference, not a signature. The production integration must supply this value from the authoritative persisted source; arbitrary in-memory construction is not proof of approval.
+
+The public low-level `register_published` method remains available for compatibility and trusted tests. It does not enforce this adapter's checks. Production publication must go through `TrustedPublicationService`; the registry itself remains a metadata index, not a publisher-authentication authority.
+
+The adapter does not add event-format changes, signatures, revocation, redaction, or process-level caller authentication. Static file-store validation and SQLite path checks retain their previously documented TOCTOU limitations.

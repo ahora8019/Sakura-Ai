@@ -11,7 +11,10 @@ fn configuration_rejects_zero_concurrency() {
         max_concurrent_tasks: 0,
         ..RuntimeConfig::default()
     };
-    assert_eq!(config.validate().unwrap_err().code(), "config.zero_concurrency");
+    assert_eq!(
+        config.validate().unwrap_err().code(),
+        "config.zero_concurrency"
+    );
 }
 
 #[test]
@@ -20,7 +23,10 @@ fn configuration_rejects_zero_step_budget() {
         max_task_steps: 0,
         ..RuntimeConfig::default()
     };
-    assert_eq!(config.validate().unwrap_err().code(), "config.zero_step_budget");
+    assert_eq!(
+        config.validate().unwrap_err().code(),
+        "config.zero_step_budget"
+    );
 }
 
 #[test]
@@ -29,7 +35,10 @@ fn configuration_rejects_memory_below_minimum() {
         max_memory_bytes: RuntimeConfig::MIN_MEMORY_BYTES - 1,
         ..RuntimeConfig::default()
     };
-    assert_eq!(config.validate().unwrap_err().code(), "config.memory_below_minimum");
+    assert_eq!(
+        config.validate().unwrap_err().code(),
+        "config.memory_below_minimum"
+    );
 }
 
 #[test]

@@ -594,3 +594,15 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **L0-C-001 verification:** GitHub Actions run #468 (ID `49021468980`) completed successfully on code/test commit `f95f975c2012b93596f43b6e1ae02f2f188aff90`: formatting passed, Clippy passed with warnings denied, and the full workspace suite passed **172 tests across 22 test targets, 0 failures**. The two new redaction-boundary tests passed; the existing trusted-publication and trusted-authority integration suites also passed with the required receipt resolver.
 - **Scope remains intentionally partial:** this green result verifies the Core interface and publication-time digest/scope checks using test resolvers. It does **not** verify a durable authenticated redaction receipt store, reviewer-key/HMAC lifecycle for those receipts, receipt revocation, or removal of the direct dataset-builder bypass. L0-C remains open and production ingestion remains disabled.
+
+
+### SAKURA-L0-C-002 — Durable authenticated redaction authority (TDD start)
+- **Status:** Test-first contract committed; implementation pending.
+- **Branch:** `research/f1-feasibility`
+- **Test-first commit:** `884a4726b9e405069d647c2b44023a326d475798` adds `crates/sakura-core/tests/redaction_authority.rs`.
+- **Contract under test:** Persist payload-bound redaction receipt metadata in SQLite; require reviewer HMAC proofs for registration and revocation; consume operation-specific nonces transactionally; resolve receipts only while active; never persist raw input/target content.
+- **Expected API additions:** `ReviewerProof::redaction_review_scope_sha256`, `ReviewerProof::redaction_revocation_scope_sha256`, `SqliteAuthorityStore::register_redaction_review_authenticated`, `SqliteAuthorityStore::revoke_redaction_review_authenticated`, and `RedactionReviewResolver` implementation for `SqliteAuthorityStore`.
+- **Migration requirement:** schema v2 to v3; existing v2 governance/evidence rows are not redaction receipts and cannot satisfy the new resolver. Expand the reviewer nonce operation constraint without weakening replay protection.
+- **Tests added:** durable receipt round-trip, invalid HMAC rejection, nonce replay rejection, and revocation hiding the receipt from resolver lookups.
+- **Verification:** Test-first commit created. Workflow run lookup has not yet returned a run; no RED/CI failure or test-pass claim is made. No implementation or production ingestion activation.
+- **Next action:** Obtain the test-first CI result, then implement the smallest migration and receipt-store contract. Keep `main` untouched; no merge or PR.

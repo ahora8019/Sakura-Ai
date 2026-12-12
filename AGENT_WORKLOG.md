@@ -489,3 +489,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Still unknown:** Exact Android/MIUI/HyperOS version, Termux installation/state, runtime ABI, free RAM, free storage, Rust/Cargo versions, and build tools.
 - **Next action:** Obtain a read-only Termux diagnostic snapshot before installing dependencies or compiling. Do not assume the environment is already available on this phone.
 - **Verification:** Research and worklog changes fetched back from GitHub. Documentation only; no device build, benchmark, or training run.
+
+
+### SAKURA-PLAN-001 — Post-foundation implementation sequence
+- **Status:** Plan documented; implementation milestones not started by this entry.
+- **Branch:** `research/f1-feasibility`
+- **Files added:** `docs/IMPLEMENTATION_SEQUENCE.md`.
+- **Files updated:** `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
+- **Audit basis:** Read `AGENTS.md`, `docs/MASTER_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/LEARNING_ARCHITECTURE.md`, `docs/research/RUST_ML_BACKEND_RESEARCH.md`, and current workspace manifests from this branch.
+- **Findings:** F2 still has open shared error/logging/versioning conventions and an unresolved Windows support scope. L0 still trusts callers to supply reviewed/redacted content and production ingestion remains blocked on host identity/key/time/security controls. F3 tokenizer, F3.5 model/training contracts, model implementation, training loop, checkpointing, and inference remain future work.
+- **Sequencing decision:** Close portable F2/L0 contracts, specify and test the multilingual tokenizer, and define backend-neutral tiny-model/checkpoint contracts before the first Redmi 13C 4G validation. Run the short Android Rust + CPU tensor/autodiff compatibility gate before framework-specific neural implementation or training.
+- **Safety boundary:** No main changes, merge, PR, production ingestion, external training corpus, paid infrastructure, or model-weight adoption. No device build or benchmark was run.
+- **Verification:** Documentation changes are to be fetched back from GitHub. No executable tests are applicable to this documentation-only plan.
+- **Next task:** SAKURA-F2-C-001 — audit Core error, logging, and artifact-versioning conventions; propose the smallest tested implementation plan before changing behavior.

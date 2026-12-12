@@ -565,3 +565,14 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **SAKURA-F2-C-003 regression diagnosis:** Run #442 (ID `49019951888`) passed formatting and Clippy but exposed two test-fixture defects: the newly added legacy fixtures contained a literal backslash-plus-`n` instead of a newline terminator, so the event store correctly rejected them as incomplete records before reaching version parsing. Corrected the fixtures in commit `79ebd771373add77b0ed6b5777b21637b80debd0`. Run #445 (ID `49020079084`) is the verification run for this correction; formatting has passed, Clippy is in progress, and tests are pending.
+
+
+### SAKURA-F2-C — Foundation conventions and platform scope review
+- **Status:** Documentation and implementation scope closed; final branch CI verification pending for the documentation-only updates.
+- **Branch:** `research/f1-feasibility`; no main changes, merge, or PR.
+- **SAKURA-F2-C-003 verification:** GitHub Actions run #445 (ID `49020079084`) completed successfully on event-store fixture correction commit `79ebd771373add77b0ed6b5777b21637b80debd0`: formatting passed, Clippy passed with warnings denied, and the full workspace suite passed **170 tests across 21 test targets, 0 failures**.
+- **Platform decision:** Added ADR-0002. F2's verified CI baseline is Linux on `ubuntu-latest`; Windows/macOS are unvalidated, not declared unsupported. This is not a Linux-only product decision. Dedicated platform CI and process/filesystem coverage are required before claiming Windows/macOS support. Android remains separately gated by the planned device compatibility test.
+- **Error/logging/versioning conventions:** Consolidated the Core contract in `docs/ARCHITECTURE.md`: stable `code()`, safe `Display` output, typed `Error::source()` chaining where appropriate, scalar-only structured telemetry, and explicit event-record compatibility (legacy v0 read + v1 writes).
+- **Process-worker review:** Documented that timeout kills only the direct child; descendants may survive; scheduler cancellation is not propagated to a running child; process separation is not a sandbox. OS sandboxing, process-tree cleanup, and resource restrictions remain F7 work.
+- **Files updated:** `docs/decisions/ADR-0002-platform-support-scope.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/IMPLEMENTATION_SEQUENCE.md`, `AGENT_WORKLOG.md`.
+- **Next:** Verify final docs/worklog fetch-back and CI. Then proceed to SAKURA-L0-C review/redaction boundary; production ingestion remains disabled.

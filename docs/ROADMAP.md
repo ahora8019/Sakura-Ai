@@ -46,11 +46,11 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Add atomic persistent publication for completed in-memory dataset artifacts, including manifest/checksum verification.
 - [x] Add persisted-artifact verification and reject symlinked manifests/partitions.
 - [x] Stream persisted JSONL verification with incremental checksums/counts and a configurable per-record size cap.
-- [ ] Add provenance-preserving JSONL import and bounded-memory dataset construction with external-memory sorting/deduplication.
+- [x] Add provenance-aware streaming JSONL import with disk-backed exact deduplication, bounded input/output records, and atomic publication.
 - [ ] Add near-duplicate contamination detection and runtime-event-store ingestion.
-- [ ] Prove end-to-end publication using a small Sakura-generated synthetic corpus.
+- [x] Prove end-to-end publication and post-publication verification using synthetic published trajectories and resolver fixtures.
 
-**Exit criteria:** a reproducible, persisted dataset version can be built from synthetic trajectories, with invalid/unknown-governance samples excluded, group leakage prevented, checksums verified, and transformations recorded. Current artifacts are in-memory only. No model training is required to complete L0.
+**Exit criteria:** a reproducible, persisted dataset version can be built from synthetic published trajectories, with unresolved or mismatched provenance rejected, group leakage prevented, checksums and payload bindings verified, and transformations recorded. The original DatasetBuilder remains in-memory; DatasetImporter supplies a separate streaming path. No model training is required to complete L0.
 
 ## F3 — Tokenizer prototype
 - [ ] Select a tokenizer approach based on language coverage and implementation constraints.

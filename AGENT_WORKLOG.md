@@ -8,9 +8,9 @@ This file preserves concise, factual project continuity across agents and sessio
 - Default branch: `main`
 - Active foundation branch: `foundation/architecture-v0.1`
 - Visibility: Private
-- Current milestone: F2 — Rust foundation (in progress; runtime and worker integration are being built ahead of model training).
-- Implementation status: Rust core includes policy, Tool/Agent contracts, validated runtime config, task lifecycle, bounded scheduler, synchronous worker executor, structured event-sink interfaces, fail-closed trajectory eligibility, deterministic/incremental dataset pipelines, trusted publication adapter, and persisted dataset quality decisions. No tokenizer, model, or training loop exists yet.
-- Provisional backend candidate: Burn 0.22.x + Flex CPU; Candle remains the principal alternative; no production backend decision is approved.
+- Current milestone: HEART-003 — neural compute backend qualification (in progress; isolated Burn Flex CPU benchmark; no production backend decision).
+- Implementation status: Rust core includes policy/runtime/worker infrastructure, a deterministic 256-class linear training proof (HEART-001), versioned atomic checkpoint save/load (HEART-002), and an isolated HEART-003 numerical/benchmark prototype. No tokenizer or production-scale language model exists.
+- Backend evaluation: Burn 0.22.1 + Flex CPU is under controlled qualification against the hand-written pure-Rust reference. CubeCL CPU is a distinct backend; Candle is not being evaluated unless a concrete blocker/advantage emerges. No production backend is approved.
 - Product direction: Rust-first, Linux primary, Windows secondary, project-owned model weights trained from random initialization.
 - Specialist scope: software engineering, project management, cybersecurity, digital art, animation, Blender/3D production, video editing, game intelligence, and modality-specific creative media generation.
 - Autonomy direction: owner-governed product preferences; no hidden third-party provider policy veto; execute allowed and feasible requests and report actual blockers accurately.

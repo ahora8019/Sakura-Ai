@@ -140,8 +140,11 @@ impl BaselineMetrics {
                         -probability.ln()
                     })
                     .sum::<f64>()
-                    / split.held_out.iter().filter(|row| row.pattern == *pattern).count()
-                        as f64;
+                    / split
+                        .held_out
+                        .iter()
+                        .filter(|row| row.pattern == *pattern)
+                        .count() as f64;
                 PatternBaseline {
                     cross_entropy: loss,
                 }
@@ -267,11 +270,7 @@ impl Heart005Model {
 
     /// One optimizer step is one deterministic mini-batch update. The full
     /// requested budget is validated before any parameter mutation.
-    pub fn train(
-        &mut self,
-        split: &DatasetSplit,
-        steps: u32,
-    ) -> Result<(), Heart005Error> {
+    pub fn train(&mut self, split: &DatasetSplit, steps: u32) -> Result<(), Heart005Error> {
         if split.train.is_empty() || split.held_out.is_empty() {
             return Err(Heart005Error::InvalidInput);
         }
@@ -396,13 +395,17 @@ impl Heart005Model {
             output_weights: self.output_weights.clone(),
             output_bias: self.output_bias.clone(),
         };
-        let bytes = serde_json::to_vec(&checkpoint).map_err(|_| Heart005Error::InvalidCheckpoint)?;
+        let bytes =
+            serde_json::to_vec(&checkpoint).map_err(|_| Heart005Error::InvalidCheckpoint)?;
         if bytes.len() as u64 > MAX_CHECKPOINT_BYTES {
             return Err(Heart005Error::CheckpointTooLarge);
         }
 
         let path = path.as_ref();
-        let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        let parent = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
         let file_name = path.file_name().ok_or(Heart005Error::Io)?.to_string_lossy();
         let temp_path = temporary_path(parent, &file_name);
         let result = (|| {
@@ -547,8 +550,7 @@ impl Heart005Model {
 
         for feature in 0..INPUT_SIZE {
             for unit in 0..HIDDEN_SIZE {
-                input_gradient[feature * HIDDEN_SIZE + unit] +=
-                    input[feature] * hidden_delta[unit];
+                input_gradient[feature * HIDDEN_SIZE + unit] += input[feature] * hidden_delta[unit];
             }
         }
         for class in 0..VOCABULARY_SIZE {

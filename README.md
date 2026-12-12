@@ -4,10 +4,18 @@
 
 **An independent, Rust-first AI research and engineering project.**
 
-[![Project Stage](https://img.shields.io/badge/stage-architecture%20%26%20research-8A5CF6)](https://github.com/ahora8019/Sakura-Ai)
-[![Primary Language](https://img.shields.io/badge/primary%20language-Rust-orange?logo=rust)](https://www.rust-lang.org/)
-[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows-5572A5)](https://github.com/ahora8019/Sakura-Ai)
-[![Repository](https://img.shields.io/badge/repository-private-lightgrey?logo=github)](https://github.com/ahora8019/Sakura-Ai)
+[![Project Stage](https://img.shields.io/badge/stage-architecture%20%26%20research-8A5CF6?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
+[![Primary Language](https://img.shields.io/badge/primary%20language-Rust-orange?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![Research](https://img.shields.io/badge/focus-AI%20research-2563EB?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
+[![Architecture](https://img.shields.io/badge/architecture-modular-0F766E?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
+[![Training](https://img.shields.io/badge/model%20goal-from--scratch-7C3AED?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
+[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows-5572A5?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/ahora8019/Sakura-Ai)
+[![Repository](https://img.shields.io/badge/repository-private-lightgrey?style=for-the-badge&logo=github)](https://github.com/ahora8019/Sakura-Ai)
+
+[![Made with Rust](https://img.shields.io/badge/built%20with-Rust-orange?logo=rust)](https://www.rust-lang.org/)
+[![AI](https://img.shields.io/badge/domain-Artificial%20Intelligence-6D28D9)](https://github.com/ahora8019/Sakura-Ai)
+[![Status](https://img.shields.io/badge/status-in%20development-blue)](https://github.com/ahora8019/Sakura-Ai)
+[![Contributions](https://img.shields.io/badge/contributions-not%20open-lightgrey)](https://github.com/ahora8019/Sakura-Ai)
 
 </div>
 

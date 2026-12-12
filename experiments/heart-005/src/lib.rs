@@ -11,12 +11,17 @@ pub const HIDDEN_SIZE: usize = 48;
 pub const INPUT_SIZE: usize = 21;
 pub const PARAMETER_COUNT: usize =
     INPUT_SIZE * HIDDEN_SIZE + HIDDEN_SIZE + HIDDEN_SIZE * VOCABULARY_SIZE + VOCABULARY_SIZE;
-pub const MAX_TRAINING_STEPS: u32 = 20_000;
+pub const MAX_TRAINING_STEPS: u32 = 100_000;
 pub const MAX_CHECKPOINT_BYTES: u64 = 2 * 1024 * 1024;
 const BATCH_SIZE: usize = 16;
-const LEARNING_RATE: f64 = 0.025;
-const WEIGHT_DECAY: f64 = 0.0015;
-const CHECKPOINT_VERSION: u32 = 1;
+pub const LEARNING_RATE: f64 = 0.01;
+pub const WEIGHT_DECAY: f64 = 0.0;
+pub const ACTIVATION_NAME: &str = "tanh";
+pub const OPTIMIZER_NAME: &str = "adam";
+const ADAM_BETA1: f64 = 0.9;
+const ADAM_BETA2: f64 = 0.999;
+const ADAM_EPSILON: f64 = 1e-8;
+const CHECKPOINT_VERSION: u32 = 2;
 const RULE_SET_VERSION: u32 = 1;
 const VOCABULARY: &str = "abcdef";
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
@@ -231,6 +236,8 @@ struct CheckpointV1 {
     hidden_bias: Vec<f64>,
     output_weights: Vec<f64>,
     output_bias: Vec<f64>,
+    first_moments: Vec<f64>,
+    second_moments: Vec<f64>,
 }
 
 #[derive(Debug, Clone)]
@@ -241,6 +248,8 @@ pub struct Heart005Model {
     hidden_bias: Vec<f64>,
     output_weights: Vec<f64>,
     output_bias: Vec<f64>,
+    first_moments: Vec<f64>,
+    second_moments: Vec<f64>,
 }
 
 impl Heart005Model {
@@ -262,6 +271,8 @@ impl Heart005Model {
             hidden_bias: vec![0.0; HIDDEN_SIZE],
             output_weights,
             output_bias: vec![0.0; VOCABULARY_SIZE],
+            first_moments: vec![0.0; PARAMETER_COUNT],
+            second_moments: vec![0.0; PARAMETER_COUNT],
         })
     }
 
@@ -309,19 +320,26 @@ impl Heart005Model {
                 );
             }
 
-            let scale = LEARNING_RATE / BATCH_SIZE as f64;
-            for (weight, gradient) in self.input_weights.iter_mut().zip(input_gradient) {
-                *weight = *weight * (1.0 - LEARNING_RATE * WEIGHT_DECAY) - scale * gradient;
-            }
-            for (bias, gradient) in self.hidden_bias.iter_mut().zip(hidden_bias_gradient) {
-                *bias -= scale * gradient;
-            }
-            for (weight, gradient) in self.output_weights.iter_mut().zip(output_gradient) {
-                *weight = *weight * (1.0 - LEARNING_RATE * WEIGHT_DECAY) - scale * gradient;
-            }
-            for (bias, gradient) in self.output_bias.iter_mut().zip(output_bias_gradient) {
-                *bias -= scale * gradient;
-            }
+            let mut gradients = Vec::with_capacity(PARAMETER_COUNT);
+            gradients.extend(input_gradient.into_iter().map(|value| value / BATCH_SIZE as f64));
+            gradients.extend(hidden_bias_gradient.into_iter().map(|value| value / BATCH_SIZE as f64));
+            gradients.extend(output_gradient.into_iter().map(|value| value / BATCH_SIZE as f64));
+            gradients.extend(output_bias_gradient.into_iter().map(|value| value / BATCH_SIZE as f64));
+
+            let mut parameters = Vec::with_capacity(PARAMETER_COUNT);
+            parameters.extend_from_slice(&self.input_weights);
+            parameters.extend_from_slice(&self.hidden_bias);
+            parameters.extend_from_slice(&self.output_weights);
+            parameters.extend_from_slice(&self.output_bias);
+            adam_update(&mut parameters, &gradients, &mut self.first_moments, &mut self.second_moments, self.training_steps + 1);
+            let mut cursor = 0;
+            self.input_weights.copy_from_slice(&parameters[cursor..cursor + self.input_weights.len()]);
+            cursor += self.input_weights.len();
+            self.hidden_bias.copy_from_slice(&parameters[cursor..cursor + self.hidden_bias.len()]);
+            cursor += self.hidden_bias.len();
+            self.output_weights.copy_from_slice(&parameters[cursor..cursor + self.output_weights.len()]);
+            cursor += self.output_weights.len();
+            self.output_bias.copy_from_slice(&parameters[cursor..cursor + self.output_bias.len()]);
             self.training_steps += 1;
         }
         Ok(())
@@ -403,6 +421,8 @@ impl Heart005Model {
             hidden_bias: self.hidden_bias.clone(),
             output_weights: self.output_weights.clone(),
             output_bias: self.output_bias.clone(),
+            first_moments: self.first_moments.clone(),
+            second_moments: self.second_moments.clone(),
         };
         let bytes =
             serde_json::to_vec(&checkpoint).map_err(|_| Heart005Error::InvalidCheckpoint)?;
@@ -464,6 +484,8 @@ impl Heart005Model {
             || checkpoint.output_size != VOCABULARY_SIZE
             || checkpoint.rule_set_version != RULE_SET_VERSION
             || checkpoint.training_steps > u64::from(MAX_TRAINING_STEPS)
+            || checkpoint.first_moments.len() != PARAMETER_COUNT
+            || checkpoint.second_moments.len() != PARAMETER_COUNT
             || checkpoint.input_weights.len() != INPUT_SIZE * HIDDEN_SIZE
             || checkpoint.hidden_bias.len() != HIDDEN_SIZE
             || checkpoint.output_weights.len() != HIDDEN_SIZE * VOCABULARY_SIZE
@@ -474,6 +496,8 @@ impl Heart005Model {
                 .chain(checkpoint.hidden_bias.iter())
                 .chain(checkpoint.output_weights.iter())
                 .chain(checkpoint.output_bias.iter())
+                .chain(checkpoint.first_moments.iter())
+                .chain(checkpoint.second_moments.iter())
                 .all(|value| value.is_finite())
         {
             return Err(Heart005Error::InvalidCheckpoint);
@@ -486,6 +510,8 @@ impl Heart005Model {
             hidden_bias: checkpoint.hidden_bias,
             output_weights: checkpoint.output_weights,
             output_bias: checkpoint.output_bias,
+            first_moments: checkpoint.first_moments,
+            second_moments: checkpoint.second_moments,
         })
     }
 
@@ -497,7 +523,7 @@ impl Heart005Model {
             for (feature, input_value) in input.iter().enumerate() {
                 activation += input_value * self.input_weights[feature * HIDDEN_SIZE + unit];
             }
-            *value = activation.max(0.0);
+            *value = activation.tanh();
         }
 
         let mut logits = [0.0; VOCABULARY_SIZE];
@@ -528,7 +554,7 @@ impl Heart005Model {
                 activation += input[feature] * self.input_weights[feature * HIDDEN_SIZE + unit];
             }
             hidden_pre[unit] = activation;
-            hidden[unit] = activation.max(0.0);
+            hidden[unit] = activation.tanh();
         }
 
         let mut logits = [0.0; VOCABULARY_SIZE];
@@ -551,10 +577,9 @@ impl Heart005Model {
                     hidden[unit] * output_delta[class];
                 delta += self.output_weights[unit * VOCABULARY_SIZE + class] * output_delta[class];
             }
-            if hidden_pre[unit] > 0.0 {
-                hidden_delta[unit] = delta;
-                hidden_bias_gradient[unit] += delta;
-            }
+            let derivative = 1.0 - hidden[unit] * hidden[unit];
+            hidden_delta[unit] = delta * derivative;
+            hidden_bias_gradient[unit] += hidden_delta[unit];
         }
 
         for feature in 0..INPUT_SIZE {
@@ -565,6 +590,29 @@ impl Heart005Model {
         for class in 0..VOCABULARY_SIZE {
             output_bias_gradient[class] += output_delta[class];
         }
+    }
+}
+
+fn adam_update(
+    parameters: &mut [f64],
+    gradients: &[f64],
+    first_moments: &mut [f64],
+    second_moments: &mut [f64],
+    step: u64,
+) {
+    debug_assert_eq!(parameters.len(), gradients.len());
+    debug_assert_eq!(parameters.len(), first_moments.len());
+    debug_assert_eq!(parameters.len(), second_moments.len());
+    let beta1_correction = 1.0 - ADAM_BETA1.powf(step as f64);
+    let beta2_correction = 1.0 - ADAM_BETA2.powf(step as f64);
+    for index in 0..parameters.len() {
+        let gradient = gradients[index];
+        first_moments[index] = ADAM_BETA1 * first_moments[index] + (1.0 - ADAM_BETA1) * gradient;
+        second_moments[index] = ADAM_BETA2 * second_moments[index] + (1.0 - ADAM_BETA2) * gradient * gradient;
+        let first_hat = first_moments[index] / beta1_correction;
+        let second_hat = second_moments[index] / beta2_correction;
+        parameters[index] -= LEARNING_RATE * first_hat / (second_hat.sqrt() + ADAM_EPSILON);
+        if WEIGHT_DECAY > 0.0 { parameters[index] *= 1.0 - LEARNING_RATE * WEIGHT_DECAY; }
     }
 }
 

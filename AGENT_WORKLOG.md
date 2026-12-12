@@ -400,3 +400,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **CI correction:** GitHub Actions run #389 (ID `48995296255`) on implementation commit `67e2f16667be0b52a55ade1e2599f7c54da5b522` failed at `cargo fmt --all -- --check` only; Clippy and tests were skipped. Applied the exact rustfmt changes to the authority module and reviewer governance tests. The next run is the executable verification gate.
+
+
+- **CI correction 2:** GitHub Actions run #390 (ID `48995367736`) on formatting commit `c5b4ca790252e30c74a80c7aeff2da348db81751` found one remaining rustfmt difference in the public re-export line in `lib.rs`; Clippy/tests were skipped. The re-export is now formatted and the internal `AuthenticatedReviewer` type is no longer exported. Awaiting the next CI run.

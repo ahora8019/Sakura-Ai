@@ -85,6 +85,12 @@ impl DatasetStore {
             operation: "create_root",
         })?;
         let dataset_parent = canonical_root.join(dataset_id);
+        let parent_metadata = fs::symlink_metadata(&dataset_parent).map_err(|_| {
+            DatasetStoreError::Io { operation: "create_parent" }
+        })?;
+        if parent_metadata.file_type().is_symlink() || !parent_metadata.is_dir() {
+            return Err(DatasetStoreError::InvalidPathComponent);
+        }
         let canonical_parent = fs::canonicalize(&dataset_parent).map_err(|_| {
             DatasetStoreError::Io { operation: "create_parent" }
         })?;
@@ -100,7 +106,14 @@ impl DatasetStore {
             return Err(DatasetStoreError::InvalidPathComponent);
         }
 
-        let manifest_bytes = fs::read(published_path.join("manifest.json")).map_err(|_| {
+        let manifest_path = published_path.join("manifest.json");
+        let manifest_metadata = fs::symlink_metadata(&manifest_path).map_err(|_| {
+            DatasetStoreError::Io { operation: "read_manifest" }
+        })?;
+        if manifest_metadata.file_type().is_symlink() || !manifest_metadata.is_file() {
+            return Err(DatasetStoreError::InvalidPathComponent);
+        }
+        let manifest_bytes = fs::read(manifest_path).map_err(|_| {
             DatasetStoreError::Io { operation: "read_manifest" }
         })?;
         let manifest: DatasetManifest = serde_json::from_slice(&manifest_bytes)

@@ -1,1 +1,46 @@
-# Sakura-Ai
+# Sakura AI 🌸
+
+An independent, Rust-first, modular AI research and engineering project.
+
+Sakura AI aims to develop project-owned model weights trained from random initialization, coordinated by a modular core and specialist capabilities. It is designed to grow from reproducible small-scale experiments toward a tool-using specialist system.
+
+## Initial specialist domains
+
+- Software engineering
+- Project management
+- Defensive and authorized cybersecurity
+- Digital art and concept design
+- 2D/3D animation and Blender production
+- Video and audio post-production
+- Game understanding, strategy, and permitted interaction
+
+Specialists are capability modules, not automatically separate neural models. Each capability must be validated with dedicated tools and evaluations.
+
+## Project principles
+
+- Rust-first implementation
+- Linux primary, Windows secondary
+- Independent model-training objective
+- Hardware-aware CPU/RAM/GPU/VRAM management
+- Modular architecture and measurable acceptance criteria
+- Safe, permissioned tool execution
+- Reproducible experiments and transparent limitations
+
+## Documentation
+
+- [Master Specification](docs/MASTER_SPEC.md)
+- [System Architecture](docs/ARCHITECTURE.md)
+- [Development Roadmap](docs/ROADMAP.md)
+- [Agent Instructions](AGENTS.md)
+- [Agent Worklog](AGENT_WORKLOG.md)
+
+## Current status
+
+**Milestone:** F0 — Repository foundation  
+**Implementation:** Architecture and project documentation only. No executable Rust engine or trained model exists yet.
+
+See the roadmap for the next research and implementation milestones.
+
+## Development
+
+All architectural and behavior changes should be made on focused branches, reviewed, and tested before merging into `main`. See [AGENTS.md](AGENTS.md) for the contribution and agent-continuity protocol.

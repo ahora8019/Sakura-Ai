@@ -223,7 +223,7 @@ impl TrajectoryCandidate {
 #[cfg(test)]
 mod tests {
     use super::{
-        GovernanceAssessment, GovernanceStatus, LearningError, QualityStatus, TrajectoryCandidate,
+        GovernanceAssessment, GovernanceStatus, LearningError, TrajectoryCandidate,
     };
 
     #[test]

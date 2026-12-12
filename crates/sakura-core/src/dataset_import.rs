@@ -14,7 +14,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::dataset::{
-    DatasetConfig, DatasetError, DatasetManifest, DatasetSplit, DATASET_SCHEMA_VERSION_V2,
+    training_payload_sha256, DatasetConfig, DatasetError, DatasetManifest, DatasetSplit,
+    DATASET_SCHEMA_VERSION_V2,
 };
 use crate::dataset_store::{DatasetStore, DatasetStoreError};
 use crate::learning::PublishedTrajectory;
@@ -834,21 +835,6 @@ fn read_bounded_line<R: BufRead>(
             return Ok(Some((line, true)));
         }
     }
-}
-
-/// Computes the canonical digest for a reviewed training input/target pair.
-///
-/// The two UTF-8 fields are length-prefixed before hashing, so pairs such as
-/// ("ab", "c") and ("a", "bc") cannot share the same encoded byte sequence.
-#[must_use]
-pub fn training_payload_sha256(input: &str, target: &str) -> String {
-    let mut hasher = Sha256::new();
-    for field in [input, target] {
-        let bytes = field.as_bytes();
-        hasher.update((bytes.len() as u64).to_be_bytes());
-        hasher.update(bytes);
-    }
-    digest_hex(&hasher.finalize())
 }
 
 fn content_hash(task_type: &str, capability: &str, input: &str, target: &str) -> [u8; 32] {

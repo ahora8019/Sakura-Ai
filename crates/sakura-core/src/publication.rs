@@ -81,6 +81,34 @@ pub struct TrustedPublicationRequest {
     pub event_sequence_end: u64,
     pub task_id: String,
     pub governance_evidence: GovernanceEvidence,
+    /// Opaque reference to the separately reviewed redaction receipt.
+    pub redaction_evidence_ref: String,
+}
+
+/// Immutable metadata proving that a reviewer approved the exact redacted
+/// payload under a named redaction policy. Raw content is never stored here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RedactionReviewEvidence {
+    pub evidence_ref: String,
+    pub reviewer_ref: String,
+    pub trajectory_id: String,
+    pub task_id: String,
+    pub source_ref: String,
+    pub group_id: String,
+    pub policy_id: String,
+    pub policy_version: String,
+    /// SHA-256 of the canonical input/target payload after redaction.
+    pub payload_sha256: String,
+    pub approved: bool,
+}
+
+/// Resolves redaction-review receipts from the host's trusted authority store.
+/// Implementations must return canonical persisted evidence, not request data.
+pub trait RedactionReviewResolver {
+    fn resolve_redaction_review(
+        &self,
+        evidence_ref: &str,
+    ) -> Result<Option<RedactionReviewEvidence>, SourceAuthorityError>;
 }
 
 /// A trusted source record binds a source reference to one event log and
@@ -153,6 +181,9 @@ pub enum TrustedPublicationError {
     GovernanceNotApproved,
     GovernanceEvidenceNotFound,
     GovernanceEvidenceMismatch,
+    RedactionReviewUnavailable,
+    RedactionNotApproved,
+    RedactionEvidenceMismatch,
     SourceNotAuthorized,
     SourceAuthorityUnavailable,
     SourceAuthorityIntegrityFailure,
@@ -176,6 +207,9 @@ impl TrustedPublicationError {
             Self::GovernanceNotApproved => "trusted_publication.governance_not_approved",
             Self::GovernanceEvidenceNotFound => "trusted_publication.governance_evidence_not_found",
             Self::GovernanceEvidenceMismatch => "trusted_publication.governance_evidence_mismatch",
+            Self::RedactionReviewUnavailable => "trusted_publication.redaction_review_unavailable",
+            Self::RedactionNotApproved => "trusted_publication.redaction_not_approved",
+            Self::RedactionEvidenceMismatch => "trusted_publication.redaction_evidence_mismatch",
             Self::SourceNotAuthorized => "trusted_publication.source_not_authorized",
             Self::SourceAuthorityUnavailable => "trusted_publication.authority_unavailable",
             Self::SourceAuthorityIntegrityFailure => {
@@ -221,6 +255,7 @@ pub struct TrustedPublicationService<'a> {
     registry: &'a ProvenanceRegistry,
     source_resolver: &'a dyn TrustedSourceResolver,
     governance_resolver: &'a dyn GovernanceEvidenceResolver,
+    redaction_resolver: Option<&'a dyn RedactionReviewResolver>,
 }
 
 impl<'a> TrustedPublicationService<'a> {
@@ -238,7 +273,18 @@ impl<'a> TrustedPublicationService<'a> {
             registry,
             source_resolver,
             governance_resolver,
+            redaction_resolver: None,
         }
+    }
+
+    /// Attach the host-controlled resolver for payload-bound redaction reviews.
+    #[must_use]
+    pub const fn with_redaction_review_resolver(
+        mut self,
+        resolver: &'a dyn RedactionReviewResolver,
+    ) -> Self {
+        self.redaction_resolver = Some(resolver);
+        self
     }
 
     /// Publishes only a reviewed candidate with fully approved governance
@@ -293,6 +339,37 @@ impl<'a> TrustedPublicationService<'a> {
         }
         if !evidence.is_fully_approved() {
             return Err(TrustedPublicationError::GovernanceNotApproved);
+        }
+
+        // A lifecycle flag and general privacy approval are not proof that the
+        // exact payload was redacted. Require a separately resolved receipt.
+        let redaction_ref = request.redaction_evidence_ref.trim();
+        if redaction_ref.is_empty() {
+            return Err(TrustedPublicationError::RedactionReviewUnavailable);
+        }
+        let redaction_resolver = self
+            .redaction_resolver
+            .ok_or(TrustedPublicationError::RedactionReviewUnavailable)?;
+        let redaction = redaction_resolver
+            .resolve_redaction_review(redaction_ref)
+            .map_err(map_authority_error)?
+            .ok_or(TrustedPublicationError::RedactionReviewUnavailable)?;
+        if !redaction.approved {
+            return Err(TrustedPublicationError::RedactionNotApproved);
+        }
+        let payload_sha256 =
+            crate::dataset::training_payload_sha256(&request.input, &request.target);
+        if redaction.evidence_ref != redaction_ref
+            || redaction.reviewer_ref != evidence.reviewer_ref
+            || redaction.trajectory_id != request.candidate.trajectory_id()
+            || redaction.task_id != request.task_id
+            || redaction.source_ref != request.source_ref
+            || redaction.group_id != request.group_id
+            || redaction.policy_id.trim().is_empty()
+            || redaction.policy_version.trim().is_empty()
+            || redaction.payload_sha256 != payload_sha256
+        {
+            return Err(TrustedPublicationError::RedactionEvidenceMismatch);
         }
 
         let candidate_range = request.candidate.event_sequence_range();

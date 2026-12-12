@@ -48,7 +48,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Stream persisted JSONL verification with incremental checksums/counts and a configurable per-record size cap.
 - [x] Add provenance-aware streaming JSONL import with disk-backed exact deduplication, bounded input/output records, and atomic publication.
 - [x] Add an append-only SQLite provenance registry implementing the persistent published-trajectory resolver.
-- [x] Add a trusted publication adapter that checks reviewed status, explicit governance evidence, event-range continuity/task ownership, and recomputed payload digest before registry insertion.
+- [x] Add a trusted publication adapter that checks reviewed status, event-range continuity/task ownership, and recomputed payload digest before registry insertion.\n- [x] Require host-authoritative source resolution and exact event-store/group binding before publication.\n- [x] Require governance evidence resolution and exact trajectory/task/source/group binding before publication.\n- [ ] Implement production durable source/governance authority stores, reviewer authentication, signatures, and revocation; current resolver traits are host-supplied contracts.
 - [x] Add deterministic cross-split normalized-equality quality reports and append-only Accepted/Quarantined/Rejected sidecar decisions.
 - [x] Verify persisted quality report bytes, report digest, row metadata, and current verified manifest before returning a stored decision.
 - [x] Prove end-to-end publication and post-publication verification using synthetic published trajectories and resolver fixtures.

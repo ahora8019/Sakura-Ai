@@ -478,3 +478,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Plan:** Confirm the 4G/5G variant and collect device diagnostics from Termux before choosing build features or running Burn Flex. Keep the first test CPU-only, short, and disposable; monitor temperature, battery, peak memory, build artifact size, and execution time.
 - **No execution claim:** No on-device build, benchmark, or training run has been performed yet.
 - **Next action:** Ask the Product Owner to confirm whether the phone is Redmi 13C 4G or 5G; then provide a read-only Termux inventory command and use its output to validate the Rust target/toolchain.
+
+
+### SAKURA-RESEARCH-004 — Redmi 13C 4G hardware profile
+- **Status:** 4G variant confirmed by Product Owner; runtime inventory pending.
+- **Branch:** `research/f1-feasibility`
+- **Confirmed device:** Xiaomi Redmi 13C 4G, 8 GB RAM.
+- **Vendor specifications checked:** MediaTek Helio G85; 2× Cortex-A75 up to 2.0 GHz + 6× Cortex-A55 up to 1.8 GHz; Mali-G52 MC2 GPU; LPDDR4X RAM; eMMC 5.1 storage. Source: Xiaomi official Redmi 13C specifications and support FAQ.
+- **Engineering implication:** First experiment remains CPU-only using Burn Flex. The presence of Mali-G52 does not establish that a supported Burn GPU backend is usable from this Android/Termux environment.
+- **Still unknown:** Exact Android/MIUI/HyperOS version, Termux installation/state, runtime ABI, free RAM, free storage, Rust/Cargo versions, and build tools.
+- **Next action:** Obtain a read-only Termux diagnostic snapshot before installing dependencies or compiling. Do not assume the environment is already available on this phone.
+- **Verification:** Research and worklog changes fetched back from GitHub. Documentation only; no device build, benchmark, or training run.

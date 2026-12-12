@@ -496,3 +496,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Compatibility:** The Heart-001 `HeartTrainer` execution contract and its training loop remain unchanged. No new dependency was added; existing serde/serde_json dependencies are reused.
 - **Verification status:** Implementation has been committed but has not yet passed CI. Do not mark HEART-002 complete until focused checkpoint tests and full format/Clippy/workspace tests pass. Inspect the new branch-head CI, fix actual failures, and record exact run IDs.
 - **Scope boundary:** No HEART-003 backend work, external data, tokenizer, L0 governance changes, PR, merge, or main-branch change.
+
+
+- **Formatting follow-up:** CI run #512 (ID `49028671226`) stopped at the formatting gate and reported only rustfmt layout differences in `heart.rs`; Clippy and tests were skipped. Those exact formatting differences were corrected in commit `0dcec6015c4f8bd805b4236ffefe5879804203e1`. The branch-head CI after this correction is the next verification gate.

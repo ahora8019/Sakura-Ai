@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use crate::{ConfigError, RuntimeConfig, TaskError, TaskRecord};
+use crate::{ConfigError, RuntimeConfig, TaskError, TaskRecord, WorkerRequest};
 
 /// Coordinates queued and active tasks without spawning threads or processes.
 /// A host runtime owns worker execution and calls the lifecycle methods below.
@@ -13,6 +13,7 @@ pub struct Scheduler {
     queue: VecDeque<String>,
     active: BTreeSet<String>,
     tasks: BTreeMap<String, TaskRecord>,
+    work_requests: BTreeMap<String, WorkerRequest>,
 }
 
 impl Scheduler {
@@ -29,11 +30,29 @@ impl Scheduler {
             queue: VecDeque::new(),
             active: BTreeSet::new(),
             tasks: BTreeMap::new(),
+            work_requests: BTreeMap::new(),
         })
     }
 
-    /// Accept a task or return it intact when the pending queue is full.
-    pub fn submit(&mut self, mut task: TaskRecord) -> Result<(), SchedulerError> {
+    /// Accept a task without assigning a worker request.
+    pub fn submit(&mut self, task: TaskRecord) -> Result<(), SchedulerError> {
+        self.submit_inner(task, None)
+    }
+
+    /// Accept a task together with the capability and input required by a worker.
+    pub fn submit_work(
+        &mut self,
+        task: TaskRecord,
+        request: WorkerRequest,
+    ) -> Result<(), SchedulerError> {
+        self.submit_inner(task, Some(request))
+    }
+
+    fn submit_inner(
+        &mut self,
+        mut task: TaskRecord,
+        request: Option<WorkerRequest>,
+    ) -> Result<(), SchedulerError> {
         let id = task.id().to_owned();
         if self.tasks.contains_key(&id) {
             return Err(SchedulerError::DuplicateTaskId { id });
@@ -45,8 +64,17 @@ impl Scheduler {
         task.queue("accepted by scheduler")
             .map_err(SchedulerError::Task)?;
         self.queue.push_back(id.clone());
-        self.tasks.insert(id, task);
+        self.tasks.insert(id.clone(), task);
+        if let Some(request) = request {
+            self.work_requests.insert(id, request);
+        }
         Ok(())
+    }
+
+    /// Return the immutable worker request attached to a task, if present.
+    #[must_use]
+    pub fn work_request(&self, id: &str) -> Option<&WorkerRequest> {
+        self.work_requests.get(id)
     }
 
     /// Start queued tasks in FIFO order until the configured active limit is met.

@@ -8,8 +8,8 @@ This file preserves concise, factual project continuity across agents and sessio
 - Default branch: `main`
 - Active foundation branch: `foundation/architecture-v0.1`
 - Visibility: Private
-- Current milestone: F1 — Feasibility research (partial; hardware validation remains open)
-- Implementation status: Initial executable Rust core contract exists; no model, tokenizer, or training pipeline yet.
+- Current milestone: F2 — Rust foundation (in progress; runtime and worker integration are being built ahead of model training).
+- Implementation status: Rust core includes policy, Tool/Agent contracts, validated runtime config, task lifecycle, bounded scheduler, synchronous worker executor, and structured event-sink interfaces. No model, tokenizer, or training pipeline exists yet.
 - Provisional backend candidate: Burn 0.22.x + Flex CPU; Candle remains the principal alternative; no production backend decision is approved.
 - Product direction: Rust-first, Linux primary, Windows secondary, project-owned model weights trained from random initialization.
 - Specialist scope: software engineering, project management, cybersecurity, digital art, animation, Blender/3D production, video editing, game intelligence, and modality-specific creative media generation.
@@ -115,20 +115,20 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 ### SAKURA-RUNTIME-002 — Bounded in-process scheduler
-- **Status:** Implemented on the foundation branch; CI verification pending.
+- **Status:** Implemented and CI-verified on the foundation branch.
 - **Goal:** Coordinate task admission, FIFO dispatch, bounded active leases, backpressure, cancellation, confirmation pauses, and terminal outcomes using the existing runtime configuration and task state machine.
 - **Branch:** `foundation/architecture-v0.1`
 - **Files added:** `crates/sakura-core/src/scheduler.rs`, `crates/sakura-core/tests/scheduler.rs`.
 - **Files updated:** `crates/sakura-core/src/lib.rs`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `README.md`, `AGENT_WORKLOG.md`.
 - **Implementation:** Added a FIFO pending queue, a configured maximum active-task count, a bounded pending-queue capacity, duplicate-ID protection, retained task records, step consumption, completion/failure/cancellation, and confirmation pause/resume. Queue overflow returns the original rejected task to the caller. Scheduler errors expose stable codes.
 - **TDD evidence:** The scheduler integration test file was committed before the scheduler implementation. The initial RED result was not independently captured by GitHub Actions before implementation; do not treat it as verified. Ten integration scenarios now cover concurrency limits, FIFO dispatch, backpressure and task recovery, duplicate IDs, cancellation, confirmation/capacity, step-budget failure, invalid configuration, retained audit records, and typed errors.
-- **Verification:** Source and tests were fetched back from GitHub. Workflow run `48932180106` (run #44) and run #52 exposed formatting-only failures; these were corrected. GitHub Actions run `48932295810` (run #54), on commit `22cf871f2d1dc56d6754165b0ae95ef7939bb771`, passed formatting, Clippy with warnings denied, and the full workspace test suite: 31 passed, 0 failed. The scheduler integration suite contributed 10 passing tests. The subsequent worklog-only update does not change executable source.
+- **Verification:** Source and tests were fetched back from GitHub. Workflow run `48932180106` (run #44) and run #52 exposed formatting-only failures; these were corrected. GitHub Actions run `48932295810` (run #54), on commit `22cf871f2d1dc56d6754165b0ae95ef7939bb771`, passed formatting, Clippy with warnings denied, and the full workspace test suite: 31 passed, 0 failed. The scheduler integration suite contributed 10 passing tests.
 - **Important boundary:** This is an in-process scheduler/control plane, not a worker pool. `dispatch_ready` issues active task IDs as execution leases; a host executor must perform the actual work and report outcomes. No threads, async runtime, process sandbox, persistence, or true parallel worker execution have been added. Active leases are bounded; actual resource consumption is not yet enforced.
 - **Next action:** Add a real worker-executor boundary and structured event-sink abstraction; keep process isolation and durable persistence as separate follow-up work.
 
 
 ### SAKURA-RUNTIME-003 — Capability-based worker execution and event sinks
-- **Status:** Implemented on the foundation branch; final CI verification pending.
+- **Status:** Implemented and CI-verified on the foundation branch.
 - **Goal:** Connect scheduled work to an actual in-process worker implementation, return its output, report typed failures, and expose structured lifecycle events.
 - **Branch:** `foundation/architecture-v0.1`
 - **Files added:** `crates/sakura-core/src/executor.rs`, `crates/sakura-core/tests/worker_executor.rs`.
@@ -138,6 +138,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Backpressure correction:** Queue overflow now preserves both the rejected task and its optional worker request. `SchedulerError::into_parts` recovers both, preventing silent loss of worker input.
 - **Events:** Added `RuntimeEvent`, `RuntimeEventKind`, `EventSink`, and `InMemoryEventSink`. Executor emits sequenced worker-started, task-completed, and task-failed events. The sequence is local to one executor instance.
 - **TDD evidence:** The worker-executor integration test file was committed before the implementation. The first CI attempt stopped at formatting before compilation, so no RED compile result is claimed. Nine integration cases now cover successful output, event ordering, missing capability, worker failure, missing work request, duplicate registration, scheduler capacity, sink behavior, and preservation of work input under queue backpressure.
-- **Verification:** Formatting-only CI failures were corrected from rustfmt output. Final formatting, Clippy, and full workspace tests are still pending on the latest branch head; no green result is claimed yet.
+- **Verification:** Formatting-only CI failures were corrected from rustfmt output. GitHub Actions run `48936952334` (run #76), on commit `f460690e92de66986cd7747c3a625ffd912210ec`, passed `cargo fmt --all -- --check`, Clippy with warnings denied, and the full workspace test suite: 40 passed, 0 failed. The worker-executor integration suite contributed 9 passing tests.
 - **Important boundaries:** The executor is synchronous and sequential, not a parallel worker pool. Workers run in-process without sandboxing. There is no preemptive cancellation of an in-flight worker, timeout enforcement, durable event storage, output persistence in TaskRecord, or process isolation. Do not register untrusted worker implementations.
 - **Next action:** Verify CI, then design isolated worker execution with cancellation-aware timeouts and a durable event store before exposing arbitrary tools or untrusted specialist code.

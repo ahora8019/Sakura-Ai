@@ -2,6 +2,8 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use rusqlite::Connection;
+
 use sakura_core::{
     AuthorityStoreError, HmacReviewerAuthenticator, RedactionReviewEvidence,
     RedactionReviewResolver, ReviewerAuthError, ReviewerKeyResolver, ReviewerProof,
@@ -162,6 +164,67 @@ fn redaction_receipt_registration_rejects_replayed_nonce_and_invalid_hmac() {
             ReviewerAuthError::InvalidSignature
         ))
     ));
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn schema_v2_migrates_to_v3_and_preserves_nonce_audit_rows() {
+    let root = root();
+    fs::create_dir_all(&root).unwrap();
+    let database = root.join("authority.sqlite3");
+    {
+        let _store = SqliteAuthorityStore::open(&database).unwrap();
+    }
+    {
+        let connection = Connection::open(&database).unwrap();
+        connection.execute(
+            "INSERT INTO reviewer_nonces(
+                reviewer_ref,key_id,nonce,operation,resource_ref,scope_sha256,
+                signature_sha256,issued_at,expires_at,consumed_at
+             ) VALUES('reviewer:legacy','key:legacy','nonce-legacy-000001',
+                      'record_evidence','evidence:legacy',?1,?1,90,200,100)",
+            [hex(&[7_u8; 32])],
+        ).unwrap();
+        connection.execute_batch("
+            DROP TRIGGER redaction_reviews_no_update;
+            DROP TRIGGER redaction_reviews_no_delete;
+            DROP TRIGGER redaction_review_revocations_no_update;
+            DROP TRIGGER redaction_review_revocations_no_delete;
+            DROP TABLE redaction_review_revocations;
+            DROP TABLE redaction_reviews;
+            DROP TRIGGER reviewer_nonces_no_update;
+            DROP TRIGGER reviewer_nonces_no_delete;
+            ALTER TABLE reviewer_nonces RENAME TO reviewer_nonces_v3;
+            CREATE TABLE reviewer_nonces (
+              reviewer_ref TEXT NOT NULL, key_id TEXT NOT NULL, nonce TEXT NOT NULL,
+              operation TEXT NOT NULL CHECK(operation IN ('record_evidence', 'revoke_evidence')),
+              resource_ref TEXT NOT NULL CHECK(length(trim(resource_ref)) > 0),
+              scope_sha256 TEXT NOT NULL CHECK(length(scope_sha256) = 64),
+              signature_sha256 TEXT NOT NULL CHECK(length(signature_sha256) = 64),
+              issued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER NOT NULL,
+              PRIMARY KEY (reviewer_ref, key_id, nonce)
+            ) WITHOUT ROWID;
+            INSERT INTO reviewer_nonces SELECT * FROM reviewer_nonces_v3;
+            DROP TABLE reviewer_nonces_v3;
+            CREATE TRIGGER reviewer_nonces_no_update BEFORE UPDATE ON reviewer_nonces BEGIN SELECT RAISE(ABORT, 'immutable'); END;
+            CREATE TRIGGER reviewer_nonces_no_delete BEFORE DELETE ON reviewer_nonces BEGIN SELECT RAISE(ABORT, 'immutable'); END;
+            PRAGMA user_version=2;
+        ").unwrap();
+    }
+
+    let _migrated = SqliteAuthorityStore::open(&database).unwrap();
+    let connection = Connection::open(&database).unwrap();
+    let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0)).unwrap();
+    let nonce_count: i64 = connection.query_row("SELECT COUNT(*) FROM reviewer_nonces", [], |row| row.get(0)).unwrap();
+    assert_eq!(version, 3);
+    assert_eq!(nonce_count, 1);
+    assert_eq!(
+        RedactionReviewResolver::resolve_redaction_review(
+            &_migrated,
+            "redaction:legacy"
+        ).unwrap(),
+        None
+    );
     fs::remove_dir_all(root).unwrap();
 }
 

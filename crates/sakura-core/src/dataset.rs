@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 use crate::learning::{EligibilityStatus, TrajectoryCandidate};
 
 const DATASET_SCHEMA_VERSION: &str = "sakura.dataset-example.v1";
+pub(crate) const DATASET_SCHEMA_VERSION_V2: &str = "sakura.dataset-example.v2";
 const BASIS_POINT_DENOMINATOR: u32 = 10_000;
 const SPLIT_STRATEGY: &str = "sha256_seeded_group_v1";
 const DEDUPLICATION_STRATEGY: &str = "exact_content_v1";

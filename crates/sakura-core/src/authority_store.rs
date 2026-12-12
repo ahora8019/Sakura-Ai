@@ -320,6 +320,110 @@ impl SqliteAuthorityStore {
         Ok(())
     }
 
+
+    pub fn register_redaction_review_authenticated(
+        &self,
+        evidence: &RedactionReviewEvidence,
+        proof: &ReviewerProof,
+        authenticator: &HmacReviewerAuthenticator<'_>,
+        now_unix_seconds: u64,
+    ) -> Result<(), AuthorityStoreError> {
+        validate_redaction_review(evidence)?;
+        if proof.operation != "record_redaction_review"
+            || proof.resource_ref != evidence.evidence_ref
+            || proof.scope_sha256 != ReviewerProof::redaction_review_scope_sha256(evidence)
+        {
+            return Err(AuthorityStoreError::Authentication(ReviewerAuthError::InvalidProof));
+        }
+        let reviewer = authenticator.authenticate(proof, now_unix_seconds)
+            .map_err(AuthorityStoreError::Authentication)?;
+        if reviewer.reviewer_ref != evidence.reviewer_ref {
+            return Err(AuthorityStoreError::ReviewerMismatch);
+        }
+        let recorded_at = i64::try_from(now_unix_seconds).map_err(|_| AuthorityStoreError::InvalidRecord)?;
+        let issued_at = i64::try_from(reviewer.issued_at).map_err(|_| AuthorityStoreError::InvalidRecord)?;
+        let expires_at = i64::try_from(reviewer.expires_at).map_err(|_| AuthorityStoreError::InvalidRecord)?;
+        let mut connection = self.connect()?;
+        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+        consume_nonce(&transaction, &reviewer, now_unix_seconds)?;
+        let inserted = transaction.execute(
+            "INSERT INTO redaction_reviews(
+                evidence_ref,reviewer_ref,trajectory_id,task_id,source_ref,group_id,
+                policy_id,policy_version,payload_sha256,approved,key_id,nonce,scope_sha256,
+                signature_sha256,issued_at,expires_at,recorded_at
+             ) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)
+             ON CONFLICT(evidence_ref) DO NOTHING",
+            params![evidence.evidence_ref,evidence.reviewer_ref,evidence.trajectory_id,evidence.task_id,
+                evidence.source_ref,evidence.group_id,evidence.policy_id,evidence.policy_version,
+                evidence.payload_sha256,i64::from(evidence.approved),reviewer.key_id,reviewer.nonce,
+                reviewer.scope_sha256,reviewer.signature_sha256,issued_at,expires_at,recorded_at],
+        ).map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+        if inserted == 0 { return Err(AuthorityStoreError::DuplicateEvidence); }
+        transaction.commit().map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+        Ok(())
+    }
+
+    pub fn revoke_redaction_review_authenticated(
+        &self,
+        evidence_ref: &str,
+        reason: &str,
+        proof: &ReviewerProof,
+        authenticator: &HmacReviewerAuthenticator<'_>,
+        now_unix_seconds: u64,
+    ) -> Result<(), AuthorityStoreError> {
+        if reason.trim().is_empty() { return Err(AuthorityStoreError::EmptyReason); }
+        if proof.operation != "revoke_redaction_review" || proof.resource_ref != evidence_ref
+            || proof.scope_sha256 != ReviewerProof::redaction_revocation_scope_sha256(evidence_ref, reason)
+        {
+            return Err(AuthorityStoreError::Authentication(ReviewerAuthError::InvalidProof));
+        }
+        let reviewer = authenticator.authenticate(proof, now_unix_seconds)
+            .map_err(AuthorityStoreError::Authentication)?;
+        let now = i64::try_from(now_unix_seconds).map_err(|_| AuthorityStoreError::InvalidRecord)?;
+        let mut connection = self.connect()?;
+        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+        consume_nonce(&transaction, &reviewer, now_unix_seconds)?;
+        let stored_reviewer: Option<String> = transaction.query_row(
+            "SELECT reviewer_ref FROM redaction_reviews WHERE evidence_ref=?1",
+            [evidence_ref], |row| row.get(0)
+        ).optional().map_err(|_| AuthorityStoreError::Database { operation: "query" })?;
+        let stored_reviewer = stored_reviewer.ok_or(AuthorityStoreError::EvidenceNotFound)?;
+        if stored_reviewer != reviewer.reviewer_ref { return Err(AuthorityStoreError::ReviewerMismatch); }
+        let inserted = transaction.execute(
+            "INSERT INTO redaction_review_revocations(evidence_ref,reviewer_ref,key_id,nonce,revoked_at,reason)
+             VALUES(?1,?2,?3,?4,?5,?6) ON CONFLICT(evidence_ref) DO NOTHING",
+            params![evidence_ref,reviewer.reviewer_ref,reviewer.key_id,reviewer.nonce,now,reason.trim()],
+        ).map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+        if inserted == 0 { return Err(AuthorityStoreError::AlreadyRevoked); }
+        transaction.commit().map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+        Ok(())
+    }
+
+    pub fn resolve_redaction_review(
+        &self,
+        reference: &str,
+    ) -> Result<Option<RedactionReviewEvidence>, AuthorityStoreError> {
+        if reference.trim().is_empty() { return Ok(None); }
+        let connection = self.connect()?;
+        connection.query_row(
+            "SELECT evidence_ref,reviewer_ref,trajectory_id,task_id,source_ref,group_id,
+                    policy_id,policy_version,payload_sha256,approved
+             FROM redaction_reviews rr
+             WHERE evidence_ref=?1 AND NOT EXISTS(
+                SELECT 1 FROM redaction_review_revocations rv WHERE rv.evidence_ref=rr.evidence_ref
+             )",
+            [reference],
+            |row| Ok(RedactionReviewEvidence {
+                evidence_ref: row.get(0)?, reviewer_ref: row.get(1)?, trajectory_id: row.get(2)?,
+                task_id: row.get(3)?, source_ref: row.get(4)?, group_id: row.get(5)?,
+                policy_id: row.get(6)?, policy_version: row.get(7)?, payload_sha256: row.get(8)?,
+                approved: row.get::<_, i64>(9)? == 1,
+            }),
+        ).optional().map_err(|_| AuthorityStoreError::Database { operation: "query" })
+    }
+
     /// Reads one immutable reviewer decision audit by its replay-protected identity.
     pub fn reviewer_decision(
         &self,
@@ -526,6 +630,12 @@ impl TrustedSourceResolver for SqliteAuthorityStore {
         SqliteAuthorityStore::resolve_source(self, r).map_err(map_error)
     }
 }
+
+impl RedactionReviewResolver for SqliteAuthorityStore {
+    fn resolve_redaction_review(&self, reference: &str) -> Result<Option<RedactionReviewEvidence>, SourceAuthorityError> {
+        SqliteAuthorityStore::resolve_redaction_review(self, reference).map_err(map_error)
+    }
+}
 impl GovernanceEvidenceResolver for SqliteAuthorityStore {
     fn resolve_evidence(
         &self,
@@ -589,6 +699,21 @@ impl ReviewerProof {
                 &evidence.group_id,
             ],
         )
+    }
+
+
+    #[must_use]
+    pub fn redaction_review_scope_sha256(e: &RedactionReviewEvidence) -> String {
+        scope_sha256(b"SAKURA-REDACTION-REVIEW-V1", &[
+            &e.evidence_ref, &e.reviewer_ref, &e.trajectory_id, &e.task_id, &e.source_ref,
+            &e.group_id, &e.policy_id, &e.policy_version, &e.payload_sha256,
+            if e.approved { "approved" } else { "denied" },
+        ])
+    }
+
+    #[must_use]
+    pub fn redaction_revocation_scope_sha256(evidence_ref: &str, reason: &str) -> String {
+        scope_sha256(b"SAKURA-REDACTION-REVOCATION-V1", &[evidence_ref, reason.trim()])
     }
 
     /// Computes the exact evidence/reason scope a reviewer must sign to revoke.
@@ -875,6 +1000,15 @@ fn map_error(e: AuthorityStoreError) -> SourceAuthorityError {
         } => SourceAuthorityError::Unavailable,
         _ => SourceAuthorityError::IntegrityFailure,
     }
+}
+
+fn validate_redaction_review(e: &RedactionReviewEvidence) -> Result<(), AuthorityStoreError> {
+    if [e.evidence_ref.as_str(),e.reviewer_ref.as_str(),e.trajectory_id.as_str(),e.task_id.as_str(),
+        e.source_ref.as_str(),e.group_id.as_str(),e.policy_id.as_str(),e.policy_version.as_str()]
+        .iter().any(|value| value.trim().is_empty())
+        || decode_signature(&e.payload_sha256).is_none()
+    { return Err(AuthorityStoreError::InvalidRecord); }
+    Ok(())
 }
 fn validate_evidence(e: &GovernanceEvidence) -> Result<(), AuthorityStoreError> {
     if [

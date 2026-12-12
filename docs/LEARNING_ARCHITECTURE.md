@@ -189,7 +189,7 @@ The builder does not perform PII detection/redaction or verify consent, authoriz
 
 GitHub Actions run #158 (ID 48942804346) passed formatting, Clippy with warnings denied, and all 81 tests after correcting two eligibility-test fixtures to satisfy the redaction precondition. Run #161 (ID 48942919656), which includes the end-to-end fixture, passed formatting, Clippy, and the full workspace suite: 82 passed, 0 failed. The latest verified source-code change is commit 14aaef7b195a562e5a2afc3c67b1564c432a0d89 on foundation/architecture-v0.1.
 
-The runtime event store is not automatically exported to this pipeline. DatasetBuilder still accepts all examples in a Vec and returns all split bytes in memory; exact duplicate tracking is also in-memory. The persistent writer now covers staged publication, checksum/count verification, immutable version paths, and filesystem sync attempts. It persists an already-built in-memory artifact: it does not bound peak memory, stream input, or remove the builder's O(N) sort/deduplication state. JSONL import, external sorting or a disk-backed deduplication index, runtime-event-store ingestion, and cross-process publication coordination remain future work. Tokenizer, model, optimizer, checkpoint manager, and training job do not exist yet.
+The runtime event store is not automatically exported to this pipeline. The original `DatasetBuilder` API still accepts all examples in a `Vec` and returns all split bytes in memory; its sort, exact-deduplication index, and final artifact remain O(N) in-memory. A separate `DatasetImporter` now provides a provenance-aware streaming path with a disk-backed exact-deduplication index and incremental partition writers; see Section 15. No near-duplicate detector or automatic runtime-event-store adapter exists yet. Tokenizer, model, optimizer, checkpoint manager, and training job do not exist yet.
 
 
 ## 13. Persistent dataset publication
@@ -201,7 +201,7 @@ The store validates dataset/version path components, checks that the serialized 
 This is atomic publication of a completed in-memory artifact, not bounded-memory dataset construction. The store currently targets filesystems that support directory syncing and same-filesystem atomic directory rename; cross-process coordination, crash-recovery cleanup of abandoned staging directories, Windows-specific durability verification, and a streaming/external-memory builder are not claimed.
 
 
-DatasetStore also exposes `verify(dataset_id, version)`, which parses the persisted manifest and checks its canonical serialization, requested identity, all three partition checksums, and record counts. It rejects symlinked version directories, manifests, and partition files during verification. This detects partition tampering relative to the manifest; it is not cryptographic authenticity because the manifest itself is not signed. Verification currently reads each partition fully into memory.
+DatasetStore also exposes `verify(dataset_id, version)`, which parses the persisted manifest and checks its canonical serialization, requested identity, all three partition checksums, and record counts. It rejects symlinked version directories, manifests, and partition files during verification. This detects partition tampering relative to the manifest; it is not cryptographic authenticity because the manifest itself is not signed. Persisted verification is now streaming and record-bounded; see Section 14.
 
 
 ## 14. Bounded streaming verification
@@ -212,4 +212,43 @@ Each record must be newline-terminated, valid JSON, match the current dataset-ex
 
 `DatasetStore::verify_streaming(dataset_id, version, max_record_bytes)` exposes the explicit bound. `verify` delegates to it with `DEFAULT_MAX_JSONL_RECORD_BYTES`. New stable errors distinguish oversized records from malformed or unterminated JSONL records.
 
-This closes the previous full-partition RAM use in persisted verification. It does **not** make `DatasetBuilder::build(Vec<TrainingExample>)` a streaming importer or bounded-memory dataset constructor: sorting, exact deduplication, and final artifact construction remain in-memory. A provenance-aware ingestion API, disk-backed/external-memory deduplication, and signed manifest authenticity remain separate work. The manifest itself is still unsigned, so a party able to replace both the data and manifest can recompute matching checksums.
+This closes the previous full-partition RAM use in persisted verification. It does **not** make `DatasetBuilder::build(Vec<TrainingExample>)` a streaming importer or bounded-memory dataset constructor: sorting, exact deduplication, and final artifact construction remain in-memory. The separate importer described in Section 15 now supplies a provenance-aware streaming ingestion path and disk-backed exact deduplication. The manifest remains unsigned, so a party able to replace both the data and manifest can recompute matching checksums; v2 payload digests detect content changes relative to the trusted resolver's digest, but are not signatures or publisher authentication.
+
+
+## 15. Provenance-aware streaming import
+
+`DatasetImporter` is the streaming ingestion path for governed trajectories. It is intentionally separate from `DatasetBuilder::build(Vec<TrainingExample>)`; existing callers of the in-memory builder keep their current behavior.
+
+### 15.1 Import envelope and trust boundary
+
+The input format is strict JSONL with schema identifier `sakura.learning-import.v1`. Each newline-terminated record contains a trajectory ID, group ID, task type, requested capability, source reference, inclusive event-sequence range, input text, and target text. Unknown fields, malformed JSON, empty required fields, invalid event ranges, blank records, unterminated records, and records over the configured byte limit abort the whole import. Records are not silently skipped.
+
+The import file is untrusted. Its source reference, group ID, task metadata, event range, and text are claims only. Before accepting a record, the importer calls the application-provided `PublishedTrajectoryResolver` using the trajectory ID. The resolver is a trusted integration boundary: its implementation must load authoritative publication/governance metadata from the application's source of record, verify the original redaction, authorization, consent, licensing, privacy, quality, and review evidence, and return a `PublishedTrajectory` only for an actually published candidate. A resolver that simply reconstructs a published candidate from the import file would defeat this boundary and is not a valid production adapter.
+
+The returned trajectory binds the published candidate to an authoritative source reference, stable group ID, and canonical SHA-256 digest of the reviewed input/target pair. The importer compares the candidate ID, task type, capability, inclusive event range, source reference, group ID, and digest against the input record. A missing resolver result, resolver outage, resolver integrity failure, or any mismatch fails closed and prevents publication.
+
+### 15.2 Content binding
+
+The canonical `training_payload_sha256(input, target)` function hashes the UTF-8 input and target fields separately, prefixing each field with its 8-byte big-endian byte length. Length-prefixing makes field boundaries unambiguous. The digest is supplied by the trusted resolver, never trusted from the import file, and recomputed by the importer before the record is admitted to deduplication.
+
+After provenance checks, the importer still calls `TrainingExample::from_published`. It does not deserialize JSON directly into `TrainingExample`, so persisted input cannot bypass the published-candidate construction path.
+
+The output schema is `sakura.dataset-example.v2`. Each record preserves its source reference, payload digest, and event-sequence range under a nested provenance object. `DatasetStore::verify` accepts both v1 and v2 artifacts; for v2 it recomputes the payload digest from the persisted input and target as well as validating the partition checksum, JSONL shape, record count, and manifest identity.
+
+The digest is an integrity binding to the digest returned by the trusted resolver; it is not a digital signature. If an attacker can replace the record, its digest, and the unsigned manifest together, this format alone cannot authenticate the publisher.
+
+### 15.3 Disk-backed exact deduplication and deterministic splits
+
+The importer uses an ephemeral SQLite database inside the unpublished staging directory. Its page cache is configurable (default 8,192 KiB), temporary storage is file-backed, and memory mapping is explicitly disabled. A primary-key table rejects duplicate trajectory IDs. A second table plus a SHA-256 index locates exact-content candidates. The importer also compares task type, capability, input, and target text in SQL, so a hash collision cannot cause distinct payloads to be discarded as duplicates.
+
+For exact duplicate payloads with different trajectory IDs, the lexicographically lowest trajectory ID is kept as a deterministic representative regardless of input order. Its trusted group/provenance metadata becomes the retained record's metadata. The retained group is assigned to Train, Validation, or Test using the existing seeded group-split algorithm; all records sharing the same group ID therefore use the same partition assignment.
+
+The completed deduplication table is read in trajectory-ID order. Each partition is written incrementally by a buffered writer; each serialized output record is checked against the same configured record-size cap, while SHA-256 and count values are accumulated incrementally. The importer creates the manifest only after all three partition files have been flushed and synced. The SQLite database and any sidecars are removed before the final staging directory is atomically published.
+
+### 15.4 Resource and publication guarantees
+
+Default import options cap each input and output JSONL record at 1 MiB and set the SQLite page cache to 8,192 KiB. Both are configurable. The full corpus is not loaded into a `Vec`; exact-dedup state and ordered output traversal live in SQLite, and output partitions are streamed to disk. Publication uses the `DatasetStore` staging/rename boundary: an invalid record, provenance failure, storage error, or serialization failure aborts before the final dataset version becomes visible.
+
+These values are bounded working-set controls, not a hard process RSS limit. The caller's `BufRead` implementation, resolver implementation, allocator, JSON parser, SQLite internals, and operating system buffers also consume memory. The resolver must avoid retaining the complete corpus in memory if end-to-end memory bounds are required.
+
+The importer does not itself redact content, decide consent, grant licenses, or prove that a resolver's records are genuine; it relies on the trusted resolver to enforce those prerequisites. It does not automatically ingest `FileEventStore`, coordinate concurrent processes publishing the same dataset version, recover abandoned staging directories after a crash, detect semantic near-duplicates, or authenticate unsigned manifests. Filesystem atomic rename and directory-sync behavior still requires target-platform verification. The original `DatasetBuilder` remains an in-memory API; use `DatasetImporter` for the streaming path.

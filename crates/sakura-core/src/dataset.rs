@@ -391,6 +391,21 @@ impl DatasetBuilder {
     }
 }
 
+/// Computes the canonical digest for a reviewed training input/target pair.
+///
+/// Each UTF-8 field is length-prefixed before hashing, so pairs such as
+/// ("ab", "c") and ("a", "bc") have distinct encodings.
+#[must_use]
+pub fn training_payload_sha256(input: &str, target: &str) -> String {
+    let mut hasher = Sha256::new();
+    for field in [input, target] {
+        let bytes = field.as_bytes();
+        hasher.update((bytes.len() as u64).to_be_bytes());
+        hasher.update(bytes);
+    }
+    sha256_hex(&hasher.finalize())
+}
+
 fn count_lines(bytes: &[u8]) -> usize {
     bytes.iter().filter(|byte| **byte == b'\n').count()
 }

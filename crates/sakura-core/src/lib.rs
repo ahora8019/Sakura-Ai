@@ -8,6 +8,7 @@ pub mod event_store;
 pub mod executor;
 pub mod learning;
 pub mod process_worker;
+pub mod publication;
 pub mod provenance_registry;
 pub mod scheduler;
 pub mod task;
@@ -32,6 +33,10 @@ pub use learning::{
     PublishedTrajectoryError, QualityStatus, TrajectoryCandidate,
 };
 pub use process_worker::ProcessWorker;
+pub use publication::{
+    EvidenceStatus, GovernanceEvidence, TrustedPublicationError, TrustedPublicationRequest,
+    TrustedPublicationResult, TrustedPublicationService,
+};
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};
 pub use scheduler::{Scheduler, SchedulerError};
 pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};

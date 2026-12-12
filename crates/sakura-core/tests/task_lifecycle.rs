@@ -49,14 +49,20 @@ fn terminal_tasks_cannot_be_restarted_or_modified() {
     task.start("worker-1").unwrap();
     task.complete("done").unwrap();
 
-    assert_eq!(task.start("again").unwrap_err().code(), "task.invalid_transition");
+    assert_eq!(
+        task.start("again").unwrap_err().code(),
+        "task.invalid_transition"
+    );
     assert_eq!(task.status(), TaskStatus::Completed);
 }
 
 #[test]
 fn task_cannot_complete_before_it_is_running() {
     let mut task = task();
-    assert_eq!(task.complete("too early").unwrap_err().code(), "task.invalid_transition");
+    assert_eq!(
+        task.complete("too early").unwrap_err().code(),
+        "task.invalid_transition"
+    );
 }
 
 #[test]
@@ -68,14 +74,20 @@ fn step_budget_is_enforced_without_overcounting() {
     task.consume_step().unwrap();
     task.consume_step().unwrap();
 
-    assert_eq!(task.consume_step().unwrap_err().code(), "task.step_budget_exceeded");
+    assert_eq!(
+        task.consume_step().unwrap_err().code(),
+        "task.step_budget_exceeded"
+    );
     assert_eq!(task.steps_used(), 3);
 }
 
 #[test]
 fn task_rejects_empty_identity_and_zero_budget() {
     assert_eq!(TaskRecord::new("", 3).unwrap_err().code(), "task.empty_id");
-    assert_eq!(TaskRecord::new("task-002", 0).unwrap_err().code(), "task.zero_step_budget");
+    assert_eq!(
+        TaskRecord::new("task-002", 0).unwrap_err().code(),
+        "task.zero_step_budget"
+    );
 }
 
 #[test]

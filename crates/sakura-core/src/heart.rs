@@ -136,6 +136,7 @@ struct CheckpointV1 {
     bias: Vec<f64>,
 }
 
+#[derive(Debug)]
 pub struct HeartModel {
     model: LinearModel,
     training_steps: u64,
@@ -292,6 +293,7 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), HeartModelError> {
     result
 }
 
+#[derive(Debug)]
 struct LinearModel {
     seed: u64,
     weights: Vec<f64>,

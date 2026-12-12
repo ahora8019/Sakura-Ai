@@ -66,7 +66,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 
 ## F7 — Agent and tools
 - [x] Implement deterministic task lifecycle, per-task step budgets, cancellation, confirmation pauses, and in-memory audit events.
-- [ ] Define typed tool contracts and permission scopes.
+- [x] Define typed tool contracts and permission scopes.
 - [ ] Add isolated execution for untrusted workloads.
 
 **Exit criteria:** a bounded agent completes a safe, deterministic tool task with evidence.

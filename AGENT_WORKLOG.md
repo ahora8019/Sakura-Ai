@@ -690,3 +690,19 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Branch-head recheck:** Dedicated HEART-005 run #35 (ID `49042792728`) repeated the same per-pattern failure on seed 0 / ModularSum (held-out CE 2.107047 vs baseline 1.804337); no benchmark was run because acceptance tests failed first. Root Rust CI run #652 (ID `49042792700`) passed Format, Clippy, and all workspace tests. The experiment-specific per-pattern gate remains the blocker.
+
+
+### HEART-005 isolated Adam + Tanh experiment — 2026-12-13
+- **Status:** Implementation pushed to an isolated experiment branch; validation pending. Do not mark the experiment successful until dedicated CI and benchmark evidence are retrieved.
+- **Product Owner approval:** Explicit approval received to test Adam + Tanh with a 100,000-step cap and zero weight decay.
+- **Branch:** `experiments/heart-005-adam-tanh`, created from the current `milestones/heart-005` branch. The baseline milestone branch and `main` were not modified.
+- **Experiment spec:** `docs/superpowers/specs/2026-12-13-heart-005-adam-tanh-experiment.md`.
+- **Fixed architecture/data:** 21 one-hot input features, 48 hidden units, 6 output classes, 1,350 parameters; same three synthetic rule families, 648 examples, 162 train + 54 held out per pattern, and six fixed seeds.
+- **Configuration:** Tanh hidden activation with derivative (1-h^2); Adam `beta1=0.9`, `beta2=0.999`, `epsilon=1e-8`; learning rate 0.01; weight decay 0; batch size 16; hard cap 100,000 optimizer steps.
+- **Implementation:** Adam first/second moments are persisted in checkpoint schema v2, including validation and restore, so resumed-training parity remains testable. The implementation uses one shared deterministic one-hot encoder for forward and backward passes. The benchmark consumes the 100,000-step constant and reports all six seeds plus per-pattern metrics.
+- **Acceptance additions:** Tests assert the experiment configuration and exact 21-feature one-hot positions. The strict per-pattern baseline gate and six-seed reproducibility checks remain enabled.
+- **TDD record:** Test-contract commit `5e26a98cf6515d66bf3ccac5ec07ee0db9d980ef` was pushed before the implementation commit. The connector has not returned a workflow run for the experiment branch, so the RED state has **not** been verified by CI and must not be claimed as observed.
+- **Implementation commits:** Initial Adam/Tanh implementation `0c748eff5c6bef0a0d176303c6642b4abdaefc6c`; subsequent performance, encoder, and checkpoint-schema corrections followed. Latest known experiment documentation commit: `95af6693a1cd98ef91d8e9ee1e5cffe510257cf0`.
+- **CI status:** Workflow branch filters were expanded to include this experiment branch. GitHub Actions run lookup returned no runs for the pushed commits, and combined commit status was empty. CI/benchmark validation is therefore **not yet available**, not passed.
+- **Caveats:** Tanh is smooth but not periodic; Adam and 100,000 steps are hypotheses, not guaranteed fixes. No held-out tuning, no changes to the approved 48-unit architecture, no production integration, no main edits, no PR/merge, and no mobile performance claims.
+- **Next:** Obtain a verifiable Actions run for the latest branch head, fix formatting/Clippy/test failures, then inspect benchmark artifacts and all per-pattern results. If Actions remains unavailable, use an authorized local/remote Rust runner before claiming validation.

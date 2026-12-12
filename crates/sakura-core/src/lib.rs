@@ -1,10 +1,15 @@
 //! Foundational contracts and runtime primitives for Sakura AI.
 
 pub mod config;
+pub mod executor;
 pub mod scheduler;
 pub mod task;
 
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
+pub use executor::{
+    EventSink, InMemoryEventSink, RuntimeEvent, RuntimeEventKind, Worker, WorkerDescriptor,
+    WorkerExecution, WorkerExecutor, WorkerFailure, WorkerRegistryError, WorkerRequest,
+};
 pub use scheduler::{Scheduler, SchedulerError};
 pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
 

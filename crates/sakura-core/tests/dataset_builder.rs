@@ -2,7 +2,7 @@ use sha2::Digest;
 
 use sakura_core::{
     DatasetBuilder, DatasetConfig, DatasetError, DatasetManifest, DatasetSplit, EligibilityStatus,
-    GovernanceAssessment, GovernanceStatus, QualityStatus, TrajectoryCandidate, TrainingExample,
+    GovernanceAssessment, GovernanceStatus, QualityStatus, TrainingExample, TrajectoryCandidate,
 };
 
 fn published_candidate(id: &str, _group: &str) -> TrajectoryCandidate {
@@ -27,13 +27,8 @@ fn published_candidate(id: &str, _group: &str) -> TrajectoryCandidate {
 }
 
 fn example(id: &str, group: &str, input: &str, target: &str) -> TrainingExample {
-    TrainingExample::from_published(
-        &published_candidate(id, group),
-        group,
-        input,
-        target,
-    )
-    .expect("published candidate should become a training example")
+    TrainingExample::from_published(&published_candidate(id, group), group, input, target)
+        .expect("published candidate should become a training example")
 }
 
 fn config() -> DatasetConfig {
@@ -100,7 +95,12 @@ fn output_is_deterministic_regardless_of_input_order() {
         .map(|index| {
             let id = format!("trajectory-{index:03}");
             let group = format!("conversation-{index:03}");
-            example(&id, &group, &format!("question {index}"), &format!("answer {index}"))
+            example(
+                &id,
+                &group,
+                &format!("question {index}"),
+                &format!("answer {index}"),
+            )
         })
         .collect::<Vec<_>>();
     let mut reversed = examples.clone();
@@ -110,7 +110,11 @@ fn output_is_deterministic_regardless_of_input_order() {
     let second = DatasetBuilder::new(config()).build(reversed).unwrap();
 
     assert_eq!(first.manifest(), second.manifest());
-    for split in [DatasetSplit::Train, DatasetSplit::Validation, DatasetSplit::Test] {
+    for split in [
+        DatasetSplit::Train,
+        DatasetSplit::Validation,
+        DatasetSplit::Test,
+    ] {
         assert_eq!(first.split_bytes(split), second.split_bytes(split));
     }
 }
@@ -120,7 +124,12 @@ fn exact_duplicate_content_is_removed_before_splitting() {
     let examples = vec![
         example("trajectory-a", "group-a", "same question", "same answer"),
         example("trajectory-b", "group-b", "same question", "same answer"),
-        example("trajectory-c", "group-c", "different question", "different answer"),
+        example(
+            "trajectory-c",
+            "group-c",
+            "different question",
+            "different answer",
+        ),
     ];
     let artifact = DatasetBuilder::new(config()).build(examples).unwrap();
 
@@ -134,7 +143,12 @@ fn all_examples_from_the_same_group_stay_in_one_split() {
     let examples = (0..100)
         .map(|index| {
             let id = format!("trajectory-{index:03}");
-            example(&id, "one-conversation", &format!("question {index}"), &format!("answer {index}"))
+            example(
+                &id,
+                "one-conversation",
+                &format!("question {index}"),
+                &format!("answer {index}"),
+            )
         })
         .collect::<Vec<_>>();
     let artifact = DatasetBuilder::new(config()).build(examples).unwrap();
@@ -164,7 +178,9 @@ fn manifest_contains_sha256_for_each_split() {
     for split in [DatasetSplit::Train, DatasetSplit::Validation, DatasetSplit::Test] {
         let digest = artifact.manifest().split_sha256(split);
         assert_eq!(digest.len(), 64);
-        assert!(digest.chars().all(|character| character.is_ascii_hexdigit()));
+        assert!(digest
+            .chars()
+            .all(|character| character.is_ascii_hexdigit()));
     }
 }
 
@@ -218,8 +234,7 @@ fn exported_records_and_manifest_preserve_the_declared_schema() {
         .collect::<Vec<_>>();
     let artifact = DatasetBuilder::new(config()).build(examples).unwrap();
 
-    let manifest: DatasetManifest =
-        serde_json::from_slice(artifact.manifest_json()).unwrap();
+    let manifest: DatasetManifest = serde_json::from_slice(artifact.manifest_json()).unwrap();
     assert_eq!(&manifest, artifact.manifest());
 
     for split in [DatasetSplit::Train, DatasetSplit::Validation, DatasetSplit::Test] {
@@ -229,14 +244,19 @@ fn exported_records_and_manifest_preserve_the_declared_schema() {
         for line in text.lines() {
             let value: serde_json::Value = serde_json::from_str(line).unwrap();
             assert_eq!(
-                value.get("schema_version").and_then(serde_json::Value::as_str),
+                value
+                    .get("schema_version")
+                    .and_then(serde_json::Value::as_str),
                 Some("sakura.dataset-example.v1")
             );
             line_count += 1;
         }
         assert_eq!(line_count, manifest.split_count(split));
         let digest = sha2::Sha256::digest(bytes);
-        let actual = digest.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        let actual = digest
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
         assert_eq!(actual, manifest.split_sha256(split));
     }
 }
@@ -267,10 +287,7 @@ fn manifest_records_preprocessing_and_algorithm_revisions() {
         artifact.manifest().preprocessing_revision,
         "test-revision-1"
     );
-    assert_eq!(
-        artifact.manifest().split_strategy,
-        "sha256_seeded_group_v1"
-    );
+    assert_eq!(artifact.manifest().split_strategy, "sha256_seeded_group_v1");
     assert_eq!(
         artifact.manifest().deduplication_strategy,
         "exact_content_v1"

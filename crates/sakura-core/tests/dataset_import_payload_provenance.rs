@@ -188,3 +188,69 @@ fn published_trajectory_rejects_non_sha256_payload_digest() {
         Err(PublishedTrajectoryError::InvalidPayloadDigest)
     );
 }
+
+
+#[test]
+fn persisted_verification_rejects_payload_tampering_even_after_manifest_checksum_is_recomputed() {
+    let root = temp_root();
+    let input = "approved input";
+    let target = "approved target";
+    let mut resolver = Resolver(Some(published(input, target)));
+    let source = format!("{}\\n", input_record(input, target));
+    let store = DatasetStore::new(&root);
+
+    let (path, _) = DatasetImporter::new(
+        store.clone(),
+        config(),
+        DatasetImportOptions::default(),
+    )
+    .import(Cursor::new(source), &mut resolver)
+    .unwrap();
+
+    let (partition_name, split, checksum_field) = [
+        ("train.jsonl", "train", "train_sha256"),
+        ("validation.jsonl", "validation", "validation_sha256"),
+        ("test.jsonl", "test", "test_sha256"),
+    ]
+    .into_iter()
+    .find(|(filename, _, _)| fs::metadata(path.join(filename)).unwrap().len() > 0)
+    .unwrap();
+    let partition_path = path.join(partition_name);
+
+    let mut record: serde_json::Value =
+        serde_json::from_slice(&fs::read(&partition_path).unwrap()).unwrap();
+    record["input"] = serde_json::Value::String("tampered input".to_owned());
+    let mut tampered_partition = serde_json::to_vec(&record).unwrap();
+    tampered_partition.push(b'\\n');
+    fs::write(&partition_path, &tampered_partition).unwrap();
+
+    use sha2::{Digest, Sha256};
+    let checksum = Sha256::digest(&tampered_partition)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
+    let manifest_path = path.join("manifest.json");
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
+    manifest[checksum_field] = serde_json::Value::String(checksum);
+    fs::write(
+        &manifest_path,
+        serde_json::to_vec_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let expected_split = match split {
+        "train" => sakura_core::DatasetSplit::Train,
+        "validation" => sakura_core::DatasetSplit::Validation,
+        "test" => sakura_core::DatasetSplit::Test,
+        _ => unreachable!("partition metadata is static"),
+    };
+    assert_eq!(
+        store.verify("payload-check", "1.0.0"),
+        Err(sakura_core::DatasetStoreError::InvalidJsonlRecord {
+            split: expected_split
+        })
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}

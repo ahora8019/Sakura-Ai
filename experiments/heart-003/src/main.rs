@@ -36,7 +36,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("HEART-003 benchmark (same 4x4 linear forward/backward workload)");
     println!("os={} arch={}", std::env::consts::OS, std::env::consts::ARCH);
     println!("cpu={}", cpu_model());
-    println!("iterations={} warmup=5", report.iterations);
+    println!("iterations_per_sample={} samples=5 warmup=5", report.iterations);
     println!("burn_flex_device_init_ns={}", nanos(report.device_initialization));
     println!("pure_rust_reference_avg_step_ns={}", nanos(report.baseline_step));
     println!("burn_flex_avg_step_ns={}", nanos(report.burn_step));

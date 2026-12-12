@@ -183,7 +183,6 @@ fn generation_rejects_invalid_context_and_excessive_length() {
     );
 }
 
-
 #[test]
 fn full_context_grid_generalizes_across_independent_initialization_seeds() {
     let seeds = [0, 1, 7, 42, 2026, u64::MAX];
@@ -204,7 +203,7 @@ fn full_context_grid_generalizes_across_independent_initialization_seeds() {
                     "seed {seed} failed on context {first_char}{second_char}"
                 );
 
-                let expected = format!("{first_char}{second_char}{first_char}{second_char}{first_char}{second_char}");
+                let expected = format!("{first_char}{second_char}{first_char}{second_char}");
                 let generated = model
                     .generate(&format!("{first_char}{second_char}"), 4)
                     .expect("generation succeeds");

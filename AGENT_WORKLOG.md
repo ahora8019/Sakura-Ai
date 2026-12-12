@@ -8,9 +8,9 @@ This file preserves concise, factual project continuity across agents and sessio
 - Default branch: `main`
 - Active foundation branch: `foundation/architecture-v0.1`
 - Visibility: Private
-- Current milestone: HEART-003 — neural compute backend qualification (in progress; isolated Burn Flex CPU benchmark; no production backend decision).
-- Implementation status: Rust core includes policy/runtime/worker infrastructure, a deterministic 256-class linear training proof (HEART-001), versioned atomic checkpoint save/load (HEART-002), and an isolated HEART-003 numerical/benchmark prototype. No tokenizer or production-scale language model exists.
-- Backend evaluation: Burn 0.22.1 + Flex CPU is under controlled qualification against the hand-written pure-Rust reference. CubeCL CPU is a distinct backend; Candle is not being evaluated unless a concrete blocker/advantage emerges. No production backend is approved.
+- Current milestone: HEART-004 — tiny character-level next-token model (acceptance tests committed first; implementation not yet started). HEART-003 is complete.
+- Implementation status: Rust core includes policy/runtime/worker infrastructure, a deterministic 256-class linear training proof (HEART-001), versioned atomic checkpoint save/load (HEART-002), an isolated HEART-003 numerical/benchmark prototype, and the HEART-004 isolated experiment scaffold. No tokenizer or production-scale language model exists.
+- Backend evaluation: HEART-003 completed the Burn 0.22.1 + Flex CPU comparison. ADR-0003 defers Burn from production and retains pure Rust provisionally for HEART-004. No production backend is permanently locked.
 - Product direction: Rust-first, Linux primary, Windows secondary, project-owned model weights trained from random initialization.
 - Specialist scope: software engineering, project management, cybersecurity, digital art, animation, Blender/3D production, video editing, game intelligence, and modality-specific creative media generation.
 - Autonomy direction: owner-governed product preferences; no hidden third-party provider policy veto; execute allowed and feasible requests and report actual blockers accurately.
@@ -563,3 +563,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Decision:** Updated `docs/decisions/ADR-0003-defer-burn-flex.md` to accepted for the HEART-004 prototype path: retain pure Rust for the tiny-model experiment; defer Burn from production. The 4×4 workload does not establish that Burn loses on larger workloads, and no ARM/mobile/GPU/SSD-as-VRAM claims are made.
 - **Acceptance conclusion:** HEART-003 gates are satisfied. This closes the backend qualification experiment only; it does not qualify a production backend or prove mobile performance.
 - **Next:** HEART-004 is unblocked. Start it on a separate `milestones/heart-004` branch from this completed branch, with a narrow character-level next-token prototype, fixed synthetic corpus, train/held-out split, baseline comparison, bounded resources, and test-first acceptance. Do not merge or modify `main` without explicit Product Owner approval.
+
+### HEART-004 kickoff — 2026-12-13
+- **Status:** In progress; acceptance tests and isolated workflow committed before implementation.
+- **Branch:** `milestones/heart-004`, created from the completed `milestones/heart-003` branch.
+- **HEART-003 prerequisite:** Closed successfully. Dedicated run #18 (ID `49032387566`) passed every benchmark workflow step, including non-empty build-footprint collection and artifact upload. Workspace run #552 (ID `49032387619`) passed format, Clippy, and all workspace tests. Final benchmark and backend decision are recorded in ADR-0003.
+- **Files added:** `docs/HEART_004_SPEC.md`, `experiments/heart-004/Cargo.toml`, `experiments/heart-004/src/lib.rs` (empty scaffold), `experiments/heart-004/tests/acceptance.rs`, `.github/workflows/heart-004.yml`.
+- **Test-first contract:** Five acceptance tests cover train-loss reduction and held-out improvement over a train-only unigram baseline, fixed-seed reproducibility, checkpoint round-trip, malformed/unknown-version rejection, and hard training/parameter limits. The implementation is intentionally absent so the first CI run should demonstrate a compile-time RED state.
+- **Model design:** Tiny six-character character-level next-token model; learned embedding + linear vocabulary projection; context length 1; deterministic generated cyclic corpus with disjoint train/held-out sequences; pure Rust; no external dataset or Burn/Candle dependency. This is a learning-path proof, not an LLM.
+- **Resource constraints:** At most 256 parameters and a hard maximum training-step budget. The test verifies an over-budget call fails without mutating model state.
+- **Next action:** Verify the expected RED workflow result, then implement the smallest model/checkpoint API needed to satisfy these tests. Record exact RED evidence only if CI actually fails for the expected missing implementation. Do not start production integration, mobile claims, external-data ingestion, PR, or merge.

@@ -536,7 +536,7 @@ impl Heart005Model {
         output_gradient: &mut [f64],
         output_bias_gradient: &mut [f64; VOCABULARY_SIZE],
     ) {
-        let input = encode(example);
+        let input = encode_features(example);
         let mut hidden = [0.0; HIDDEN_SIZE];
         for unit in 0..HIDDEN_SIZE {
             let mut activation = self.hidden_bias[unit];

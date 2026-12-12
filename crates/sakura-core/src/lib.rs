@@ -2,12 +2,14 @@
 
 pub mod config;
 pub mod event_store;
+pub mod process_worker;
 pub mod executor;
 pub mod scheduler;
 pub mod task;
 
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use event_store::{EventStoreError, FileEventStore};
+pub use process_worker::ProcessWorker;
 pub use executor::{
     EventSink, InMemoryEventSink, RuntimeEvent, RuntimeEventKind, Worker, WorkerDescriptor,
     WorkerExecution, WorkerExecutor, WorkerFailure, WorkerRegistryError, WorkerRequest,

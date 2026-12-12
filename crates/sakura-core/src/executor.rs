@@ -49,7 +49,10 @@ pub struct WorkerDescriptor {
 impl WorkerDescriptor {
     #[must_use]
     pub fn new(id: impl Into<String>, capabilities: Vec<String>) -> Self {
-        Self { id: id.into(), capabilities }
+        Self {
+            id: id.into(),
+            capabilities,
+        }
     }
 }
 
@@ -69,7 +72,10 @@ pub struct WorkerRequest {
 impl WorkerRequest {
     #[must_use]
     pub fn new(capability: impl Into<String>, input: impl Into<String>) -> Self {
-        Self { capability: capability.into(), input: input.into() }
+        Self {
+            capability: capability.into(),
+            input: input.into(),
+        }
     }
 }
 
@@ -83,14 +89,21 @@ pub struct WorkerFailure {
 impl WorkerFailure {
     #[must_use]
     pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { code: code.into(), message: message.into() }
+        Self {
+            code: code.into(),
+            message: message.into(),
+        }
     }
 
     #[must_use]
-    pub fn code(&self) -> &str { &self.code }
+    pub fn code(&self) -> &str {
+        &self.code
+    }
 
     #[must_use]
-    pub fn message(&self) -> &str { &self.message }
+    pub fn message(&self) -> &str {
+        &self.message
+    }
 }
 
 /// Result of one attempted task execution.
@@ -113,11 +126,15 @@ pub struct InMemoryEventSink {
 
 impl InMemoryEventSink {
     #[must_use]
-    pub fn events(&self) -> &[RuntimeEvent] { &self.events }
+    pub fn events(&self) -> &[RuntimeEvent] {
+        &self.events
+    }
 }
 
 impl EventSink for InMemoryEventSink {
-    fn emit(&mut self, event: RuntimeEvent) { self.events.push(event); }
+    fn emit(&mut self, event: RuntimeEvent) {
+        self.events.push(event);
+    }
 }
 
 /// Registry-backed executor. Workers are selected by exact capability match;
@@ -128,13 +145,18 @@ pub struct WorkerExecutor {
 }
 
 impl Default for WorkerExecutor {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl WorkerExecutor {
     #[must_use]
     pub fn new() -> Self {
-        Self { workers: BTreeMap::new(), next_event_sequence: 1 }
+        Self {
+            workers: BTreeMap::new(),
+            next_event_sequence: 1,
+        }
     }
 
     pub fn register(&mut self, worker: Box<dyn Worker>) -> Result<(), WorkerRegistryError> {
@@ -143,7 +165,10 @@ impl WorkerExecutor {
             return Err(WorkerRegistryError::EmptyWorkerId);
         }
         if descriptor.capabilities.is_empty()
-            || descriptor.capabilities.iter().any(|capability| capability.trim().is_empty())
+            || descriptor
+                .capabilities
+                .iter()
+                .any(|capability| capability.trim().is_empty())
         {
             return Err(WorkerRegistryError::InvalidCapabilities);
         }
@@ -171,15 +196,26 @@ impl WorkerExecutor {
                     "scheduled task has no worker request",
                 );
                 let _ = scheduler.fail(&task_id, failure.message());
-                self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
-                results.push(WorkerExecution { task_id, result: Err(failure) });
+                self.emit(
+                    sink,
+                    &task_id,
+                    RuntimeEventKind::TaskFailed,
+                    failure.message(),
+                );
+                results.push(WorkerExecution {
+                    task_id,
+                    result: Err(failure),
+                });
                 continue;
             };
 
             let Some(worker_id) = self.matching_worker_id(&request.capability) else {
                 let failure = WorkerFailure::new(
                     "executor.no_matching_worker",
-                    format!("no registered worker supports capability '{}'", request.capability),
+                    format!(
+                        "no registered worker supports capability '{}'",
+                        request.capability
+                    ),
                 );
                 let _ = scheduler.fail(&task_id, failure.message());
                 self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
@@ -188,7 +224,10 @@ impl WorkerExecutor {
             };
 
             if let Err(error) = scheduler.consume_step(&task_id) {
-                let failure = WorkerFailure::new(error.code(), format!("task execution budget rejected: {}", error.code()));
+                let failure = WorkerFailure::new(
+                    error.code(),
+                    format!("task execution budget rejected: {}", error.code()),
+                );
                 let _ = scheduler.fail(&task_id, failure.message());
                 self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
                 results.push(WorkerExecution { task_id, result: Err(failure) });
@@ -196,7 +235,9 @@ impl WorkerExecutor {
             }
 
             self.emit(sink, &task_id, RuntimeEventKind::WorkerStarted, &worker_id);
-            let execution = self.workers.get_mut(&worker_id)
+            let execution = self
+                .workers
+                .get_mut(&worker_id)
                 .expect("worker ID came from the registry")
                 .execute(request);
 
@@ -204,12 +245,23 @@ impl WorkerExecutor {
                 Ok(output) => {
                     let _ = scheduler.complete(&task_id, "worker execution completed");
                     self.emit(sink, &task_id, RuntimeEventKind::TaskCompleted, &worker_id);
-                    results.push(WorkerExecution { task_id, result: Ok(output) });
+                    results.push(WorkerExecution {
+                        task_id,
+                        result: Ok(output),
+                    });
                 }
                 Err(failure) => {
                     let _ = scheduler.fail(&task_id, failure.message());
-                    self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
-                    results.push(WorkerExecution { task_id, result: Err(failure) });
+                    self.emit(
+                        sink,
+                        &task_id,
+                        RuntimeEventKind::TaskFailed,
+                        failure.message(),
+                    );
+                    results.push(WorkerExecution {
+                        task_id,
+                        result: Err(failure),
+                    });
                 }
             }
         }
@@ -218,7 +270,10 @@ impl WorkerExecutor {
 
     fn matching_worker_id(&self, capability: &str) -> Option<String> {
         self.workers.iter().find_map(|(id, worker)| {
-            worker.descriptor().capabilities.iter()
+            worker
+                .descriptor()
+                .capabilities
+                .iter()
                 .any(|declared| declared == capability)
                 .then(|| id.clone())
         })

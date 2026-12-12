@@ -477,3 +477,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Prediction:** The output's `prediction` is the actual argmax over 256 model logits for fixed input byte `a` from the in-code training pattern. It is not asserted to be the correct next byte; loss reduction is the learning criterion.
 - **Scope confirmation:** No new dependency, tokenizer, dataset ingestion, BPE, checkpoint persistence, Burn, Candle, or EventStore integration. No authority/publication/dataset governance file changed. L0 remains open; its remaining redaction/review integration is explicitly outside Heart-001. No merge, PR, or main-branch change was made.
 - **Next milestone gate:** Implement save/load for these same linear weights before considering the larger Burn-backed F4 prototype. Do not start BPE, dataset integration, or a backend implementation as part of Heart-001.
+
+
+### SAKURA-HEART — Three-milestone roadmap approval and HEART-002 kickoff
+- **Product Owner decision:** All three roadmap milestones HEART-002, HEART-003, and HEART-004 approved together on 2026-12-13. Execution remains gated and sequential; later milestones do not begin until the prior milestone's acceptance criteria and CI pass.
+- **Planning record:** `planning/heart-next-three`; approval recorded in `docs/HEART_NEXT_THREE_MILESTONES.md`.
+- **Implementation branch:** `milestones/heart-002`, based directly on completed HEART-001 commit `4a7ea831e156e4e584fda6436cd2315e77dfd560`.
+- **TDD start:** Added `crates/sakura-core/tests/heart_checkpoint.rs` first in commit `86380494247f3b4aa687a288a34cb02da99571f0`. It specifies round-trip prediction/loss parity, resumed-training parity, truncated/unsupported-version rejection, shape/non-finite validation, stable filesystem errors, oversized-file rejection, and preservation of an existing checkpoint after a failed save.
+- **RED evidence:** Not yet confirmed. The commit was pushed to the milestone branch, but the workflow-run lookup returned no run. Do not claim tests were executed or failed until CI evidence is available.
+- **Implementation status:** No checkpoint implementation has been added yet. HEART-002 remains in progress.
+- **Next action:** Confirm CI trigger/run status, then implement the smallest versioned checkpoint API that satisfies these tests; run the focused checkpoint suite and full workspace checks. Do not begin HEART-003 until HEART-002 passes.

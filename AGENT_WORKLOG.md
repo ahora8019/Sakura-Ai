@@ -557,3 +557,8 @@ This file preserves concise, factual project continuity across agents and sessio
 - **TDD cases:** New writes are versioned and recoverable; legacy records remain readable; a legacy log can accept a new versioned record and reopen correctly; unknown future versions fail closed.
 - **Verification:** CI for the test-first commit has not yet been returned. No implementation or test-pass claim is made at this point.
 - **Next action:** Implement the minimal backward-compatible decoder/writer, add the unsupported-version error code, run formatting/Clippy/full workspace tests, and document the persisted format contract.
+
+
+- **Implementation update — SAKURA-F2-C-003:** Updated `FileEventStore` so all new appends use explicit record version 1 (`1|sequence|kind|hex(task_id)|hex(detail)`). The decoder continues accepting legacy four-field version-0 records and supports mixed legacy/v1 files; unknown explicit versions return `event_store.unsupported_version`. Added no automatic rewrite/migration, preserving existing event files. Updated the architecture document with the compatibility contract.
+- **Files changed:** `crates/sakura-core/src/event_store.rs`; `crates/sakura-core/tests/event_store.rs`; `docs/ARCHITECTURE.md`; `AGENT_WORKLOG.md`.
+- **Verification update:** Test-first run #436 and implementation run #438 stopped at formatting only; formatter corrections were applied. Run #442 (ID `49019951888`) on test-format correction commit `36f731c36bfdb89f24e5d34577b0b3f7bf68e71c` has passed formatting and is currently in Clippy; tests have not started yet. Do not mark this task complete until the full suite passes.

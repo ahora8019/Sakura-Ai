@@ -170,7 +170,12 @@ fn manifest_contains_sha256_for_each_split() {
         .map(|index| {
             let id = format!("trajectory-{index:03}");
             let group = format!("group-{index:03}");
-            example(&id, &group, &format!("input {index}"), &format!("target {index}"))
+            example(
+        &id,
+        &group,
+        &format!("input {index}"),
+        &format!("target {index}"),
+    )
         })
         .collect::<Vec<_>>();
     let artifact = DatasetBuilder::new(config()).build(examples).unwrap();

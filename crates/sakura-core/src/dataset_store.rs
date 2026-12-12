@@ -104,19 +104,19 @@ impl DatasetStore {
             return Err(DatasetStoreError::VersionAlreadyExists);
         }
 
-        let (staging_path, staging_dir) = create_staging_dir(&canonical_parent)?;
+        let staging_path = create_staging_dir(&canonical_parent)?;
         let mut staging = StagingDirectory::new(staging_path);
 
-        write_synced_file(&staging_dir, "train.jsonl", artifact.split_bytes(DatasetSplit::Train))?;
+        write_synced_file(&staging_path, "train.jsonl", artifact.split_bytes(DatasetSplit::Train))?;
         write_synced_file(
-            &staging_dir,
+            &staging_path,
             "validation.jsonl",
             artifact.split_bytes(DatasetSplit::Validation),
         )?;
-        write_synced_file(&staging_dir, "test.jsonl", artifact.split_bytes(DatasetSplit::Test))?;
-        write_synced_file(&staging_dir, "manifest.json", artifact.manifest_json())?;
+        write_synced_file(&staging_path, "test.jsonl", artifact.split_bytes(DatasetSplit::Test))?;
+        write_synced_file(&staging_path, "manifest.json", artifact.manifest_json())?;
 
-        File::open(&staging_dir)
+        File::open(&staging_path)
             .and_then(|directory| directory.sync_all())
             .map_err(|_| DatasetStoreError::Io {
                 operation: "sync_staging",
@@ -182,16 +182,13 @@ fn verify_artifact(artifact: &DatasetArtifact) -> Result<(), DatasetStoreError> 
     Ok(())
 }
 
-fn create_staging_dir(parent: &Path) -> Result<(PathBuf, File), DatasetStoreError> {
+fn create_staging_dir(parent: &Path) -> Result<PathBuf, DatasetStoreError> {
     for _ in 0..32 {
         let id = NEXT_STAGING_ID.fetch_add(1, Ordering::Relaxed);
         let path = parent.join(format!(".sakura-staging-{}-{id}", std::process::id()));
         match fs::create_dir(&path) {
             Ok(()) => {
-                let directory = File::open(&path).map_err(|_| DatasetStoreError::Io {
-                    operation: "create_staging",
-                })?;
-                return Ok((path, directory));
+                return Ok(path);
             }
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
             Err(_) => {
@@ -207,13 +204,11 @@ fn create_staging_dir(parent: &Path) -> Result<(PathBuf, File), DatasetStoreErro
 }
 
 fn write_synced_file(
-    directory: &File,
+    directory: &Path,
     name: &str,
     contents: &[u8],
 ) -> Result<(), DatasetStoreError> {
-    let path = directory_path(directory)
-        .ok_or(DatasetStoreError::Io { operation: "create_file" })?
-        .join(name);
+    let path = directory.join(name);
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -228,19 +223,6 @@ fn write_synced_file(
     file.sync_all().map_err(|_| DatasetStoreError::Io {
         operation: "sync_file",
     })
-}
-
-// Resolve a directory handle through its open file descriptor on supported
-// platforms without relying on process-global current-directory changes.
-#[cfg(unix)]
-fn directory_path(directory: &File) -> Option<PathBuf> {
-    use std::os::fd::AsRawFd;
-    fs::read_link(format!("/proc/self/fd/{}", directory.as_raw_fd())).ok()
-}
-
-#[cfg(not(unix))]
-fn directory_path(_directory: &File) -> Option<PathBuf> {
-    None
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {

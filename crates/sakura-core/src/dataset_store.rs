@@ -31,6 +31,8 @@ pub enum DatasetStoreError {
     ManifestMismatch,
     ChecksumMismatch { split: DatasetSplit },
     CountMismatch { split: DatasetSplit },
+    RecordTooLarge { split: DatasetSplit },
+    InvalidJsonlRecord { split: DatasetSplit },
     Io { operation: &'static str },
     DurabilityUncertain,
 }
@@ -45,6 +47,8 @@ impl DatasetStoreError {
             Self::ManifestMismatch => "dataset_store.manifest_mismatch",
             Self::ChecksumMismatch { .. } => "dataset_store.checksum_mismatch",
             Self::CountMismatch { .. } => "dataset_store.count_mismatch",
+            Self::RecordTooLarge { .. } => "dataset_store.record_too_large",
+            Self::InvalidJsonlRecord { .. } => "dataset_store.invalid_jsonl_record",
             Self::Io { operation } => match operation {
                 "create_root" => "dataset_store.create_root_failed",
                 "create_parent" => "dataset_store.create_parent_failed",
@@ -325,7 +329,8 @@ fn verify_jsonl_partition(
             .ok_or(DatasetStoreError::CountMismatch { split })?;
     }
 
-    if digest_hex(hasher.finalize().as_slice()) != expected_sha256 {
+    let digest = hasher.finalize();
+    if digest_hex(&digest) != expected_sha256 {
         return Err(DatasetStoreError::ChecksumMismatch { split });
     }
     if count != expected_count {

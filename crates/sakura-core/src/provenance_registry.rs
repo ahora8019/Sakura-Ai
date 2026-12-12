@@ -58,7 +58,7 @@ pub enum ProvenanceRegistryError {
 impl ProvenanceRegistryError {
     /// Returns a stable machine-readable error identifier.
     #[must_use]
-    pub const fn code(&self) -> &'static str {
+    pub fn code(&self) -> &'static str {
         match self {
             Self::InvalidPath => "provenance_registry.invalid_path",
             Self::UnsupportedSchemaVersion { .. } => {

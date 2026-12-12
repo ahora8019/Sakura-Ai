@@ -104,7 +104,7 @@ fn digest_is_unambiguous_for_different_input_target_boundaries() {
 fn payload_tampering_is_rejected_before_publication() {
     let root = temp_root();
     let mut resolver = Resolver(Some(published("approved input", "approved target")));
-    let source = format!("{}\\n", input_record("altered input", "altered target"));
+    let source = format!("{}\n", input_record("altered input", "altered target"));
 
     let error = DatasetImporter::new(
         DatasetStore::new(&root),
@@ -130,7 +130,7 @@ fn verified_payload_digest_is_persisted_in_dataset_provenance() {
     let input = "approved input";
     let target = "approved target";
     let mut resolver = Resolver(Some(published(input, target)));
-    let source = format!("{}\\n", input_record(input, target));
+    let source = format!("{}\n", input_record(input, target));
 
     let (path, manifest) = DatasetImporter::new(
         DatasetStore::new(&root),

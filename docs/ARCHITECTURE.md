@@ -96,3 +96,8 @@ Sakura-Ai/
 ```
 
 Do not create placeholder crates or modules before their interfaces and first tests are defined.
+
+
+## Learning and training data architecture
+
+Learning is a separate, offline-governed pipeline; runtime telemetry is not training data by default. The system separates (1) runtime telemetry/audit, (2) candidate trajectory preparation and governance, and (3) offline training/evaluation. Candidate trajectories must pass provenance, authorization/consent, license/rights, privacy/redaction, quality, deduplication, and split-leakage checks before publication. Unknown eligibility remains quarantined; redaction does not establish training rights. Only immutable, versioned published datasets may be consumed by training jobs. Online weight updates are explicitly out of scope. See [Learning Architecture](LEARNING_ARCHITECTURE.md) and [ADR-0003](decisions/ADR-0003-learning-data-governance.md). This is a design boundary only; no dataset builder or training implementation exists yet.

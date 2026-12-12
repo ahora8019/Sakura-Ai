@@ -576,3 +576,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Process-worker review:** Documented that timeout kills only the direct child; descendants may survive; scheduler cancellation is not propagated to a running child; process separation is not a sandbox. OS sandboxing, process-tree cleanup, and resource restrictions remain F7 work.
 - **Files updated:** `docs/decisions/ADR-0002-platform-support-scope.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/IMPLEMENTATION_SEQUENCE.md`, `AGENT_WORKLOG.md`.
 - **Next:** Verify final docs/worklog fetch-back and CI. Then proceed to SAKURA-L0-C review/redaction boundary; production ingestion remains disabled.
+
+
+### SAKURA-L0-C-001 — Payload-bound redaction review gate (TDD start)
+- **Status:** In progress; failing contract tests committed before implementation.
+- **Test-first commit:** `aa98cd978adf6d655c19a7e261951b7691cb1e00` adds `crates/sakura-core/tests/redaction_boundary.rs`.
+- **Gap confirmed:** `TrajectoryCandidate::mark_redacted()` is only a lifecycle transition; `TrustedPublicationService` currently checks general governance approval but does not bind that approval to the exact input/target payload or a named redaction policy. `TrainingExample::from_published` also still accepts caller-supplied strings directly; this direct builder path remains a separate bypass to close before L0-C can exit.
+- **Contract under test:** Publication must resolve a separate redaction-review receipt by opaque reference, require explicit approval, bind it to trajectory/task/source/group/reviewer and redaction policy ID/version, and compare its payload SHA-256 against the service's independently recomputed digest of the exact redacted input/target. Missing, denied, mismatched, or unavailable receipts must fail closed before provenance registration.
+- **Trust boundary:** The receipt resolver is a trusted host authority interface. Durable persistence and HMAC-authenticated reviewer recording will be implemented in the authority store; no caller-provided boolean or non-empty string alone is sufficient proof.
+- **Next:** Implement the Core contract and regression tests, then add an append-only SQLite receipt table with a schema migration and reviewer-proof binding. Production ingestion remains disabled.

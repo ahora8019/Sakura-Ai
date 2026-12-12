@@ -1,0 +1,71 @@
+use heart004_experiment::{Heart004Model, MAX_TRAINING_STEPS};
+use tempfile::tempdir;
+
+#[test]
+fn training_reduces_train_loss_and_beats_train_only_unigram_baseline() {
+    let mut model = Heart004Model::new(42).expect("valid model");
+    let before = model.evaluate();
+    model.train(2_000).expect("bounded training should succeed");
+    let after = model.evaluate();
+
+    assert!(after.training_cross_entropy < before.training_cross_entropy);
+    assert!(
+        after.held_out_cross_entropy < after.unigram_baseline_cross_entropy,
+        "held-out model loss {} should beat train-only unigram baseline {}",
+        after.held_out_cross_entropy,
+        after.unigram_baseline_cross_entropy
+    );
+    assert_eq!(model.training_steps(), 2_000);
+}
+
+#[test]
+fn fixed_seed_and_training_budget_are_reproducible() {
+    let mut first = Heart004Model::new(7).expect("valid model");
+    let mut second = Heart004Model::new(7).expect("valid model");
+    first.train(1_500).expect("training succeeds");
+    second.train(1_500).expect("training succeeds");
+
+    assert_eq!(first.evaluate(), second.evaluate());
+    assert_eq!(first.predict_next('a'), second.predict_next('a'));
+}
+
+#[test]
+fn save_load_preserves_predictions_and_evaluation() {
+    let mut model = Heart004Model::new(123).expect("valid model");
+    model.train(900).expect("training succeeds");
+    let expected_metrics = model.evaluate();
+    let expected_prediction = model.predict_next('c');
+    let directory = tempdir().expect("temporary directory");
+    let checkpoint = directory.path().join("heart004.json");
+
+    model.save_checkpoint(&checkpoint).expect("save succeeds");
+    let loaded = Heart004Model::load_checkpoint(&checkpoint).expect("load succeeds");
+
+    assert_eq!(loaded.evaluate(), expected_metrics);
+    assert_eq!(loaded.predict_next('c'), expected_prediction);
+    assert_eq!(loaded.training_steps(), model.training_steps());
+}
+
+#[test]
+fn checkpoint_loader_rejects_truncated_and_unknown_version_files() {
+    let directory = tempdir().expect("temporary directory");
+    let truncated = directory.path().join("truncated.json");
+    std::fs::write(&truncated, br#"{"version":1,"weights":["#).expect("write fixture");
+    assert!(Heart004Model::load_checkpoint(&truncated).is_err());
+
+    let unknown = directory.path().join("unknown.json");
+    std::fs::write(&unknown, br#"{"version":999}"#).expect("write fixture");
+    assert!(Heart004Model::load_checkpoint(&unknown).is_err());
+}
+
+#[test]
+fn resource_limits_are_enforced_before_parameter_mutation() {
+    let mut model = Heart004Model::new(99).expect("valid model");
+    assert!(model.parameter_count() <= 256);
+    assert!(MAX_TRAINING_STEPS < u32::MAX);
+    model.train(MAX_TRAINING_STEPS).expect("maximum budget accepted");
+    let metrics_before = model.evaluate();
+    assert!(model.train(1).is_err());
+    assert_eq!(model.evaluate(), metrics_before);
+    assert_eq!(model.training_steps(), u64::from(MAX_TRAINING_STEPS));
+}

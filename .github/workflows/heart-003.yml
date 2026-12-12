@@ -1,0 +1,34 @@
+name: HEART-003 backend qualification
+
+on:
+  push:
+    branches:
+      - milestones/heart-003
+    paths:
+      - "experiments/heart-003/**"
+      - ".github/workflows/heart-003.yml"
+  pull_request:
+    branches:
+      - milestones/heart-003
+    paths:
+      - "experiments/heart-003/**"
+      - ".github/workflows/heart-003.yml"
+  workflow_dispatch:
+
+jobs:
+  burn-flex-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Record environment
+        run: |
+          rustc --version
+          cargo --version
+          uname -a
+          lscpu
+      - name: Test benchmark correctness
+        run: cargo test --manifest-path experiments/heart-003/Cargo.toml --locked
+      - name: Run benchmark
+        run: cargo run --release --manifest-path experiments/heart-003/Cargo.toml --locked

@@ -647,3 +647,30 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Resource constraints:** 20,000 optimizer-step cap; 2 MiB checkpoint bound; no external/private data. Benchmark records hosted runner environment and peak RSS when available.
 - **Next:** Run latest HEART-005 workflow; resolve compiler/test/metric failures with evidence. Do not mark milestone complete unless held-out cross-entropy beats the train-only baseline and all acceptance/CI gates pass.
 - **No-go boundaries:** No Transformer, GPU, Burn/Candle, mobile claims, L0 changes, external ingestion, PR, merge, or main-branch edits.
+
+
+### HEART-005 — implementation and aggregate acceptance — 2026-12-13
+- **Status:** Aggregate acceptance gates passed; per-pattern limitation remains explicit. Do not claim robust learning of all three patterns or general reasoning. No production integration, PR, merge, or main-branch change.
+- **Branch:** `milestones/heart-005`; implementation branch remains isolated from `main`.
+- **Latest source/test commit before this worklog update:** `dc065e20fc6fc3b32dd67f27e7b89b4c7d4516e7`.
+- **Design:** Approved Product Owner design at `docs/superpowers/specs/2026-12-13-heart-005-multi-pattern-learning-design.md`; implementation plan at `docs/superpowers/plans/2026-12-13-heart-005-implementation-plan.md`.
+- **Implementation files:** `experiments/heart-005/Cargo.toml`, `src/lib.rs`, `tests/acceptance.rs`, `examples/benchmark.rs`, and `.github/workflows/heart-005.yml`.
+- **Architecture:** 21 one-hot input features (pattern ID + three six-symbol values), one 48-unit ReLU hidden layer, six output classes, 1,350 trainable parameters. Pure Rust deterministic mini-batch SGD; batch size 16, learning rate 0.015, L2 weight decay 0.002 on weight matrices; hard cap 20,000 optimizer steps.
+- **Synthetic task:** 648 internally generated examples across modular sum, modular product-plus-offset, and folded XOR. Stratified split per pattern: 162 training + 54 held out. Baseline is add-one-smoothed target-frequency computed from training examples only. No external/private data.
+- **Evaluation/reporting:** Overall and per-pattern train/held-out cross-entropy, exact-match accuracy, confusion matrix, incorrect held-out examples, six fixed seeds, and train-only baseline comparison. Six-seed acceptance test trains and compares two independent instances per seed and requires aggregate held-out CE below baseline for each seed.
+- **Checkpoint:** Versioned JSON schema stores architecture/rule metadata, seed, training cursor, and parameters. `serde_json` uses `float_roundtrip` for exact f64 checkpoint round-trip. Loader enforces 2 MiB bound, version/metadata/shape/finite-value checks. Save uses same-directory temporary file, flush/sync, atomic rename, and cleanup. Acceptance covers round-trip, resumed-training parity, truncated/unknown-version/wrong-shape/non-finite/oversized rejection, and temp cleanup on failed atomic write.
+- **TDD RED evidence:** Dedicated HEART-005 run #3 (ID `49040453976`) passed Format and failed Clippy compilation because acceptance tests referenced the not-yet-implemented `heart005_experiment` library. This is the captured expected missing-implementation RED. Later failure runs are recorded as actual implementation/evaluation issues, not mislabelled as RED.
+- **Learning/evaluation corrections:** Initial unregularized model overfit badly (run #12: 10 passed, one held-out baseline test failed; held-out CE 2.615233 vs baseline 1.786271). Added weight decay and adjusted the mini-batch configuration. The final six-seed evaluation meets the aggregate baseline gate.
+- **Final dedicated CI:** HEART-005 workflow run #28 (ID `49042152540`) passed Format, Clippy, all 11 acceptance tests, release benchmark, and artifact upload. Workspace Rust CI run #642 (ID `49042152574`) passed Format, Clippy, and all workspace tests.
+- **Benchmark environment:** Ubuntu 26.04, Linux x86_64, 2 vCPUs. Benchmark runs after release build so peak RSS is runtime-only.
+- **Final six-seed aggregate results (train-only baseline CE 1.78627113):**
+  - seed 0: held-out CE 1.61333468, accuracy 30.9%.
+  - seed 1: held-out CE 1.48445568, accuracy 32.7%.
+  - seed 7: held-out CE 1.73594289, accuracy 27.8%.
+  - seed 42: held-out CE 1.59485278, accuracy 33.3%.
+  - seed 2026: held-out CE 1.64977706, accuracy 34.0%.
+  - seed `u64::MAX`: held-out CE 1.70661418, accuracy 31.5%.
+- **Per-pattern limitation:** Modular product-plus-offset beats its per-pattern baseline for all six seeds. Folded XOR beats its per-pattern baseline for five of six seeds. Modular sum fails its per-pattern baseline for all six seeds: held-out CE 1.7321–2.0637 vs baseline 1.80433742; exact-match accuracy 14.8%–20.4%. Its training CE is 1.0721–1.2977, indicating underfitting. This must remain visible in any summary.
+- **Performance:** Seed-42 training (20,000 steps) 209,567,032 ns; inference average 277 ns/call over 20,000 calls; checkpoint 27,360 bytes; runtime-only peak RSS 2,756 KiB. These are hosted Linux x86_64 results only, not Android/ARM/mobile claims.
+- **Decision:** HEART-005's aggregate six-seed acceptance criteria pass. The current 48-unit design does not demonstrate per-pattern generalization for modular sum. Do not change architecture or claim complete mastery silently. Next decision is whether to open a separately approved design revision (e.g. stronger inductive bias/architecture) before a new milestone.
+- **Boundaries:** No Transformer, GPU, Burn/Candle, external ingestion, L0 changes, mobile deployment claims, PR, merge, or main-branch edits.

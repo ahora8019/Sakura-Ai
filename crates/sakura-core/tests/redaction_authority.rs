@@ -150,7 +150,11 @@ fn redaction_receipt_registration_rejects_replayed_nonce_and_invalid_hmac() {
         &ReviewerProof::redaction_review_scope_sha256(&expected),
         "nonce-redaction-0003",
     );
-    let replacement = if invalid.signature_hex.starts_with('0') { "1" } else { "0" };
+    let replacement = if invalid.signature_hex.starts_with('0') {
+        "1"
+    } else {
+        "0"
+    };
     invalid.signature_hex.replace_range(0..1, replacement);
     assert!(matches!(
         store.register_redaction_review_authenticated(&expected, &invalid, &auth, 100),
@@ -172,14 +176,14 @@ fn authenticated_revocation_hides_redaction_receipt_from_resolver() {
     store
         .register_redaction_review_authenticated(
             &expected,
-        &proof(
-            "record_redaction_review",
-            &expected.evidence_ref,
-            &ReviewerProof::redaction_review_scope_sha256(&expected),
-            "nonce-redaction-0004",
-        ),
-        &auth,
-        100,
+            &proof(
+                "record_redaction_review",
+                &expected.evidence_ref,
+                &ReviewerProof::redaction_review_scope_sha256(&expected),
+                "nonce-redaction-0004",
+            ),
+            &auth,
+            100,
         )
         .unwrap();
 

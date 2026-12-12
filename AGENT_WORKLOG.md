@@ -619,3 +619,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Scope of conclusion:** This proves a deterministic, bounded end-to-end learning and generation path for one deliberately simple synthetic rule. It does not establish natural-language generalization, larger-model throughput, production readiness, Android/ARM/Redmi 13C/iOS performance, GPU acceleration, or SSD-as-VRAM feasibility.
 - **Backend decision:** Keep pure Rust for this tiny prototype. HEART-003's Burn/Flex experiment remains deferred from production; this small task does not justify adopting a tensor backend.
 - **Next:** HEART-004 is closed. Any larger architecture, additional synthetic task family, production integration, mobile qualification, or new backend evaluation requires a separately scoped milestone and evidence. Keep external data ingestion disabled and L0 unchanged.
+
+
+### HEART-005 kickoff — multi-pattern compositional learning design — 2026-12-13
+- **Status:** Design drafted; awaiting Product Owner approval. No implementation has started.
+- **Branch:** `milestones/heart-005`, created from completed HEART-004 HEAD `ada97affe922b291b0e7940b1fa93d3acb3e7d13`.
+- **Design file:** `docs/superpowers/specs/2026-12-13-heart-005-multi-pattern-learning-design.md`.
+- **Proposed model:** Pure-Rust MLP with 21 one-hot input features (pattern ID plus three six-symbol inputs), 48 ReLU hidden units, and six output classes; 1,350 trainable parameters.
+- **Task:** One explicit pattern ID selects among modular sum, modular product-plus-offset, and folded bitwise-XOR rules. The same three-symbol tuple may therefore map to different outputs under different pattern IDs.
+- **Evaluation:** Deterministic generated dataset of 648 examples; stratified 75/25 split per pattern (162 train / 54 held out); per-pattern train-only add-one unigram baseline; six fixed seeds; per-pattern and overall cross-entropy/accuracy; confusion matrix and error examples.
+- **Limits:** 20,000 training steps, no external/private data, no production runtime changes, no Transformer/GPU/Burn/Candle/mobile claims, no L0 changes, no PR/merge/main edits.
+- **Approval gate:** The design must be explicitly approved before writing the implementation plan or any experiment code. After approval, create the plan under `docs/superpowers/plans/`, then implement test-first.
+- **Verification:** GitHub accepted the design document commit `15a2e5d7b2ace5049cf2f00ad11866b3c3f24ee5`. No code, tests, training, or benchmark has been run for HEART-005.

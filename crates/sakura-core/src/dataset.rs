@@ -438,3 +438,11 @@ mod tests {
         assert!(DatasetSplit::Validation < DatasetSplit::Test);
     }
 }
+
+impl std::fmt::Display for DatasetError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for DatasetError {}

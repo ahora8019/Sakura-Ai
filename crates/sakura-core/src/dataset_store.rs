@@ -116,7 +116,14 @@ impl DatasetStore {
             (DatasetSplit::Validation, "validation.jsonl"),
             (DatasetSplit::Test, "test.jsonl"),
         ] {
-            let bytes = fs::read(published_path.join(filename)).map_err(|_| {
+            let split_path = published_path.join(filename);
+            let split_metadata = fs::symlink_metadata(&split_path).map_err(|_| {
+                DatasetStoreError::Io { operation: "read_split" }
+            })?;
+            if split_metadata.file_type().is_symlink() || !split_metadata.is_file() {
+                return Err(DatasetStoreError::InvalidPathComponent);
+            }
+            let bytes = fs::read(split_path).map_err(|_| {
                 DatasetStoreError::Io { operation: "read_split" }
             })?;
             if sha256_hex(&bytes) != manifest.split_sha256(split) {

@@ -357,9 +357,9 @@ impl PublishedTrajectoryResolver for ProvenanceRegistry {
     ) -> Result<Option<PublishedTrajectory>, ProvenanceResolutionError> {
         match self.resolve(trajectory_id) {
             Ok(trajectory) => Ok(trajectory),
-            Err(ProvenanceRegistryError::Database { .. }) => {
-                Err(ProvenanceResolutionError::Unavailable)
-            }
+            Err(ProvenanceRegistryError::Database {
+                operation: "open" | "configure",
+            }) => Err(ProvenanceResolutionError::Unavailable),
             Err(_) => Err(ProvenanceResolutionError::IntegrityFailure),
         }
     }

@@ -19,7 +19,7 @@ pub use dataset::{
 pub use dataset_store::{DatasetStore, DatasetStoreError, DEFAULT_MAX_JSONL_RECORD_BYTES};
 pub use dataset_import::{
     DatasetImportError, DatasetImportOptions, DatasetImporter, ProvenanceResolutionError,
-    PublishedTrajectoryResolver,
+    PublishedTrajectoryResolver, DATASET_IMPORT_SCHEMA_VERSION,
 };
 pub use event_store::{EventStoreError, FileEventStore};
 pub use executor::{

@@ -63,7 +63,9 @@ fn resource_limits_are_enforced_before_parameter_mutation() {
     let mut model = Heart004Model::new(99).expect("valid model");
     assert!(model.parameter_count() <= 256);
     assert!(MAX_TRAINING_STEPS < u32::MAX);
-    model.train(MAX_TRAINING_STEPS).expect("maximum budget accepted");
+    model
+        .train(MAX_TRAINING_STEPS)
+        .expect("maximum budget accepted");
     let metrics_before = model.evaluate();
     assert!(model.train(1).is_err());
     assert_eq!(model.evaluate(), metrics_before);

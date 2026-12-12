@@ -687,3 +687,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Current technical diagnosis:** The approved 21→48 ReLU MLP underfits ModularSum under the current synthetic split/training budget. Aggregate CE improvement is not enough under the strengthened gate. A different inductive bias or larger/revised architecture may be necessary.
 - **Next action:** Stop hyperparameter-only iteration unless a measurable hypothesis is available. Prepare a design revision comparing (a) wider 96/128-unit MLP, (b) a small interaction-feature/structured-input MLP, and (c) separate pattern-specific heads. Obtain Product Owner approval before changing the approved 48-unit architecture or training contract.
 - **Boundaries:** Keep the failing acceptance test. No main changes, PR, merge, L0 changes, external ingestion, GPU/Burn/Candle, or mobile claims.
+
+
+- **Branch-head recheck:** Dedicated HEART-005 run #35 (ID `49042792728`) repeated the same per-pattern failure on seed 0 / ModularSum (held-out CE 2.107047 vs baseline 1.804337); no benchmark was run because acceptance tests failed first. Root Rust CI run #652 (ID `49042792700`) passed Format, Clippy, and all workspace tests. The experiment-specific per-pattern gate remains the blocker.

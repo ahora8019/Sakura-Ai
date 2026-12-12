@@ -356,7 +356,7 @@ impl SqliteAuthorityStore {
              ON CONFLICT(evidence_ref) DO NOTHING",
             params![evidence.evidence_ref,evidence.reviewer_ref,evidence.trajectory_id,evidence.task_id,
                 evidence.source_ref,evidence.group_id,evidence.policy_id,evidence.policy_version,
-                evidence.payload_sha256,i64::from(evidence.approved),reviewer.key_id,reviewer.nonce,
+                evidence.payload_sha256,if evidence.approved { 1_i64 } else { 0_i64 },reviewer.key_id,reviewer.nonce,
                 reviewer.scope_sha256,reviewer.signature_sha256,issued_at,expires_at,recorded_at],
         ).map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
         if inserted == 0 { return Err(AuthorityStoreError::DuplicateEvidence); }
@@ -800,7 +800,7 @@ impl<'a> HmacReviewerAuthenticator<'a> {
             || decode_signature(&proof.scope_sha256).is_none()
             || !matches!(
                 proof.operation.as_str(),
-                "record_evidence" | "revoke_evidence"
+                "record_evidence" | "revoke_evidence" | "record_redaction_review" | "revoke_redaction_review"
             )
             || proof
                 .reviewer_ref

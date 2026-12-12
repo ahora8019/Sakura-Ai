@@ -1,4 +1,4 @@
-use sakura_core::heart::{HeartModel, HeartModelError};
+use sakura_core::heart::HeartModel;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -97,7 +97,7 @@ fn wrong_shape_and_non_finite_parameters_are_rejected() {
 #[test]
 fn filesystem_failures_return_a_stable_error_code() {
     let missing_parent = checkpoint_path("missing-parent").join("model.json");
-    let mut model = HeartModel::new(5);
+    let model = HeartModel::new(5);
     assert_eq!(
         model.save_checkpoint(&missing_parent).unwrap_err().code(),
         "heart.checkpoint_io"

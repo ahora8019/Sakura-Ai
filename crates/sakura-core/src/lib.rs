@@ -159,6 +159,36 @@ pub fn execute_tool<T: Tool>(
     tool.execute(input, context)
 }
 
+
+/// Stable identity and advertised capabilities for one specialist agent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentDescriptor {
+    pub id: String,
+    pub version: String,
+    pub capabilities: Vec<String>,
+}
+
+/// A task-routing hint expressed as one exact capability identifier.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentTask {
+    pub capability: String,
+}
+
+/// Contract implemented by a specialist agent.
+///
+/// The default matcher uses exact capability identifiers. Agents may override
+/// it later when a richer task model and routing policy are specified.
+pub trait Agent {
+    fn descriptor(&self) -> AgentDescriptor;
+
+    fn can_handle(&self, task: &AgentTask) -> bool {
+        self.descriptor()
+            .capabilities
+            .iter()
+            .any(|capability| capability == &task.capability)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{DecisionOutcome, DecisionReason, PolicyDecision};

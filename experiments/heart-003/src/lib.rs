@@ -57,7 +57,11 @@ pub fn reference_step() -> StepResult {
             gradient.push(2.0 * difference / 16.0);
         }
     }
-    let gradient_l2 = gradient.iter().map(|value| value * value).sum::<f64>().sqrt();
+    let gradient_l2 = gradient
+        .iter()
+        .map(|value| value * value)
+        .sum::<f64>()
+        .sqrt();
 
     StepResult {
         loss: loss / 16.0,

@@ -71,4 +71,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI:** Added GitHub Actions for `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`.
 - **Verification:** First CI run (ID `48925748909`) failed at formatting only. Formatting was corrected in commit `6500f3857d0876dc7005b6d1fa3a5fd76fcab70d`. Follow-up CI run (ID `48925884670`) passed formatting, Clippy, and all workspace tests. All files were fetched back from GitHub. Local Rust toolchain is unavailable, so verification was performed by GitHub Actions.
 - **Scope note:** This is a policy contract, not a policy evaluator or full agent runtime. Tool-level authorization remains mandatory. No model, tokenizer, training code, or external dependencies were added.
-- **Next action:** Add the smallest typed Tool contract and permission gate with tests, then define Agent interfaces.
+- **Next action:** Define the minimal Agent manifest/routing contract with tests, then address configuration, errors, and logging.
+
+
+### SAKURA-TOOLS-001 — Typed permission-gated tool contract
+- **Status:** Implemented and CI-verified on the foundation branch.
+- **Goal:** Establish a statically typed tool boundary and enforce declared permission scopes before tool execution.
+- **Branch:** `foundation/architecture-v0.1`
+- **File updated:** `crates/sakura-core/src/lib.rs`.
+- **Contract:** Added `Tool` with associated input/output types, `ToolDescriptor`, `PermissionScope`, `SideEffect`, `ToolContext`, and `ToolError`. Added `execute_tool`, which checks every declared permission before invoking the tool and returns the first missing permission without executing it.
+- **TDD evidence:** Added tests first. The first compile attempt failed because the contract types were not yet implemented (expected RED result). Implemented the contract and corrected formatting based on CI feedback.
+- **Verification:** GitHub Actions run `48926235718` passed formatting, Clippy with warnings denied, and all 6 unit tests (6 passed, 0 failed). Source was fetched back from GitHub.
+- **Limitations:** This is a permission gate for reviewed/registered tool metadata, not a sandbox. It does not yet provide process isolation, dynamic plugin loading, async execution, or an Agent router.
+- **Next action:** Define Agent metadata and task-capability matching as a separate, testable contract; do not add a runtime or external dependencies prematurely.

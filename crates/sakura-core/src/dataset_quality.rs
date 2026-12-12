@@ -128,6 +128,7 @@ pub enum DatasetQualityError {
     DatasetStore(DatasetStoreError),
     EmptyReason,
     InvalidTransition,
+    CorruptReport,
     InvalidRecord { split: &'static str },
     RecordTooLarge { split: &'static str },
     Io { operation: &'static str },
@@ -143,6 +144,7 @@ impl DatasetQualityError {
             Self::DatasetStore(error) => error.code(),
             Self::EmptyReason => "dataset_quality.empty_reason",
             Self::InvalidTransition => "dataset_quality.invalid_transition",
+            Self::CorruptReport => "dataset_quality.corrupt_report",
             Self::InvalidRecord { .. } => "dataset_quality.invalid_record",
             Self::RecordTooLarge { .. } => "dataset_quality.record_too_large",
             Self::Io { operation } => match *operation {
@@ -265,18 +267,34 @@ impl DatasetQualityService {
             return Ok(None);
         }
         let connection = open_quality_database(&path)?;
-        let value: Option<String> = connection
+        let stored: Option<(String, String, String, Vec<u8>)> = connection
             .query_row(
-                "SELECT decision FROM dataset_quality_decisions
+                "SELECT decision, reason, report_sha256, report_json
+                 FROM dataset_quality_decisions
                  WHERE dataset_id = ?1 AND version = ?2",
                 params![dataset_id, version],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
             )
             .optional()
             .map_err(|_| DatasetQualityError::Database { operation: "query" })?;
-        value
-            .map(|item| DatasetQualityDecision::parse(&item))
-            .transpose()
+
+        let Some((decision, reason, digest, report_bytes)) = stored else {
+            return Ok(None);
+        };
+        let report: DatasetQualityReport =
+            serde_json::from_slice(&report_bytes).map_err(|_| DatasetQualityError::CorruptReport)?;
+        if report.dataset_id != dataset_id
+            || report.version != version
+            || report.decision.as_str() != decision
+            || report.reason != reason
+            || report.report_sha256 != digest
+            || report.canonical_bytes()? != report_bytes
+            || report.report_sha256 != report_digest(&report)?
+            || report.cross_split_collision_count != report.collisions.len()
+        {
+            return Err(DatasetQualityError::CorruptReport);
+        }
+        Ok(Some(report.decision))
     }
 
     fn scan_version(
@@ -617,6 +635,29 @@ fn build_report(
         reason: body.reason,
         report_sha256,
     })
+}
+
+fn report_digest(report: &DatasetQualityReport) -> Result<String, DatasetQualityError> {
+    let body = QualityReportBody {
+        dataset_id: report.dataset_id.clone(),
+        version: report.version.clone(),
+        manifest_schema_version: report.manifest_schema_version.clone(),
+        seed: report.seed,
+        preprocessing_revision: report.preprocessing_revision.clone(),
+        train: report.train.clone(),
+        validation: report.validation.clone(),
+        test: report.test.clone(),
+        trajectory_ids_unique: report.trajectory_ids_unique,
+        group_split_isolated: report.group_split_isolated,
+        near_duplicate_algorithm: report.near_duplicate_algorithm.clone(),
+        cross_split_collision_count: report.cross_split_collision_count,
+        collisions: report.collisions.clone(),
+        decision: report.decision,
+        reason: report.reason.clone(),
+    };
+    let bytes =
+        serde_json::to_vec(&body).map_err(|_| DatasetQualityError::SerializationFailed)?;
+    Ok(sha256_hex(&bytes))
 }
 
 fn normalize_text(value: &str) -> String {

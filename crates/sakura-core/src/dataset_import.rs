@@ -154,11 +154,7 @@ pub struct DatasetImporter {
 
 impl DatasetImporter {
     #[must_use]
-    pub fn new(
-        store: DatasetStore,
-        config: DatasetConfig,
-        options: DatasetImportOptions,
-    ) -> Self {
+    pub fn new(store: DatasetStore, config: DatasetConfig, options: DatasetImportOptions) -> Self {
         Self {
             store,
             config,
@@ -185,11 +181,10 @@ impl DatasetImporter {
             .validate()
             .map_err(DatasetImportError::InvalidConfiguration)?;
 
-        self.store.publish_generated(
-            &self.config.dataset_id,
-            &self.config.version,
-            |staging| self.build_and_write(staging, &mut input, resolver),
-        )
+        self.store
+            .publish_generated(&self.config.dataset_id, &self.config.version, |staging| {
+                self.build_and_write(staging, &mut input, resolver)
+            })
     }
 
     fn build_and_write<R, Resolver>(
@@ -203,11 +198,14 @@ impl DatasetImporter {
         Resolver: PublishedTrajectoryResolver,
     {
         let database_path = staging.join(DATABASE_FILENAME);
-        let mut connection = Connection::open(&database_path).map_err(|_| {
-            DatasetImportError::Database { operation: "open" }
-        })?;
+        let mut connection = Connection::open(&database_path)
+            .map_err(|_| DatasetImportError::Database { operation: "open" })?;
         connection
-            .pragma_update(None, "cache_size", -i64::from(self.options.sqlite_cache_kib))
+            .pragma_update(
+                None,
+                "cache_size",
+                -i64::from(self.options.sqlite_cache_kib),
+            )
             .map_err(|_| DatasetImportError::Database {
                 operation: "configure",
             })?;
@@ -246,11 +244,12 @@ impl DatasetImporter {
             })?;
 
         let (input_examples, duplicate_examples_removed) = {
-            let transaction = connection
-                .transaction()
-                .map_err(|_| DatasetImportError::Database {
-                    operation: "transaction",
-                })?;
+            let transaction =
+                connection
+                    .transaction()
+                    .map_err(|_| DatasetImportError::Database {
+                        operation: "transaction",
+                    })?;
             let counts = self.ingest_records(&transaction, input, resolver)?;
             transaction
                 .commit()
@@ -260,7 +259,12 @@ impl DatasetImporter {
             counts
         };
 
-        let manifest = self.write_partitions(&connection, staging, input_examples, duplicate_examples_removed)?;
+        let manifest = self.write_partitions(
+            &connection,
+            staging,
+            input_examples,
+            duplicate_examples_removed,
+        )?;
         drop(connection);
 
         fs::remove_file(&database_path).map_err(|_| DatasetImportError::Io {
@@ -301,9 +305,11 @@ impl DatasetImporter {
         let mut input_examples = 0_usize;
         let mut duplicate_examples_removed = 0_usize;
 
-        while let Some((line, terminated)) =
-            read_bounded_line(input, line_number.saturating_add(1), self.options.max_record_bytes)?
-        {
+        while let Some((line, terminated)) = read_bounded_line(
+            input,
+            line_number.saturating_add(1),
+            self.options.max_record_bytes,
+        )? {
             line_number = line_number.saturating_add(1);
             if !terminated {
                 return Err(DatasetImportError::UnterminatedRecord { line: line_number });
@@ -344,7 +350,9 @@ impl DatasetImporter {
             let published = resolver
                 .resolve_published(&record.trajectory_id)
                 .map_err(|error| match error {
-                    ProvenanceResolutionError::Unavailable => DatasetImportError::ResolverUnavailable,
+                    ProvenanceResolutionError::Unavailable => {
+                        DatasetImportError::ResolverUnavailable
+                    }
                     ProvenanceResolutionError::IntegrityFailure => {
                         DatasetImportError::ProvenanceIntegrityFailure
                     }
@@ -361,9 +369,7 @@ impl DatasetImporter {
                 });
             }
             if candidate.task_type() != record.task_type {
-                return Err(DatasetImportError::ProvenanceMismatch {
-                    field: "task_type",
-                });
+                return Err(DatasetImportError::ProvenanceMismatch { field: "task_type" });
             }
             if candidate.requested_capability() != record.requested_capability {
                 return Err(DatasetImportError::ProvenanceMismatch {
@@ -425,11 +431,11 @@ impl DatasetImporter {
                 })?;
 
             if let Some(existing_id) = existing_trajectory_id {
-                duplicate_examples_removed = duplicate_examples_removed
-                    .checked_add(1)
-                    .ok_or(DatasetImportError::Database {
+                duplicate_examples_removed = duplicate_examples_removed.checked_add(1).ok_or(
+                    DatasetImportError::Database {
                         operation: "deduplicate_update",
-                    })?;
+                    },
+                )?;
                 if record.trajectory_id < existing_id {
                     transaction
                         .execute(
@@ -499,21 +505,10 @@ impl DatasetImporter {
         input_examples: usize,
         duplicate_examples_removed: usize,
     ) -> Result<DatasetManifest, DatasetImportError> {
-        let mut train = SplitWriter::new(
-            staging,
-            "train.jsonl",
-            self.options.max_record_bytes,
-        )?;
-        let mut validation = SplitWriter::new(
-            staging,
-            "validation.jsonl",
-            self.options.max_record_bytes,
-        )?;
-        let mut test = SplitWriter::new(
-            staging,
-            "test.jsonl",
-            self.options.max_record_bytes,
-        )?;
+        let mut train = SplitWriter::new(staging, "train.jsonl", self.options.max_record_bytes)?;
+        let mut validation =
+            SplitWriter::new(staging, "validation.jsonl", self.options.max_record_bytes)?;
+        let mut test = SplitWriter::new(staging, "test.jsonl", self.options.max_record_bytes)?;
 
         {
             let mut statement = connection
@@ -677,18 +672,16 @@ struct OwnedDatasetRecord {
 
 impl OwnedDatasetRecord {
     fn from_stored(record: StoredRecord) -> Result<Self, DatasetImportError> {
-        let event_sequence_start = record
-            .event_sequence_start
-            .parse::<u64>()
-            .map_err(|_| DatasetImportError::Database {
+        let event_sequence_start = record.event_sequence_start.parse::<u64>().map_err(|_| {
+            DatasetImportError::Database {
                 operation: "read_output",
-            })?;
-        let event_sequence_end = record
-            .event_sequence_end
-            .parse::<u64>()
-            .map_err(|_| DatasetImportError::Database {
+            }
+        })?;
+        let event_sequence_end = record.event_sequence_end.parse::<u64>().map_err(|_| {
+            DatasetImportError::Database {
                 operation: "read_output",
-            })?;
+            }
+        })?;
         if event_sequence_start == 0 || event_sequence_end < event_sequence_start {
             return Err(DatasetImportError::Database {
                 operation: "read_output",
@@ -769,11 +762,12 @@ impl SplitWriter {
             })?;
         self.hasher.update(&bytes);
         self.hasher.update(b"\n");
-        self.count = self.count.checked_add(1).ok_or(
-            DatasetImportError::Database {
+        self.count = self
+            .count
+            .checked_add(1)
+            .ok_or(DatasetImportError::Database {
                 operation: "read_output",
-            },
-        )?;
+            })?;
         Ok(())
     }
 

@@ -47,7 +47,7 @@ A refusal must identify its actual reason. The system must distinguish policy de
 - Long-running work must support cancellation and bounded retries.
 - The initial task state machine supports created, queued, running, awaiting-confirmation, completed, failed, and cancelled states. Every accepted transition appends an ordered in-memory audit event with a reason.
 - Each task has a step budget; only running tasks can consume steps, and an exhausted budget rejects further work without increasing usage.
-- Runtime configuration must be validated before runtime services are initialized. Initial configuration covers concurrency, per-task step budget, memory budget, and log verbosity.
+- Runtime configuration must be validated before runtime services are initialized. Initial configuration covers concurrency, per-task step budget, memory budget, and log verbosity.\n- The in-process scheduler admits tasks into a bounded FIFO queue, issues no more than the configured number of active execution leases, and returns a rejected task intact when queue capacity is exhausted. Duplicate task IDs are rejected for the lifetime of the scheduler instance.\n- The scheduler owns task records and lifecycle transitions, including step accounting, completion/failure, cancellation, and confirmation pause/resume. The host executor owns actual task execution and must report outcomes; scheduler leases do not imply threads or parallel execution.
 - Persisted task state must be versioned.
 - Every external model/tool adapter declares provider, model/version, license, data handling, and failure behavior.
 - Media-generation adapters must return the generated artifact or a precise failure, not only a prompt or textual description.

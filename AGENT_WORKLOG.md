@@ -509,3 +509,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **CI #519 diagnosis and correction:** Run #519 (ID `49028949336`) passed formatting but Clippy failed on two test-only warnings promoted to errors: an unused `HeartModelError` import and an unnecessary `mut` binding in `heart_checkpoint.rs`. Removed both in commit `22ac03afe607da22c13e98806f703f2cff09f921`. No behavioral tests ran in #519; HEART-002 remains unverified until the new branch-head CI completes all gates.
+
+
+- **CI #521 test result and diagnosis:** Formatting and Clippy passed. The focused checkpoint suite ran 7 tests: 6 passed, 1 failed. The oversized-file test created a file of exactly 2 MiB, which is the configured inclusive maximum, so the implementation correctly proceeded to JSON validation and returned `heart.checkpoint_invalid`; the test incorrectly expected `heart.checkpoint_too_large`. Corrected the test fixture to create a file of 2 MiB + 1 byte in commit `c045c4d951e7ef17af209142df7f77a2983d7b2e`. This preserves the 2 MiB limit and its inclusive boundary. Awaiting fresh CI; no checkpoint behavioral defect was demonstrated by this failure.

@@ -278,8 +278,8 @@ impl PublishedTrajectory {
 
         Ok(Self {
             candidate,
-            source_ref,
-            group_id,
+            source_ref: source_ref.trim().to_owned(),
+            group_id: group_id.trim().to_owned(),
         })
     }
 

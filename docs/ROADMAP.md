@@ -35,6 +35,18 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 
 **Exit criteria:** CI passes on Linux; the Core/Agent/Tool boundaries are documented and tested. Do not mark F2 complete until the workflow is green.
 
+## Learning foundation — L0 (design approved; implementation pending)
+- [x] Define separate runtime telemetry, learning-data preparation, and offline training planes.
+- [x] Define a versioned trajectory envelope and explicit eligibility lifecycle.
+- [x] Record governance gates for provenance, consent/authorization, licensing, privacy, quality, deduplication, and leakage prevention.
+- [ ] Implement a dependency-light trajectory schema validator with tests.
+- [ ] Implement deterministic JSONL import/export and dataset manifests.
+- [ ] Implement fail-closed eligibility/redaction interfaces and auditable rejection reasons.
+- [ ] Implement deterministic deduplication and leakage-safe dataset splitting.
+- [ ] Prove end-to-end publication using a small Sakura-generated synthetic corpus.
+
+**Exit criteria:** a reproducible immutable dataset version can be built from synthetic trajectories, with invalid/unknown-governance samples excluded and all transformations recorded. No model training is required to complete L0.
+
 ## F3 — Tokenizer prototype
 - [ ] Select a tokenizer approach based on language coverage and implementation constraints.
 - [ ] Implement deterministic encode/decode behavior.

@@ -16,8 +16,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut prediction_checksum = 0u8;
     let inference_started = Instant::now();
     for index in 0..inference_iterations {
-        let input = black_box(alphabet[index as usize % alphabet.len()]);
-        prediction_checksum ^= black_box(model.predict_next(input)? as u8);
+        let first_index = index as usize % alphabet.len();
+        let second_index = (first_index + 1) % alphabet.len();
+        let first = black_box(alphabet[first_index]);
+        let second = black_box(alphabet[second_index]);
+        prediction_checksum ^= black_box(model.predict_next_context(first, second)? as u8);
     }
     black_box(prediction_checksum);
     let inference_elapsed = inference_started.elapsed();
@@ -51,6 +54,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "unigram_baseline_cross_entropy={:.8}",
         metrics.unigram_baseline_cross_entropy
     );
+    println!("held_out_accuracy={:.4}", metrics.held_out_accuracy);
     println!("inference_iterations={inference_iterations}");
     println!("inference_avg_ns={inference_ns}");
     println!("checkpoint_bytes={checkpoint_bytes}");

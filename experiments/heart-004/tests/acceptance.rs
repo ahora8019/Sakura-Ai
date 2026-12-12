@@ -71,9 +71,13 @@ fn save_load_preserves_predictions_evaluation_and_training_continuation() {
     assert_eq!(loaded.predict_next_context('c', 'f'), expected_prediction);
     assert_eq!(loaded.training_steps(), model.training_steps());
 
-    model.train(250).expect("uninterrupted continuation succeeds");
+    model
+        .train(250)
+        .expect("uninterrupted continuation succeeds");
     let mut resumed = loaded;
-    resumed.train(250).expect("checkpoint continuation succeeds");
+    resumed
+        .train(250)
+        .expect("checkpoint continuation succeeds");
     assert_eq!(resumed.evaluate(), model.evaluate());
     assert_eq!(
         resumed.predict_next_context('c', 'f'),
@@ -85,8 +89,7 @@ fn save_load_preserves_predictions_evaluation_and_training_continuation() {
 fn checkpoint_loader_rejects_truncated_and_unknown_version_files() {
     let directory = tempdir().expect("temporary directory");
     let truncated = directory.path().join("truncated.json");
-    std::fs::write(&truncated, br#"{ "version": 2, "weights":["#)
-        .expect("write fixture");
+    std::fs::write(&truncated, br#"{ "version": 2, "weights":["#).expect("write fixture");
     assert!(Heart004Model::load_checkpoint(&truncated).is_err());
 
     let unknown = directory.path().join("unknown.json");

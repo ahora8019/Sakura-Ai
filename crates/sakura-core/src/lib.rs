@@ -35,11 +35,11 @@ pub use dataset_quality::{
 };
 pub use dataset_store::{DatasetStore, DatasetStoreError, DEFAULT_MAX_JSONL_RECORD_BYTES};
 pub use event_store::{EventStoreError, FileEventStore};
-pub use heart::HeartTrainer;
 pub use executor::{
     EventSink, InMemoryEventSink, RuntimeEvent, RuntimeEventKind, Worker, WorkerDescriptor,
     WorkerExecution, WorkerExecutor, WorkerFailure, WorkerRegistryError, WorkerRequest,
 };
+pub use heart::HeartTrainer;
 pub use learning::{
     EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, PublishedTrajectory,
     PublishedTrajectoryError, QualityStatus, TrajectoryCandidate,

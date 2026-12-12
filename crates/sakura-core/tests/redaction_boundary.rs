@@ -159,7 +159,7 @@ fn publication_rejects_redaction_receipt_for_different_payload() {
 
     assert_eq!(
         result.unwrap_err().code(),
-        "publication.redaction_evidence_mismatch"
+        "trusted_publication.redaction_evidence_mismatch"
     );
     assert_eq!(registry.resolve("trajectory-1").unwrap(), None);
     fs::remove_dir_all(root).unwrap();
@@ -177,7 +177,7 @@ fn publication_rejects_unapproved_redaction_receipt() {
 
     assert_eq!(
         result.unwrap_err().code(),
-        "publication.redaction_not_approved"
+        "trusted_publication.redaction_not_approved"
     );
     assert_eq!(registry.resolve("trajectory-1").unwrap(), None);
     fs::remove_dir_all(root).unwrap();

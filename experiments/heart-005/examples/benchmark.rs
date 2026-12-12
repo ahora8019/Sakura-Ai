@@ -28,8 +28,10 @@ fn main() {
         );
         for (index, pattern) in evaluation.per_pattern.iter().enumerate() {
             println!(
-                "seed={seed} pattern_{index}_held_out_ce={:.8} accuracy={:.6}",
-                pattern.held_out_cross_entropy, pattern.held_out_accuracy
+                "seed={seed} pattern_{index}_held_out_ce={:.8} baseline_ce={:.8} accuracy={:.6}",
+                pattern.held_out_cross_entropy,
+                baseline.per_pattern[index].cross_entropy,
+                pattern.held_out_accuracy
             );
         }
         if seed == 42 {

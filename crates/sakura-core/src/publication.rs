@@ -147,10 +147,7 @@ impl<'a> TrustedPublicationService<'a> {
     /// Binds the service to one validated event store and one provenance
     /// registry. The caller is the trusted application boundary.
     #[must_use]
-    pub const fn new(
-        event_store: &'a FileEventStore,
-        registry: &'a ProvenanceRegistry,
-    ) -> Self {
+    pub const fn new(event_store: &'a FileEventStore, registry: &'a ProvenanceRegistry) -> Self {
         Self {
             event_store,
             registry,
@@ -195,9 +192,10 @@ impl<'a> TrustedPublicationService<'a> {
         )?;
 
         let payload_sha256 = training_payload_sha256(&request.input, &request.target);
-        request.candidate.publish().map_err(|_| {
-            TrustedPublicationError::InvalidPublishedCandidate
-        })?;
+        request
+            .candidate
+            .publish()
+            .map_err(|_| TrustedPublicationError::InvalidPublishedCandidate)?;
         let trajectory = PublishedTrajectory::new(
             request.candidate,
             request.source_ref,

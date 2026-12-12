@@ -2,9 +2,11 @@
 
 pub mod config;
 pub mod task;
+pub mod scheduler;
 
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
+pub use scheduler::{Scheduler, SchedulerError};
 
 /// The action the runtime should take after policy evaluation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

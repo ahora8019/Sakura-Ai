@@ -610,3 +610,9 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **L0-C-002 RED verification:** GitHub Actions run #475 (ID `49023648455`) completed with formatting passing and Clippy failing at compile time, as expected for the test-first phase. The compiler confirms the new receipt API is absent: redaction scope helpers, authenticated registration/revocation methods, and the `RedactionReviewResolver` implementation are not yet present. Tests did not execute because compilation stopped. This is a deliberate RED result, not a regression in the previously green baseline.
 - **Next:** Implement schema v3 migration plus append-only authenticated receipt/revocation persistence, then rerun the complete CI suite. No production ingestion, merge, PR, or main-branch change.
+
+
+- **L0-C-002 implementation update:** Added schema v3 redaction receipt and revocation tables with immutable triggers; expanded reviewer nonce operations; added v2→v3 migration preserving existing nonce audit rows; added HMAC-authenticated receipt registration/revocation, domain-separated scope digests, replay-protected transactional nonce consumption, and a resolver that hides unknown/revoked receipts. Receipt storage contains metadata/digests only, never raw training text.
+- **Implementation commit:** `17617ca288c8fae7ae7d6360cc5d6950d5dbc934` on `research/f1-feasibility`.
+- **Verification:** CI run #484 (ID `49024451001`) has passed formatting and is currently running Clippy; tests have not started yet. No green CI claim is made.
+- **Remaining L0-C-002 checks:** Add/verify migration-specific regression coverage and publication fail-closed coverage for revoked/unknown receipts; inspect Clippy and test output and fix any issues. L0-C remains open until the dataset-builder bypass is also closed. Production ingestion remains disabled.

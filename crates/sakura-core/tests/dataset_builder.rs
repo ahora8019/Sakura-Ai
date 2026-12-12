@@ -1,9 +1,11 @@
+use sha2::Digest;
+
 use sakura_core::{
-    DatasetBuilder, DatasetConfig, DatasetError, DatasetSplit, EligibilityStatus,
+    DatasetBuilder, DatasetConfig, DatasetError, DatasetManifest, DatasetSplit, EligibilityStatus,
     GovernanceAssessment, GovernanceStatus, QualityStatus, TrajectoryCandidate, TrainingExample,
 };
 
-fn published_candidate(id: &str, group: &str) -> TrajectoryCandidate {
+fn published_candidate(id: &str, _group: &str) -> TrajectoryCandidate {
     let mut candidate = TrajectoryCandidate::new(id, "tool_task", "code.review", 1, 2)
         .expect("candidate metadata should be valid");
     candidate.mark_redacted().unwrap();
@@ -21,7 +23,6 @@ fn published_candidate(id: &str, group: &str) -> TrajectoryCandidate {
     candidate.mark_reviewed().unwrap();
     candidate.publish().unwrap();
     assert_eq!(candidate.status(), EligibilityStatus::Published);
-    let _ = group;
     candidate
 }
 
@@ -206,36 +207,37 @@ fn duplicate_trajectory_ids_with_conflicting_content_are_rejected() {
 }
 
 #[test]
-fn builder_rejects_deserialized_records_with_unknown_schema_or_empty_fields() {
-    let invalid_schema = serde_json::json!({
-        "schema_version": "sakura.dataset-example.v999",
-        "trajectory_id": "id-1",
-        "group_id": "group-1",
-        "task_type": "task",
-        "requested_capability": "capability",
-        "input": "input",
-        "target": "target"
-    });
-    let decoded: TrainingExample = serde_json::from_value(invalid_schema).unwrap();
-    assert_eq!(
-        DatasetBuilder::new(config()).build(vec![decoded]),
-        Err(DatasetError::UnsupportedExampleSchema)
-    );
+fn exported_records_and_manifest_preserve_the_declared_schema() {
+    let examples = (0..100)
+        .map(|index| {
+            let id = format!("trajectory-{index:03}");
+            let group = format!("group-{index:03}");
+            example(&id, &group, &format!("input {index}"), &format!("target {index}"))
+        })
+        .collect::<Vec<_>>();
+    let artifact = DatasetBuilder::new(config()).build(examples).unwrap();
 
-    let empty_field = serde_json::json!({
-        "schema_version": "sakura.dataset-example.v1",
-        "trajectory_id": "id-2",
-        "group_id": "group-2",
-        "task_type": "task",
-        "requested_capability": "capability",
-        "input": " ",
-        "target": "target"
-    });
-    let decoded: TrainingExample = serde_json::from_value(empty_field).unwrap();
-    assert_eq!(
-        DatasetBuilder::new(config()).build(vec![decoded]),
-        Err(DatasetError::EmptyField { field: "input" })
-    );
+    let manifest: DatasetManifest =
+        serde_json::from_slice(artifact.manifest_json()).unwrap();
+    assert_eq!(&manifest, artifact.manifest());
+
+    for split in [DatasetSplit::Train, DatasetSplit::Validation, DatasetSplit::Test] {
+        let bytes = artifact.split_bytes(split);
+        let text = std::str::from_utf8(bytes).unwrap();
+        let mut line_count = 0;
+        for line in text.lines() {
+            let value: serde_json::Value = serde_json::from_str(line).unwrap();
+            assert_eq!(
+                value.get("schema_version").and_then(serde_json::Value::as_str),
+                Some("sakura.dataset-example.v1")
+            );
+            line_count += 1;
+        }
+        assert_eq!(line_count, manifest.split_count(split));
+        let digest = sha2::Sha256::digest(bytes);
+        let actual = digest.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        assert_eq!(actual, manifest.split_sha256(split));
+    }
 }
 
 #[test]

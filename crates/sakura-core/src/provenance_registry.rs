@@ -138,9 +138,7 @@ impl ProvenanceRegistry {
         }
 
         let registry = Self { database_path };
-        if let Err(error) = registry.initialize() {
-            return Err(error);
-        }
+        registry.initialize()?;
         Ok(registry)
     }
 

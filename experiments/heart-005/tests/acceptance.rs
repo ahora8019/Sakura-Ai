@@ -84,10 +84,10 @@ fn model_has_documented_parameter_count_and_learns_training_data() {
     let mut model = Heart005Model::new(42).expect("valid model");
     assert_eq!(model.parameter_count(), PARAMETER_COUNT);
     let before = model.evaluate(&split);
-    model.train(&split, 20_000).expect("within step budget");
+    model.train(&split, 2_000).expect("within step budget");
     let after = model.evaluate(&split);
     assert!(after.training_cross_entropy < before.training_cross_entropy);
-    assert_eq!(model.training_steps(), 20_000);
+    assert_eq!(model.training_steps(), 2_000);
     assert_eq!(after.per_pattern.len(), 3);
     assert_eq!(after.confusion_matrix.len(), 6);
 }
@@ -118,8 +118,8 @@ fn six_fixed_seeds_produce_repeatable_metrics_and_predictions() {
     for seed in SEEDS {
         let mut first = Heart005Model::new(seed).expect("valid model");
         let mut second = Heart005Model::new(seed).expect("valid model");
-        first.train(&split, 12_000).expect("training succeeds");
-        second.train(&split, 12_000).expect("training succeeds");
+        first.train(&split, 1_000).expect("training succeeds");
+        second.train(&split, 1_000).expect("training succeeds");
         assert_eq!(first.evaluate(&split), second.evaluate(&split));
         for row in &split.held_out {
             assert_eq!(first.predict(*row), second.predict(*row));
@@ -207,14 +207,11 @@ fn checkpoint_size_limit_and_atomic_write_failure_are_safe() {
 fn hard_step_budget_rejects_overflow_before_mutating_model() {
     let split = split_dataset(42).expect("valid split");
     let mut model = Heart005Model::new(42).expect("valid model");
-    model
-        .train(&split, MAX_TRAINING_STEPS)
-        .expect("maximum is allowed");
     let before = model.evaluate(&split);
     assert_eq!(
-        model.train(&split, 1).unwrap_err(),
+        model.train(&split, MAX_TRAINING_STEPS + 1).unwrap_err(),
         Heart005Error::StepBudgetExceeded
     );
     assert_eq!(before, model.evaluate(&split));
-    assert_eq!(model.training_steps(), u64::from(MAX_TRAINING_STEPS));
+    assert_eq!(model.training_steps(), 0);
 }

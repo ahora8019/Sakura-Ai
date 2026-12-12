@@ -499,3 +499,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Formatting follow-up:** CI run #512 (ID `49028671226`) stopped at the formatting gate and reported only rustfmt layout differences in `heart.rs`; Clippy and tests were skipped. Those exact formatting differences were corrected in commit `0dcec6015c4f8bd805b4236ffefe5879804203e1`. The branch-head CI after this correction is the next verification gate.
+
+
+- **Static review adjustment:** Removed an unnecessary mutable binding in checkpoint loading in commit `c57d36eccfc25deb46c81bf4461007e6b7726dae` before treating the implementation as verified. The final branch-head CI must include this commit.

@@ -293,9 +293,11 @@ fn unknown_or_denied_governance_evidence_fails_closed() {
         publication.governance_evidence.consent = status;
         authorities.evidence.consent = status;
 
-        assert!(TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
-            .publish(publication)
-            .is_err());
+        assert!(
+            TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+                .publish(publication)
+                .is_err()
+        );
         assert_eq!(registry.resolve("trajectory-1").unwrap(), None);
         fs::remove_dir_all(root).unwrap();
     }
@@ -316,9 +318,11 @@ fn candidate_must_already_be_reviewed() {
     let mut publication = request("trajectory-1", 1, 1, "task-1", "input", "target");
     publication.candidate = candidate("trajectory-1", 1, 1, false);
 
-    assert!(TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
-        .publish(publication)
-        .is_err());
+    assert!(
+        TrustedPublicationService::new(&events, &registry, &authorities, &authorities)
+            .publish(publication)
+            .is_err()
+    );
     assert_eq!(registry.resolve("trajectory-1").unwrap(), None);
     fs::remove_dir_all(root).unwrap();
 }

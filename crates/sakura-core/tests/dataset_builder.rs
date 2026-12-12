@@ -209,7 +209,11 @@ fn jsonl_output_has_one_valid_json_object_per_line() {
         .collect::<Vec<_>>();
     let artifact = DatasetBuilder::new(config()).build(examples).unwrap();
 
-    for split in [DatasetSplit::Train, DatasetSplit::Validation, DatasetSplit::Test] {
+    for split in [
+        DatasetSplit::Train,
+        DatasetSplit::Validation,
+        DatasetSplit::Test,
+    ] {
         let bytes = artifact.split_bytes(split);
         if bytes.is_empty() {
             continue;
@@ -243,7 +247,12 @@ fn exported_records_and_manifest_preserve_the_declared_schema() {
         .map(|index| {
             let id = format!("trajectory-{index:03}");
             let group = format!("group-{index:03}");
-            example(&id, &group, &format!("input {index}"), &format!("target {index}"))
+            example(
+                &id,
+                &group,
+                &format!("input {index}"),
+                &format!("target {index}"),
+            )
         })
         .collect::<Vec<_>>();
     let artifact = DatasetBuilder::new(config()).build(examples).unwrap();
@@ -251,7 +260,11 @@ fn exported_records_and_manifest_preserve_the_declared_schema() {
     let manifest: DatasetManifest = serde_json::from_slice(artifact.manifest_json()).unwrap();
     assert_eq!(&manifest, artifact.manifest());
 
-    for split in [DatasetSplit::Train, DatasetSplit::Validation, DatasetSplit::Test] {
+    for split in [
+        DatasetSplit::Train,
+        DatasetSplit::Validation,
+        DatasetSplit::Test,
+    ] {
         let bytes = artifact.split_bytes(split);
         let text = std::str::from_utf8(bytes).unwrap();
         let mut line_count = 0;

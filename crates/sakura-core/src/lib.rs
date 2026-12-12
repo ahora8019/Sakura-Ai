@@ -1,6 +1,7 @@
 //! Foundational contracts and runtime primitives for Sakura AI.
 
 pub mod config;
+pub mod dataset;
 pub mod event_store;
 pub mod learning;
 pub mod executor;
@@ -9,6 +10,10 @@ pub mod scheduler;
 pub mod task;
 
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
+pub use dataset::{
+    DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError, DatasetManifest, DatasetSplit,
+    TrainingExample,
+};
 pub use event_store::{EventStoreError, FileEventStore};
 pub use learning::{
     EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, QualityStatus,

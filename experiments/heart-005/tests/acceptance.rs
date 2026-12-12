@@ -150,6 +150,16 @@ fn six_fixed_seeds_produce_repeatable_metrics_and_predictions() {
             evaluation.held_out_cross_entropy,
             baseline.overall_cross_entropy
         );
+        for pattern in PatternId::ALL {
+            assert!(
+                evaluation.per_pattern[pattern.index()].held_out_cross_entropy
+                    < baseline.per_pattern[pattern.index()].cross_entropy,
+                "seed {seed} pattern {:?} held-out CE {:.6} did not beat baseline {:.6}",
+                pattern,
+                evaluation.per_pattern[pattern.index()].held_out_cross_entropy,
+                baseline.per_pattern[pattern.index()].cross_entropy
+            );
+        }
         assert_eq!(evaluation, second.evaluate(&split));
         for row in &split.held_out {
             assert_eq!(first.predict(*row), second.predict(*row));

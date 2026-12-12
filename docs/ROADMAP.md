@@ -40,7 +40,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Define a versioned trajectory envelope and explicit eligibility lifecycle.
 - [x] Record governance gates for provenance, consent/authorization, licensing, privacy, quality, deduplication, and leakage prevention.
 - [x] Implement the initial dependency-light trajectory metadata contract and fail-closed eligibility state machine (CI verification pending).
-- [x] Implement deterministic JSONL export and dataset manifests with per-split SHA-256 checksums.
+- [x] Implement deterministic JSONL export and dataset manifests with per-split SHA-256 checksums, preprocessing revision, and explicit algorithm identifiers.
 - [ ] Connect the eligibility lifecycle to a provenance-aware redaction/review interface; the current builder trusts already-reviewed content supplied by its caller.
 - [x] Implement deterministic exact-content deduplication and group-aware train/validation/test splitting.
 - [ ] Add JSONL import and bounded-memory persistent dataset writing.

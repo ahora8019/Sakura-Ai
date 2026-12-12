@@ -477,3 +477,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Prediction:** The output's `prediction` is the actual argmax over 256 model logits for fixed input byte `a` from the in-code training pattern. It is not asserted to be the correct next byte; loss reduction is the learning criterion.
 - **Scope confirmation:** No new dependency, tokenizer, dataset ingestion, BPE, checkpoint persistence, Burn, Candle, or EventStore integration. No authority/publication/dataset governance file changed. L0 remains open; its remaining redaction/review integration is explicitly outside Heart-001. No merge, PR, or main-branch change was made.
 - **Next milestone gate:** Implement save/load for these same linear weights before considering the larger Burn-backed F4 prototype. Do not start BPE, dataset integration, or a backend implementation as part of Heart-001.
+
+
+### SAKURA-HEART — Next three milestone sequence fixed
+- **Status:** Planning document committed on isolated branch; implementation not started.
+- **Branch:** `planning/heart-next-three`, based on completed `milestones/heart-001` at `4a7ea831e156e4e584fda6436cd2315e77dfd560`.
+- **File added:** `docs/HEART_NEXT_THREE_MILESTONES.md`.
+- **Sequence fixed:** (1) HEART-002 — versioned, validated checkpoint save/load for the existing linear model, including resumed-training parity; (2) HEART-003 — evidence-based neural compute backend qualification, comparing the pure-Rust baseline with Burn 0.22.x + Flex CPU before any backend commitment; (3) HEART-004 — a tiny character-level next-token model trained from random initialization on a Sakura-generated toy corpus, with held-out evaluation against a baseline and measured resource use.
+- **Gates:** Each milestone is sequential and must pass its acceptance criteria and CI before the next begins. HEART-004 depends on checkpoint persistence and an evidence-backed backend decision. No direct jump to a large Transformer or production LLM.
+- **Guardrails:** No L0 governance/authority/ingestion changes, no external dataset, no production ingestion/training, no mobile performance claims without device testing, and no PR/merge/main changes without explicit Product Owner approval.
+- **Verification:** Planning branch and milestone document creation succeeded. No code, tests, benchmarks, model training, or device testing was run because this task only fixed the roadmap.
+- **Next action:** Begin HEART-002 on its own implementation branch after the Product Owner confirms this sequence.

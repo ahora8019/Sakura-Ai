@@ -1,11 +1,27 @@
 use heart005_experiment::{
-    generate_dataset, split_dataset, BaselineMetrics, Heart005Error, Heart005Model, PatternId,
+    encode_features, generate_dataset, split_dataset, BaselineMetrics, Heart005Error, Heart005Model, PatternId,
     MAX_TRAINING_STEPS, PARAMETER_COUNT, ACTIVATION_NAME, OPTIMIZER_NAME, LEARNING_RATE, WEIGHT_DECAY,
 };
 use std::collections::HashSet;
 use tempfile::tempdir;
 
 const SEEDS: [u64; 6] = [0, 1, 7, 42, 2026, u64::MAX];
+
+#[test]
+fn one_hot_encoding_has_exact_pattern_and_symbol_positions() {
+    let example = generate_dataset()
+        .into_iter()
+        .find(|row| row.pattern == PatternId::ModularProductOffset && row.x == 2 && row.y == 4 && row.z == 1)
+        .expect("example exists");
+    let features = encode_features(example);
+    assert_eq!(features.len(), 21);
+    assert_eq!(features.iter().filter(|value| **value == 1.0).count(), 4);
+    assert_eq!(features.iter().filter(|value| **value != 0.0 && **value != 1.0).count(), 0);
+    assert_eq!(features[PatternId::ModularProductOffset.index()], 1.0);
+    assert_eq!(features[3 + 2], 1.0);
+    assert_eq!(features[3 + 6 + 4], 1.0);
+    assert_eq!(features[3 + 12 + 1], 1.0);
+}
 
 #[test]
 fn all_three_rule_families_match_independent_reference_examples() {

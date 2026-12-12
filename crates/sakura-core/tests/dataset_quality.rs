@@ -378,8 +378,8 @@ fn corrupted_quality_report_sidecar_never_returns_an_accepted_decision() {
     let service = DatasetQualityService::new(store);
     service.evaluate("corrupt-set", "1.0.0").unwrap();
 
-    let database = rusqlite::Connection::open(root.join(".sakura-dataset-quality.sqlite3"))
-        .unwrap();
+    let database =
+        rusqlite::Connection::open(root.join(".sakura-dataset-quality.sqlite3")).unwrap();
     database
         .execute_batch(
             "DROP TRIGGER dataset_quality_decisions_no_update;

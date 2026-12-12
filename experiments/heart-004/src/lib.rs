@@ -8,9 +8,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 const VOCABULARY: &[u8; 6] = b"abcdef";
 const VOCAB_SIZE: usize = VOCABULARY.len();
+const CONTEXT_LENGTH: usize = 2;
 const EMBEDDING_DIM: usize = 4;
 const LEARNING_RATE: f64 = 0.15;
-const CHECKPOINT_VERSION: u32 = 1;
+const CHECKPOINT_VERSION: u32 = 2;
 const MAX_CHECKPOINT_BYTES: u64 = 64 * 1024;
 pub const MAX_TRAINING_STEPS: u32 = 10_000;
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
@@ -20,6 +21,7 @@ pub struct Evaluation {
     pub training_cross_entropy: f64,
     pub held_out_cross_entropy: f64,
     pub unigram_baseline_cross_entropy: f64,
+    pub held_out_accuracy: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,6 +46,7 @@ impl std::error::Error for Heart004Error {}
 struct CheckpointV1 {
     version: u32,
     vocabulary: String,
+    context_length: usize,
     embedding_dim: usize,
     seed: u64,
     training_steps: u64,
@@ -64,10 +67,10 @@ pub struct Heart004Model {
 impl Heart004Model {
     pub fn new(seed: u64) -> Result<Self, Heart004Error> {
         let mut rng = DeterministicRng::new(seed);
-        let embeddings = (0..VOCAB_SIZE * EMBEDDING_DIM)
+        let embeddings = (0..CONTEXT_LENGTH * VOCAB_SIZE * EMBEDDING_DIM)
             .map(|_| (rng.next_unit() * 2.0 - 1.0) * 0.05)
             .collect();
-        let output_weights = (0..EMBEDDING_DIM * VOCAB_SIZE)
+        let output_weights = (0..CONTEXT_LENGTH * EMBEDDING_DIM * VOCAB_SIZE)
             .map(|_| (rng.next_unit() * 2.0 - 1.0) * 0.05)
             .collect();
 
@@ -101,9 +104,13 @@ impl Heart004Model {
         Ok(())
     }
 
-    pub fn predict_next(&self, input: char) -> Result<char, Heart004Error> {
-        let input_index = vocabulary_index(input)?;
-        let logits = self.logits(input_index);
+    pub fn predict_next_context(
+        &self,
+        first: char,
+        second: char,
+    ) -> Result<char, Heart004Error> {
+        let input = [vocabulary_index(first)?, vocabulary_index(second)?];
+        let logits = self.logits(input);
         let predicted = logits
             .iter()
             .enumerate()
@@ -121,6 +128,7 @@ impl Heart004Model {
             training_cross_entropy: self.cross_entropy(&training),
             held_out_cross_entropy: self.cross_entropy(&held_out),
             unigram_baseline_cross_entropy: unigram_baseline_cross_entropy(&training, &held_out),
+            held_out_accuracy: self.accuracy(&held_out),
         }
     }
 
@@ -131,13 +139,16 @@ impl Heart004Model {
 
     #[must_use]
     pub const fn parameter_count(&self) -> usize {
-        VOCAB_SIZE * EMBEDDING_DIM + EMBEDDING_DIM * VOCAB_SIZE + VOCAB_SIZE
+        CONTEXT_LENGTH * VOCAB_SIZE * EMBEDDING_DIM
+            + CONTEXT_LENGTH * EMBEDDING_DIM * VOCAB_SIZE
+            + VOCAB_SIZE
     }
 
     pub fn save_checkpoint(&self, path: impl AsRef<Path>) -> Result<(), Heart004Error> {
         let checkpoint = CheckpointV1 {
             version: CHECKPOINT_VERSION,
             vocabulary: String::from_utf8_lossy(VOCABULARY).into_owned(),
+            context_length: CONTEXT_LENGTH,
             embedding_dim: EMBEDDING_DIM,
             seed: self.seed,
             training_steps: self.training_steps,
@@ -182,10 +193,11 @@ impl Heart004Model {
         let checkpoint: CheckpointV1 =
             serde_json::from_value(value).map_err(|_| Heart004Error::InvalidCheckpoint)?;
         if checkpoint.vocabulary != String::from_utf8_lossy(VOCABULARY)
+            || checkpoint.context_length != CONTEXT_LENGTH
             || checkpoint.embedding_dim != EMBEDDING_DIM
             || checkpoint.training_steps > u64::from(MAX_TRAINING_STEPS)
-            || checkpoint.embeddings.len() != VOCAB_SIZE * EMBEDDING_DIM
-            || checkpoint.output_weights.len() != EMBEDDING_DIM * VOCAB_SIZE
+            || checkpoint.embeddings.len() != CONTEXT_LENGTH * VOCAB_SIZE * EMBEDDING_DIM
+            || checkpoint.output_weights.len() != CONTEXT_LENGTH * EMBEDDING_DIM * VOCAB_SIZE
             || checkpoint.output_bias.len() != VOCAB_SIZE
             || checkpoint
                 .embeddings
@@ -206,48 +218,61 @@ impl Heart004Model {
         })
     }
 
-    fn logits(&self, input: usize) -> Vec<f64> {
-        let embedding_start = input * EMBEDDING_DIM;
+    fn logits(&self, input: [usize; CONTEXT_LENGTH]) -> Vec<f64> {
         let mut logits = self.output_bias.clone();
         for (class, logit) in logits.iter_mut().enumerate() {
-            for dimension in 0..EMBEDDING_DIM {
-                let embedding = self.embeddings[embedding_start + dimension];
-                let weight = self.output_weights[dimension * VOCAB_SIZE + class];
-                *logit += embedding * weight;
+            for (position, character) in input.iter().copied().enumerate() {
+                let embedding_start =
+                    (position * VOCAB_SIZE + character) * EMBEDDING_DIM;
+                for dimension in 0..EMBEDDING_DIM {
+                    let embedding = self.embeddings[embedding_start + dimension];
+                    let weight_index =
+                        (position * EMBEDDING_DIM + dimension) * VOCAB_SIZE + class;
+                    *logit += embedding * self.output_weights[weight_index];
+                }
             }
         }
         logits
     }
 
-    fn train_one(&mut self, input: usize, target: usize) {
-        let embedding_start = input * EMBEDDING_DIM;
+    fn train_one(&mut self, input: [usize; CONTEXT_LENGTH], target: usize) {
         let logits = self.logits(input);
         let mut probabilities = softmax(&logits);
         probabilities[target] -= 1.0;
 
-        let mut embedding_gradient = [0.0; EMBEDDING_DIM];
-        for dimension in 0..EMBEDDING_DIM {
-            for class in 0..VOCAB_SIZE {
-                embedding_gradient[dimension] +=
-                    self.output_weights[dimension * VOCAB_SIZE + class] * probabilities[class];
+        let mut embedding_gradients = [[0.0; EMBEDDING_DIM]; CONTEXT_LENGTH];
+        for (position, character) in input.iter().copied().enumerate() {
+            for dimension in 0..EMBEDDING_DIM {
+                for (class, probability) in probabilities.iter().copied().enumerate() {
+                    let weight_index =
+                        (position * EMBEDDING_DIM + dimension) * VOCAB_SIZE + class;
+                    embedding_gradients[position][dimension] +=
+                        self.output_weights[weight_index] * probability;
+                }
             }
         }
 
-        for dimension in 0..EMBEDDING_DIM {
-            let embedding = self.embeddings[embedding_start + dimension];
-            for (class, probability) in probabilities.iter().copied().enumerate() {
-                let index = dimension * VOCAB_SIZE + class;
-                self.output_weights[index] -= LEARNING_RATE * embedding * probability;
+        for (position, character) in input.iter().copied().enumerate() {
+            let embedding_start =
+                (position * VOCAB_SIZE + character) * EMBEDDING_DIM;
+            for dimension in 0..EMBEDDING_DIM {
+                let embedding = self.embeddings[embedding_start + dimension];
+                for (class, probability) in probabilities.iter().copied().enumerate() {
+                    let weight_index =
+                        (position * EMBEDDING_DIM + dimension) * VOCAB_SIZE + class;
+                    self.output_weights[weight_index] -=
+                        LEARNING_RATE * embedding * probability;
+                }
+                self.embeddings[embedding_start + dimension] -=
+                    LEARNING_RATE * embedding_gradients[position][dimension];
             }
-            self.embeddings[embedding_start + dimension] -=
-                LEARNING_RATE * embedding_gradient[dimension];
         }
         for (bias, gradient) in self.output_bias.iter_mut().zip(probabilities) {
             *bias -= LEARNING_RATE * gradient;
         }
     }
 
-    fn cross_entropy(&self, pairs: &[(usize, usize)]) -> f64 {
+    fn cross_entropy(&self, pairs: &[([usize; CONTEXT_LENGTH], usize)]) -> f64 {
         pairs
             .iter()
             .map(|(input, target)| {
@@ -264,6 +289,21 @@ impl Heart004Model {
             .sum::<f64>()
             / pairs.len() as f64
     }
+
+    fn accuracy(&self, pairs: &[([usize; CONTEXT_LENGTH], usize)]) -> f64 {
+        let correct = pairs
+            .iter()
+            .filter(|(input, target)| {
+                let logits = self.logits(*input);
+                logits
+                    .iter()
+                    .enumerate()
+                    .max_by(|left, right| left.1.total_cmp(right.1))
+                    .is_some_and(|(predicted, _)| predicted == *target)
+            })
+            .count();
+        correct as f64 / pairs.len() as f64
+    }
 }
 
 fn vocabulary_index(character: char) -> Result<usize, Heart004Error> {
@@ -273,26 +313,28 @@ fn vocabulary_index(character: char) -> Result<usize, Heart004Error> {
         .ok_or(Heart004Error::InvalidCharacter)
 }
 
-fn training_pairs() -> Vec<(usize, usize)> {
-    sequence_pairs(0..3)
-}
-
-fn held_out_pairs() -> Vec<(usize, usize)> {
-    sequence_pairs(3..6)
-}
-
-fn sequence_pairs(rotations: std::ops::Range<usize>) -> Vec<(usize, usize)> {
+fn training_pairs() -> Vec<([usize; CONTEXT_LENGTH], usize)> {
     let mut pairs = Vec::new();
-    for rotation in rotations {
-        let sequence: Vec<usize> = (0..=VOCAB_SIZE)
-            .map(|offset| (rotation + offset) % VOCAB_SIZE)
-            .collect();
-        pairs.extend(sequence.windows(2).map(|pair| (pair[0], pair[1])));
+    for first in 0..VOCAB_SIZE {
+        for second in 0..VOCAB_SIZE {
+            if second != (first + 1) % VOCAB_SIZE {
+                pairs.push(([first, second], first));
+            }
+        }
     }
     pairs
 }
 
-fn unigram_baseline_cross_entropy(training: &[(usize, usize)], held_out: &[(usize, usize)]) -> f64 {
+fn held_out_pairs() -> Vec<([usize; CONTEXT_LENGTH], usize)> {
+    (0..VOCAB_SIZE)
+        .map(|first| ([first, (first + 1) % VOCAB_SIZE], first))
+        .collect()
+}
+
+fn unigram_baseline_cross_entropy(
+    training: &[([usize; CONTEXT_LENGTH], usize)],
+    held_out: &[([usize; CONTEXT_LENGTH], usize)],
+) -> f64 {
     let mut counts = [0usize; VOCAB_SIZE];
     for (_, target) in training {
         counts[*target] += 1;

@@ -19,7 +19,7 @@ use crate::dataset::{
 use crate::dataset_store::{DatasetStore, DatasetStoreError};
 use crate::learning::PublishedTrajectory;
 
-const IMPORT_SCHEMA_VERSION: &str = "sakura.learning-import.v1";
+pub const DATASET_IMPORT_SCHEMA_VERSION: &str = "sakura.learning-import.v1";
 const SPLIT_STRATEGY: &str = "sha256_seeded_group_v1";
 const DEDUPLICATION_STRATEGY: &str = "sqlite_sha256_exact_v1";
 const DATABASE_FILENAME: &str = ".sakura-import.sqlite3";
@@ -73,7 +73,8 @@ pub enum DatasetImportError {
     DuplicateTrajectoryId,
     EmptyDataset,
     CandidateNotFound,
-    ResolverFailure,
+    ResolverUnavailable,
+    ProvenanceIntegrityFailure,
     CandidateNotPublished,
     ProvenanceMismatch { field: &'static str },
     SerializationFailed,
@@ -115,13 +116,22 @@ impl DatasetImportError {
             Self::DuplicateTrajectoryId => "dataset_import.duplicate_trajectory_id",
             Self::EmptyDataset => "dataset_import.empty_dataset",
             Self::CandidateNotFound => "dataset_import.candidate_not_found",
-            Self::ResolverFailure => "dataset_import.resolver_failed",
+            Self::ResolverUnavailable => "dataset_import.resolver_unavailable",
+            Self::ProvenanceIntegrityFailure => "dataset_import.provenance_integrity_failure",
             Self::CandidateNotPublished => "dataset_import.candidate_not_published",
             Self::ProvenanceMismatch { .. } => "dataset_import.provenance_mismatch",
             Self::SerializationFailed => "dataset_import.serialization_failed",
         }
     }
 }
+
+impl std::fmt::Display for DatasetImportError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for DatasetImportError {}
 
 impl From<DatasetStoreError> for DatasetImportError {
     fn from(error: DatasetStoreError) -> Self {
@@ -333,7 +343,12 @@ impl DatasetImporter {
 
             let published = resolver
                 .resolve_published(&record.trajectory_id)
-                .map_err(|_| DatasetImportError::ResolverFailure)?
+                .map_err(|error| match error {
+                    ProvenanceResolutionError::Unavailable => DatasetImportError::ResolverUnavailable,
+                    ProvenanceResolutionError::IntegrityFailure => {
+                        DatasetImportError::ProvenanceIntegrityFailure
+                    }
+                })?
                 .ok_or(DatasetImportError::CandidateNotFound)?;
             let candidate = published.candidate();
 
@@ -484,9 +499,21 @@ impl DatasetImporter {
         input_examples: usize,
         duplicate_examples_removed: usize,
     ) -> Result<DatasetManifest, DatasetImportError> {
-        let mut train = SplitWriter::new(staging, "train.jsonl")?;
-        let mut validation = SplitWriter::new(staging, "validation.jsonl")?;
-        let mut test = SplitWriter::new(staging, "test.jsonl")?;
+        let mut train = SplitWriter::new(
+            staging,
+            "train.jsonl",
+            self.options.max_record_bytes,
+        )?;
+        let mut validation = SplitWriter::new(
+            staging,
+            "validation.jsonl",
+            self.options.max_record_bytes,
+        )?;
+        let mut test = SplitWriter::new(
+            staging,
+            "test.jsonl",
+            self.options.max_record_bytes,
+        )?;
 
         {
             let mut statement = connection
@@ -587,7 +614,7 @@ struct ImportRecord {
 
 impl ImportRecord {
     fn validate(&self) -> bool {
-        self.schema_version == IMPORT_SCHEMA_VERSION
+        self.schema_version == DATASET_IMPORT_SCHEMA_VERSION
             && [
                 self.trajectory_id.as_str(),
                 self.group_id.as_str(),
@@ -702,10 +729,15 @@ struct SplitWriter {
     file: BufWriter<File>,
     hasher: Sha256,
     count: usize,
+    max_record_bytes: usize,
 }
 
 impl SplitWriter {
-    fn new(directory: &Path, filename: &str) -> Result<Self, DatasetImportError> {
+    fn new(
+        directory: &Path,
+        filename: &str,
+        max_record_bytes: usize,
+    ) -> Result<Self, DatasetImportError> {
         let file = OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -717,12 +749,18 @@ impl SplitWriter {
             file: BufWriter::new(file),
             hasher: Sha256::new(),
             count: 0,
+            max_record_bytes,
         })
     }
 
     fn write(&mut self, record: &OwnedDatasetRecord) -> Result<(), DatasetImportError> {
         let bytes = serde_json::to_vec(&record.as_record())
             .map_err(|_| DatasetImportError::SerializationFailed)?;
+        if bytes.len().saturating_add(1) > self.max_record_bytes {
+            return Err(DatasetImportError::RecordTooLarge {
+                line: self.count.saturating_add(1) as u64,
+            });
+        }
         self.file
             .write_all(&bytes)
             .and_then(|()| self.file.write_all(b"\n"))

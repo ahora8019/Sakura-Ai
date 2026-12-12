@@ -68,7 +68,7 @@ pub struct DatasetConfig {
 }
 
 impl DatasetConfig {
-    fn validate(&self) -> Result<(), DatasetError> {
+    pub(crate) fn validate(&self) -> Result<(), DatasetError> {
         if self.dataset_id.trim().is_empty() {
             return Err(DatasetError::EmptyField {
                 field: "dataset_id",
@@ -365,7 +365,7 @@ impl DatasetBuilder {
         })
     }
 
-    fn assign_group(&self, group_id: &str) -> DatasetSplit {
+    pub(crate) fn assign_group(&self, group_id: &str) -> DatasetSplit {
         let mut hasher = Sha256::new();
         hasher.update(self.config.seed.to_be_bytes());
         hasher.update((group_id.len() as u64).to_be_bytes());

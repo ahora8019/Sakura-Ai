@@ -41,10 +41,7 @@ fn scheduler_error_exposes_nested_config_and_task_errors_as_sources() {
 
     let task_error = SchedulerError::Task(TaskError::NotRunning);
     assert_standard_error(&task_error, "task.not_running");
-    assert_eq!(
-        task_error.source().unwrap().to_string(),
-        "task.not_running"
-    );
+    assert_eq!(task_error.source().unwrap().to_string(), "task.not_running");
 }
 
 #[test]

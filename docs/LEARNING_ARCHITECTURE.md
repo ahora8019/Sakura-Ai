@@ -183,4 +183,4 @@ The project must measure peak RAM, CPU time, storage, and wall-clock duration on
 
 ## 12. Current implementation status
 
-This document is architecture only. The runtime event store is not yet automatically exported to this pipeline. No trajectory schema validator, dataset builder, tokenizer, model, optimizer, checkpoint manager, or training job exists yet.
+The initial Rust metadata contract and fail-closed eligibility lifecycle are implemented in sakura-core::learning. Integration tests specify quarantine defaults, constructor validation, governance gates, redaction-before-validation, review-before-publication, terminal rejection, and fail-closed quality checks. CI verification is pending because no workflow run or status check was returned for the latest branch commit. The runtime event store is not yet automatically exported to this pipeline. JSONL parsing/export, dataset manifests, deterministic splitting, tokenizer, model, optimizer, checkpoint manager, and training job do not exist yet.

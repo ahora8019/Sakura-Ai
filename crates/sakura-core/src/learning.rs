@@ -390,3 +390,11 @@ mod tests {
         );
     }
 }
+
+impl std::fmt::Display for PublishedTrajectoryError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.code())
+    }
+}
+
+impl std::error::Error for PublishedTrajectoryError {}

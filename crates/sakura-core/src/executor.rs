@@ -218,8 +218,16 @@ impl WorkerExecutor {
                     ),
                 );
                 let _ = scheduler.fail(&task_id, failure.message());
-                self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
-                results.push(WorkerExecution { task_id, result: Err(failure) });
+                self.emit(
+                    sink,
+                    &task_id,
+                    RuntimeEventKind::TaskFailed,
+                    failure.message(),
+                );
+                results.push(WorkerExecution {
+                    task_id,
+                    result: Err(failure),
+                });
                 continue;
             };
 

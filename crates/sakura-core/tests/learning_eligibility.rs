@@ -49,7 +49,7 @@ fn unknown_governance_cannot_be_validated() {
     candidate.mark_redacted().unwrap();
     let result = candidate.validate(GovernanceAssessment::default(), QualityStatus::Passed);
     assert_eq!(result, Err(LearningError::GovernanceNotApproved));
-    assert_eq!(candidate.status(), EligibilityStatus::Quarantined);
+    assert_eq!(candidate.status(), EligibilityStatus::Redacted);
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn failed_quality_cannot_be_validated_even_when_governance_is_approved() {
     candidate.mark_redacted().unwrap();
     let result = candidate.validate(fully_approved_governance(), QualityStatus::Failed);
     assert_eq!(result, Err(LearningError::QualityNotPassed));
-    assert_eq!(candidate.status(), EligibilityStatus::Quarantined);
+    assert_eq!(candidate.status(), EligibilityStatus::Redacted);
 }
 
 #[test]

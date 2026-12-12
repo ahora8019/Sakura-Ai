@@ -174,7 +174,7 @@ fn verify_artifact(artifact: &DatasetArtifact) -> Result<(), DatasetStoreError> 
         if sha256_hex(bytes) != manifest.split_sha256(split) {
             return Err(DatasetStoreError::ChecksumMismatch { split });
         }
-        let count = bytes.iter().filter(|byte| **byte == b'\\n').count();
+        let count = bytes.iter().filter(|byte| **byte == b'\n').count();
         if count != manifest.split_count(split) {
             return Err(DatasetStoreError::CountMismatch { split });
         }

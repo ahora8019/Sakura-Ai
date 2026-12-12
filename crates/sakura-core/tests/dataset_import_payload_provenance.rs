@@ -156,6 +156,22 @@ fn verified_payload_digest_is_persisted_in_dataset_provenance() {
             .unwrap(),
         manifest
     );
+
+    let mut published_files = fs::read_dir(&path)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect::<Vec<_>>();
+    published_files.sort_unstable();
+    assert_eq!(
+        published_files,
+        [
+            "manifest.json",
+            "test.jsonl",
+            "train.jsonl",
+            "validation.jsonl"
+        ]
+    );
+
     fs::remove_dir_all(root).unwrap();
 }
 

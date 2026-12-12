@@ -120,13 +120,25 @@ fn held_out_metrics_are_reported_against_train_only_baseline_for_each_pattern() 
 
 #[test]
 fn six_fixed_seeds_produce_repeatable_metrics_and_predictions() {
-    let split = split_dataset(2026).expect("valid split");
+    let split = split_dataset(42).expect("valid split");
+    let baseline = BaselineMetrics::from_training(&split);
     for seed in SEEDS {
         let mut first = Heart005Model::new(seed).expect("valid model");
         let mut second = Heart005Model::new(seed).expect("valid model");
-        first.train(&split, 1_000).expect("training succeeds");
-        second.train(&split, 1_000).expect("training succeeds");
-        assert_eq!(first.evaluate(&split), second.evaluate(&split));
+        first
+            .train(&split, MAX_TRAINING_STEPS)
+            .expect("training succeeds");
+        second
+            .train(&split, MAX_TRAINING_STEPS)
+            .expect("training succeeds");
+        let evaluation = first.evaluate(&split);
+        assert!(
+            evaluation.held_out_cross_entropy < baseline.overall_cross_entropy,
+            "seed {seed} held-out CE {:.6} did not beat baseline {:.6}",
+            evaluation.held_out_cross_entropy,
+            baseline.overall_cross_entropy
+        );
+        assert_eq!(evaluation, second.evaluate(&split));
         for row in &split.held_out {
             assert_eq!(first.predict(*row), second.predict(*row));
         }

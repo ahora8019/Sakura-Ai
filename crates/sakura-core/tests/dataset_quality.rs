@@ -404,7 +404,12 @@ fn rechecksummed_dataset_changes_invalidate_its_previous_quality_decision() {
         "stale-set",
         "1.0.0",
         61,
-        vec![example("trajectory-a", "group-a", "input", "original target")],
+        vec![example(
+            "trajectory-a",
+            "group-a",
+            "input",
+            "original target",
+        )],
     );
     let service = DatasetQualityService::new(store.clone());
     assert_eq!(

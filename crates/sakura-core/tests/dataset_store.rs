@@ -184,3 +184,96 @@ fn rejects_symlinked_partition_during_verification() {
     );
     fs::remove_dir_all(root).unwrap();
 }
+
+
+#[test]
+fn streaming_verification_enforces_a_per_record_memory_bound() {
+    let root = temp_root("streaming-bound");
+    let artifact = artifact("synthetic-set", "1.0.0");
+    let store = DatasetStore::new(&root);
+    store.publish(&artifact).unwrap();
+
+    assert_eq!(
+        store.verify_streaming("synthetic-set", "1.0.0", 8),
+        Err(DatasetStoreError::RecordTooLarge {
+            split: DatasetSplit::Train
+        })
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn streaming_verification_rejects_malformed_jsonl_records() {
+    let root = temp_root("streaming-malformed");
+    let artifact = artifact("synthetic-set", "1.0.0");
+    let store = DatasetStore::new(&root);
+    let published = store.publish(&artifact).unwrap();
+    let train = published.join("train.jsonl");
+
+    // Keep the manifest checksum consistent so this exercises record parsing,
+    // not merely the integrity check.
+    let malformed = b"{not-json}\\n";
+    fs::write(&train, malformed).unwrap();
+    let manifest_path = published.join("manifest.json");
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
+    let digest = {
+        use sha2::{Digest, Sha256};
+        let bytes = Sha256::digest(malformed);
+        bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>()
+    };
+    manifest["train_sha256"] = serde_json::Value::String(digest);
+    fs::write(
+        &manifest_path,
+        serde_json::to_vec_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    assert_eq!(
+        store.verify_streaming("synthetic-set", "1.0.0", 1024),
+        Err(DatasetStoreError::InvalidJsonlRecord {
+            split: DatasetSplit::Train
+        })
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn streaming_verification_rejects_records_without_jsonl_terminators() {
+    let root = temp_root("streaming-no-terminator");
+    let artifact = artifact("synthetic-set", "1.0.0");
+    let store = DatasetStore::new(&root);
+    let published = store.publish(&artifact).unwrap();
+    let train = published.join("train.jsonl");
+    let mut bytes = fs::read(&train).unwrap();
+    if bytes.last() == Some(&b'\\n') {
+        bytes.pop();
+    }
+    fs::write(&train, &bytes).unwrap();
+
+    assert_eq!(
+        store.verify_streaming("synthetic-set", "1.0.0", 1024 * 1024),
+        Err(DatasetStoreError::InvalidJsonlRecord {
+            split: DatasetSplit::Train
+        })
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn streaming_verification_accepts_valid_records_and_checks_the_manifest() {
+    let root = temp_root("streaming-valid");
+    let artifact = artifact("synthetic-set", "1.0.0");
+    let store = DatasetStore::new(&root);
+    store.publish(&artifact).unwrap();
+
+    let manifest = store
+        .verify_streaming("synthetic-set", "1.0.0", 1024 * 1024)
+        .unwrap();
+
+    assert_eq!(manifest, *artifact.manifest());
+    fs::remove_dir_all(root).unwrap();
+}

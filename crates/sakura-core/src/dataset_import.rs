@@ -88,7 +88,7 @@ impl DatasetImportError {
             Self::InvalidConfiguration(error) => error.code(),
             Self::Store(error) => error.code(),
             Self::Io { operation } => match operation {
-                "open_input" => "dataset_import.open_input_failed",
+                "read_input" => "dataset_import.read_input_failed",
                 "create_partition" => "dataset_import.create_partition_failed",
                 "write_partition" => "dataset_import.write_partition_failed",
                 "sync_partition" => "dataset_import.sync_partition_failed",
@@ -202,22 +202,12 @@ impl DatasetImporter {
                 operation: "configure",
             })?;
         connection
-            .pragma_update(None, "temp_store", "FILE")
+            .pragma_update(None, "temp_store", 1_i64)
             .map_err(|_| DatasetImportError::Database {
                 operation: "configure",
             })?;
         connection
-            .pragma_update(None, "mmap_size", 0_i64)
-            .map_err(|_| DatasetImportError::Database {
-                operation: "configure",
-            })?;
-        connection
-            .pragma_update(None, "journal_mode", "OFF")
-            .map_err(|_| DatasetImportError::Database {
-                operation: "configure",
-            })?;
-        connection
-            .pragma_update(None, "synchronous", "OFF")
+            .pragma_update(None, "synchronous", 0_i64)
             .map_err(|_| DatasetImportError::Database {
                 operation: "configure",
             })?;
@@ -266,6 +256,18 @@ impl DatasetImporter {
         fs::remove_file(&database_path).map_err(|_| DatasetImportError::Io {
             operation: "remove_database",
         })?;
+        for suffix in ["-journal", "-wal", "-shm"] {
+            let sidecar = PathBuf::from(format!("{}{suffix}", database_path.display()));
+            match fs::remove_file(sidecar) {
+                Ok(()) => {}
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(_) => {
+                    return Err(DatasetImportError::Io {
+                        operation: "remove_database",
+                    });
+                }
+            }
+        }
         write_synced_file(
             staging,
             "manifest.json",
@@ -759,7 +761,7 @@ fn read_bounded_line<R: BufRead>(
     let mut line = Vec::new();
     loop {
         let available = reader.fill_buf().map_err(|_| DatasetImportError::Io {
-            operation: "open_input",
+            operation: "read_input",
         })?;
         if available.is_empty() {
             return if line.is_empty() {

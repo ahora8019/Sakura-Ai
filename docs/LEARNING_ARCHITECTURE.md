@@ -252,3 +252,36 @@ Default import options cap each input and output JSONL record at 1 MiB and set t
 These values are bounded working-set controls, not a hard process RSS limit. The caller's `BufRead` implementation, resolver implementation, allocator, JSON parser, SQLite internals, and operating system buffers also consume memory. The resolver must avoid retaining the complete corpus in memory if end-to-end memory bounds are required.
 
 The importer does not itself redact content, decide consent, grant licenses, or prove that a resolver's records are genuine; it relies on the trusted resolver to enforce those prerequisites. Both the existing and generated publication paths reject a statically symlinked dataset-parent directory. This is not descriptor-based path confinement and does not eliminate time-of-check/time-of-use symlink races. The importer does not automatically ingest `FileEventStore`, coordinate concurrent processes publishing the same dataset version, recover abandoned staging directories after a crash, detect semantic near-duplicates, or authenticate unsigned manifests. Filesystem atomic rename and directory-sync behavior still requires target-platform verification. The original `DatasetBuilder` remains an in-memory API; use `DatasetImporter` for the streaming path.
+
+
+## 16. Persistent provenance registry
+
+`ProvenanceRegistry` is a local SQLite-backed, append-only metadata catalog for trajectories that have already reached the `Published` state. It implements `PublishedTrajectoryResolver`, so the streaming importer can resolve a trajectory after the registry process has been closed and reopened.
+
+### 16.1 Stored contract
+
+The version-1 registry stores only:
+- trajectory ID, task type, and requested capability;
+- inclusive event-sequence start/end;
+- opaque source reference and stable group ID;
+- canonical SHA-256 digest of the reviewed input/target payload.
+
+Raw input and target text are deliberately not copied into the registry. Event sequence numbers are stored as eight-byte big-endian BLOBs so the full Rust `u64` range is preserved without SQLite's signed 64-bit integer limit.
+
+The registry uses SQLite `application_id` and `user_version` to identify its file and schema. Unknown versions are rejected rather than silently reinitialized. Opening a registry runs SQLite's bounded `quick_check(1)`. The database uses DELETE journaling, FULL synchronous mode, a five-second busy timeout, disabled memory mapping, and file-backed temporary storage.
+
+### 16.2 Publication and resolution
+
+`ProvenanceRegistry::open(path)` creates a new registry file or validates an existing one. The parent must already exist and must not be a symlink; the database path must be a regular file and cannot itself be a symlink. These are static path checks, not descriptor-based confinement, and do not eliminate TOCTOU races.
+
+`register_published(&trajectory)` inserts a complete published metadata record inside an IMMEDIATE SQLite transaction. The trajectory ID is unique; duplicate IDs are rejected and never overwritten. SQL triggers reject UPDATE and DELETE, making the public registry schema append-only. SQLite locking serializes local concurrent writers; this is not distributed coordination.
+
+`resolve(trajectory_id)` returns the published metadata projection or `None`. The resolver implementation maps an unavailable database to `ProvenanceResolutionError::Unavailable` and malformed stored metadata to `IntegrityFailure`, so the importer continues to fail closed. The projection is reconstructed through a crate-private constructor; external callers still need the ordinary candidate eligibility lifecycle to create a new published candidate.
+
+### 16.3 Trust boundary and limitations
+
+The registry is a durable publication index, not an independent authorization authority. Its integrity depends on the application service allowed to call `register_published`. A caller that can fabricate a `PublishedTrajectory` can register fabricated publication metadata; this crate does not authenticate the caller or independently verify consent, licensing, redaction, privacy, quality, or human-review evidence.
+
+The registry stores references and a content digest, not the underlying event records or governance evidence. It does not yet fetch and verify the referenced range from `FileEventStore`, persist signed reviewer/consent records, support revocation, sign records, or provide tamper evidence against an attacker who can modify the SQLite file and its schema. SQL triggers protect against accidental/API-level mutation, not a database owner who can drop the triggers. The database is local to one host; no replication or distributed writer protocol is provided.
+
+The importer can now use a persistent resolver across process restarts, but a production deployment still needs a trusted publication service and a source adapter that verifies event-store contents and governance evidence before registration.

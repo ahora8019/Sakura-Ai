@@ -13,6 +13,7 @@ pub mod process_worker;
 pub mod provenance_registry;
 pub mod publication;
 pub mod scheduler;
+pub mod structured_logging;
 pub mod task;
 
 pub use authority_store::{
@@ -50,6 +51,10 @@ pub use publication::{
     TrustedPublicationService, TrustedSourceRecord, TrustedSourceResolver,
 };
 pub use scheduler::{Scheduler, SchedulerError};
+pub use structured_logging::{
+    emit_structured_log, log_level_rank, InMemoryStructuredLogSink, StructuredLogField,
+    StructuredLogRecord, StructuredLogSink, StructuredLogValue,
+};
 pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
 
 /// The action the runtime should take after policy evaluation.

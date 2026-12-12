@@ -251,7 +251,7 @@ impl DatasetQualityService {
         dataset_id: &str,
         version: &str,
     ) -> Result<Option<DatasetQualityDecision>, DatasetQualityError> {
-        self.store.verify(dataset_id, version)?;
+        let manifest = self.store.verify(dataset_id, version)?;
         let path = self.quality_database_path(false)?;
         if !path.exists() {
             return Ok(None);
@@ -275,6 +275,15 @@ impl DatasetQualityService {
             serde_json::from_slice(&report_bytes).map_err(|_| DatasetQualityError::CorruptReport)?;
         if report.dataset_id != dataset_id
             || report.version != version
+            || report.manifest_schema_version != manifest.schema_version
+            || report.seed != manifest.seed
+            || report.preprocessing_revision != manifest.preprocessing_revision
+            || report.train.count != manifest.split_count(DatasetSplit::Train)
+            || report.train.sha256 != manifest.split_sha256(DatasetSplit::Train)
+            || report.validation.count != manifest.split_count(DatasetSplit::Validation)
+            || report.validation.sha256 != manifest.split_sha256(DatasetSplit::Validation)
+            || report.test.count != manifest.split_count(DatasetSplit::Test)
+            || report.test.sha256 != manifest.split_sha256(DatasetSplit::Test)
             || report.decision.as_str() != decision
             || report.reason != reason
             || report.report_sha256 != digest
@@ -645,8 +654,7 @@ fn report_digest(report: &DatasetQualityReport) -> Result<String, DatasetQuality
         decision: report.decision,
         reason: report.reason.clone(),
     };
-    let bytes =
-        serde_json::to_vec(&body).map_err(|_| DatasetQualityError::SerializationFailed)?;
+    let bytes = serde_json::to_vec(&body).map_err(|_| DatasetQualityError::SerializationFailed)?;
     Ok(sha256_hex(&bytes))
 }
 

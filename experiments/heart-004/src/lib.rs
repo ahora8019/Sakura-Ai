@@ -228,9 +228,8 @@ impl Heart004Model {
         let mut embedding_gradient = [0.0; EMBEDDING_DIM];
         for dimension in 0..EMBEDDING_DIM {
             for class in 0..VOCAB_SIZE {
-                embedding_gradient[dimension] += self.output_weights
-                    [dimension * VOCAB_SIZE + class]
-                    * probabilities[class];
+                embedding_gradient[dimension] +=
+                    self.output_weights[dimension * VOCAB_SIZE + class] * probabilities[class];
             }
         }
 
@@ -238,8 +237,7 @@ impl Heart004Model {
             let embedding = self.embeddings[embedding_start + dimension];
             for class in 0..VOCAB_SIZE {
                 let index = dimension * VOCAB_SIZE + class;
-                self.output_weights[index] -=
-                    LEARNING_RATE * embedding * probabilities[class];
+                self.output_weights[index] -= LEARNING_RATE * embedding * probabilities[class];
             }
             self.embeddings[embedding_start + dimension] -=
                 LEARNING_RATE * embedding_gradient[dimension];
@@ -255,8 +253,12 @@ impl Heart004Model {
             .map(|(input, target)| {
                 let logits = self.logits(*input);
                 let maximum = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-                let log_sum_exp =
-                    maximum + logits.iter().map(|value| (value - maximum).exp()).sum::<f64>().ln();
+                let log_sum_exp = maximum
+                    + logits
+                        .iter()
+                        .map(|value| (value - maximum).exp())
+                        .sum::<f64>()
+                        .ln();
                 log_sum_exp - logits[*target]
             })
             .sum::<f64>()
@@ -290,10 +292,7 @@ fn sequence_pairs(rotations: std::ops::Range<usize>) -> Vec<(usize, usize)> {
     pairs
 }
 
-fn unigram_baseline_cross_entropy(
-    training: &[(usize, usize)],
-    held_out: &[(usize, usize)],
-) -> f64 {
+fn unigram_baseline_cross_entropy(training: &[(usize, usize)], held_out: &[(usize, usize)]) -> f64 {
     let mut counts = [0usize; VOCAB_SIZE];
     for (_, target) in training {
         counts[*target] += 1;
@@ -312,10 +311,7 @@ fn unigram_baseline_cross_entropy(
 
 fn softmax(logits: &[f64]) -> Vec<f64> {
     let maximum = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let mut probabilities: Vec<f64> = logits
-        .iter()
-        .map(|value| (value - maximum).exp())
-        .collect();
+    let mut probabilities: Vec<f64> = logits.iter().map(|value| (value - maximum).exp()).collect();
     let sum = probabilities.iter().sum::<f64>();
     for probability in &mut probabilities {
         *probability /= sum;

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{Scheduler, WorkerRequest};
+use crate::Scheduler;
 
 /// Kind of a structured runtime lifecycle event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

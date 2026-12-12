@@ -103,9 +103,9 @@ Dataset policy:
 
 ## 5. Hardware and feasibility gate
 
-**Current confirmed constraint (2026-12-12):** the development setup is mobile-first and includes a Termux environment, but the exact device-to-runtime mapping and current device inventory have not been verified in this repository. No desktop/laptop, discrete GPU, VRAM capacity, or dedicated training server is confirmed. A previously discussed high-end PC configuration was hypothetical, not a purchase. An earlier Redmi 13C/8 GB reference is not sufficient evidence that this is the active training target.
+**Confirmed baseline device (Product Owner report, 2026-12-12):** Xiaomi Redmi 13C with 8 GB RAM is the intended first mobile test target. The exact 4G/5G variant, SoC, Android version, Termux installation, ABI, process-available RAM, and free storage have not yet been measured. No desktop/laptop, discrete GPU, VRAM capacity, or dedicated training server is confirmed.
 
-Do not treat a phone as a confirmed training machine until its exact model, OS, ABI, RAM available to the process, free storage, and build environment are measured. Do not assume that Termux implies access to a particular GPU API. In particular, Apple's Metal backend is not available to a Linux/Android Termux process; Candle's own installation guide states its Metal feature is exclusive to macOS.
+Treat Redmi 13C 8 GB as the nominated test device, not yet as a validated training machine. Before building, measure its exact variant/SoC, OS, ABI, RAM available to the process, free storage, and build environment. Do not assume that Termux implies access to a particular GPU API. In particular, Apple's Metal backend is not available to a Linux/Android Termux process; Candle's own installation guide states its Metal feature is exclusive to macOS.
 
 **Safe current baseline:** design the first experiment to be CPU-only and small enough to validate with a short run. Burn Flex is the preferred first build candidate because it is documented as a pure-Rust CPU backend. Whether the current Termux device can compile and run the selected Burn version remains unverified. No phone-specific performance claim is made.
 
@@ -157,7 +157,7 @@ Candidate policy:
 
 | Risk / question | Why it matters | Required evidence |
 |---|---|---|
-| Exact target hardware is unknown | No reliable build, memory, or speed estimate is possible | Confirmed inventory and measured available RAM/storage |
+| Redmi 13C variant and runtime details are incomplete | The 4G/5G SoC, OS, ABI, and available resources affect compatibility | Confirm exact variant and capture Android/Termux inventory + available RAM/storage |
 | Burn Flex on the active Termux target | Pure Rust does not guarantee every target toolchain/build works | Compile + tensor/autodiff smoke test on exact device |
 | Candle operator/training fit | API support may differ from Sakura's intended architecture | Same tiny training task in a controlled comparison |
 | Sustained mobile CPU load | Thermal throttling and battery limits can dominate | Short controlled benchmark with thermal observations |

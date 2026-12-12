@@ -72,7 +72,7 @@ These domains are intended capabilities. Each requires its own feasibility study
 
 ## 4. High-level architecture
 
-- **Sakura Core:** request lifecycle, policy enforcement, routing, and coordination.
+- **Sakura Core:** request lifecycle, policy, routing, and coordination.
 - **Neural Engine:** model execution interfaces and backend abstraction.
 - **Tokenizer:** tokenization, vocabulary, serialization, and compatibility tests.
 - **Training Engine:** data pipeline, training loop, checkpointing, and reproducibility.
@@ -166,3 +166,7 @@ Roadmap ordering may change only through a documented decision.
 - What are the first measurable tasks for each specialist?
 
 No open decision should be silently treated as settled.
+
+## 13. Product autonomy and policy ownership
+
+See `docs/POLICY_AND_AUTONOMY.md` for product autonomy principles, policy layers, creative-media capability boundaries, and governance. Sakura is intended to be owner-governed and independent of mandatory third-party provider policy decisions; this does not exempt it from applicable law, consent, privacy, intellectual-property rights, or safety constraints.

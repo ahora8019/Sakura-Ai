@@ -690,3 +690,8 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Branch-head recheck:** Dedicated HEART-005 run #35 (ID `49042792728`) repeated the same per-pattern failure on seed 0 / ModularSum (held-out CE 2.107047 vs baseline 1.804337); no benchmark was run because acceptance tests failed first. Root Rust CI run #652 (ID `49042792700`) passed Format, Clippy, and all workspace tests. The experiment-specific per-pattern gate remains the blocker.
+
+
+- **Best observed configuration recheck:** Restored batch size 16, learning rate 0.015, and weight decay 0.002 on commit `42d56a6350eb567f40c98ef841872717ee23e2f8`. With globally mixed stratified training rows, the six-seed strict gate still fails at seed 0 / ModularSum: held-out CE 1.848508 vs per-pattern baseline 1.804337. This is closer than the later weight-decay/LR experiments but remains a real failure.
+- **Latest verification:** Dedicated HEART-005 run #37 (ID `49043007193`) passed Format/Clippy but failed the strengthened per-pattern acceptance test; root Rust CI run #654 (ID `49043007173`) passed all workspace checks.
+- **Current best code is intentionally left at the best measured aggregate configuration**, not the weaker experimental variants. HEART-005 remains open pending Product Owner approval of a design revision.

@@ -1,0 +1,80 @@
+# Sakura AI — Roadmap
+
+This roadmap is milestone-based, not calendar-based. A phase is complete only when its deliverables and acceptance criteria are met.
+
+## F0 — Repository foundation
+- [x] Confirm private GitHub repository and default branch.
+- [x] Establish architecture and project conventions.
+- [ ] Review this draft with the Product Owner.
+- [ ] Record unresolved decisions as Architecture Decision Records (ADRs).
+
+**Exit criteria:** approved scope, documented boundaries, and a repeatable contribution workflow.
+
+## F1 — Feasibility research
+- [ ] Inventory actual development and training hardware.
+- [ ] Compare Rust neural frameworks and CPU/GPU backend support.
+- [ ] Estimate compute, memory, and storage for tiny-model experiments.
+- [ ] Identify lawful, suitable training/evaluation datasets and licenses.
+- [ ] Define initial model and tokenizer experiment.
+
+**Exit criteria:** a documented, evidence-backed technical choice and a small experiment that fits available resources.
+
+## F2 — Rust foundation
+- [ ] Create minimal Cargo workspace.
+- [ ] Add formatting, lint, test, and CI checks.
+- [ ] Define error, configuration, logging, and versioning conventions.
+- [ ] Add the smallest useful Core/Agent/Tool interfaces.
+
+**Exit criteria:** CI passes on Linux; Windows compatibility is tested or explicitly scoped.
+
+## F3 — Tokenizer prototype
+- [ ] Select a tokenizer approach based on language coverage and implementation constraints.
+- [ ] Implement deterministic encode/decode behavior.
+- [ ] Test Unicode, whitespace, empty input, unknown input, and serialization.
+
+**Exit criteria:** repeatable tests and documented vocabulary/training format.
+
+## F4 — Neural prototype
+- [ ] Implement or integrate a tiny neural-network experiment in Rust.
+- [ ] Train from random initialization on a small, documented dataset.
+- [ ] Record loss curves, configuration, seeds, hardware, and limitations.
+
+**Exit criteria:** experiment is reproducible and demonstrates a learning signal.
+
+## F5 — Small language model
+- [ ] Specify corpus and data governance.
+- [ ] Implement preprocessing and training pipeline.
+- [ ] Save/load checkpoints and resume training.
+- [ ] Establish held-out evaluation and baseline metrics.
+
+**Exit criteria:** a small model trained from scratch with reproducible evaluation.
+
+## F6 — Runtime and memory
+- [ ] Implement inference interface and deterministic smoke tests.
+- [ ] Add hardware capability discovery.
+- [ ] Measure RAM/VRAM use, latency, and throughput.
+- [ ] Prototype offloading only if measurements justify it.
+
+**Exit criteria:** runtime works on the declared baseline hardware and degrades gracefully.
+
+## F7 — Agent and tools
+- [ ] Implement task lifecycle, budgets, cancellation, and audit events.
+- [ ] Define typed tool contracts and permission scopes.
+- [ ] Add isolated execution for untrusted workloads.
+
+**Exit criteria:** a bounded agent completes a safe, deterministic tool task with evidence.
+
+## F8 — Specialist framework
+- [ ] Define specialist manifest and interface.
+- [ ] Add independent evaluation suites.
+- [ ] Prototype software engineering and project management first.
+- [ ] Add cybersecurity, digital art, animation, Blender, video editing, and game intelligence as separate modules after tool and safety reviews.
+
+**Exit criteria:** specialists can be added without changing core policy or creating circular dependencies.
+
+## Release discipline
+
+- Work on short-lived feature branches.
+- Require tests and review before merging.
+- Do not mark a milestone complete based on code presence alone.
+- Record deviations and decisions in `docs/decisions/`.

@@ -8,8 +8,9 @@ This file preserves concise, factual project continuity across agents and sessio
 - Default branch: `main`
 - Active foundation branch: `foundation/architecture-v0.1`
 - Visibility: Private
-- Current milestone: F0 — Repository foundation (documentation baseline committed)
-- Implementation status: Documentation foundation only; no executable Rust code or trained model yet.
+- Current milestone: F1 — Feasibility research (partial; hardware validation remains open)
+- Implementation status: Documentation only; no executable Rust code or trained model yet.
+- Provisional backend candidate: Burn 0.22.x + Flex CPU; Candle remains the principal alternative; no production backend decision is approved.
 - Product direction: Rust-first, Linux primary, Windows secondary, project-owned model weights trained from random initialization.
 - Specialist scope: software engineering, project management, cybersecurity, digital art, animation, Blender/3D production, video editing, and game intelligence.
 
@@ -22,5 +23,21 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Files added/updated:** `README.md`, `docs/MASTER_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `AGENTS.md`, `AGENT_WORKLOG.md`.
 - **Verification:** All six files were fetched back successfully from the target branch after writes. This verifies GitHub file persistence, not executable behavior or a build.
 - **Checks not applicable:** No executable source code was introduced, so no test suite or build command exists yet.
-- **Open items:** Product Owner review and approval of the architecture draft; hardware inventory; Rust ML backend and dataset research.
-- **Next task:** SAKURA-RESEARCH-001 — feasibility study for Rust neural frameworks, CPU/GPU backends, and a tiny from-scratch training experiment.
+
+### SAKURA-RESEARCH-001 — Rust ML backend and training feasibility
+- **Status:** Research report and proposed ADR committed; hardware-specific validation pending.
+- **Branch:** `foundation/architecture-v0.1`
+- **Files added:** `docs/research/RUST_ML_BACKEND_RESEARCH.md`, `docs/decisions/ADR-0001-rust-ml-backend-evaluation.md`.
+- **Files updated:** `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
+- **Research outcome:** Burn 0.22.x + Flex CPU is the provisional first experiment candidate; Candle is the principal alternative; tch-rs is conditional due to LibTorch/native dependency requirements.
+- **Data outcome:** Use a Sakura-generated toy corpus for the first training-pipeline proof. TinyStories is on hold pending canonical license review; FineWeb-Edu is too large for the first local experiment and has ODC-By/Common Crawl conditions.
+- **Experiment proposal:** SAKURA-NN-001 — train a tiny character-level next-token model from random initialization, with held-out evaluation, a control baseline, checkpoint round-trip, and resource measurements.
+- **Verification:** New research and ADR files were created through GitHub. No code, build, benchmark, dataset download, or training run was executed.
+- **Blocker:** The exact target machine, OS, CPU, RAM, accelerator, and available storage have not been confirmed; therefore no device compatibility or training-time claim is made.
+- **Next action:** Confirm the machine that will run the first experiment, then validate Burn Flex CPU compilation/runtime on that exact environment. Compare Candle only if a concrete blocker or measurable benefit appears.
+
+## Verification discipline
+
+- A successful GitHub write is not evidence that code builds or tests pass.
+- Documentation research is not a benchmark.
+- Keep the research ADR proposed until Product Owner approval and target-hardware validation.

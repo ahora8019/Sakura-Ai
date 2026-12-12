@@ -185,7 +185,6 @@ fn rejects_symlinked_partition_during_verification() {
     fs::remove_dir_all(root).unwrap();
 }
 
-
 #[test]
 fn streaming_verification_enforces_a_per_record_memory_bound() {
     let root = temp_root("streaming-bound");
@@ -220,7 +219,10 @@ fn streaming_verification_rejects_malformed_jsonl_records() {
     let digest = {
         use sha2::{Digest, Sha256};
         let bytes = Sha256::digest(malformed);
-        bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>()
+        bytes
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>()
     };
     let old_field = format!(
         "\"train_sha256\": \"{}\"",
@@ -277,7 +279,6 @@ fn streaming_verification_accepts_valid_records_and_checks_the_manifest() {
     assert_eq!(manifest, *artifact.manifest());
     fs::remove_dir_all(root).unwrap();
 }
-
 
 #[test]
 fn streaming_verification_error_codes_are_stable() {

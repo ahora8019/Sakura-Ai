@@ -155,3 +155,28 @@ fn failed_atomic_checkpoint_write_cleans_up_temporary_files() {
         vec![std::ffi::OsString::from("checkpoint-target")]
     );
 }
+
+#[test]
+fn autoregressive_generation_uses_the_previous_two_characters() {
+    let mut model = Heart004Model::new(2026).expect("valid model");
+    model.train(4_000).expect("training succeeds");
+
+    assert_eq!(
+        model.generate("ab", 12).expect("bounded generation succeeds"),
+        "abababababab"
+    );
+}
+
+#[test]
+fn generation_rejects_invalid_context_and_excessive_length() {
+    let model = Heart004Model::new(8).expect("valid model");
+
+    assert_eq!(
+        model.generate("ax", 1),
+        Err(Heart004Error::InvalidCharacter)
+    );
+    assert_eq!(
+        model.generate("ab", 129),
+        Err(Heart004Error::GenerationTooLong)
+    );
+}

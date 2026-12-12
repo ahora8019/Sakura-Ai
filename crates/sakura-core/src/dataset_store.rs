@@ -370,6 +370,7 @@ struct DatasetRecordEnvelope {
 #[serde(deny_unknown_fields)]
 struct DatasetProvenanceEnvelope {
     source_ref: String,
+    payload_sha256: String,
     event_sequence_start: u64,
     event_sequence_end: u64,
 }
@@ -395,12 +396,20 @@ impl DatasetRecordEnvelope {
             (DATASET_RECORD_SCHEMA_VERSION, None) => true,
             (DATASET_RECORD_SCHEMA_VERSION_V2, Some(provenance)) => {
                 !provenance.source_ref.trim().is_empty()
+                    && is_sha256_hex(&provenance.payload_sha256)
                     && provenance.event_sequence_start > 0
                     && provenance.event_sequence_end >= provenance.event_sequence_start
             }
             _ => false,
         }
     }
+}
+
+fn is_sha256_hex(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
 fn verify_jsonl_partition(

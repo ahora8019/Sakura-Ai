@@ -233,6 +233,7 @@ impl DatasetImporter {
                     input TEXT NOT NULL,
                     target TEXT NOT NULL,
                     source_ref TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
                     event_sequence_start TEXT NOT NULL,
                     event_sequence_end TEXT NOT NULL
                  ) WITHOUT ROWID;
@@ -391,6 +392,13 @@ impl DatasetImporter {
                     field: "event_sequence_range",
                 });
             }
+            if published.payload_sha256()
+                != training_payload_sha256(&record.input, &record.target)
+            {
+                return Err(DatasetImportError::ProvenanceMismatch {
+                    field: "payload_sha256",
+                });
+            }
 
             crate::dataset::TrainingExample::from_published(
                 candidate,
@@ -443,13 +451,15 @@ impl DatasetImporter {
                              SET trajectory_id = ?1,
                                  group_id = ?2,
                                  source_ref = ?3,
-                                 event_sequence_start = ?4,
-                                 event_sequence_end = ?5
-                             WHERE trajectory_id = ?6",
+                                 payload_sha256 = ?4,
+                                 event_sequence_start = ?5,
+                                 event_sequence_end = ?6
+                             WHERE trajectory_id = ?7",
                             params![
                                 record.trajectory_id,
                                 record.group_id,
                                 record.source_ref,
+                                published.payload_sha256(),
                                 record.event_sequence_start.to_string(),
                                 record.event_sequence_end.to_string(),
                                 existing_id
@@ -464,9 +474,9 @@ impl DatasetImporter {
                     .execute(
                         "INSERT INTO unique_examples (
                             trajectory_id, content_hash, group_id, task_type,
-                            requested_capability, input, target, source_ref,
+                            requested_capability, input, target, source_ref, payload_sha256,
                             event_sequence_start, event_sequence_end
-                         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
                         params![
                             record.trajectory_id,
                             content_hash.as_slice(),
@@ -476,6 +486,7 @@ impl DatasetImporter {
                             record.input,
                             record.target,
                             record.source_ref,
+                            published.payload_sha256(),
                             record.event_sequence_start.to_string(),
                             record.event_sequence_end.to_string()
                         ],
@@ -514,7 +525,8 @@ impl DatasetImporter {
             let mut statement = connection
                 .prepare(
                     "SELECT trajectory_id, group_id, task_type, requested_capability,
-                            input, target, source_ref, event_sequence_start, event_sequence_end
+                            input, target, source_ref, payload_sha256,
+                            event_sequence_start, event_sequence_end
                      FROM unique_examples
                      ORDER BY trajectory_id",
                 )
@@ -531,8 +543,9 @@ impl DatasetImporter {
                         input: row.get(4)?,
                         target: row.get(5)?,
                         source_ref: row.get(6)?,
-                        event_sequence_start: row.get(7)?,
-                        event_sequence_end: row.get(8)?,
+                        payload_sha256: row.get(7)?,
+                        event_sequence_start: row.get(8)?,
+                        event_sequence_end: row.get(9)?,
                     })
                 })
                 .map_err(|_| DatasetImportError::Database {
@@ -601,6 +614,7 @@ struct ImportRecord {
     task_type: String,
     requested_capability: String,
     source_ref: String,
+    payload_sha256: String,
     event_sequence_start: u64,
     event_sequence_end: u64,
     input: String,
@@ -635,6 +649,7 @@ struct StoredRecord {
     input: String,
     target: String,
     source_ref: String,
+    payload_sha256: String,
     event_sequence_start: String,
     event_sequence_end: String,
 }
@@ -654,6 +669,7 @@ struct DatasetRecordV2<'a> {
 #[derive(Debug, Serialize)]
 struct ProvenanceRecord<'a> {
     source_ref: &'a str,
+    payload_sha256: &'a str,
     event_sequence_start: u64,
     event_sequence_end: u64,
 }
@@ -697,6 +713,7 @@ impl OwnedDatasetRecord {
             input: record.input,
             target: record.target,
             source_ref: record.source_ref,
+            payload_sha256: record.payload_sha256,
             event_sequence_start,
             event_sequence_end,
         })
@@ -713,6 +730,7 @@ impl OwnedDatasetRecord {
             target: &self.target,
             provenance: ProvenanceRecord {
                 source_ref: &self.source_ref,
+                payload_sha256: &self.payload_sha256,
                 event_sequence_start: self.event_sequence_start,
                 event_sequence_end: self.event_sequence_end,
             },
@@ -816,6 +834,21 @@ fn read_bounded_line<R: BufRead>(
             return Ok(Some((line, true)));
         }
     }
+}
+
+/// Computes the canonical digest for a reviewed training input/target pair.
+///
+/// The two UTF-8 fields are length-prefixed before hashing, so pairs such as
+/// ("ab", "c") and ("a", "bc") cannot share the same encoded byte sequence.
+#[must_use]
+pub fn training_payload_sha256(input: &str, target: &str) -> String {
+    let mut hasher = Sha256::new();
+    for field in [input, target] {
+        let bytes = field.as_bytes();
+        hasher.update((bytes.len() as u64).to_be_bytes());
+        hasher.update(bytes);
+    }
+    digest_hex(&hasher.finalize())
 }
 
 fn content_hash(task_type: &str, capability: &str, input: &str, target: &str) -> [u8; 32] {

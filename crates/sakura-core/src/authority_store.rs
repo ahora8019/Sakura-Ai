@@ -3,21 +3,38 @@ use crate::publication::{
     EvidenceStatus, GovernanceEvidence, GovernanceEvidenceResolver, SourceAuthorityError,
     TrustedSourceRecord, TrustedSourceResolver,
 };
-use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior};
+use sha2::{Digest, Sha256};
 use std::fs::{self, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
 const APPLICATION_ID: i64 = 0x5341_4B56;
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
-const CREATE_SCHEMA:&str="
+const CREATE_SCHEMA: &str = "
 CREATE TABLE trusted_sources(source_ref TEXT PRIMARY KEY NOT NULL CHECK(length(trim(source_ref))>0),event_store_path TEXT NOT NULL CHECK(length(trim(event_store_path))>0),group_id TEXT NOT NULL CHECK(length(trim(group_id))>0)) WITHOUT ROWID;
 CREATE TABLE governance_evidence(evidence_ref TEXT PRIMARY KEY NOT NULL CHECK(length(trim(evidence_ref))>0),authorization TEXT NOT NULL,consent TEXT NOT NULL,license TEXT NOT NULL,privacy TEXT NOT NULL,quality TEXT NOT NULL,review TEXT NOT NULL,reviewer_ref TEXT NOT NULL CHECK(length(trim(reviewer_ref))>0),trajectory_id TEXT NOT NULL CHECK(length(trim(trajectory_id))>0),task_id TEXT NOT NULL CHECK(length(trim(task_id))>0),source_ref TEXT NOT NULL CHECK(length(trim(source_ref))>0),group_id TEXT NOT NULL CHECK(length(trim(group_id))>0)) WITHOUT ROWID;
 CREATE TRIGGER trusted_sources_no_update BEFORE UPDATE ON trusted_sources BEGIN SELECT RAISE(ABORT,'immutable'); END;
 CREATE TRIGGER trusted_sources_no_delete BEFORE DELETE ON trusted_sources BEGIN SELECT RAISE(ABORT,'immutable'); END;
 CREATE TRIGGER governance_evidence_no_update BEFORE UPDATE ON governance_evidence BEGIN SELECT RAISE(ABORT,'immutable'); END;
 CREATE TRIGGER governance_evidence_no_delete BEFORE DELETE ON governance_evidence BEGIN SELECT RAISE(ABORT,'immutable'); END;
+";
+
+const CREATE_REVIEW_SCHEMA: &str = "
+CREATE TABLE reviewer_nonces (
+ reviewer_ref TEXT NOT NULL, key_id TEXT NOT NULL, nonce TEXT NOT NULL,
+ consumed_at INTEGER NOT NULL, PRIMARY KEY (reviewer_ref, key_id, nonce)
+) WITHOUT ROWID;
+CREATE TABLE evidence_revocations (
+ evidence_ref TEXT PRIMARY KEY NOT NULL REFERENCES governance_evidence(evidence_ref),
+ reviewer_ref TEXT NOT NULL, key_id TEXT NOT NULL, nonce TEXT NOT NULL,
+ revoked_at INTEGER NOT NULL, reason TEXT NOT NULL CHECK(length(trim(reason)) > 0)
+) WITHOUT ROWID;
+CREATE TRIGGER reviewer_nonces_no_update BEFORE UPDATE ON reviewer_nonces BEGIN SELECT RAISE(ABORT, 'immutable'); END;
+CREATE TRIGGER reviewer_nonces_no_delete BEFORE DELETE ON reviewer_nonces BEGIN SELECT RAISE(ABORT, 'immutable'); END;
+CREATE TRIGGER evidence_revocations_no_update BEFORE UPDATE ON evidence_revocations BEGIN SELECT RAISE(ABORT, 'immutable'); END;
+CREATE TRIGGER evidence_revocations_no_delete BEFORE DELETE ON evidence_revocations BEGIN SELECT RAISE(ABORT, 'immutable'); END;
 ";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,6 +45,13 @@ pub enum AuthorityStoreError {
     DuplicateSource,
     DuplicateEvidence,
     InvalidRecord,
+    AuthenticationRequired,
+    Authentication(ReviewerAuthError),
+    ReviewerMismatch,
+    Replay,
+    EvidenceNotFound,
+    AlreadyRevoked,
+    EmptyReason,
 }
 impl AuthorityStoreError {
     #[must_use]
@@ -46,6 +70,13 @@ impl AuthorityStoreError {
             Self::DuplicateSource => "authority_store.duplicate_source",
             Self::DuplicateEvidence => "authority_store.duplicate_evidence",
             Self::InvalidRecord => "authority_store.invalid_record",
+            Self::AuthenticationRequired => "authority_store.authentication_required",
+            Self::Authentication(_) => "authority_store.authentication_failed",
+            Self::ReviewerMismatch => "authority_store.reviewer_mismatch",
+            Self::Replay => "authority_store.replay",
+            Self::EvidenceNotFound => "authority_store.evidence_not_found",
+            Self::AlreadyRevoked => "authority_store.already_revoked",
+            Self::EmptyReason => "authority_store.empty_reason",
         }
     }
 }
@@ -116,6 +147,9 @@ impl SqliteAuthorityStore {
     }
     pub fn register_evidence(&self, e: &GovernanceEvidence) -> Result<(), AuthorityStoreError> {
         validate_evidence(e)?;
+        if e.is_fully_approved() {
+            return Err(AuthorityStoreError::AuthenticationRequired);
+        }
         let c = self.connect()?;
         let n=c.execute("INSERT INTO governance_evidence(evidence_ref,authorization,consent,license,privacy,quality,review,reviewer_ref,trajectory_id,task_id,source_ref,group_id) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12) ON CONFLICT(evidence_ref) DO NOTHING",params![e.evidence_ref,status_name(e.authorization),status_name(e.consent),status_name(e.license),status_name(e.privacy),status_name(e.quality),status_name(e.review),e.reviewer_ref,e.trajectory_id,e.task_id,e.source_ref,e.group_id]).map_err(|_|AuthorityStoreError::Database{operation:"insert"})?;
         if n == 0 {
@@ -123,6 +157,99 @@ impl SqliteAuthorityStore {
         }
         Ok(())
     }
+
+    /// Records an approved governance decision after verifying the reviewer's
+    /// HMAC proof. The proof nonce and evidence insert commit atomically.
+    pub fn register_evidence_authenticated(
+        &self,
+        evidence: &GovernanceEvidence,
+        proof: &ReviewerProof,
+        authenticator: &HmacReviewerAuthenticator<'_>,
+        now_unix_seconds: u64,
+    ) -> Result<(), AuthorityStoreError> {
+        validate_evidence(evidence)?;
+        if !evidence.is_fully_approved() {
+            return Err(AuthorityStoreError::InvalidRecord);
+        }
+        let reviewer = authenticator
+            .authenticate(proof, now_unix_seconds)
+            .map_err(AuthorityStoreError::Authentication)?;
+        if reviewer.reviewer_ref != evidence.reviewer_ref {
+            return Err(AuthorityStoreError::ReviewerMismatch);
+        }
+        let mut connection = self.connect()?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+        consume_nonce(&transaction, &reviewer, now_unix_seconds)?;
+        insert_evidence(&transaction, evidence)?;
+        transaction
+            .commit()
+            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+        Ok(())
+    }
+
+    /// Revokes evidence using a fresh authenticated proof from the reviewer
+    /// who originally recorded it. Revocation is append-only and immediately
+    /// hides the evidence from resolver lookups.
+    pub fn revoke_evidence_authenticated(
+        &self,
+        evidence_ref: &str,
+        reason: &str,
+        proof: &ReviewerProof,
+        authenticator: &HmacReviewerAuthenticator<'_>,
+        now_unix_seconds: u64,
+    ) -> Result<(), AuthorityStoreError> {
+        if reason.trim().is_empty() {
+            return Err(AuthorityStoreError::EmptyReason);
+        }
+        let reviewer = authenticator
+            .authenticate(proof, now_unix_seconds)
+            .map_err(AuthorityStoreError::Authentication)?;
+        let now = i64::try_from(now_unix_seconds)
+            .map_err(|_| AuthorityStoreError::InvalidRecord)?;
+        let mut connection = self.connect()?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+        consume_nonce(&transaction, &reviewer, now_unix_seconds)?;
+        let stored_reviewer: Option<String> = transaction
+            .query_row(
+                "SELECT reviewer_ref FROM governance_evidence WHERE evidence_ref = ?1",
+                [evidence_ref],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|_| AuthorityStoreError::Database { operation: "query" })?;
+        let stored_reviewer = stored_reviewer.ok_or(AuthorityStoreError::EvidenceNotFound)?;
+        if stored_reviewer != reviewer.reviewer_ref {
+            return Err(AuthorityStoreError::ReviewerMismatch);
+        }
+        let inserted = transaction
+            .execute(
+                "INSERT INTO evidence_revocations (
+                    evidence_ref, reviewer_ref, key_id, nonce, revoked_at, reason
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+                 ON CONFLICT(evidence_ref) DO NOTHING",
+                params![
+                    evidence_ref,
+                    reviewer.reviewer_ref,
+                    reviewer.key_id,
+                    reviewer.nonce,
+                    now,
+                    reason.trim(),
+                ],
+            )
+            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+        if inserted == 0 {
+            return Err(AuthorityStoreError::AlreadyRevoked);
+        }
+        transaction
+            .commit()
+            .map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+        Ok(())
+    }
+
     pub fn resolve_source(
         &self,
         reference: &str,
@@ -153,7 +280,7 @@ impl SqliteAuthorityStore {
             return Ok(None);
         }
         let c = self.connect()?;
-        let raw=c.query_row("SELECT evidence_ref,authorization,consent,license,privacy,quality,review,reviewer_ref,trajectory_id,task_id,source_ref,group_id FROM governance_evidence WHERE evidence_ref=?1",[reference],|r|Ok(StoredEvidence{evidence_ref:r.get(0)?,authorization:r.get(1)?,consent:r.get(2)?,license:r.get(3)?,privacy:r.get(4)?,quality:r.get(5)?,review:r.get(6)?,reviewer_ref:r.get(7)?,trajectory_id:r.get(8)?,task_id:r.get(9)?,source_ref:r.get(10)?,group_id:r.get(11)?})).optional().map_err(|_|AuthorityStoreError::Database{operation:"query"})?;
+        let raw=c.query_row("SELECT evidence_ref,authorization,consent,license,privacy,quality,review,reviewer_ref,trajectory_id,task_id,source_ref,group_id FROM governance_evidence WHERE evidence_ref=?1\n                 AND NOT EXISTS (SELECT 1 FROM evidence_revocations r WHERE r.evidence_ref = governance_evidence.evidence_ref)",[reference],|r|Ok(StoredEvidence{evidence_ref:r.get(0)?,authorization:r.get(1)?,consent:r.get(2)?,license:r.get(3)?,privacy:r.get(4)?,quality:r.get(5)?,review:r.get(6)?,reviewer_ref:r.get(7)?,trajectory_id:r.get(8)?,task_id:r.get(9)?,source_ref:r.get(10)?,group_id:r.get(11)?})).optional().map_err(|_|AuthorityStoreError::Database{operation:"query"})?;
         raw.map(StoredEvidence::into_evidence).transpose()
     }
     fn initialize(&self) -> Result<(), AuthorityStoreError> {
@@ -188,9 +315,19 @@ impl SqliteAuthorityStore {
                     operation: "schema",
                 })?;
             }
+            (1, APPLICATION_ID) => {
+                let transaction = c
+                    .transaction_with_behavior(TransactionBehavior::Exclusive)
+                    .map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
+                transaction
+                    .execute_batch(CREATE_REVIEW_SCHEMA)
+                    .and_then(|()| transaction.execute_batch(&format!("PRAGMA user_version={SCHEMA_VERSION};")))
+                    .map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
+                transaction.commit().map_err(|_| AuthorityStoreError::Database { operation: "schema" })?;
+            }
             (SCHEMA_VERSION, APPLICATION_ID) => {
                 let n:i64=c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE (type='table' AND name IN('trusted_sources','governance_evidence')) OR (type='trigger' AND name IN('trusted_sources_no_update','trusted_sources_no_delete','governance_evidence_no_update','governance_evidence_no_delete'))",[],|r|r.get(0)).map_err(|_|AuthorityStoreError::Database{operation:"schema"})?;
-                if n != 6 {
+                if n != 12 {
                     return Err(AuthorityStoreError::InvalidRecord);
                 }
             }
@@ -247,6 +384,165 @@ impl GovernanceEvidenceResolver for SqliteAuthorityStore {
         SqliteAuthorityStore::resolve_evidence(self, r).map_err(map_error)
     }
 }
+
+/// HMAC-authenticated reviewer assertion with a short validity window.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReviewerProof {
+    pub reviewer_ref: String,
+    pub key_id: String,
+    pub issued_at: u64,
+    pub expires_at: u64,
+    pub nonce: String,
+    pub signature_hex: String,
+}
+impl ReviewerProof {
+    /// Domain-separated, length-prefixed bytes covered by the signature.
+    #[must_use]
+    pub fn signing_payload(&self) -> Vec<u8> {
+        let mut payload = b"SAKURA-REVIEWER-PROOF\0v1".to_vec();
+        for field in [&self.reviewer_ref, &self.key_id, &self.nonce] {
+            payload.extend_from_slice(&(field.len() as u64).to_be_bytes());
+            payload.extend_from_slice(field.as_bytes());
+        }
+        payload.extend_from_slice(&self.issued_at.to_be_bytes());
+        payload.extend_from_slice(&self.expires_at.to_be_bytes());
+        payload
+    }
+}
+
+/// Host-controlled lookup for per-reviewer HMAC keys. Key provisioning,
+/// storage, rotation, and revocation remain host application responsibilities.
+pub trait ReviewerKeyResolver {
+    fn resolve_key(&self, reviewer_ref: &str, key_id: &str)
+        -> Result<Option<Vec<u8>>, ReviewerAuthError>;
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReviewerAuthError {
+    InvalidProof, UnknownKey, KeyUnavailable, WeakKey, NotYetValid,
+    Expired, LifetimeExceeded, InvalidSignature, InvalidConfiguration,
+}
+pub struct HmacReviewerAuthenticator<'a> {
+    keys: &'a dyn ReviewerKeyResolver,
+    max_lifetime_seconds: u64,
+}
+impl<'a> HmacReviewerAuthenticator<'a> {
+    #[must_use]
+    pub const fn new(keys: &'a dyn ReviewerKeyResolver, max_lifetime_seconds: u64) -> Self {
+        Self { keys, max_lifetime_seconds }
+    }
+    pub fn authenticate(
+        &self,
+        proof: &ReviewerProof,
+        now_unix_seconds: u64,
+    ) -> Result<AuthenticatedReviewer, ReviewerAuthError> {
+        if self.max_lifetime_seconds == 0 {
+            return Err(ReviewerAuthError::InvalidConfiguration);
+        }
+        if proof.reviewer_ref.trim().is_empty()
+            || proof.key_id.trim().is_empty()
+            || proof.nonce.len() < 16
+            || proof.reviewer_ref.chars().chain(proof.key_id.chars())
+                .chain(proof.nonce.chars()).any(char::is_control)
+        {
+            return Err(ReviewerAuthError::InvalidProof);
+        }
+        if proof.issued_at > now_unix_seconds {
+            return Err(ReviewerAuthError::NotYetValid);
+        }
+        if proof.expires_at <= now_unix_seconds || proof.expires_at <= proof.issued_at {
+            return Err(ReviewerAuthError::Expired);
+        }
+        if proof.expires_at - proof.issued_at > self.max_lifetime_seconds {
+            return Err(ReviewerAuthError::LifetimeExceeded);
+        }
+        let supplied = decode_signature(&proof.signature_hex)
+            .ok_or(ReviewerAuthError::InvalidSignature)?;
+        let key = self.keys.resolve_key(&proof.reviewer_ref, &proof.key_id)?
+            .ok_or(ReviewerAuthError::UnknownKey)?;
+        if key.len() < 32 {
+            return Err(ReviewerAuthError::WeakKey);
+        }
+        let expected = hmac_sha256(&key, &proof.signing_payload());
+        if !constant_time_equal(&expected, &supplied) {
+            return Err(ReviewerAuthError::InvalidSignature);
+        }
+        Ok(AuthenticatedReviewer {
+            reviewer_ref: proof.reviewer_ref.clone(),
+            key_id: proof.key_id.clone(),
+            nonce: proof.nonce.clone(),
+        })
+    }
+}
+/// Proof-verified identity; fields cannot be constructed by external callers.
+pub struct AuthenticatedReviewer {
+    reviewer_ref: String,
+    key_id: String,
+    nonce: String,
+}
+fn consume_nonce(
+    transaction: &Transaction<'_>,
+    reviewer: &AuthenticatedReviewer,
+    now: u64,
+) -> Result<(), AuthorityStoreError> {
+    let consumed_at = i64::try_from(now).map_err(|_| AuthorityStoreError::InvalidRecord)?;
+    let inserted = transaction.execute(
+        "INSERT INTO reviewer_nonces(reviewer_ref,key_id,nonce,consumed_at)
+         VALUES(?1,?2,?3,?4) ON CONFLICT(reviewer_ref,key_id,nonce) DO NOTHING",
+        params![reviewer.reviewer_ref, reviewer.key_id, reviewer.nonce, consumed_at],
+    ).map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+    if inserted == 0 { return Err(AuthorityStoreError::Replay); }
+    Ok(())
+}
+fn insert_evidence(
+    connection: &Connection,
+    e: &GovernanceEvidence,
+) -> Result<(), AuthorityStoreError> {
+    let inserted = connection.execute(
+        "INSERT INTO governance_evidence(evidence_ref,authorization,consent,license,privacy,quality,review,reviewer_ref,trajectory_id,task_id,source_ref,group_id)
+         VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)
+         ON CONFLICT(evidence_ref) DO NOTHING",
+        params![e.evidence_ref,status_name(e.authorization),status_name(e.consent),
+            status_name(e.license),status_name(e.privacy),status_name(e.quality),
+            status_name(e.review),e.reviewer_ref,e.trajectory_id,e.task_id,e.source_ref,e.group_id],
+    ).map_err(|_| AuthorityStoreError::Database { operation: "insert" })?;
+    if inserted == 0 { return Err(AuthorityStoreError::DuplicateEvidence); }
+    Ok(())
+}
+fn hmac_sha256(key: &[u8], message: &[u8]) -> [u8; 32] {
+    let mut key_block = [0_u8; 64];
+    if key.len() > 64 { key_block[..32].copy_from_slice(&Sha256::digest(key)); }
+    else { key_block[..key.len()].copy_from_slice(key); }
+    let mut inner_pad = [0x36_u8; 64];
+    let mut outer_pad = [0x5c_u8; 64];
+    for (pad, byte) in inner_pad.iter_mut().zip(key_block.iter()) { *pad ^= *byte; }
+    for (pad, byte) in outer_pad.iter_mut().zip(key_block.iter()) { *pad ^= *byte; }
+    let mut inner = Sha256::new();
+    inner.update(inner_pad);
+    inner.update(message);
+    let digest = inner.finalize();
+    let mut outer = Sha256::new();
+    outer.update(outer_pad);
+    outer.update(digest);
+    outer.finalize().into()
+}
+fn decode_signature(value: &str) -> Option<[u8; 32]> {
+    if value.len() != 64 || !value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+        return None;
+    }
+    let mut decoded = [0_u8; 32];
+    for (index, pair) in value.as_bytes().chunks_exact(2).enumerate() {
+        let high = (pair[0] as char).to_digit(16)? as u8;
+        let low = (pair[1] as char).to_digit(16)? as u8;
+        decoded[index] = (high << 4) | low;
+    }
+    Some(decoded)
+}
+fn constant_time_equal(left: &[u8; 32], right: &[u8; 32]) -> bool {
+    let mut difference = 0_u8;
+    for (a, b) in left.iter().zip(right.iter()) { difference |= a ^ b; }
+    difference == 0
+}
+
 fn map_error(e: AuthorityStoreError) -> SourceAuthorityError {
     match e {
         AuthorityStoreError::Database {

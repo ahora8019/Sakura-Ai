@@ -32,7 +32,7 @@ fn evidence() -> GovernanceEvidence {
         license: EvidenceStatus::Approved,
         privacy: EvidenceStatus::Approved,
         quality: EvidenceStatus::Approved,
-        review: EvidenceStatus::Approved,
+        review: EvidenceStatus::Unknown,
         reviewer_ref: "reviewer:alice".to_owned(),
         evidence_ref: "evidence:one".to_owned(),
         trajectory_id: "trajectory:one".to_owned(),

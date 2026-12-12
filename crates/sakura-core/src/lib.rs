@@ -15,7 +15,7 @@ pub mod publication;
 pub mod scheduler;
 pub mod task;
 
-pub use authority_store::{AuthorityStoreError, SqliteAuthorityStore};
+pub use authority_store::{AuthenticatedReviewer, AuthorityStoreError, HmacReviewerAuthenticator, ReviewerAuthError, ReviewerKeyResolver, ReviewerProof, SqliteAuthorityStore};
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use dataset::{
     training_payload_sha256, DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError,

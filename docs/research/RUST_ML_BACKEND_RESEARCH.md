@@ -103,6 +103,10 @@ Dataset policy:
 
 ## 5. Hardware and feasibility gate
 
+**User-reported candidate device (not currently available for hands-on validation): Xiaomi Redmi 13C, 8 GB RAM.** This is a planning target only. Exact variant (4G/5G), chipset, Android version, available RAM under load, free storage, and Termux/compiler environment remain unverified. Do not infer accelerator support or commit to a backend based on the marketing model name alone.
+
+When the device is available, collect the exact system inventory before attempting a framework build. A practical first target is an ARM64 CPU-only smoke test; GPU acceleration is out of scope until the exact SoC, driver/API, and framework backend are verified.
+
 A hardware-specific recommendation cannot be finalized until the actual machine for the first run is confirmed.
 
 Inventory required:

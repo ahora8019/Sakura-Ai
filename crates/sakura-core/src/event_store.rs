@@ -1,7 +1,9 @@
 //! Append-only, crash-aware persistence for structured runtime events.
 //!
-//! Records use a versionless, delimiter-safe text format:
-//! sequence|kind|hex(task_id UTF-8)|hex(detail UTF-8)\n
+//! New records use a versioned, delimiter-safe text format:
+//! version|sequence|kind|hex(task_id UTF-8)|hex(detail UTF-8)\n
+//! Legacy four-field records remain readable as version 0. New appends always
+//! use version 1, so a log may safely contain legacy and versioned records.
 //! Hex encoding keeps arbitrary UTF-8 payloads unambiguous without dependencies.
 
 use std::fs::OpenOptions;

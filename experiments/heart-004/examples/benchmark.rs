@@ -27,7 +27,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let peak_rss_kib = peak_rss_kib().unwrap_or(0);
     println!("HEART-004 tiny character-level model benchmark");
-    println!("os={} arch={}", std::env::consts::OS, std::env::consts::ARCH);
+    println!(
+        "os={} arch={}",
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
     println!("parameter_count={}", model.parameter_count());
     println!("training_steps={steps}");
     println!("training_elapsed_ns={}", training_elapsed.as_nanos());

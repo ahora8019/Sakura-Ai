@@ -255,6 +255,26 @@ mod tests {
         assert_ne!(first.validation_digest, second.validation_digest);
     }
 
+
+    #[test]
+    fn disjoint_partition_group_has_no_cross_split_sequence_or_id_overlap() {
+        let partitions = generate_disjoint_partitions(&[13, 77, 2027]).unwrap();
+        assert_eq!(partitions.len(), 3);
+
+        let mut ids = HashSet::new();
+        let mut sequences = HashSet::new();
+        for (partition, manifest) in partitions {
+            assert_eq!(partition.train.len(), 18_000);
+            assert_eq!(partition.validation.len(), 4_500);
+            assert_eq!(partition.final_test.len(), 9_000);
+            assert_eq!(manifest.cross_partition_duplicates, 0);
+            for row in partition.train.iter().chain(&partition.validation).chain(&partition.final_test) {
+                assert!(ids.insert(row.sample_id), "sample ID reused across split group");
+                assert!(sequences.insert((row.task, row.symbols.clone())), "task-conditioned sequence reused across split group");
+            }
+        }
+    }
+
 }
 
 mod model;

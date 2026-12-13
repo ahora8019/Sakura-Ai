@@ -848,7 +848,6 @@ pub fn fit_temperature(
     {
         return Err(Heart005Error::InvalidCalibrationInput);
     }
-    let before = calibration_diagnostics(model, rows, 1.0)?;
     let mut low = 0.05_f64.ln();
     let mut high = 20.0_f64.ln();
     let ratio = (5.0_f64.sqrt() - 1.0) / 2.0;

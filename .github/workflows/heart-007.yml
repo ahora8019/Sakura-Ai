@@ -1,5 +1,5 @@
 name: HEART-007 GRU Experiment
-# Trigger finite-difference BPTT gradient check RED phase
+# Trigger finite-difference BPTT gradient check GREEN phase
 
 on:
   push:

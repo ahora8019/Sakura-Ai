@@ -152,7 +152,10 @@ fn capability_policy_controls_real_worker_dispatch_end_to_end() {
     let confirmation = executor.execute_ready(&mut scheduler, &mut events, &policy);
     let allowed = executor.execute_ready(&mut scheduler, &mut events, &policy);
 
-    assert_eq!(denied[0].result.as_ref().unwrap_err().code(), "policy.denied");
+    assert_eq!(
+        denied[0].result.as_ref().unwrap_err().code(),
+        "policy.denied"
+    );
     assert_eq!(
         scheduler.task("denied").unwrap().status(),
         TaskStatus::Failed

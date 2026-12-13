@@ -980,3 +980,22 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **First CI attempt:** Run #18 (ID `49155474667`) allocated a hosted runner. Format and Clippy passed; the Tests step failed because Rust arrays do not provide `dedup()`. The failure was isolated to the new protocol test helper; neither GRU implementation nor prior tests were reported failing.
 - **Correction:** Replaced the fixed array with a `Vec` before sorting/deduplicating in commit `0a47c50bb299e13d1a7e460a22d16ce645d187d5`. Updated the workflow description in `3f61a6fcc8c4c6285e3fa763490c34b8b1f16b87` to retrigger the workflow. A follow-up run for the corrected head has not yet been returned by the connected GitHub Actions API; compilation/tests and robustness metrics therefore remain pending.
+
+
+### HEART-007 — multi-split validation robustness — CI verified — 2026-12-13
+
+- **Branch:** `experiments/heart-007-gru`. Protocol source: `experiments/heart-007/examples/robustness_study.rs`.
+- **Hosted CI:** Run #20, ID `49155546711`, head commit `3f61a6fcc8c4c6285e3fa763490c34b8b1f16b87`; conclusion **success**. Format, Clippy, tests, four-config × six-seed validation sweep, 30-run multi-split robustness study, and artifact upload all passed.
+- **Frozen model configuration:** LR=3e-3, WD=1e-2.
+- **Robustness protocol:** 5 split seeds × 6 initialization seeds = 30 runs. Mean validation CE / accuracy by split:
+  - split 13: 1.38592795 / 42.5347%; train-only baseline CE 1.82700482.
+  - split 77: 1.43447843 / 35.9375%; baseline 1.84943287.
+  - split 2027: 1.37924480 / 35.7639%; baseline 1.79861978.
+  - split 9001: 1.52329555 / 38.5417%; baseline 1.83577706.
+  - split 65535: 1.41121384 / 30.5556%; baseline 1.80857476.
+  - Overall 30-run mean validation CE=1.42683211, accuracy=36.6667%; min/max per-run validation CE=1.06738455 / 1.85009744. All five split-level mean CEs beat their corresponding train-only baseline.
+- **Data discipline:** Logs confirm `held_out_accessed=false`. The same finite synthetic corpus is repartitioned, so these results quantify partition/initialization sensitivity only; they are not independent generalization evidence.
+- **Artifact:** `heart-007-gru-results-49155546711`, artifact ID `16692554642`.
+- **Decision:** HEART-007 remains **NOT ACCEPTED / NOT PROMOTED**. Seed and split variability remain substantial; prior held-out evaluation was already inspected. Do not tune against it.
+- **Next action:** Design a genuinely fresh, independently generated task corpus (with explicit generation-domain separation and a preregistered untouched test partition) before any new final generalization claim. Do not merely reshuffle the existing 648-row corpus and call it independent.
+- **Boundaries:** No changes to `main`, L0, HEART-005/006, or protected directories. No mobile/GPU performance qualification.

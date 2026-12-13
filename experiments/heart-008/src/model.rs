@@ -25,11 +25,40 @@ pub const PARAMETER_COUNT: usize = BO + OUTPUT_CLASSES as usize;
 pub enum ModelError {
     InvalidInput,
     NonFiniteValue,
+    InvalidConfiguration,
+    EmptyBatch,
+    StepBudgetExceeded,
 }
 impl std::fmt::Display for ModelError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, "{self:?}") }
 }
 impl std::error::Error for ModelError {}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrainingConfig {
+    pub learning_rate: f64,
+    pub weight_decay: f64,
+    pub max_steps: u64,
+}
+impl Default for TrainingConfig {
+    fn default() -> Self { Self { learning_rate: 3e-3, weight_decay: 1e-3, max_steps: 20_000 } }
+}
+impl TrainingConfig {
+    pub fn new(learning_rate: f64, weight_decay: f64, max_steps: u64) -> Result<Self, ModelError> {
+        if !learning_rate.is_finite() || learning_rate <= 0.0
+            || !weight_decay.is_finite() || weight_decay < 0.0
+            || learning_rate * weight_decay >= 1.0 || max_steps == 0 {
+            return Err(ModelError::InvalidConfiguration);
+        }
+        Ok(Self { learning_rate, weight_decay, max_steps })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Metrics {
+    pub cross_entropy: f64,
+    pub accuracy: f64,
+}
 
 #[derive(Clone)]
 struct StepCache {
@@ -45,9 +74,18 @@ struct StepCache {
 #[derive(Debug, Clone)]
 pub struct Heart008Model {
     pub(super) params: Vec<f64>,
+    first_moment: Vec<f64>,
+    second_moment: Vec<f64>,
+    steps: u64,
+    config: TrainingConfig,
 }
 impl Heart008Model {
     pub fn new(seed: u64) -> Result<Self, ModelError> {
+        Self::with_config(seed, TrainingConfig::default())
+    }
+
+    pub fn with_config(seed: u64, config: TrainingConfig) -> Result<Self, ModelError> {
+        TrainingConfig::new(config.learning_rate, config.weight_decay, config.max_steps)?;
         let mut rng = SplitMix64::new(seed);
         let mut params = vec![0.0; PARAMETER_COUNT];
         for value in params.iter_mut().take(TASK_START).skip(TOKEN_START) { *value = rng.symmetric(0.15); }
@@ -65,10 +103,71 @@ impl Heart008Model {
             for value in &mut params[start..start + count] { *value = rng.symmetric(limit); }
         }
         if params.iter().any(|value| !value.is_finite()) { return Err(ModelError::NonFiniteValue); }
-        Ok(Self { params })
+        Ok(Self {
+            first_moment: vec![0.0; PARAMETER_COUNT],
+            second_moment: vec![0.0; PARAMETER_COUNT],
+            params,
+            steps: 0,
+            config,
+        })
     }
 
     pub const fn parameter_count(&self) -> usize { PARAMETER_COUNT }
+
+    pub const fn training_steps(&self) -> u64 { self.steps }
+
+    pub fn train_batch(&mut self, rows: &[Example]) -> Result<(), ModelError> {
+        if rows.is_empty() { return Err(ModelError::EmptyBatch); }
+        if self.steps >= self.config.max_steps { return Err(ModelError::StepBudgetExceeded); }
+        let mut gradient = vec![0.0; PARAMETER_COUNT];
+        for row in rows {
+            let (_, sample_gradient) = self.loss_and_gradient(row)?;
+            for (total, sample) in gradient.iter_mut().zip(sample_gradient) { *total += sample; }
+        }
+        let batch_scale = 1.0 / rows.len() as f64;
+        for value in &mut gradient { *value *= batch_scale; }
+        let norm = gradient.iter().map(|value| value * value).sum::<f64>().sqrt();
+        if !norm.is_finite() { return Err(ModelError::NonFiniteValue); }
+        if norm > 1.0 {
+            let scale = 1.0 / norm;
+            for value in &mut gradient { *value *= scale; }
+        }
+        self.adam_step(&gradient);
+        self.steps += 1;
+        if self.params.iter().any(|value| !value.is_finite()) { return Err(ModelError::NonFiniteValue); }
+        Ok(())
+    }
+
+    pub fn evaluate(&self, rows: &[Example]) -> Result<Metrics, ModelError> {
+        if rows.is_empty() { return Err(ModelError::EmptyBatch); }
+        let mut total_loss = 0.0;
+        let mut correct = 0usize;
+        for row in rows {
+            total_loss += self.loss(row)?;
+            correct += usize::from(self.predict(row)? == row.target);
+        }
+        let count = rows.len() as f64;
+        Ok(Metrics { cross_entropy: total_loss / count, accuracy: correct as f64 / count })
+    }
+
+    fn adam_step(&mut self, gradient: &[f64]) {
+        const BETA1: f64 = 0.9;
+        const BETA2: f64 = 0.999;
+        const EPSILON: f64 = 1e-8;
+        let time = (self.steps + 1) as f64;
+        let correction1 = 1.0 - BETA1.powf(time);
+        let correction2 = 1.0 - BETA2.powf(time);
+        for (index, &value) in gradient.iter().enumerate() {
+            self.first_moment[index] = BETA1 * self.first_moment[index] + (1.0 - BETA1) * value;
+            self.second_moment[index] = BETA2 * self.second_moment[index] + (1.0 - BETA2) * value * value;
+            let first = self.first_moment[index] / correction1;
+            let second = self.second_moment[index] / correction2;
+            self.params[index] -= self.config.learning_rate * first / (second.sqrt() + EPSILON);
+            if is_weight_parameter(index) {
+                self.params[index] *= 1.0 - self.config.learning_rate * self.config.weight_decay;
+            }
+        }
+    }
 
     fn forward(&self, row: &Example) -> Result<([f64; OUTPUT_CLASSES as usize], Vec<StepCache>), ModelError> {
         if row.symbols.len() < MIN_SEQUENCE_LEN || row.symbols.len() > MAX_SEQUENCE_LEN
@@ -239,6 +338,15 @@ impl Heart008Model {
         if !loss.is_finite() || gradient.iter().any(|value| !value.is_finite()) { return Err(ModelError::NonFiniteValue); }
         Ok((loss, gradient))
     }
+}
+
+
+fn is_weight_parameter(index: usize) -> bool {
+    (TOKEN_START..WZ).contains(&index)
+        || (WZ..BZ).contains(&index)
+        || (WR..BR).contains(&index)
+        || (WN..BN).contains(&index)
+        || (WO..BO).contains(&index)
 }
 
 fn logistic(value: f64) -> f64 {

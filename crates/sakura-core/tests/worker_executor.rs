@@ -378,11 +378,7 @@ fn constrained_policy_fails_closed_until_constraints_can_be_enforced() {
         }
     }
 
-    let results = executor.execute_ready(
-        &mut scheduler,
-        &mut events,
-        &ConstrainedPolicy(policy),
-    );
+    let results = executor.execute_ready(&mut scheduler, &mut events, &ConstrainedPolicy(policy));
 
     assert_eq!(
         results[0].result.as_ref().unwrap_err().code(),

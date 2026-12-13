@@ -1022,3 +1022,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added tests for deterministic generation, digest stability, partition sizes, unique IDs, cross-partition sequence uniqueness, valid targets, balanced task/length histograms, hand-computed task outputs, and invalid inputs.
 - Extended HEART-007 workflow triggers and added HEART-008 fmt/Clippy/tests plus generator smoke check.
 - **Verification:** Hosted CI for this implementation is pending. No HEART-008 model architecture or training code exists yet; do not describe the benchmark as complete.
+
+
+- **HEART-008 CI correction note:** First workflow run #21 (ID `49157006368`) stopped at Format because Cargo treated the standalone crate as an implicit member of the root workspace. Added an explicit empty `[workspace]` table to `experiments/heart-008/Cargo.toml`, and updated CI to format the standalone crate before checking it. The corrected run has not yet been confirmed through the Actions API. HEART-008 remains unverified until Format, Clippy, and tests all pass.

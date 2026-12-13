@@ -120,6 +120,7 @@ fn generate_partition_with_seen(
     seen: &mut HashSet<(Task, Vec<u8>)>,
 ) -> Result<(Partition, PartitionManifest), &'static str> {
     let mut partition = Partition { train: Vec::new(), validation: Vec::new(), final_test: Vec::new() };
+    let mut partition_seen: HashSet<(Task, Vec<u8>)> = HashSet::new();
     let mut histograms = [[0usize; MAX_SEQUENCE_LEN + 1]; 3];
 
     for task in Task::ALL {
@@ -154,7 +155,9 @@ fn generate_partition_with_seen(
                         return Err("unable to generate enough unique sequences");
                     }
                     let symbols: Vec<u8> = (0..length).map(|_| (rng.next() % u64::from(VOCAB_SIZE)) as u8).collect();
-                    if !seen.insert((task, symbols.clone())) { continue; }
+                    let key = (task, symbols.clone());
+                    if !partition_seen.insert(key.clone()) { continue; }
+                    if split_index < 2 && !seen.insert(key) { continue; }
                     let target = task.target(&symbols)?;
                     let sample_id = namespace_offset + task_index as u64 * TASK_ID_STRIDE + spec.id_base + local_index as u64;
                     destination.push(Example { sample_id, task, symbols, target });
@@ -298,9 +301,15 @@ mod tests {
             assert_eq!(partition.validation.len(), 4_500);
             assert_eq!(partition.final_test.len(), 9_000);
             assert_eq!(manifest.cross_partition_duplicates, 0);
-            for row in partition.train.iter().chain(&partition.validation).chain(&partition.final_test) {
+            let mut within_partition = HashSet::new();
+            for row in partition.train.iter().chain(&partition.validation) {
                 assert!(ids.insert(row.sample_id), "sample ID reused across split group");
-                assert!(sequences.insert((row.task, row.symbols.clone())), "task-conditioned sequence reused across split group");
+                assert!(within_partition.insert((row.task, row.symbols.clone())), "sequence reused within train/validation");
+                assert!(sequences.insert((row.task, row.symbols.clone())), "task-conditioned train/validation sequence reused across split group");
+            }
+            for row in &partition.final_test {
+                assert!(ids.insert(row.sample_id), "sample ID reused across split group");
+                assert!(within_partition.insert((row.task, row.symbols.clone())), "final-test sequence overlaps its own train/validation partition");
             }
         }
     }

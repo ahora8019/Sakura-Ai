@@ -2,11 +2,13 @@ use super::{Example, MAX_SEQUENCE_LEN, MIN_SEQUENCE_LEN, OUTPUT_CLASSES, VOCAB_S
 
 pub const TOKEN_EMBEDDING: usize = 4;
 pub const TASK_EMBEDDING: usize = 2;
-pub const INPUT_EMBEDDING: usize = TOKEN_EMBEDDING + TASK_EMBEDDING;
+pub const POSITION_EMBEDDING: usize = 2;
+pub const INPUT_EMBEDDING: usize = TOKEN_EMBEDDING + TASK_EMBEDDING + POSITION_EMBEDDING;
 pub const HIDDEN_UNITS: usize = 16;
 const TOKEN_START: usize = 0;
 const TASK_START: usize = TOKEN_START + VOCAB_SIZE as usize * TOKEN_EMBEDDING;
-const WZ: usize = TASK_START + 3 * TASK_EMBEDDING;
+const POSITION_START: usize = TASK_START + 3 * TASK_EMBEDDING;
+const WZ: usize = POSITION_START + MAX_SEQUENCE_LEN * POSITION_EMBEDDING;
 const WI: usize = INPUT_EMBEDDING * HIDDEN_UNITS;
 const WH: usize = HIDDEN_UNITS * HIDDEN_UNITS;
 const UZ: usize = WZ + WI;
@@ -69,6 +71,7 @@ struct StepCache {
     candidate: [f64; HIDDEN_UNITS],
     state: [f64; HIDDEN_UNITS],
     token: u8,
+    position: u8,
 }
 
 #[derive(Debug, Clone)]
@@ -89,7 +92,8 @@ impl Heart008Model {
         let mut rng = SplitMix64::new(seed);
         let mut params = vec![0.0; PARAMETER_COUNT];
         for value in params.iter_mut().take(TASK_START).skip(TOKEN_START) { *value = rng.symmetric(0.15); }
-        for value in params.iter_mut().take(WZ).skip(TASK_START) { *value = rng.symmetric(0.15); }
+        for value in params.iter_mut().take(POSITION_START).skip(TASK_START) { *value = rng.symmetric(0.15); }
+        for value in params.iter_mut().take(WZ).skip(POSITION_START) { *value = rng.symmetric(0.15); }
         for (start, fan_in, fan_out, count) in [
             (WZ, INPUT_EMBEDDING, HIDDEN_UNITS, WI),
             (UZ, HIDDEN_UNITS, HIDDEN_UNITS, WH),
@@ -178,12 +182,14 @@ impl Heart008Model {
         if task >= 3 { return Err(ModelError::InvalidInput); }
         let mut state = [0.0; HIDDEN_UNITS];
         let mut caches = Vec::with_capacity(row.symbols.len());
-        for &token in &row.symbols {
+        for (position, &token) in row.symbols.iter().enumerate() {
             let mut input = [0.0; INPUT_EMBEDDING];
             let token_offset = TOKEN_START + token as usize * TOKEN_EMBEDDING;
             let task_offset = TASK_START + task * TASK_EMBEDDING;
             input[..TOKEN_EMBEDDING].copy_from_slice(&self.params[token_offset..token_offset + TOKEN_EMBEDDING]);
-            input[TOKEN_EMBEDDING..].copy_from_slice(&self.params[task_offset..task_offset + TASK_EMBEDDING]);
+            input[TOKEN_EMBEDDING..TOKEN_EMBEDDING + TASK_EMBEDDING].copy_from_slice(&self.params[task_offset..task_offset + TASK_EMBEDDING]);
+            let position_offset = POSITION_START + position * POSITION_EMBEDDING;
+            input[TOKEN_EMBEDDING + TASK_EMBEDDING..].copy_from_slice(&self.params[position_offset..position_offset + POSITION_EMBEDDING]);
             let previous = state;
             let update = self.gate(&input, &previous, WZ, UZ, BZ, true);
             let reset = self.gate(&input, &previous, WR, UR, BR, true);
@@ -191,7 +197,7 @@ impl Heart008Model {
             for i in 0..HIDDEN_UNITS { reset_state[i] = reset[i] * previous[i]; }
             let candidate = self.candidate(&input, &reset_state);
             for i in 0..HIDDEN_UNITS { state[i] = (1.0 - update[i]) * previous[i] + update[i] * candidate[i]; }
-            caches.push(StepCache { input, previous, update, reset, candidate, state, token });
+            caches.push(StepCache { input, previous, update, reset, candidate, state, token, position: position as u8 });
         }
         let final_state = &state;
         let mut logits = [0.0; OUTPUT_CLASSES as usize];
@@ -329,6 +335,15 @@ impl Heart008Model {
                 let input_index = TOKEN_EMBEDDING + i;
                 for h in 0..HIDDEN_UNITS {
                     gradient[task_offset + i] += self.params[WZ + input_index * HIDDEN_UNITS + h] * dz_pre[h]
+                        + self.params[WR + input_index * HIDDEN_UNITS + h] * dr_pre[h]
+                        + self.params[WN + input_index * HIDDEN_UNITS + h] * dn_pre[h];
+                }
+            }
+            let position_offset = POSITION_START + cache.position as usize * POSITION_EMBEDDING;
+            for i in 0..POSITION_EMBEDDING {
+                let input_index = TOKEN_EMBEDDING + TASK_EMBEDDING + i;
+                for h in 0..HIDDEN_UNITS {
+                    gradient[position_offset + i] += self.params[WZ + input_index * HIDDEN_UNITS + h] * dz_pre[h]
                         + self.params[WR + input_index * HIDDEN_UNITS + h] * dr_pre[h]
                         + self.params[WN + input_index * HIDDEN_UNITS + h] * dn_pre[h];
                 }

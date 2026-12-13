@@ -31,6 +31,15 @@ mod tests {
     }
 
     #[test]
+    fn minibatch_order_is_deterministic_and_independent_of_initialization_seed() {
+        let first = super::batch_order(77, 512);
+        let repeated = super::batch_order(77, 512);
+        let other_split = super::batch_order(2027, 512);
+        assert_eq!(first, repeated);
+        assert_ne!(first, other_split);
+    }
+
+    #[test]
     fn overlap_is_zero_for_disjoint_sequences() {
         let left = vec![row(1, Task::ModularSum8, &[1, 2, 3])];
         let right = vec![row(2, Task::ModularSum8, &[3, 2, 1])];

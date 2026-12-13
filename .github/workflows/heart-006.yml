@@ -1,4 +1,4 @@
-name: HEART-006 Numerical Components
+name: HEART-006 Architecture Experiments
 
 on:
   push:
@@ -43,6 +43,8 @@ jobs:
         run: cargo test --manifest-path experiments/heart-006/Cargo.toml --all-targets
       - name: Six-seed early-stopping evaluation
         run: cargo run --release --manifest-path experiments/heart-006/Cargo.toml --example early_stopping | tee heart006-early-stopping-results.txt
+      - name: Validation-only optimizer ablation
+        run: cargo run --release --manifest-path experiments/heart-006/Cargo.toml --example hyperparameter_ablation | tee heart006-hyperparameter-ablation-results.txt
       - name: Package rustfmt output for source synchronization
         if: always()
         run: |
@@ -58,4 +60,5 @@ jobs:
           path: |
             heart006-formatted-source.tar.gz
             heart006-early-stopping-results.txt
+            heart006-hyperparameter-ablation-results.txt
           if-no-files-found: warn

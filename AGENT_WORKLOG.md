@@ -1060,3 +1060,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added the harness to CI and artifact capture. First full Clippy run #44 failed on one strict style lint (`manual_is_multiple_of`); corrected in commit `107a97eda94c36a5d15b876c4f8c180748d3ec54`.
 - **Verification:** Latest branch-head CI run #45 (ID `49160063595`) is in progress at the time of this entry. No training metric, baseline comparison, or HEART-008 acceptance result is claimed until the run and its artifact are inspected.
 - **Boundaries:** No final-test access, no mobile/GPU/ARM claims, no L0 completion, no protected-directory changes, no promotion, and no `main` edits.
+
+
+### HEART-008 — first six-seed training report and budget adjustment — 2026-12-13
+
+- **First complete harness CI:** Run #47, ID `49160186314`, succeeded on code commit `8d27bd2498689fd407ce7bce39bbd3f72799ec14`; Format, Clippy, tests, generator smoke check, HEART-008 trainer, and existing HEART-007 experiment jobs passed. Artifact upload completed.
+- **Initial protocol result (2,000 update cap):** six-seed mean validation CE **2.019687**, accuracy **15.28%**. Train-only task/class-frequency baseline: CE **2.073692**, accuracy **13.20%**. Non-recurrent task-conditioned token-histogram nearest-centroid baseline accuracy **12.00%** (CE intentionally not reported because this is an uncalibrated hard classifier). The GRU's aggregate validation metrics beat both baselines, but only modestly.
+- **Per-task weakness:** RollingProductOffset8 was the strongest task (seed-level accuracy roughly 18.6–20.7% in most runs), while ModularSum8 and AlternatingChecksum8 remained near 12–14%. No task meets the proposed 35% validation floor. Per-length accuracies remained low, roughly 13–18% depending on seed/slice.
+- **Important diagnosis:** All six runs selected the maximum 2,000 update checkpoint; the early-stopping patience condition did not fire. This is a training-budget censoring signal, not evidence that 2,000 updates are sufficient. The run did not access final-test examples; logs explicitly recorded `final_test_accessed=false`.
+- **Next validation-only adjustment:** Increase the hard cap to 10,000 updates, evaluate every 250 updates, retain patience 8, and report train as well as validation metrics to distinguish under-training from overfitting. This is a budget diagnostic, not a final-test-informed change. Commit `e22a4fd9b6993e41b6792122be2ed1cce2829d2d` contains this change; its CI/evaluation is pending.
+- **Decision:** HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. Do not inspect final-test labels or claim useful language/reasoning ability. No `main`, L0, protected-directory, device, or GPU changes.

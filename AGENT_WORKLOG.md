@@ -1025,3 +1025,16 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **HEART-008 CI correction note:** First workflow run #21 (ID `49157006368`) stopped at Format because Cargo treated the standalone crate as an implicit member of the root workspace. Added an explicit empty `[workspace]` table to `experiments/heart-008/Cargo.toml`, and updated CI to format the standalone crate before checking it. The corrected run has not yet been confirmed through the Actions API. HEART-008 remains unverified until Format, Clippy, and tests all pass.
+
+
+### HEART-008 — embedded GRU core and gradient verification — 2026-12-13
+
+- **Branch:** `experiments/heart-007-gru`. No `main` changes.
+- Added `experiments/heart-008/src/model.rs`: pure-Rust one-layer GRU with learned 16×4 token embeddings and 3×2 task embeddings, 8 hidden units, variable-length 3–8 sequence processing, and 8-class output.
+- Model parameter count: **502**. Initialization is deterministic for a fixed seed. Public inference API exposes normalized probabilities and argmax prediction; loss and analytical BPTT gradient diagnostics are available for experiment development.
+- Added finite-difference gradient tests covering token embedding, task embedding, input/recurrent GRU weights, candidate path, and output bias. Tests also cover normalized finite probabilities, deterministic initialization/prediction, and invalid token rejection.
+- **TDD/CI correction trail:** First implementation CI exposed strict Clippy issues; subsequent run exposed a mistaken expected-parameter-count expression in the test. Both were corrected. The model's gradient finite-difference test passed.
+- **Hosted CI:** Run #36, ID `49158986767`, head commit `57fbe49ada282411093442854b1e688408b6aa6e`; conclusion **success**. Format, root Clippy, HEART-007 tests, HEART-008 Clippy, HEART-008 tests, generator manifest smoke check, existing HEART-007 validation sweep, and existing HEART-007 robustness study all passed.
+- **Artifact:** `heart-007-gru-results-49158986767`, artifact ID `16695116295`. The two sweep/robustness steps are HEART-007 diagnostics; they are not HEART-008 training or performance results.
+- **Current boundary:** HEART-008 model is not trained. No validation score, task-family accuracy, generalization result, mobile/GPU performance, or acceptance claim exists yet. The final-test partition remains untouched by model tuning.
+- **Next:** implement bounded Adam training with validation-only early stopping, baselines, per-task/per-length metrics, and six-seed evaluation. Keep final-test access disabled until protocol and thresholds are frozen.

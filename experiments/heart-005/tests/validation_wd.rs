@@ -39,6 +39,16 @@ fn validation_evaluation_uses_validation_partition_and_reports_accuracy() {
         metrics.confusion_matrix.iter().flatten().sum::<usize>(),
         split.validation.len()
     );
+
+    let mut altered_test_targets = split.clone();
+    for row in &mut altered_test_targets.held_out {
+        row.target = (row.target + 1) % 6;
+    }
+    assert_eq!(
+        metrics,
+        model.evaluate_validation(&altered_test_targets),
+        "validation evaluation must not inspect final test targets"
+    );
 }
 
 #[test]

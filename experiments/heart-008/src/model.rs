@@ -3,7 +3,7 @@ use super::{Example, MAX_SEQUENCE_LEN, MIN_SEQUENCE_LEN, OUTPUT_CLASSES, VOCAB_S
 pub const TOKEN_EMBEDDING: usize = 4;
 pub const TASK_EMBEDDING: usize = 2;
 pub const INPUT_EMBEDDING: usize = TOKEN_EMBEDDING + TASK_EMBEDDING;
-pub const HIDDEN_UNITS: usize = 8;
+pub const HIDDEN_UNITS: usize = 16;
 const TOKEN_START: usize = 0;
 const TASK_START: usize = TOKEN_START + VOCAB_SIZE as usize * TOKEN_EMBEDDING;
 const WZ: usize = TASK_START + 3 * TASK_EMBEDDING;

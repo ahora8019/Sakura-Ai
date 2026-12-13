@@ -246,6 +246,15 @@ mod tests {
         assert!(Task::ModularSum8.target(&[1, 2]).is_err());
         assert!(Task::ModularSum8.target(&[1, 2, 16]).is_err());
     }
+
+    #[test]
+    fn independent_split_seeds_change_train_and_validation_partitions() {
+        let (_, first) = generate_partition(13).unwrap();
+        let (_, second) = generate_partition(77).unwrap();
+        assert_ne!(first.train_digest, second.train_digest);
+        assert_ne!(first.validation_digest, second.validation_digest);
+    }
+
 }
 
 mod model;

@@ -51,4 +51,26 @@ fn invalid_optimizer_configuration_is_rejected() {
     assert!(TrainingConfig::new(f64::NAN, 0.0).is_err());
 }
 
-// RED phase: contract tests intentionally precede the GRU implementation.
+
+#[test]
+fn training_budget_is_checked_before_any_parameter_update() {
+    use heart007_gru_experiment::MAX_TRAINING_STEPS;
+    let split = split_dataset(42).unwrap();
+    let mut model = Heart007Model::new(9).unwrap();
+    let result = model.train(&split, MAX_TRAINING_STEPS + 1);
+    assert_eq!(result, Err(heart007_gru_experiment::ModelError::StepBudgetExceeded));
+    assert_eq!(model.training_steps(), 0);
+}
+
+#[test]
+fn empty_training_partition_is_rejected_without_advancing_steps() {
+    let split = split_dataset(42).unwrap();
+    let invalid = heart006_experiment::DatasetSplit {
+        train: Vec::new(),
+        validation: split.validation,
+        held_out: split.held_out,
+    };
+    let mut model = Heart007Model::new(9).unwrap();
+    assert_eq!(model.train(&invalid, 1), Err(heart007_gru_experiment::ModelError::InvalidInput));
+    assert_eq!(model.training_steps(), 0);
+}

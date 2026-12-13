@@ -976,3 +976,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Data discipline:** The same finite 648-row synthetic corpus is repartitioned; this is a partition-sensitivity diagnostic, not independent data or a true independent generalization test. The study does not iterate over held-out rows and prints `held_out_accessed=false`.
 - **Verification status:** Protocol and CI workflow are committed. Hosted execution and measured results are pending; do not claim the study passed until the new workflow completes and its artifact is inspected.
 - **Boundaries:** HEART-007 remains NOT ACCEPTED / NOT PROMOTED. No changes to `main`, HEART-005/006, L0, or forbidden directories; no mobile/GPU qualification.
+
+
+- **First CI attempt:** Run #18 (ID `49155474667`) allocated a hosted runner. Format and Clippy passed; the Tests step failed because Rust arrays do not provide `dedup()`. The failure was isolated to the new protocol test helper; neither GRU implementation nor prior tests were reported failing.
+- **Correction:** Replaced the fixed array with a `Vec` before sorting/deduplicating in commit `0a47c50bb299e13d1a7e460a22d16ce645d187d5`. Updated the workflow description in `3f61a6fcc8c4c6285e3fa763490c34b8b1f16b87` to retrigger the workflow. A follow-up run for the corrected head has not yet been returned by the connected GitHub Actions API; compilation/tests and robustness metrics therefore remain pending.

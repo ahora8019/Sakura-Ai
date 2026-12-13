@@ -82,3 +82,31 @@ fn event_store_rejects_sequence_gaps_during_recovery() {
     assert_eq!(error.code(), "event_store.invalid_sequence");
     fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn event_store_round_trips_policy_evaluation_and_confirmation_events() {
+    let path = temp_path("policy-events");
+    let expected = [
+        RuntimeEvent::new(
+            1,
+            "policy-1",
+            RuntimeEventKind::PolicyEvaluated,
+            "version=v1;outcome=allow;reason=authorized_and_feasible;constraints=",
+        ),
+        RuntimeEvent::new(
+            2,
+            "policy-2",
+            RuntimeEventKind::TaskAwaitingConfirmation,
+            "policy requires confirmation: consent_required",
+        ),
+    ];
+    {
+        let mut store = FileEventStore::open(&path).unwrap();
+        for event in expected.iter().cloned() {
+            store.append(event).unwrap();
+        }
+    }
+    let recovered = FileEventStore::open(&path).unwrap();
+    assert_eq!(recovered.events(), &expected);
+    fs::remove_file(path).unwrap();
+}

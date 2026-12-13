@@ -9,7 +9,7 @@ fn model_uses_learned_token_and_task_embeddings_and_has_finite_normalized_output
     let probabilities = model.probabilities(row).unwrap();
     assert!(probabilities.iter().all(|p| p.is_finite() && *p >= 0.0 && *p <= 1.0));
     assert!((probabilities.iter().sum::<f64>() - 1.0).abs() < 1e-12);
-    assert_eq!(model.predict(row).unwrap(), model.predict(&row).unwrap());
+    assert_eq!(model.predict(row).unwrap(), model.predict(row).unwrap());
 }
 
 #[test]

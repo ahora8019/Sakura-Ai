@@ -1126,3 +1126,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **README:** updated with the fixed parity feature, 2,574 parameter count, aggregate and task-level metrics, per-seed sensitivity, and next-step requirements (commit `60e1b9c96d41adbc0311a5db70a705e0fd2af79e`).
 - **Next:** run a dedicated multi-split HEART-008 robustness study with distinct train/validation split seeds and no final-test access. Keep the candidate provisional; do not promote or freeze final-test protocol until robustness is acceptable.
 - **Decision:** HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. No language/reasoning/code-generation claim, device/GPU qualification, L0 completion, protected-directory changes, production promotion, or `main` edits.
+
+
+### HEART-008 — multi-split validation robustness study implementation — 2026-12-14
+
+- **Branch:** experiments/heart-007-gru; no main changes.
+- **Protocol frozen before results:** three partition seeds [13, 77, 2027] × three initialization seeds [0, 42, 2026] = nine runs. Existing candidate/config retained: 24-unit GRU + fixed timestep parity, LR=0.003, WD=0.01, max 30,000 updates, validation-only checkpoint selection, evaluation every 500 steps, patience 8.
+- **Implementation:** added experiments/heart-008/examples/robustness_study.rs; it reads only partition.train and partition.validation, never accesses the final_test field, and reports split/run/per-task validation metrics. It explicitly emits final_test_accessed=false.
+- **Test:** added a generator test proving different split seeds produce different train and validation digests.
+- **CI:** HEART-008 robustness run is wired into .github/workflows/heart-007.yml, with its own heart008-robustness-results.txt artifact/report file. CI execution is pending at this log entry.
+- **README:** records the preregistered matrix and protocol. Split sensitivity here is limited to this synthetic generator and does not establish external-domain or natural-language generalization.
+- **Decision:** HEART-008 remains NOT ACCEPTED / NOT PROMOTED pending robustness results. Final-test partition remains unaccessed; no architecture/config tuning based on it, no main edits, and no protected-directory changes.

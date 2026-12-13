@@ -857,3 +857,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** Workflow run #28 (ID `49149245450`) for commit `f978f0b8ffba05c7ae24ab05c2068c7157d004f1` reported failure. The connector returned no step details or downloadable logs, so the failure cause is not established. A subsequent small cleanup commit `f7898cddcc1a896865be4db7cd8a822e7d4b8784` has no workflow result available at the time of this entry. Do not claim this ablation compiles, passes tests, or has produced metrics until a successful CI run and artifact are inspected.
 - **Next:** Obtain a fresh CI run on the latest branch head, fix any evidenced failures, inspect the ablation artifact, then implement the representation comparison (sinusoidal versus one-hot) under matched optimizer settings. Do not promote HEART-006 based on these optimizer tests alone.
 - **Boundaries:** No production promotion, main edits, PR, merge, external/private data, GPU/mobile qualification, or L0 changes.
+
+
+### HEART-006-C — CI diagnostics and optimizer-ablation follow-up — 2026-12-13
+
+- **Branch:** `experiments/heart-006-sinusoidal-gelu`.
+- **Additional tests:** Extended `tests/hyperparameters.rs` to reject learning-rate/weight-decay combinations whose decoupled multiplicative factor is unstable (`lr * wd >= 1`), including overflow-scale inputs.
+- **CI observability:** Added explicit step IDs and an always-run GitHub Actions summary reporting Format, Clippy, tests, early-stopping and optimizer-ablation outcomes. Changed artifact upload to `if: always()` so source and partial experiment output can be inspected even after an earlier failure. Removed a duplicate YAML `if` key found during verification.
+- **Commits:** Workflow diagnostics `58947082068563129dbf0e65ef54285dea83e5be`; duplicate-key correction `9cda0dc3b61411d0c5f4a9f30618b81a616444f5`; numerical-bound tests `f1fb15e30210c41b202a9f1301b85a0e7a7fa5fb`.
+- **CI status:** Earlier runs #28 (`49149245450`) and #29 (`49149308277`) both failed. The GitHub connector did not expose job steps/logs (logs endpoint returned BlobNotFound), so their failure cause remains unknown. A rerun of #29 also failed without retrievable logs. No workflow run was returned for the later commits above at the time of this update. Do not claim compilation, tests, or optimizer metrics are verified.
+- **Local verification:** No Rust toolchain is available in this execution environment; cannot independently run Cargo here.
+- **Next gate:** Obtain a verifiable green run with artifact after the workflow observability changes. Then inspect all candidate results. Do not start or select the One-Hot-vs-Sinusoidal representation comparison until the optimizer sweep and CI are evidenced.
+- **Boundaries:** No `main` changes, no HEART-005 edits, no PR/merge, no production promotion, no external/private data, no mobile/GPU qualification, no L0 changes.

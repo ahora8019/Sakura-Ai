@@ -8,3 +8,5 @@ rust-version = "1.85"
 path = "src/lib.rs"
 
 [dev-dependencies]
+
+[workspace]

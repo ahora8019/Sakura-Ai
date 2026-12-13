@@ -14,9 +14,18 @@ fn split_has_train_validation_and_untouched_test_partitions() {
     assert_eq!(first.held_out.len(), 162);
 
     for pattern in PatternId::ALL {
-        assert_eq!(first.train.iter().filter(|row| row.pattern == pattern).count(), 130);
-        assert_eq!(first.validation.iter().filter(|row| row.pattern == pattern).count(), 32);
-        assert_eq!(first.held_out.iter().filter(|row| row.pattern == pattern).count(), 54);
+        assert_eq!(
+            first.train.iter().filter(|row| row.pattern == pattern).count(),
+            130
+        );
+        assert_eq!(
+            first.validation.iter().filter(|row| row.pattern == pattern).count(),
+            32
+        );
+        assert_eq!(
+            first.held_out.iter().filter(|row| row.pattern == pattern).count(),
+            54
+        );
     }
 
     let train: HashSet<_> = first.train.iter().copied().collect();
@@ -60,7 +69,9 @@ fn weight_decay_is_validated_and_applied_as_a_training_configuration() {
         Err(Heart005Error::InvalidInput)
     );
     assert_eq!(model.training_steps(), 0);
-    model.train_with_weight_decay(&split, 10, 1e-4).expect("valid decay");
+    model
+        .train_with_weight_decay(&split, 10, 1e-4)
+        .expect("valid decay");
     assert_eq!(model.weight_decay(), 1e-4);
     assert_eq!(
         model.train_with_weight_decay(&split, 1, 0.0),
@@ -74,18 +85,27 @@ fn weight_decay_is_validated_and_applied_as_a_training_configuration() {
 fn checkpoint_preserves_weight_decay_and_adam_resume_parity() {
     let split = split_dataset(42).expect("valid split");
     let mut uninterrupted = Heart005Model::new(42).expect("valid model");
-    uninterrupted.train_with_weight_decay(&split, 200, 1e-4).expect("train");
+    uninterrupted
+        .train_with_weight_decay(&split, 200, 1e-4)
+        .expect("train");
 
     let directory = tempdir().expect("temporary directory");
     let path = directory.path().join("validation-wd.json");
     let mut partial = Heart005Model::new(42).expect("valid model");
-    partial.train_with_weight_decay(&split, 100, 1e-4).expect("partial train");
+    partial
+        .train_with_weight_decay(&split, 100, 1e-4)
+        .expect("partial train");
     partial.save_checkpoint(&path).expect("save checkpoint");
 
     let mut resumed = Heart005Model::load_checkpoint(&path).expect("load checkpoint");
     assert_eq!(resumed.weight_decay(), 1e-4);
-    resumed.train_with_weight_decay(&split, 100, 1e-4).expect("resume");
-    assert_eq!(uninterrupted.evaluate_validation(&split), resumed.evaluate_validation(&split));
+    resumed
+        .train_with_weight_decay(&split, 100, 1e-4)
+        .expect("resume");
+    assert_eq!(
+        uninterrupted.evaluate_validation(&split),
+        resumed.evaluate_validation(&split)
+    );
 }
 
 #[test]

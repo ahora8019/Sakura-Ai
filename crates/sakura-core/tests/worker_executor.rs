@@ -1,7 +1,38 @@
 use sakura_core::{
-    EventSink, InMemoryEventSink, RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord,
-    TaskStatus, Worker, WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
+    DecisionOutcome, DecisionReason, EventSink, InMemoryEventSink, PolicyDecision,
+    PolicyEvaluator, RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord, TaskStatus, Worker,
+    WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
 };
+
+struct AllowPolicy;
+
+impl PolicyEvaluator for AllowPolicy {
+    fn evaluate(&self, _request: &WorkerRequest) -> PolicyDecision {
+        PolicyDecision {
+            outcome: DecisionOutcome::Allow,
+            reason: DecisionReason::AuthorizedAndFeasible,
+            policy_version: "test-v1".to_owned(),
+            constraints: Vec::new(),
+        }
+    }
+}
+
+struct FixedPolicy(DecisionOutcome);
+
+impl PolicyEvaluator for FixedPolicy {
+    fn evaluate(&self, _request: &WorkerRequest) -> PolicyDecision {
+        PolicyDecision {
+            outcome: self.0,
+            reason: match self.0 {
+                DecisionOutcome::Allow | DecisionOutcome::AllowWithConstraints => DecisionReason::AuthorizedAndFeasible,
+                DecisionOutcome::NeedsConfirmation => DecisionReason::ConsentRequired,
+                DecisionOutcome::Deny => DecisionReason::SecurityConstraint,
+            },
+            policy_version: "test-v1".to_owned(),
+            constraints: Vec::new(),
+        }
+    }
+}
 
 struct EchoWorker;
 
@@ -52,7 +83,7 @@ fn executor_runs_matching_worker_and_returns_real_output() {
         .submit_work(task("task-1"), request("text.transform", "hello"))
         .unwrap();
 
-    let results = executor.execute_ready(&mut scheduler, &mut events);
+    let results = executor.execute_ready(&mut scheduler, &mut events, &AllowPolicy);
 
     assert_eq!(results.len(), 1);
     assert_eq!(results[0].task_id, "task-1");
@@ -235,4 +266,51 @@ fn queue_backpressure_returns_worker_request_without_losing_input() {
     let (rejected_task, rejected_request) = error.into_parts().unwrap();
     assert_eq!(rejected_task.id(), "overflow");
     assert_eq!(rejected_request.unwrap().input, "must be recoverable");
+}
+
+#[test]
+fn denied_policy_never_invokes_worker_and_fails_task() {
+    use std::cell::Cell;
+
+    struct CountingWorker(Cell<u32>);
+    impl Worker for CountingWorker {
+        fn descriptor(&self) -> WorkerDescriptor {
+            WorkerDescriptor::new("counting", vec!["text.transform".to_owned()])
+        }
+        fn execute(&mut self, _request: WorkerRequest) -> Result<String, WorkerFailure> {
+            self.0.set(self.0.get() + 1);
+            Ok("should not run".to_owned())
+        }
+    }
+
+    let mut scheduler = scheduler();
+    let mut executor = WorkerExecutor::new();
+    let mut events = InMemoryEventSink::default();
+    let worker = CountingWorker(Cell::new(0));
+    executor.register(Box::new(worker)).unwrap();
+    scheduler.submit_work(task("denied"), request("text.transform", "secret")).unwrap();
+
+    let results = executor.execute_ready(&mut scheduler, &mut events, &FixedPolicy(DecisionOutcome::Deny));
+
+    assert_eq!(results.len(), 1);
+    assert_eq!(results[0].result.as_ref().unwrap_err().code(), "policy.denied");
+    assert_eq!(scheduler.task("denied").unwrap().status(), TaskStatus::Failed);
+    assert_eq!(scheduler.task("denied").unwrap().steps_used(), 0);
+    assert_eq!(events.events().last().unwrap().kind, RuntimeEventKind::TaskFailed);
+}
+
+#[test]
+fn confirmation_policy_pauses_task_without_invoking_worker() {
+    let mut scheduler = scheduler();
+    let mut executor = WorkerExecutor::new();
+    let mut events = InMemoryEventSink::default();
+    executor.register(Box::new(EchoWorker)).unwrap();
+    scheduler.submit_work(task("confirm"), request("text.transform", "payload")).unwrap();
+
+    let results = executor.execute_ready(&mut scheduler, &mut events, &FixedPolicy(DecisionOutcome::NeedsConfirmation));
+
+    assert_eq!(results[0].result.as_ref().unwrap_err().code(), "policy.needs_confirmation");
+    assert_eq!(scheduler.task("confirm").unwrap().status(), TaskStatus::AwaitingConfirmation);
+    assert_eq!(scheduler.task("confirm").unwrap().steps_used(), 0);
+    assert_eq!(scheduler.active_count(), 0);
 }

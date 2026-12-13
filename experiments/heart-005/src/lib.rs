@@ -847,6 +847,11 @@ pub fn fit_temperature(model: &Heart005Model, rows: &[Example]) -> Result<Temper
         }
     }
     let temperature = ((low + high) * 0.5).exp();
+    evaluate_temperature(model, rows, temperature)
+}
+
+pub fn evaluate_temperature(model: &Heart005Model, rows: &[Example], temperature: f64) -> Result<TemperatureScalingResult, Heart005Error> {
+    let before = calibration_diagnostics(model, rows, 1.0)?;
     let after = calibration_diagnostics(model, rows, temperature)?;
     Ok(TemperatureScalingResult {
         temperature,

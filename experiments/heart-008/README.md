@@ -1,6 +1,6 @@
 # HEART-008 — Independent Sequence-Generalization Benchmark
 
-**Status:** Generator, pure-Rust GRU, manual BPTT, bounded Adam trainer, validation-only early stopping, baselines, and six-seed evaluation are implemented and CI-verified. The current 24-unit GRU with a fixed timestep-parity feature improves the aggregate validation result and brings the six-seed mean for all three task families to approximately the provisional 35% floor or higher. However, the weak task remains inconsistent across initialization seeds, and the new architecture has not yet passed a multi-split HEART-008 robustness study. HEART-008 is **NOT ACCEPTED / NOT PROMOTED**. The final-test partition remains untouched.
+**Status:** Generator, pure-Rust GRU, manual BPTT, bounded Adam trainer, validation-only early stopping, baselines, six-seed evaluation, and the preregistered three-split × three-initialization robustness study are implemented and CI-verified. The 24-unit GRU with fixed timestep parity beats aggregate baselines, but it **fails the provisional per-task robustness floor**: across nine robustness runs, ModularSum8 averages 30.90% and AlternatingChecksum8 31.64%, both below 35%. Cross-split sequence overlap confirms these are partition-sensitivity checks over one finite synthetic domain, not independent external datasets. HEART-008 is **NOT ACCEPTED / NOT PROMOTED**. The final-test partition remains untouched.
 
 ## Why this milestone exists
 
@@ -64,7 +64,7 @@ Six-seed mean accuracy, computed from the six validation task slices:
 | AlternatingChecksum8 | 35.08% |
 | RollingProductOffset8 | 80.49% |
 
-The task/class-frequency baseline achieved validation CE 2.073692 and accuracy 13.20%; the non-recurrent histogram-centroid baseline achieved 12.00% accuracy (CE is not reported for this uncalibrated hard classifier). The candidate beats both aggregate baselines. AlternatingChecksum8 only narrowly clears the provisional 35% six-seed mean floor: its per-seed accuracy values range from 23.40% to 51.80%, showing substantial initialization sensitivity. Overall per-seed validation accuracy ranges from 43.40% to 60.07%.
+The task/class-frequency baseline achieved validation CE 2.073692 and accuracy 13.20%; the non-recurrent histogram-centroid baseline achieved 12.00% accuracy (CE is not reported for this uncalibrated hard classifier). The candidate beats both aggregate baselines on this fixed split. However, AlternatingChecksum8 only narrowly clears the provisional 35% six-seed mean floor: its per-seed accuracy values range from 23.40% to 51.80%, showing substantial initialization sensitivity. Overall per-seed validation accuracy ranges from 43.40% to 60.07%. This single-split result was provisional and is superseded for robustness decisions by the multi-split study below.
 
 The six selected checkpoints used 22,500 to 30,000 updates; three selected the 30,000-step cap. Convergence is not established. The six-seed experiment took 137.068 seconds on hosted CI. This timing is not a device benchmark.
 
@@ -74,8 +74,8 @@ The six selected checkpoints used 22,500 to 30,000 updates; three selected the 3
 2. Model tests prove finite outputs, normalized probabilities, deterministic prediction, bounded training, and gradient correctness.
 3. CI passes format, Clippy, all tests, reproducible training, and artifact verification.
 4. Across six initialization seeds, the candidate beats both baselines on mean validation cross-entropy and meets the provisional per-task validation floor. The current mean barely clears 35% for AlternatingChecksum8, but individual-seed spread is material.
-5. A multi-split HEART-008 robustness study must confirm the candidate is not an artifact of one train/validation partition. This study must continue to use train/validation only.
-6. Freeze architecture, hyperparameters, training budget, and thresholds before a single final-test run. Report all task/length slices. If final-test performance fails, do not retune on that test set; create a new benchmark version.
+5. **Failed:** the preregistered multi-split HEART-008 robustness study did not meet the provisional 35% per-task mean floor for ModularSum8 or AlternatingChecksum8. Do not freeze or promote this candidate.
+6. A future candidate requires a new validation-only experiment with a clearly stated protocol and no use of final-test. Only after all validation robustness gates pass may architecture, hyperparameters, training budget, and final-test thresholds be frozen for a single final-test run.
 
 ## Non-goals
 
@@ -92,12 +92,49 @@ The six selected checkpoints used 22,500 to 30,000 updates; three selected the 3
 4. **Done:** six-seed trainer, validation-only early stopping, baselines, and per-task/per-length reporting.
 5. **Done:** GRU-8/16/24 capacity comparisons and learned-position ablation.
 6. **Done:** fixed timestep-parity feature and six-seed validation-only comparison.
-7. **Done (implementation only):** add the three-split × three-initialization validation-only robustness study and pairwise cross-split sequence-overlap diagnostics with unit tests. CI execution and numeric results are still pending.
-8. Review the robustness results and decide whether the current candidate meets pre-registered stability gates; do not tune against final-test.
-9. Freeze a candidate and preregister final-test acceptance thresholds only after validation robustness is satisfactory.
-10. Run the final test exactly once and record the outcome.
+7. **Done:** three-split × three-initialization validation-only robustness study and pairwise cross-split sequence-overlap diagnostics with unit tests; CI run #72 passed and the report artifact was inspected.
+8. **Done — candidate rejected:** robustness metrics fail the provisional 35% mean floor on ModularSum8 and AlternatingChecksum8. Do not access final-test.
+9. Define a new candidate/protocol and rerun validation-only experiments; freeze a candidate and preregister final-test thresholds only after robustness is satisfactory.
+10. Run the final test exactly once only after the freeze gate passes.
 
 
 ## Multi-split robustness study protocol
 
 A dedicated HEART-008 validation-only robustness study is implemented in `examples/robustness_study.rs` and wired into the experiment workflow. The preregistered matrix is three data-partition seeds (`13, 77, 2027`) crossed with three initialization seeds (`0, 42, 2026`), for nine training runs. Each run retains the 24-unit GRU with the fixed timestep-parity feature, LR=0.003, weight decay=0.01, a 30,000-update cap, validation-only checkpoint selection, and the same early-stopping policy as the six-seed trainer. The study reports split-level, run-level, and per-task validation metrics. It never reads the `final_test` field; logs explicitly state `final_test_accessed=false`. It also reports pairwise overlap counts for task-conditioned sequences across the three generated splits (train↔train, validation↔validation, and cross train↔validation), with unit tests confirming overlap is keyed by `(task, sequence)` rather than sample ID. This overlap report is descriptive: because each split seed independently samples from the same finite sequence space, the nine runs are not nine independent external datasets and some sequence reuse across split seeds is expected. These split changes quantify sensitivity to generated train/validation partitions and initialization, not external-domain or natural-language generalization. Results are pending CI execution. HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**.
+
+## HEART-008 multi-split robustness result (CI run #72)
+
+The preregistered matrix used partition seeds [13, 77, 2027] × initialization seeds [0, 42, 2026] = 9 runs. The architecture and configuration were frozen at 24 hidden units + fixed timestep parity, 2,574 parameters, LR=0.003, WD=0.01, and a 30,000-update cap. Checkpoint selection used validation only.
+
+| Split seed | Mean validation CE | Mean validation accuracy |
+|---|---:|---:|
+| 13 | 0.928903 | 48.59% |
+| 77 | 1.081483 | 43.86% |
+| 2027 | 0.908979 | 51.01% |
+| **All 9 runs** | **0.973122** | **47.82%** |
+
+Nine-run mean task accuracy:
+
+| Task | Mean validation accuracy |
+|---|---:|
+| ModularSum8 | 30.90% |
+| AlternatingChecksum8 | 31.64% |
+| RollingProductOffset8 | 80.90% |
+
+The candidate fails the provisional 35% mean floor for ModularSum8 and AlternatingChecksum8. The split/init interaction is material: two runs reached about 57.89% and 60.87% aggregate validation accuracy, while most runs were around 43–47%. Selected checkpoints used 22,500–30,000 updates; convergence is not established. The nine-run hosted-CI training study took 200.642 seconds; this is not a local/mobile/ARM/GPU benchmark.
+
+### Cross-split overlap diagnostics
+
+Pairwise overlap is counted by unique (task, sequence) pairs, not sample IDs:
+
+| Split pair | Train/train | Validation/validation | Cross train/validation (both directions) |
+|---|---:|---:|---:|
+| 13 ↔ 77 | 783 | 43 | 382 |
+| 13 ↔ 2027 | 784 | 48 | 364 |
+| 77 ↔ 2027 | 781 | 39 | 388 |
+
+These non-zero counts are expected because each split samples from the same finite sequence domain. The three split seeds are therefore not independent external datasets. The study quantifies sensitivity to generated partition and initialization choices only; it does not establish out-of-domain generalization.
+
+CI run #72 (49166238564) passed all workflow steps, including format, Clippy, tests, generator smoke check, six-seed training, the nine-run robustness study, report verification, and artifact upload. Artifact 16697812870 was inspected. The report explicitly records final_test_accessed=false; final-test remains untouched.
+
+**Decision:** HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. Do not tune against final-test, claim general reasoning/language capability, or infer device performance from hosted CI.

@@ -10,6 +10,7 @@ pub mod event_store;
 pub mod executor;
 pub mod heart;
 pub mod learning;
+pub mod policy;
 pub mod process_worker;
 pub mod provenance_registry;
 pub mod publication;
@@ -45,6 +46,7 @@ pub use learning::{
     EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, PublishedTrajectory,
     PublishedTrajectoryError, QualityStatus, TrajectoryCandidate,
 };
+pub use policy::{CapabilityPolicy, PolicyConfigurationError};
 pub use process_worker::ProcessWorker;
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};
 pub use publication::{

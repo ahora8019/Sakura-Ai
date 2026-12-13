@@ -7,6 +7,32 @@ pub const MAX_TRAINING_STEPS: u32 = 100_000;
 pub const BATCH_SIZE: usize = 16;
 pub const LEARNING_RATE: f64 = 0.01;
 pub const WEIGHT_DECAY: f64 = 1e-3;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrainingConfig {
+    pub learning_rate: f64,
+    pub weight_decay: f64,
+}
+
+impl TrainingConfig {
+    pub fn new(learning_rate: f64, weight_decay: f64) -> Result<Self, ModelError> {
+        let config = Self { learning_rate, weight_decay };
+        if !config.learning_rate.is_finite()
+            || config.learning_rate <= 0.0
+            || !config.weight_decay.is_finite()
+            || config.weight_decay < 0.0
+            || config.learning_rate * config.weight_decay >= 1.0
+        {
+            return Err(ModelError::InvalidConfiguration);
+        }
+        Ok(config)
+    }
+
+    fn validate(self) -> Result<Self, ModelError> {
+        Self::new(self.learning_rate, self.weight_decay)
+    }
+}
+
 const BETA1: f64 = 0.9;
 const BETA2: f64 = 0.999;
 const EPSILON: f64 = 1e-8;
@@ -38,6 +64,7 @@ pub enum ModelError {
     InvalidInput,
     StepBudgetExceeded,
     NonFiniteParameter,
+    InvalidConfiguration,
 }
 
 impl std::fmt::Display for ModelError {
@@ -114,10 +141,19 @@ pub struct Heart006Model {
     output_bias: Vec<f64>,
     first_moments: Vec<f64>,
     second_moments: Vec<f64>,
+    config: TrainingConfig,
 }
 
 impl Heart006Model {
     pub fn new(seed: u64) -> Result<Self, ModelError> {
+        Self::with_config(seed, TrainingConfig {
+            learning_rate: LEARNING_RATE,
+            weight_decay: WEIGHT_DECAY,
+        })
+    }
+
+    pub fn with_config(seed: u64, config: TrainingConfig) -> Result<Self, ModelError> {
+        let config = config.validate()?;
         let mut rng = SplitMix64::new(seed);
         let mut uniform = || rng.next_unit();
         let input_weights = crate::xavier_normal(
@@ -142,7 +178,12 @@ impl Heart006Model {
             output_bias: vec![0.0; OUTPUT_CLASSES],
             first_moments: vec![0.0; PARAMETER_COUNT],
             second_moments: vec![0.0; PARAMETER_COUNT],
+            config,
         })
+    }
+
+    pub const fn config(&self) -> TrainingConfig {
+        self.config
     }
 
     pub const fn parameter_count(&self) -> usize {
@@ -288,7 +329,8 @@ impl Heart006Model {
                 &mut self.first_moments[cursor..end],
                 &mut self.second_moments[cursor..end],
                 step,
-                WEIGHT_DECAY,
+                self.config.learning_rate,
+                self.config.weight_decay,
             );
             cursor = end;
             let end = cursor + self.hidden_bias.len();
@@ -298,6 +340,7 @@ impl Heart006Model {
                 &mut self.first_moments[cursor..end],
                 &mut self.second_moments[cursor..end],
                 step,
+                self.config.learning_rate,
                 0.0,
             );
             cursor = end;
@@ -308,7 +351,8 @@ impl Heart006Model {
                 &mut self.first_moments[cursor..end],
                 &mut self.second_moments[cursor..end],
                 step,
-                WEIGHT_DECAY,
+                self.config.learning_rate,
+                self.config.weight_decay,
             );
             cursor = end;
             adam_update(
@@ -317,6 +361,7 @@ impl Heart006Model {
                 &mut self.first_moments[cursor..],
                 &mut self.second_moments[cursor..],
                 step,
+                self.config.learning_rate,
                 0.0,
             );
             self.training_steps += 1;
@@ -341,6 +386,7 @@ fn adam_update(
     first: &mut [f64],
     second: &mut [f64],
     step: u64,
+    learning_rate: f64,
     weight_decay: f64,
 ) {
     let correction1 = 1.0 - BETA1.powf(step as f64);
@@ -351,9 +397,9 @@ fn adam_update(
         second[i] = BETA2 * second[i] + (1.0 - BETA2) * gradient * gradient;
         let m_hat = first[i] / correction1;
         let v_hat = second[i] / correction2;
-        parameters[i] -= LEARNING_RATE * m_hat / (v_hat.sqrt() + EPSILON);
+        parameters[i] -= learning_rate * m_hat / (v_hat.sqrt() + EPSILON);
         if weight_decay > 0.0 {
-            parameters[i] *= 1.0 - LEARNING_RATE * weight_decay;
+            parameters[i] *= 1.0 - learning_rate * weight_decay;
         }
     }
 }

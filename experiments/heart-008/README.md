@@ -1,6 +1,6 @@
 # HEART-008 — Independent Sequence-Generalization Benchmark
 
-**Status:** Generator, pure-Rust GRU, manual BPTT, bounded Adam trainer, validation-only early stopping, baselines, six-seed evaluation, and the preregistered three-split × three-initialization robustness study are implemented and CI-verified. The 24-unit GRU with fixed timestep parity now exceeds the provisional 35% **nine-run mean** floor for every task in the fixed-order seed-factorization study: ModularSum8 45.85%, AlternatingChecksum8 43.97%, RollingProductOffset8 79.44%. However, individual initialization/split combinations remain below 35% on the first two tasks, so seed robustness is not yet established and HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. HEART-008 is **NOT ACCEPTED / NOT PROMOTED**. The final-test partition remains untouched.
+**Status:** Generator, pure-Rust GRU, manual BPTT, bounded Adam trainer, validation-only early stopping, baselines, six-seed evaluation, and the preregistered three-split × three-initialization robustness study are implemented and CI-verified. The 24-unit GRU with fixed timestep parity now exceeds the provisional 35% **nine-run mean** floor for every task in the fixed-order seed-factorization study: ModularSum8 45.85%, AlternatingChecksum8 43.97%, RollingProductOffset8 79.44%. However, individual initialization/split combinations remain below 35% on the first two tasks, so seed robustness is not yet established and HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. A preregistered 18-run study with six initialization seeds is now underway. HEART-008 is **NOT ACCEPTED / NOT PROMOTED**. The final-test partition remains untouched.
 
 ## Why this milestone exists
 
@@ -208,3 +208,15 @@ Because the batch order is now held constant within each split, the remaining va
 CI run #80 (`49169122403`) passed format, Clippy, HEART-007 and HEART-008 tests, generator smoke check, six-seed training, the factorized nine-run study, HEART-007 validation diagnostics, result verification, and artifact upload. Artifact `16699328020` was inspected. The report states `final_test_accessed=false`. Nine-run hosted-CI runtime was 258.423 seconds; not a device benchmark. Selected checkpoints used 27,000–30,000 updates in the robustness study, so convergence is not established.
 
 **Decision:** the candidate clears the aggregate per-task mean floor in this factorized study, but remains **NOT ACCEPTED / NOT PROMOTED** pending a larger pre-registered initialization sample and explicit stability criteria. Final-test remains untouched.
+
+## Preregistered six-initialization-seed robustness study
+
+Before inspecting the next run's metrics, expand the factorized study to six initialization seeds `[0, 1, 7, 42, 2026, u64::MAX]` crossed with the same three globally disjoint split seeds `[13, 77, 2027]`, for 18 total runs. Keep architecture, optimizer, training cap, validation-only checkpoint selection, and split-specific fixed minibatch order unchanged. The final-test partition remains inaccessible.
+
+**Acceptance gates for this study (validation only):**
+
+1. Each task's overall mean accuracy across all 18 runs must be at least 35%.
+2. For each of the three data splits, each task's mean across its six initialization seeds must be at least 35%.
+3. For each of the six initialization seeds, each task's mean across the three data splits must be at least 35%.
+
+All three gates must pass for all three task families. Report the full 18-run per-task matrix and the min/max of the six initialization-seed means per task. If any gate fails, retain NOT ACCEPTED and do not access final-test. These thresholds do not establish external-domain generalization or device performance.

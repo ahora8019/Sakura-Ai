@@ -46,6 +46,8 @@ jobs:
         run: cargo test --manifest-path experiments/heart-008/Cargo.toml --all-targets
       - name: HEART-008 generator manifest smoke check
         run: cargo test --manifest-path experiments/heart-008/Cargo.toml generator_is_deterministic_and_manifest_digests_match
+      - name: HEART-008 six-seed training and validation report
+        run: cargo run --release --manifest-path experiments/heart-008/Cargo.toml --example train | tee heart008-training-results.txt
       - name: Four-config six-seed validation-only sweep
         run: cargo run --release --manifest-path experiments/heart-007/Cargo.toml --example hyperparameter_sweep | tee heart007-gru-results.txt
       - name: Multi-split six-seed validation robustness study
@@ -58,4 +60,5 @@ jobs:
           path: |
             heart007-gru-results.txt
             heart007-robustness-results.txt
+            heart008-training-results.txt
           if-no-files-found: warn

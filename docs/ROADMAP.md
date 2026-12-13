@@ -25,6 +25,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Create the minimal Cargo workspace with one real `sakura-core` crate.
 - [x] Add GitHub Actions checks for formatting, Clippy, and tests (verified green on Linux CI).
 - [x] Define the initial policy-decision contract and table-driven unit tests.
+- [x] Implement a deterministic exact-capability policy evaluator with explicit allow, confirmation, deny, and default-deny behavior.
 - [x] Define validated runtime configuration and stable configuration error codes.
 - [ ] Define shared core error, logging, and versioning conventions.
 - [x] Implement bounded FIFO task scheduling, active-task limits, backpressure, and lifecycle controls (worker execution remains host-owned).

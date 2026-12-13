@@ -1,4 +1,4 @@
-use heart008_benchmark::{generate_disjoint_partitions, Example, Heart008Model, Task, TrainingConfig};
+use heart008_benchmark::{generate_disjoint_partitions, Example, Heart008Model, Task, TrainingConfig, MAX_SEQUENCE_LEN, MIN_SEQUENCE_LEN};
 use std::collections::HashSet;
 use std::time::Instant;
 
@@ -45,6 +45,30 @@ mod tests {
         let other_split = super::batch_order(2027, 512);
         assert_eq!(first, repeated);
         assert_ne!(first, other_split);
+    }
+
+    #[test]
+    fn task_length_metrics_cover_all_non_empty_task_length_slices() {
+        let rows: Vec<Example> = Task::ALL
+            .into_iter()
+            .flat_map(|task| {
+                (MIN_SEQUENCE_LEN..=MAX_SEQUENCE_LEN).map(move |length| {
+                    let symbols = vec![1; length];
+                    Example {
+                        sample_id: (task as u64) * 100 + length as u64,
+                        task,
+                        target: task.target(&symbols).unwrap(),
+                        symbols,
+                    }
+                })
+            })
+            .collect();
+        let model = Heart008Model::new(123).unwrap();
+        let slices = super::task_length_metrics(&model, &rows);
+        assert_eq!(slices.len(), 3 * (MAX_SEQUENCE_LEN - MIN_SEQUENCE_LEN + 1));
+        assert!(slices.iter().all(|(_, _, count, loss, accuracy)| {
+            *count == 1 && loss.is_finite() && (0.0..=1.0).contains(accuracy)
+        }));
     }
 
     #[test]

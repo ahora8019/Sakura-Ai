@@ -85,8 +85,7 @@ fn main() {
     for (index, pattern) in test.per_pattern.iter().enumerate() {
         println!(
             "final_test_pattern_{index},cross_entropy={:.8},accuracy={:.6}",
-            pattern.held_out_cross_entropy,
-            pattern.held_out_accuracy
+            pattern.held_out_cross_entropy, pattern.held_out_accuracy
         );
     }
 

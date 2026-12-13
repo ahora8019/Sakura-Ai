@@ -249,6 +249,7 @@ mod tests {
 }
 
 mod model;
+pub use model::{Heart008Model, ModelError};
 
 #[cfg(test)]
 mod model_tests;

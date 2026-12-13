@@ -1188,3 +1188,17 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Runtime:** 258.423 seconds hosted CI for nine runs; not local/mobile/ARM/GPU. Selected checkpoints were 27,000–30,000 updates; convergence not established.
 - **README:** updated with per-split results, per-task matrix, seed sensitivity, protocol separation, and current decision.
 - **Decision:** candidate clears the aggregate mean floor but remains **NOT ACCEPTED / NOT PROMOTED** pending a larger pre-registered initialization sample and explicit stability gates. Do not access final-test. No L0 completion, protected-directory changes, production promotion, or main edits.
+
+### HEART-008 — six initialization seeds × three globally disjoint splits — 2026-12-14
+
+- **Protocol preregistration:** README commit `11f1974d523ad7a9db00ca7617da12a5fb498b25` froze six initialization seeds [0, 1, 7, 42, 2026, u64::MAX], three globally disjoint partition seeds [13, 77, 2027], fixed split-specific minibatch order, validation-only checkpoint selection, and three acceptance gates: (1) each overall task mean ≥35%; (2) each split/task mean ≥35%; (3) each initialization/task mean across splits ≥35%. All gates required.
+- **TDD:** CI run #82 (`49170168315`) failed the new six-distinct-seed test as expected; implementation then expanded `INIT_SEEDS` from 3 to 6.
+- **CI:** run #83, ID `49170243345`, commit `b58e90bff036a026f1e5dc6d6cddb5ff2a2dc0e9`, completed successfully. Format, Clippy, HEART-007/HEART-008 tests, generator smoke check, six-seed training, 18-run robustness study, HEART-007 validation diagnostics, result verification, and artifact upload passed. Artifact ID `16700261555` was inspected.
+- **Protocol integrity:** 18 runs = 3 globally disjoint train/validation splits × 6 initialization seeds. Batch order is held fixed within each split across all six initialization runs. All pairwise cross-split train/train, validation/validation, and train/validation sequence overlaps are zero. Report records `final_test_accessed=false`; final-test not read.
+- **Aggregate:** mean validation CE **0.835996**, accuracy **53.67%**. Overall task means: ModularSum8 **41.79%**, AlternatingChecksum8 **40.03%**, RollingProductOffset8 **79.19%**.
+- **Split task means:** split 13 = 37.10% / 35.91% / 80.41%; split 77 = 37.64% / **33.93%** / 81.54%; split 2027 = 50.62% / 50.26% / 75.61%, for ModularSum8 / AlternatingChecksum8 / RollingProductOffset8 respectively.
+- **Initialization task means across splits:** seed 0 = 50.65% / 51.38% / 79.62%; seed 1 = 35.60% / 35.85% / 80.56%; seed 7 = 42.13% / 36.02% / 78.84%; seed 42 = 45.60% / 42.89% / 76.95%; seed 2026 = 41.31% / 37.65% / 81.76%; u64::MAX = 35.42% / 36.42% / 77.40%.
+- **Gate assessment:** overall per-task means pass; initialization-mean gate passes narrowly; split/task gate **fails** because split 77 AlternatingChecksum8 is 33.93%. All gates were required, so HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. Do not lower threshold post hoc.
+- **Runtime:** 414.793 seconds hosted CI for 18 robustness runs. Not local/mobile/ARM/GPU. Selected checkpoints mostly 28,000–30,000 updates; convergence not established.
+- **README:** updated with all aggregate, split-level, and initialization-level metrics and failed gate.
+- **Next:** no final-test access. Any next candidate must use a new validation-only protocol and preregister thresholds before metrics are examined. No L0 completion, protected-directory changes, production promotion, or main edits.

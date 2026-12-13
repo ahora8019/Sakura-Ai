@@ -232,6 +232,8 @@ pub enum Heart005Error {
     InvalidCheckpoint,
     UnsupportedCheckpointVersion,
     CheckpointTooLarge,
+    InvalidEarlyStoppingConfiguration,
+    InvalidEarlyStoppingObservation,
     Io,
 }
 

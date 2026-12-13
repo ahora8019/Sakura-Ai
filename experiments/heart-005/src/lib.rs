@@ -245,6 +245,86 @@ impl std::fmt::Display for Heart005Error {
 
 impl std::error::Error for Heart005Error {}
 
+/// Validation-driven checkpoint selection with a bounded patience window.
+/// The retained value is a clone of the best model snapshot, not the latest model.
+#[derive(Debug, Clone)]
+pub struct EarlyStopping<T: Clone> {
+    patience: u32,
+    min_delta: f64,
+    stale_evaluations: u32,
+    last_step: Option<u32>,
+    best_loss: Option<f64>,
+    best_step: Option<u32>,
+    best_value: Option<T>,
+}
+
+impl<T: Clone> EarlyStopping<T> {
+    pub fn new(patience: u32, min_delta: f64) -> Result<Self, Heart005Error> {
+        if patience == 0 || !min_delta.is_finite() || min_delta < 0.0 {
+            return Err(Heart005Error::InvalidEarlyStoppingConfiguration);
+        }
+        Ok(Self {
+            patience,
+            min_delta,
+            stale_evaluations: 0,
+            last_step: None,
+            best_loss: None,
+            best_step: None,
+            best_value: None,
+        })
+    }
+
+    /// Records a validation result and snapshots the value only on a meaningful
+    /// improvement. Steps must be positive and strictly increasing.
+    pub fn observe(
+        &mut self,
+        step: u32,
+        validation_loss: f64,
+        value: T,
+    ) -> Result<bool, Heart005Error> {
+        if step == 0
+            || !validation_loss.is_finite()
+            || self.last_step.is_some_and(|previous| step <= previous)
+        {
+            return Err(Heart005Error::InvalidEarlyStoppingObservation);
+        }
+        self.last_step = Some(step);
+        let improved = self
+            .best_loss
+            .map(|best| validation_loss < best - self.min_delta)
+            .unwrap_or(true);
+        if improved {
+            self.best_loss = Some(validation_loss);
+            self.best_step = Some(step);
+            self.best_value = Some(value);
+            self.stale_evaluations = 0;
+        } else {
+            self.stale_evaluations += 1;
+        }
+        Ok(improved)
+    }
+
+    pub const fn should_stop(&self) -> bool {
+        self.stale_evaluations >= self.patience
+    }
+
+    pub const fn stale_evaluations(&self) -> u32 {
+        self.stale_evaluations
+    }
+
+    pub const fn best_loss(&self) -> Option<f64> {
+        self.best_loss
+    }
+
+    pub const fn best_step(&self) -> Option<u32> {
+        self.best_step
+    }
+
+    pub fn best_value(&self) -> Option<&T> {
+        self.best_value.as_ref()
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct CheckpointV3 {
     version: u32,

@@ -86,7 +86,10 @@ fn split_is_stratified_deterministic_disjoint_and_complete() {
     assert_eq!(train.len(), first.train.len());
     assert!(first.validation.iter().all(|row| !train.contains(row)));
     assert!(first.held_out.iter().all(|row| !train.contains(row)));
-    assert!(first.held_out.iter().all(|row| !first.validation.contains(row)));
+    assert!(first
+        .held_out
+        .iter()
+        .all(|row| !first.validation.contains(row)));
     for symbol in 0..6 {
         assert!(first.train.iter().any(|row| row.x == symbol));
         assert!(first.train.iter().any(|row| row.y == symbol));
@@ -156,7 +159,9 @@ fn model_has_documented_parameter_count_and_learns_training_data() {
 fn validation_metrics_are_reported_without_reading_final_test_examples() {
     let split = split_dataset(42).expect("valid split");
     let mut model = Heart005Model::new(42).expect("valid model");
-    model.train(&split, MAX_TRAINING_STEPS).expect("training succeeds");
+    model
+        .train(&split, MAX_TRAINING_STEPS)
+        .expect("training succeeds");
     let evaluation = model.evaluate_validation(&split);
 
     assert!(evaluation.validation_cross_entropy.is_finite());
@@ -204,9 +209,15 @@ fn checkpoint_roundtrip_and_resumed_training_match_uninterrupted_training() {
         .expect("checkpoint save");
 
     let mut loaded = Heart005Model::load_checkpoint(&checkpoint).expect("checkpoint load");
-    assert_eq!(partial.evaluate_validation(&split), loaded.evaluate_validation(&split));
+    assert_eq!(
+        partial.evaluate_validation(&split),
+        loaded.evaluate_validation(&split)
+    );
     loaded.train(&split, 5_000).expect("resumed training");
-    assert_eq!(uninterrupted.evaluate_validation(&split), loaded.evaluate_validation(&split));
+    assert_eq!(
+        uninterrupted.evaluate_validation(&split),
+        loaded.evaluate_validation(&split)
+    );
 }
 
 #[test]

@@ -6,10 +6,10 @@ fn model_uses_learned_token_and_task_embeddings_and_has_finite_normalized_output
     let row = &data.train[37];
     let model = Heart008Model::new(17).unwrap();
     assert_eq!(model.parameter_count(), 16 * INPUT_EMBEDDING + 3 * 2 + 3 * (INPUT_EMBEDDING + 2) * HIDDEN_UNITS + 3 * HIDDEN_UNITS * HIDDEN_UNITS + 3 * HIDDEN_UNITS + HIDDEN_UNITS * 8 + 8);
-    let probabilities = model.probabilities(&row).unwrap();
+    let probabilities = model.probabilities(row).unwrap();
     assert!(probabilities.iter().all(|p| p.is_finite() && *p >= 0.0 && *p <= 1.0));
     assert!((probabilities.iter().sum::<f64>() - 1.0).abs() < 1e-12);
-    assert_eq!(model.predict(&row).unwrap(), model.predict(&row).unwrap());
+    assert_eq!(model.predict(row).unwrap(), model.predict(&row).unwrap());
 }
 
 #[test]

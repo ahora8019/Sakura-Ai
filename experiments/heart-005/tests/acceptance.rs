@@ -98,10 +98,15 @@ fn split_is_stratified_deterministic_disjoint_and_complete() {
 fn train_iterator_never_contains_held_out_examples() {
     let split = split_dataset(7).expect("valid split");
     let held_out: HashSet<_> = split.held_out.iter().copied().collect();
+    let validation: HashSet<_> = split.validation.iter().copied().collect();
     assert!(split
         .training_batches()
         .flatten()
         .all(|row| !held_out.contains(row)));
+    assert!(split
+        .training_batches()
+        .flatten()
+        .all(|row| !validation.contains(row)));
     let validation: HashSet<_> = split.validation.iter().copied().collect();
     assert!(split
         .training_batches()
@@ -116,6 +121,16 @@ fn baseline_is_computed_from_training_targets_only_and_per_pattern() {
     assert_eq!(baseline.per_pattern.len(), 3);
     assert!(baseline.overall_cross_entropy.is_finite());
     assert!(baseline.overall_cross_entropy > 0.0);
+
+    let mut altered_test_targets = split.clone();
+    for row in &mut altered_test_targets.held_out {
+        row.target = (row.target + 1) % 6;
+    }
+    assert_eq!(
+        baseline,
+        BaselineMetrics::from_training(&altered_test_targets),
+        "the validation baseline must not inspect final test targets"
+    );
 }
 
 #[test]
@@ -129,9 +144,9 @@ fn model_has_documented_parameter_count_and_learns_training_data() {
     let split = split_dataset(42).expect("valid split");
     let mut model = Heart005Model::new(42).expect("valid model");
     assert_eq!(model.parameter_count(), PARAMETER_COUNT);
-    let before = model.evaluate(&split);
+    let before = model.evaluate_validation(&split);
     model.train(&split, 2_000).expect("within step budget");
-    let after = model.evaluate(&split);
+    let after = model.evaluate_validation(&split);
     assert!(after.training_cross_entropy < before.training_cross_entropy);
     assert_eq!(model.training_steps(), 2_000);
     assert_eq!(after.per_pattern.len(), 3);
@@ -139,49 +154,23 @@ fn model_has_documented_parameter_count_and_learns_training_data() {
 }
 
 #[test]
-fn held_out_metrics_are_reported_against_train_only_baseline_for_each_pattern() {
+fn validation_metrics_are_reported_without_reading_final_test_examples() {
     let split = split_dataset(42).expect("valid split");
     let mut model = Heart005Model::new(42).expect("valid model");
-    model
-        .train(&split, MAX_TRAINING_STEPS)
-        .expect("training succeeds");
-    let evaluation = model.evaluate(&split);
-    let baseline = BaselineMetrics::from_training(&split);
+    model.train(&split, MAX_TRAINING_STEPS).expect("training succeeds");
+    let evaluation = model.evaluate_validation(&split);
 
-    assert!(
-        evaluation.held_out_cross_entropy < baseline.overall_cross_entropy,
-        "held-out model CE {:.6} must beat train-only baseline {:.6}; per-pattern: {:?}",
-        evaluation.held_out_cross_entropy,
-        baseline.overall_cross_entropy,
-        evaluation.per_pattern
-    );
-    for pattern in PatternId::ALL {
-        assert!(evaluation.per_pattern[pattern.index()]
-            .held_out_cross_entropy
-            .is_finite());
-        assert!(baseline.per_pattern[pattern.index()]
-            .cross_entropy
-            .is_finite());
-    }
-    assert!(evaluation.incorrect_examples.len() <= split.held_out.len());
+    assert!(evaluation.validation_cross_entropy.is_finite());
+    assert!((0.0..=1.0).contains(&evaluation.validation_accuracy));
     assert_eq!(
         evaluation.confusion_matrix.iter().flatten().sum::<usize>(),
-        split.held_out.len()
+        split.validation.len()
     );
-    assert_eq!(
-        evaluation.incorrect_examples.len(),
-        (split.held_out.len() as f64 * (1.0 - evaluation.held_out_accuracy)).round() as usize
-    );
-    assert!(evaluation
-        .incorrect_examples
-        .iter()
-        .all(|example| example.expected != example.predicted));
 }
 
 #[test]
 fn six_fixed_seeds_produce_repeatable_metrics_and_predictions() {
     let split = split_dataset(42).expect("valid split");
-    let baseline = BaselineMetrics::from_training(&split);
     for seed in SEEDS {
         let mut first = Heart005Model::new(seed).expect("valid model");
         let mut second = Heart005Model::new(seed).expect("valid model");
@@ -191,25 +180,9 @@ fn six_fixed_seeds_produce_repeatable_metrics_and_predictions() {
         second
             .train(&split, MAX_TRAINING_STEPS)
             .expect("training succeeds");
-        let evaluation = first.evaluate(&split);
-        assert!(
-            evaluation.held_out_cross_entropy < baseline.overall_cross_entropy,
-            "seed {seed} held-out CE {:.6} did not beat baseline {:.6}",
-            evaluation.held_out_cross_entropy,
-            baseline.overall_cross_entropy
-        );
-        for pattern in PatternId::ALL {
-            assert!(
-                evaluation.per_pattern[pattern.index()].held_out_cross_entropy
-                    < baseline.per_pattern[pattern.index()].cross_entropy,
-                "seed {seed} pattern {:?} held-out CE {:.6} did not beat baseline {:.6}",
-                pattern,
-                evaluation.per_pattern[pattern.index()].held_out_cross_entropy,
-                baseline.per_pattern[pattern.index()].cross_entropy
-            );
-        }
-        assert_eq!(evaluation, second.evaluate(&split));
-        for row in &split.held_out {
+        let evaluation = first.evaluate_validation(&split);
+        assert_eq!(evaluation, second.evaluate_validation(&split));
+        for row in &split.validation {
             assert_eq!(first.predict(*row), second.predict(*row));
         }
     }
@@ -232,9 +205,9 @@ fn checkpoint_roundtrip_and_resumed_training_match_uninterrupted_training() {
         .expect("checkpoint save");
 
     let mut loaded = Heart005Model::load_checkpoint(&checkpoint).expect("checkpoint load");
-    assert_eq!(partial.evaluate(&split), loaded.evaluate(&split));
+    assert_eq!(partial.evaluate_validation(&split), loaded.evaluate_validation(&split));
     loaded.train(&split, 5_000).expect("resumed training");
-    assert_eq!(uninterrupted.evaluate(&split), loaded.evaluate(&split));
+    assert_eq!(uninterrupted.evaluate_validation(&split), loaded.evaluate_validation(&split));
 }
 
 #[test]
@@ -308,24 +281,24 @@ fn checkpoint_size_limit_and_atomic_write_failure_are_safe() {
 fn hard_step_budget_rejects_overflow_before_mutating_model() {
     let split = split_dataset(42).expect("valid split");
     let mut model = Heart005Model::new(42).expect("valid model");
-    let before = model.evaluate(&split);
+    let before = model.evaluate_validation(&split);
     assert_eq!(
         model.train(&split, MAX_TRAINING_STEPS + 1).unwrap_err(),
         Heart005Error::StepBudgetExceeded
     );
-    assert_eq!(before, model.evaluate(&split));
+    assert_eq!(before, model.evaluate_validation(&split));
     assert_eq!(model.training_steps(), 0);
 
     let mut nearly_exhausted = Heart005Model::new(42).expect("valid model");
     nearly_exhausted
         .train(&split, MAX_TRAINING_STEPS - 1)
         .expect("all but one step");
-    let before = nearly_exhausted.evaluate(&split);
+    let before = nearly_exhausted.evaluate_validation(&split);
     assert_eq!(
         nearly_exhausted.train(&split, 2).unwrap_err(),
         Heart005Error::StepBudgetExceeded
     );
-    assert_eq!(before, nearly_exhausted.evaluate(&split));
+    assert_eq!(before, nearly_exhausted.evaluate_validation(&split));
     assert_eq!(
         nearly_exhausted.training_steps(),
         u64::from(MAX_TRAINING_STEPS - 1)

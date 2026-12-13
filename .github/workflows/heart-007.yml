@@ -19,8 +19,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: heart-007-${{ github.ref }}
-  cancel-in-progress: true
+  group: heart-007-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   gru-experiment:

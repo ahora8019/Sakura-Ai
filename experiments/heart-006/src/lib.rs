@@ -142,10 +142,7 @@ pub fn stable_softmax(logits: &[f64]) -> Result<Vec<f64>, &'static str> {
         return Err("logits must be finite");
     }
     let maximum = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let mut probabilities: Vec<f64> = logits
-        .iter()
-        .map(|value| (value - maximum).exp())
-        .collect();
+    let mut probabilities: Vec<f64> = logits.iter().map(|value| (value - maximum).exp()).collect();
     let normalizer: f64 = probabilities.iter().sum();
     if !normalizer.is_finite() || normalizer <= 0.0 {
         return Err("invalid softmax normalization");

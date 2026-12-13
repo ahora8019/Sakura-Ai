@@ -872,3 +872,16 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Follow-up CI observation:** Run #32 (ID `49149629076`) was subsequently returned for code commit `f1fb15e30210c41b202a9f1301b85a0e7a7fa5fb` and also concluded `failure`. Job ID `151193296995`; the connector still returned no step details, logs endpoint returned BlobNotFound, and no artifacts were listed. The failure is therefore still not diagnosable from available evidence.
+
+
+### HEART-006-C — CI failure root-cause investigation — runner never provisioned — 2026-12-13
+
+- **Branch HEAD before this log update:** `bcc48733c40ba684aab59c1a5eea1b872ed0ecc1`. No source/model changes were made during this investigation.
+- **Confirmed comparison:** Earlier HEART-006 run #22 (`49052382097`) had a real GitHub-hosted runner (`runner_id=150884253568`), recorded all workflow steps, and passed Format, Clippy, tests, early-stopping evaluation, packaging, and artifact upload.
+- **Failed runs:** #28 (`49149245450`), #31 (`49149617573`), and #32 (`49149629076`) all ended within approximately 3–5 seconds after job start. Their job records report `runner_id=0`, empty `steps`, no runner name, and no artifacts. The connector's job-log download returns BlobNotFound because no runner log archive exists.
+- **Rerun confirmation:** Reran only failed job #32 once. Attempt 2 created job `151198108060`, which again failed immediately with `runner_id=0` and no steps.
+- **Diagnosis:** These failures occur before checkout, toolchain setup, Cargo, formatting, Clippy, tests, or example execution. They are runner-provisioning / GitHub Actions execution failures, not evidence of a Rust compile/test failure. Earlier successful execution on the same workflow proves the workflow has previously provisioned a hosted runner.
+- **Remaining uncertainty:** The available API response does not expose the runner-allocation annotation text. Therefore the exact platform reason (for example, Actions spending/billing limit, hosted-runner availability, or repository/account policy) is not confirmed. Do not claim a specific billing cause.
+- **Code review:** Static review of the optimizer config, model update path, tests, and ablation protocol did not reveal a demonstrated compile-time defect. This is not a substitute for executing Cargo. The optimizer ablation has no verified metrics yet.
+- **Next gate:** Restore GitHub-hosted runner availability or obtain the exact annotation in the GitHub Actions UI, then rerun the existing workflow. Only after a real runner executes all steps and the artifact is inspected may the optimizer sweep be accepted.
+- **Boundaries:** No `main` edits, no HEART-005 edits, no production promotion, no PR/merge, no L0 changes.

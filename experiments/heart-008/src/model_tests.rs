@@ -6,7 +6,7 @@ fn model_uses_learned_token_and_task_embeddings_and_has_finite_normalized_output
     let row = &data.train[37];
     let model = Heart008Model::new(17).unwrap();
     assert_eq!(HIDDEN_UNITS, 16);
-    assert_eq!(model.parameter_count(), 1422);
+    assert_eq!(model.parameter_count(), 2502);
     let probabilities = model.probabilities(row).unwrap();
     assert!(probabilities.iter().all(|p| p.is_finite() && *p >= 0.0 && *p <= 1.0));
     assert!((probabilities.iter().sum::<f64>() - 1.0).abs() < 1e-12);
@@ -21,7 +21,6 @@ fn embedding_and_recurrent_gradients_match_central_finite_differences() {
     let (_, gradient) = model.loss_and_gradient(row).unwrap();
     let indexes = [
         0, // token embedding
-        16 * 4 + 3 * 2 + 1, // position embedding
         16 * 4 + 1, // task embedding
         16 * INPUT_EMBEDDING + 3 * 2 + 2 * HIDDEN_UNITS + 3, // update input gate
         16 * INPUT_EMBEDDING + 3 * 2 + (INPUT_EMBEDDING * HIDDEN_UNITS) + 4 * HIDDEN_UNITS + 2, // update recurrent gate

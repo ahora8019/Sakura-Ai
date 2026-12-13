@@ -1,5 +1,42 @@
 use heart008_benchmark::{generate_partition, Example, Heart008Model, Task, TrainingConfig};
+use std::collections::HashSet;
 use std::time::Instant;
+
+fn sequence_overlap(left: &[Example], right: &[Example]) -> usize {
+    let left_sequences: HashSet<(Task, Vec<u8>)> = left
+        .iter()
+        .map(|row| (row.task, row.symbols.clone()))
+        .collect();
+    let right_sequences: HashSet<(Task, Vec<u8>)> = right
+        .iter()
+        .map(|row| (row.task, row.symbols.clone()))
+        .collect();
+    left_sequences.intersection(&right_sequences).count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sequence_overlap;
+    use heart008_benchmark::{Example, Task};
+
+    fn row(id: u64, task: Task, symbols: &[u8]) -> Example {
+        Example { sample_id: id, task, symbols: symbols.to_vec(), target: task.target(symbols).unwrap() }
+    }
+
+    #[test]
+    fn overlap_counts_unique_task_sequence_pairs_not_sample_ids() {
+        let left = vec![row(1, Task::ModularSum8, &[1, 2, 3]), row(2, Task::ModularSum8, &[4, 5, 6])];
+        let right = vec![row(99, Task::ModularSum8, &[1, 2, 3]), row(3, Task::AlternatingChecksum8, &[1, 2, 3])];
+        assert_eq!(sequence_overlap(&left, &right), 1);
+    }
+
+    #[test]
+    fn overlap_is_zero_for_disjoint_sequences() {
+        let left = vec![row(1, Task::ModularSum8, &[1, 2, 3])];
+        let right = vec![row(2, Task::ModularSum8, &[3, 2, 1])];
+        assert_eq!(sequence_overlap(&left, &right), 0);
+    }
+}
 
 // Preregistered robustness protocol: three independent train/validation partitions
 // crossed with three fixed initialization seeds. The final_test field is never read.
@@ -90,6 +127,7 @@ fn main() {
         .expect("pre-registered training configuration");
     let mut overall = Aggregate::default();
     let mut task_totals = [Aggregate::default(); 3];
+    let mut prior_splits: Vec<(u64, Vec<Example>, Vec<Example>)> = Vec::new();
 
     println!(
         "study=heart008-multisplit-v1 split_seeds={SPLIT_SEEDS:?} init_seeds={INIT_SEEDS:?}          lr={LEARNING_RATE} wd={WEIGHT_DECAY} max_steps={MAX_STEPS} final_test_accessed=false"
@@ -100,6 +138,16 @@ fn main() {
             generate_partition(split_seed).expect("deterministic split generation");
         let train = &partition.train;
         let validation = &partition.validation;
+        for (prior_seed, prior_train, prior_validation) in &prior_splits {
+            let train_overlap = sequence_overlap(prior_train, train);
+            let validation_overlap = sequence_overlap(prior_validation, validation);
+            let cross_overlap = sequence_overlap(prior_train, validation)
+                + sequence_overlap(prior_validation, train);
+            println!(
+                "split_overlap prior_split={prior_seed} current_split={split_seed} train_train={train_overlap} validation_validation={validation_overlap} train_validation_both_directions={cross_overlap} overlap_unit=unique_task_sequence_pairs"
+            );
+        }
+        prior_splits.push((split_seed, train.clone(), validation.clone()));
         println!(
             "split={split_seed} train_count={} validation_count={} train_digest={:016x}              validation_digest={:016x} final_test_accessed=false",
             manifest.train_count,

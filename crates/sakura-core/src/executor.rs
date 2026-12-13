@@ -306,7 +306,12 @@ impl WorkerExecutor {
                     "policy evaluator returned an invalid decision",
                 );
                 let _ = scheduler.fail(&task_id, failure.message());
-                let _ = self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
+                let _ = self.emit(
+                    sink,
+                    &task_id,
+                    RuntimeEventKind::TaskFailed,
+                    failure.message(),
+                );
                 results.push(WorkerExecution {
                     task_id,
                     result: Err(failure),
@@ -384,7 +389,10 @@ impl WorkerExecutor {
                 );
                 let _ = scheduler.fail(&task_id, failure.message());
                 let _ = self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
-                results.push(WorkerExecution { task_id, result: Err(failure) });
+                results.push(WorkerExecution {
+                    task_id,
+                    result: Err(failure),
+                });
                 continue;
             };
 

@@ -96,10 +96,6 @@ fn executor_runs_matching_worker_and_returns_real_output() {
     );
     assert_eq!(scheduler.task("task-1").unwrap().steps_used(), 1);
     assert_eq!(scheduler.active_count(), 0);
-    assert_eq!(
-        events.events().last().unwrap().kind,
-        RuntimeEventKind::TaskAwaitingConfirmation
-    );
 }
 
 #[test]
@@ -112,7 +108,7 @@ fn executor_emits_ordered_started_and_completed_events() {
         .submit_work(task("events"), request("text.transform", "payload"))
         .unwrap();
 
-    executor.execute_ready(&mut scheduler, &mut events);
+    executor.execute_ready(&mut scheduler, &mut events, &AllowPolicy);
 
     let recorded = events.events();
     assert_eq!(recorded.len(), 3);
@@ -134,7 +130,7 @@ fn missing_worker_fails_task_with_a_stable_error() {
         .submit_work(task("missing"), request("image.render", "scene"))
         .unwrap();
 
-    let results = executor.execute_ready(&mut scheduler, &mut events);
+    let results = executor.execute_ready(&mut scheduler, &mut events, &AllowPolicy);
 
     assert_eq!(
         results[0].result.as_ref().unwrap_err().code(),
@@ -160,7 +156,7 @@ fn worker_failure_is_reported_and_task_slot_is_released() {
         .submit_work(task("failure"), request("test.fail", "ignored"))
         .unwrap();
 
-    let results = executor.execute_ready(&mut scheduler, &mut events);
+    let results = executor.execute_ready(&mut scheduler, &mut events, &AllowPolicy);
 
     assert_eq!(
         results[0].result.as_ref().unwrap_err().code(),
@@ -180,7 +176,7 @@ fn task_without_work_request_fails_instead_of_being_left_running() {
     let mut events = InMemoryEventSink::default();
     scheduler.submit(task("no-request")).unwrap();
 
-    let results = executor.execute_ready(&mut scheduler, &mut events);
+    let results = executor.execute_ready(&mut scheduler, &mut events, &AllowPolicy);
 
     assert_eq!(
         results[0].result.as_ref().unwrap_err().code(),
@@ -223,7 +219,7 @@ fn executor_runs_only_the_number_of_tasks_allowed_by_scheduler() {
         .submit_work(task("second"), request("text.transform", "two"))
         .unwrap();
 
-    let first_batch = executor.execute_ready(&mut scheduler, &mut events);
+    let first_batch = executor.execute_ready(&mut scheduler, &mut events, &AllowPolicy);
 
     assert_eq!(first_batch.len(), 1);
     assert_eq!(first_batch[0].task_id, "first");
@@ -232,7 +228,7 @@ fn executor_runs_only_the_number_of_tasks_allowed_by_scheduler() {
         TaskStatus::Queued
     );
 
-    let second_batch = executor.execute_ready(&mut scheduler, &mut events);
+    let second_batch = executor.execute_ready(&mut scheduler, &mut events, &AllowPolicy);
 
     assert_eq!(second_batch.len(), 1);
     assert_eq!(second_batch[0].task_id, "second");
@@ -354,6 +350,10 @@ fn confirmation_policy_pauses_task_without_invoking_worker() {
     );
     assert_eq!(scheduler.task("confirm").unwrap().steps_used(), 0);
     assert_eq!(scheduler.active_count(), 0);
+    assert_eq!(
+        events.events().last().unwrap().kind,
+        RuntimeEventKind::TaskAwaitingConfirmation
+    );
 }
 
 #[test]
@@ -362,7 +362,9 @@ fn constrained_policy_fails_closed_until_constraints_can_be_enforced() {
     let mut executor = WorkerExecutor::new();
     let mut events = InMemoryEventSink::default();
     executor.register(Box::new(EchoWorker)).unwrap();
-    scheduler.submit_work(task("constrained"), request("text.transform", "payload")).unwrap();
+    scheduler
+        .submit_work(task("constrained"), request("text.transform", "payload"))
+        .unwrap();
     let policy = PolicyDecision {
         outcome: DecisionOutcome::AllowWithConstraints,
         reason: DecisionReason::AuthorizedAndFeasible,
@@ -376,12 +378,19 @@ fn constrained_policy_fails_closed_until_constraints_can_be_enforced() {
         }
     }
 
-    let results = executor.execute_ready(&mut scheduler, &mut events, &ConstrainedPolicy(policy));
+    let results = executor.execute_ready(
+        &mut scheduler,
+        &mut events,
+        &ConstrainedPolicy(policy),
+    );
 
     assert_eq!(
         results[0].result.as_ref().unwrap_err().code(),
         "policy.constraints_unsupported"
     );
-    assert_eq!(scheduler.task("constrained").unwrap().status(), TaskStatus::Failed);
+    assert_eq!(
+        scheduler.task("constrained").unwrap().status(),
+        TaskStatus::Failed
+    );
     assert_eq!(scheduler.task("constrained").unwrap().steps_used(), 0);
 }

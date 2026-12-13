@@ -33,8 +33,8 @@ fn validation_evaluation_uses_validation_partition_and_reports_accuracy() {
     let split = split_dataset(7).expect("valid split");
     let model = Heart005Model::new(7).expect("valid model");
     let metrics = model.evaluate_validation(&split);
-    assert!(metrics.held_out_cross_entropy.is_finite());
-    assert!((0.0..=1.0).contains(&metrics.held_out_accuracy));
+    assert!(metrics.validation_cross_entropy.is_finite());
+    assert!((0.0..=1.0).contains(&metrics.validation_accuracy));
     assert_eq!(
         metrics.confusion_matrix.iter().flatten().sum::<usize>(),
         split.validation.len()

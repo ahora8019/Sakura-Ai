@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::Scheduler;
+use crate::{PolicyDecision, PolicyEvaluator, Scheduler};
 
 /// Kind of a structured runtime lifecycle event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -11,6 +11,8 @@ pub enum RuntimeEventKind {
     WorkerStarted,
     TaskCompleted,
     TaskFailed,
+    PolicyEvaluated,
+    TaskAwaitingConfirmation,
 }
 
 /// One sequenced runtime event suitable for logging or persistence.
@@ -199,6 +201,7 @@ impl WorkerExecutor {
         &mut self,
         scheduler: &mut Scheduler,
         sink: &mut impl EventSink,
+        policy: &impl PolicyEvaluator,
     ) -> Vec<WorkerExecution> {
         let task_ids = scheduler.dispatch_ready();
         let mut results = Vec::with_capacity(task_ids.len());
@@ -222,6 +225,100 @@ impl WorkerExecutor {
                 });
                 continue;
             };
+
+            let decision = policy.evaluate(&request);
+            let decision_detail = format!(
+                "version={};outcome={};reason={};constraints={}",
+                decision.policy_version,
+                decision.outcome.code(),
+                decision.reason.code(),
+                decision.constraints.join(",")
+            );
+            self.emit(
+                sink,
+                &task_id,
+                RuntimeEventKind::PolicyEvaluated,
+                &decision_detail,
+            );
+
+            let invalid_decision = decision.policy_version.trim().is_empty()
+                || decision.constraints.iter().any(|constraint| constraint.trim().is_empty());
+            if invalid_decision {
+                let failure = WorkerFailure::new(
+                    "policy.invalid_decision",
+                    "policy evaluator returned an invalid decision",
+                );
+                let _ = scheduler.fail(&task_id, failure.message());
+                self.emit(
+                    sink,
+                    &task_id,
+                    RuntimeEventKind::TaskFailed,
+                    failure.message(),
+                );
+                results.push(WorkerExecution {
+                    task_id,
+                    result: Err(failure),
+                });
+                continue;
+            }
+
+            match decision.outcome {
+                crate::DecisionOutcome::Deny => {
+                    let failure = WorkerFailure::new(
+                        "policy.denied",
+                        format!("policy denied request: {}", decision.reason.code()),
+                    );
+                    let _ = scheduler.fail(&task_id, failure.message());
+                    self.emit(
+                        sink,
+                        &task_id,
+                        RuntimeEventKind::TaskFailed,
+                        failure.message(),
+                    );
+                    results.push(WorkerExecution {
+                        task_id,
+                        result: Err(failure),
+                    });
+                    continue;
+                }
+                crate::DecisionOutcome::NeedsConfirmation => {
+                    let failure = WorkerFailure::new(
+                        "policy.needs_confirmation",
+                        format!("policy requires confirmation: {}", decision.reason.code()),
+                    );
+                    let _ = scheduler.request_confirmation(&task_id, failure.message());
+                    self.emit(
+                        sink,
+                        &task_id,
+                        RuntimeEventKind::TaskAwaitingConfirmation,
+                        failure.message(),
+                    );
+                    results.push(WorkerExecution {
+                        task_id,
+                        result: Err(failure),
+                    });
+                    continue;
+                }
+                crate::DecisionOutcome::AllowWithConstraints if !decision.constraints.is_empty() => {
+                    let failure = WorkerFailure::new(
+                        "policy.constraints_unsupported",
+                        "runtime cannot enforce constrained policy decisions yet",
+                    );
+                    let _ = scheduler.fail(&task_id, failure.message());
+                    self.emit(
+                        sink,
+                        &task_id,
+                        RuntimeEventKind::TaskFailed,
+                        failure.message(),
+                    );
+                    results.push(WorkerExecution {
+                        task_id,
+                        result: Err(failure),
+                    });
+                    continue;
+                }
+                crate::DecisionOutcome::Allow | crate::DecisionOutcome::AllowWithConstraints => {}
+            }
 
             let Some(worker_id) = self.matching_worker_id(&request.capability) else {
                 let failure = WorkerFailure::new(

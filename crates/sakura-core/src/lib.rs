@@ -299,6 +299,7 @@ mod tests {
                 DecisionReason::AuthorizedAndFeasible,
                 "authorized_and_feasible",
             ),
+            (DecisionReason::CapabilityAllowed, "capability_allowed"),
             (DecisionReason::OwnerPreference, "owner_preference"),
             (
                 DecisionReason::MissingAuthorization,

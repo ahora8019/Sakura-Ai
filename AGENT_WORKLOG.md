@@ -844,3 +844,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Interpretation:** Component correctness and CI success do not imply learning quality. This specific 15→48→6 sinusoidal/GELU/Xavier + Adam(0.01) setup overfits severely and fails the validation baseline. HEART-006 as an architectural hypothesis is not accepted/promoted. Do not tune against held-out test.
 - **Next research step:** diagnose optimization/inductive-bias mismatch using predeclared validation-only ablations: learning-rate reduction (e.g. 1e-3), stronger regularization, and representation comparison against one-hot under the same optimizer/seed/split. If the 15D encoding still fails, investigate explicit pairwise Fourier interaction features while keeping parameter count controlled. Add gradient-check and checkpoint/resume tests before any promotion.
 - **Boundaries:** No main edits, PR, merge, production promotion, external/private data, GPU/mobile qualification, or L0 changes.
+
+
+### HEART-006-C — optimizer hyperparameter ablation — implementation in progress — 2026-12-13
+
+- **Branch:** `experiments/heart-006-sinusoidal-gelu`. No changes to `main` or any HEART-005 branch.
+- **Motivation:** HEART-006-B's sinusoidal/GELU model with Adam LR=0.01 and WD=1e-3 overfit severely and failed the validation baseline. Do not tune against held-out results.
+- **Changes:** Added validated `TrainingConfig` with configurable finite positive learning rate and finite non-negative decoupled weight decay; `Heart006Model::new` retains the original defaults, while `with_config` supports isolated candidates. Adam now consumes the model's configured learning rate and weight decay.
+- **Tests:** Added `tests/hyperparameters.rs` for default-protocol compatibility, deterministic custom-config training, and rejection of invalid hyperparameters.
+- **Experiment:** Added `examples/hyperparameter_ablation.rs`. Four fixed candidates (LR/WD: 1e-2/1e-3, 1e-3/1e-3, 1e-3/1e-2, 3e-4/1e-2), six seeds, same deterministic 390/96/162 split, 1,000-step validation checks, patience 5, min_delta 1e-4. Candidate selection uses mean validation CE, accuracy as tie-breaker. The held-out set is evaluated once for predeclared seed 42 under the validation-selected configuration.
+- **Workflow:** HEART-006 CI now runs the optimizer sweep and uploads its report with the existing source artifact.
+- **Verification:** Workflow run #28 (ID `49149245450`) for commit `f978f0b8ffba05c7ae24ab05c2068c7157d004f1` reported failure. The connector returned no step details or downloadable logs, so the failure cause is not established. A subsequent small cleanup commit `f7898cddcc1a896865be4db7cd8a822e7d4b8784` has no workflow result available at the time of this entry. Do not claim this ablation compiles, passes tests, or has produced metrics until a successful CI run and artifact are inspected.
+- **Next:** Obtain a fresh CI run on the latest branch head, fix any evidenced failures, inspect the ablation artifact, then implement the representation comparison (sinusoidal versus one-hot) under matched optimizer settings. Do not promote HEART-006 based on these optimizer tests alone.
+- **Boundaries:** No production promotion, main edits, PR, merge, external/private data, GPU/mobile qualification, or L0 changes.

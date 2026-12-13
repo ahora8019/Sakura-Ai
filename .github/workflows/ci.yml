@@ -6,6 +6,7 @@ on:
       - main
       - foundation/architecture-v0.1
       - 'milestones/**'
+      - experiments/heart-007-gru
   pull_request:
     branches:
       - main

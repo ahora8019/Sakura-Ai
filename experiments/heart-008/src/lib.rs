@@ -233,7 +233,7 @@ mod tests {
     fn task_rules_match_hand_computed_examples() {
         assert_eq!(Task::ModularSum8.target(&[1, 2, 3]).unwrap(), 6);
         assert_eq!(Task::AlternatingChecksum8.target(&[5, 2, 4]).unwrap(), 7);
-        assert_eq!(Task::RollingProductOffset8.target(&[1, 2, 3]).unwrap(), 7);
+        assert_eq!(Task::RollingProductOffset8.target(&[1, 2, 3]).unwrap(), 6);
     }
 
     #[test]

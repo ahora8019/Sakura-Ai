@@ -1081,3 +1081,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Convergence signal:** Five seeds selected the 10,000-step cap; one selected 9,750. Validation was still improving sufficiently that patience did not terminate most runs. The 2,000-step budget was clearly too short, and the 10,000-step run still does not establish convergence for most seeds.
 - **Next:** Extend the same validation-only diagnostic to a 30,000-update cap with validation checks every 500 steps, keeping the architecture and optimizer fixed. This is solely to determine whether the candidate is still under-trained. Commit `1ac09f8d3b55c9be693867647593d4917bd29bee`; CI pending.
 - **Decision:** HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. The aggregate baseline improvement is encouraging but two task families fail the proposed floor. No final-test access, `main` change, L0 completion, protected-directory edit, mobile/GPU claim, or model capability claim.
+
+
+### HEART-008 — 30,000-update run and CI artifact recovery — 2026-12-14
+
+- **Run #49:** ID `49160475820`, code commit `1ac09f8d3b55c9be693867647593d4917bd29bee`. Format, Clippy, HEART-007 tests, HEART-008 Clippy/tests, generator smoke test, 30,000-update six-seed trainer, four-config HEART-007 sweep, and HEART-007 multi-split study all completed successfully. However, the `Upload experiment results` step failed and the workflow remained stuck in post-job cleanup. No artifact was available to inspect; the 30k metrics are therefore **not yet claimed**.
+- The 30k training command's process exit was successful, but absence of a retrievable report prevents validating its numerical outcome. Do not infer metrics from the previous 10k run.
+- Hardened workflow in commit `06dc089b4c0b4948737c460cfde9e4abb82eeadd`: verify all three report files are non-empty before upload, append the HEART-008 report to GitHub Step Summary, fail on missing artifact files, and disable unnecessary compression. This creates a fresh CI verification path for the report and artifact.
+- **Boundaries:** final-test remains untouched; no model acceptance, no `main`, no L0 completion, no protected-directory changes, no device/GPU qualification.

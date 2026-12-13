@@ -33,6 +33,7 @@ jobs:
       - name: Format
         run: |
           cargo fmt --manifest-path experiments/heart-007/Cargo.toml --all
+          cargo fmt --manifest-path experiments/heart-008/Cargo.toml --all
           cargo fmt --manifest-path experiments/heart-007/Cargo.toml --all -- --check
           cargo fmt --manifest-path experiments/heart-008/Cargo.toml --all -- --check
       - name: Clippy

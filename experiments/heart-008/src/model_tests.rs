@@ -5,7 +5,7 @@ fn model_uses_learned_token_and_task_embeddings_and_has_finite_normalized_output
     let (data, _) = super::generate_partition(20261213).unwrap();
     let row = &data.train[37];
     let model = Heart008Model::new(17).unwrap();
-    assert_eq!(HIDDEN_UNITS, 16);
+    assert_eq!(HIDDEN_UNITS, 24);
     assert_eq!(model.parameter_count(), 2502);
     let probabilities = model.probabilities(row).unwrap();
     assert!(probabilities.iter().all(|p| p.is_finite() && *p >= 0.0 && *p <= 1.0));
@@ -22,7 +22,7 @@ fn embedding_and_recurrent_gradients_match_central_finite_differences() {
     let indexes = [
         0, // token embedding
         16 * 4 + 1, // task embedding
-        16 * INPUT_EMBEDDING + 3 * 2 + 2 * HIDDEN_UNITS + 3, // update input gate
+        16 * 4 + 3 * 2 + 2 * HIDDEN_UNITS + 3, // update input gate
         16 * INPUT_EMBEDDING + 3 * 2 + (INPUT_EMBEDDING * HIDDEN_UNITS) + 4 * HIDDEN_UNITS + 2, // update recurrent gate
         16 * INPUT_EMBEDDING + 3 * 2 + 2 * (INPUT_EMBEDDING * HIDDEN_UNITS + HIDDEN_UNITS * HIDDEN_UNITS + HIDDEN_UNITS) + 1, // candidate bias
         model.parameter_count() - 1, // output bias

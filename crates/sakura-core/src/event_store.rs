@@ -22,11 +22,14 @@ impl EventSink for FileEventStore {
         self.events
             .last()
             .map_or(Some(1), |event| event.sequence.checked_add(1))
-            .ok_or_else(|| EventSinkError::new("event_sink.sequence_overflow", "event sequence overflow"))
+            .ok_or_else(|| {
+                EventSinkError::new("event_sink.sequence_overflow", "event sequence overflow")
+            })
     }
 
     fn emit(&mut self, event: RuntimeEvent) -> Result<(), EventSinkError> {
-        self.append(event).map_err(|error| EventSinkError::new(error.code(), error.message()))
+        self.append(event)
+            .map_err(|error| EventSinkError::new(error.code(), error.message()))
     }
 }
 

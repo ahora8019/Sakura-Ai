@@ -6,12 +6,12 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - Repository: `ahora8019/Sakura-Ai` (private).
 - Default branch: `main`; latest inspected HEAD: `d11e1dae577dfaa3c54c054316654069244c96da`. No changes made to `main`.
-- Active experiment branch: `experiments/heart-007-gru`; latest inspected HEAD before this worklog update: `5559ce882f61162ecd64c5d02d175d9fa129e612` (implementation) / `343f18651bee56eab425ac290d4ec30d3b4ccf67` (worklog-only commit).
+- Active experiment branch: `experiments/heart-007-gru`; latest inspected implementation/evaluation HEAD before this worklog update: `08cfc9ed7d5f1fa765d7c16f6658641abd827375`.
 - Product direction: Rust-first, Linux primary, Windows secondary; local-first execution is the long-term goal. No mobile/GPU/SSD-as-VRAM performance qualification has been established.
 - Completed foundation milestones: HEART-001 through HEART-004 are recorded as completed in their milestone history. HEART-003 deferred Burn Flex from production based on its tiny fixed-workload comparison; pure Rust remains provisional.
 - Open milestone: HEART-005 remains **OPEN / NOT COMPLETE** because the stricter per-pattern held-out generalization gate failed. Its isolated experiments do not supersede that result.
 - HEART-006: sinusoidal/GELU/Xavier MLP (1,062 parameters) and optimizer ablation have verified CI/results, but HEART-006 is **NOT ACCEPTED** because the validation-selected model failed to beat the train-only CE baseline and held-out accuracy was 17.2840%.
-- Current experiment: HEART-007 compact GRU (870 parameters) on the same deterministic 390/96/162 split. Hosted CI run #7 passed Format, Clippy, tests, six-seed evaluation and artifact upload. Mean validation CE 1.44608808 / accuracy 36.6319%; seed-42 held-out accuracy 29.6296%. This is promising but **NOT ACCEPTED / NOT PROMOTED** pending BPTT gradient checks and further validation-only generalization work.
+- Current experiment: HEART-007 compact GRU (870 parameters). BPTT finite-difference gradient checks pass; four-config × six-seed validation-only sweep completed in hosted CI run #16. Best validation config LR=3e-3 / WD=1e-2 achieved mean validation CE 1.38366630 / accuracy 43.7500%, beating the train-only CE baseline 1.82633664. Held-out was deliberately not accessed in the sweep; the earlier seed-42/default-config held-out result remains the only HEART-007 held-out measurement (29.6296% accuracy). HEART-007 remains **NOT ACCEPTED / NOT PROMOTED** pending stronger seed robustness and a separately designed final generalization evaluation.
 - L0 remains incomplete. Do not modify `authority_store`, `publication`, `dataset_quality`, or `dataset_import` without explicit authorization.
 - Boundaries: keep experiments isolated; no PR, merge, production promotion, or `main` edits without explicit Product Owner approval.
 
@@ -940,3 +940,28 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Quality decision:** HEART-007 is **implemented and CI-verified, but NOT ACCEPTED / NOT PROMOTED**. Validation beats the baseline and improves materially over HEART-006, but held-out performance and seed sensitivity still require further controlled study. Do not tune against held-out data.
 - **Remaining engineering checks:** Add a finite-difference gradient check for BPTT, test optimizer/step-budget edge cases, and run a validation-only learning-rate/weight-decay sweep or other predeclared regularization experiment. Preserve the same split and six seeds. Keep held-out untouched until the validation-selected configuration is frozen.
 - **Boundaries:** No main edits, PR, merge, production promotion, HEART-005/006 changes, L0 changes, external data, or mobile/GPU qualification.
+
+
+### HEART-007 — BPTT gradient verification and validation-only optimizer sweep — 2026-12-13
+
+- **Branch:** `experiments/heart-007-gru`. Latest implementation/evaluation commit before this log update: `08cfc9ed7d5f1fa765d7c16f6658641abd827375`. `main` remains `d11e1dae577dfaa3c54c054316654069244c96da`.
+- **Gradient verification:** Added a central finite-difference test comparing analytical BPTT gradients against numerical derivatives at 11 parameter positions spanning update gate input/recurrent/bias, reset gate input/recurrent/bias, candidate input/recurrent/bias, and output head. Tolerance: relative error < 2e-4 or absolute error < 2e-7. The test passed in hosted CI run #13 (ID `49154695879`) and again in run #16. The helper loss function is test-only to keep production Clippy clean.
+- **Guard tests:** Added tests proving training rejects a request beyond `MAX_TRAINING_STEPS` before updating parameters and rejects an empty training partition without advancing the step counter.
+- **Validation-only sweep:** Added `examples/hyperparameter_sweep.rs`; four predeclared LR/WD candidates × six seeds, same seed-42 390/96/162 split, 1,000-step validation checkpoints, patience 5, min_delta 1e-4. Candidate selection by mean validation CE; accuracy is reported as a secondary metric. No held-out rows were accessed by this sweep.
+- **CI:** Run #16, ID `49154824146`, completed successfully on commit `08cfc9ed7d5f1fa765d7c16f6658641abd827375`. Format, Clippy, all tests, four-config six-seed sweep, and artifact upload passed. Artifact ID `16693770347`, SHA256 `be544ed599bf2b2e15d1faabd0da5ae4ebd424c7d4755796a20155060119eeb1`; downloaded and inspected.
+- **Baseline:** Train-only smoothed validation CE = 1.82633664.
+- **Sweep results (mean best validation CE / accuracy):**
+  - LR=1e-3, WD=1e-3: 1.43597644 / 32.6389%.
+  - LR=3e-3, WD=1e-3 (original default): 1.44608808 / 36.6319%.
+  - LR=3e-3, WD=1e-2: **1.38366630 / 43.7500%** — selected by validation CE.
+  - LR=3e-4, WD=1e-2: 1.81388400 / 18.4028%.
+- **Selected-candidate seed spread:** Validation CE/accuracy by seed for LR=3e-3 / WD=1e-2:
+  - seed 0: 1.31666098 / 42.7083%.
+  - seed 1: 1.05465788 / 63.5417%.
+  - seed 7: 1.38181761 / 37.5000%.
+  - seed 42: 1.72498506 / 39.5833%.
+  - seed 2026: 1.39092242 / 46.8750%.
+  - seed u64::MAX: 1.43295389 / 32.2917%.
+- **Interpretation:** Stronger weight decay improves mean validation CE and accuracy versus the original default. The best config beats the baseline by 0.44267034 CE and improves mean validation accuracy by 7.1181 percentage points over the original default. However, the seed-42 validation result remains weaker than the other seeds and the spread is material; no robust-generalization claim is justified.
+- **Held-out discipline:** The sweep prints `held_out_accessed=false` and does not read the held-out partition. The earlier exploratory seed-42 held-out result under the original default config (CE 2.08079068 / accuracy 29.6296%) remains recorded; it must not be used to tune the next config. Since that held-out set has already been inspected once, it is not a pristine final test for a new selected config.
+- **Decision:** HEART-007 is **gradient-checked and CI-verified, but NOT ACCEPTED / NOT PROMOTED**. Next work should investigate seed sensitivity and design a genuinely separate generalization evaluation, ideally with newly generated task instances or a predeclared independent corpus. Do not claim mobile/GPU performance or modify HEART-005/006, L0, or `main`.

@@ -247,3 +247,6 @@ mod tests {
         assert!(Task::ModularSum8.target(&[1, 2, 16]).is_err());
     }
 }
+
+#[cfg(test)]
+mod model_tests;

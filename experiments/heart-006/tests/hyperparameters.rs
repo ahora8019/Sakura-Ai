@@ -46,4 +46,12 @@ fn invalid_optimizer_hyperparameters_are_rejected() {
         TrainingConfig::new(0.001, f64::INFINITY),
         Err(ModelError::InvalidConfiguration)
     );
+    assert_eq!(
+        TrainingConfig::new(2.0, 0.5),
+        Err(ModelError::InvalidConfiguration)
+    );
+    assert_eq!(
+        TrainingConfig::new(f64::MAX, 2.0),
+        Err(ModelError::InvalidConfiguration)
+    );
 }

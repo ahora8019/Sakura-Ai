@@ -733,3 +733,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - **TDD:** New validation/weight-decay contract tests were committed before implementation. The GitHub Actions connector has not returned a workflow run for this branch yet; therefore no RED/GREEN CI result or successful test execution is claimed.
 - **Verification pending:** Run rustfmt, Clippy, all acceptance tests, six-seed/four-candidate release sweep, and inspect uploaded learning-curve artifact. No local Rust runner was available through this session.
 - **Boundaries:** No final-test tuning, production integration, main edits, PR, merge, external data, GPU/mobile qualification, or L0 changes.
+
+- **CI update:** Dedicated GitHub Actions run #76 (ID 49044855840), commit 5e3aa18b7c5fc28b928875af74a8d991020448dd: Format passed, Clippy passed, and the complete acceptance suite passed. The six-seed/four-candidate release sweep was still running at this worklog update; no validation ranking or final-test metrics are recorded yet.
+- **Formatting history:** Run #71 and #75 stopped at rustfmt only. Their exact formatter diffs were applied; run #76 is the first run to pass Format, Clippy, and all tests.

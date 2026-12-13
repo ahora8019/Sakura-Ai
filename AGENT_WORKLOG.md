@@ -1049,3 +1049,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Artifact:** `heart-007-gru-results-49159322998`, artifact ID `16694953957`. Existing sweep and robustness jobs still exercise HEART-007 only; they do not train or evaluate HEART-008.
 - **HEART-008 status:** Generator + 502-parameter GRU + analytical BPTT + bounded Adam training/evaluation APIs are implemented and CI-verified. The end-to-end HEART-008 trainer, validation-only early stopping, baseline implementations, per-task/per-length metrics, and multi-seed HEART-008 experiment are not yet implemented. No HEART-008 training score or generalization claim exists. Final-test partition remains untouched.
 - **Next:** build the HEART-008 training/evaluation harness and baselines; select hyperparameters only on train/validation; preregister thresholds before final-test access.
+
+
+### HEART-008 — six-seed training harness implementation — 2026-12-13
+
+- **Branch:** `experiments/heart-007-gru`; no `main` changes.
+- Added `experiments/heart-008/examples/train.rs` with six fixed initialization seeds, deterministic shuffled mini-batches, a 200-update hard budget, validation-only evaluation every 20 updates, patience-based early stopping, and best-validation-checkpoint selection.
+- Added two train-only baselines: task-conditioned class-frequency prior (with add-one smoothing and CE) and a non-recurrent task-conditioned token-histogram nearest-centroid classifier (accuracy only; no fabricated CE for an uncalibrated hard classifier).
+- The harness reports validation CE/accuracy by seed, per task, and per sequence length; logs generator version and train/validation digests; explicitly prints `final_test_accessed=false`. The final-test partition is generated as part of the benchmark object but never read by the training/evaluation code.
+- Added the harness to CI and artifact capture. First full Clippy run #44 failed on one strict style lint (`manual_is_multiple_of`); corrected in commit `107a97eda94c36a5d15b876c4f8c180748d3ec54`.
+- **Verification:** Latest branch-head CI run #45 (ID `49160063595`) is in progress at the time of this entry. No training metric, baseline comparison, or HEART-008 acceptance result is claimed until the run and its artifact are inspected.
+- **Boundaries:** No final-test access, no mobile/GPU/ARM claims, no L0 completion, no protected-directory changes, no promotion, and no `main` edits.

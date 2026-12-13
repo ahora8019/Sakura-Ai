@@ -60,13 +60,8 @@ fn policy_configuration_rejects_empty_version_and_capability() {
     let empty_version = CapabilityPolicy::new("  ", vec![], vec![], vec![]).unwrap_err();
     assert_eq!(empty_version.code(), "policy.empty_version");
 
-    let empty_capability = CapabilityPolicy::new(
-        "v1",
-        vec!["  ".to_owned()],
-        vec![],
-        vec![],
-    )
-    .unwrap_err();
+    let empty_capability =
+        CapabilityPolicy::new("v1", vec!["  ".to_owned()], vec![], vec![]).unwrap_err();
     assert_eq!(empty_capability.code(), "policy.empty_capability");
 }
 

@@ -1,6 +1,4 @@
-use heart005_experiment::{
-    split_dataset, EarlyStopping, Heart005Model, MAX_TRAINING_STEPS,
-};
+use heart005_experiment::{split_dataset, EarlyStopping, Heart005Model, MAX_TRAINING_STEPS};
 use std::fs;
 use std::time::Instant;
 
@@ -58,7 +56,9 @@ fn main() {
             }
         }
 
-        let best_step = stopping.best_step().expect("at least one validation result");
+        let best_step = stopping
+            .best_step()
+            .expect("at least one validation result");
         let best_loss = stopping.best_loss().expect("best validation loss");
         let best_model = stopping
             .best_value()

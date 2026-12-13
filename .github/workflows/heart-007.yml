@@ -36,8 +36,8 @@ jobs:
         run: cargo clippy --manifest-path experiments/heart-007/Cargo.toml --all-targets -- -D warnings
       - name: Tests
         run: cargo test --manifest-path experiments/heart-007/Cargo.toml --all-targets
-      - name: Six-seed recurrent evaluation
-        run: cargo run --release --manifest-path experiments/heart-007/Cargo.toml --example evaluation | tee heart007-gru-results.txt
+      - name: Four-config six-seed validation-only sweep
+        run: cargo run --release --manifest-path experiments/heart-007/Cargo.toml --example hyperparameter_sweep | tee heart007-gru-results.txt
       - name: Upload experiment results
         if: always()
         uses: actions/upload-artifact@v4

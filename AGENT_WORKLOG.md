@@ -4,17 +4,16 @@ This file preserves concise, factual project continuity across agents and sessio
 
 ## Current project state
 
-- Repository: `ahora8019/Sakura-Ai`
-- Default branch: `main`
-- Active foundation branch: `foundation/architecture-v0.1`
-- Visibility: Private
-- Current milestone: HEART-004 — isolated tiny character-level next-token experiment. The model now uses two-character context, evaluates unseen character pairs, and supports bounded autoregressive generation. HEART-003 is complete; HEART-004 remains open for broader evaluation.
-- Implementation status: Rust core includes policy/runtime/worker infrastructure, a deterministic 256-class linear training proof (HEART-001), versioned atomic checkpoint save/load (HEART-002), an isolated HEART-003 numerical/benchmark prototype, and a HEART-004 pure-Rust 102-parameter character model with two-token context, held-out pair evaluation, checkpoint v2, and bounded generation. No tokenizer or production-scale language model exists.
-- Backend evaluation: HEART-003 completed the Burn 0.22.1 + Flex CPU comparison. ADR-0003 defers Burn from production and retains pure Rust provisionally for HEART-004. No production backend is permanently locked.
-- Product direction: Rust-first, Linux primary, Windows secondary, project-owned model weights trained from random initialization.
-- Specialist scope: software engineering, project management, cybersecurity, digital art, animation, Blender/3D production, video editing, game intelligence, and modality-specific creative media generation.
-- Autonomy direction: owner-governed product preferences; no hidden third-party provider policy veto; execute allowed and feasible requests and report actual blockers accurately.
-- Adult-oriented creative profile: requested as a future, adult-only capability; not implemented or approved for release. Age assurance, adult fictional subjects, consent/rights protections, and applicable-law review are prerequisites.
+- Repository: `ahora8019/Sakura-Ai` (private).
+- Default branch: `main`; latest inspected HEAD: `d11e1dae577dfaa3c54c054316654069244c96da`. No changes made to `main`.
+- Active experiment branch: `experiments/heart-006-sinusoidal-gelu`; latest inspected HEAD before this entry: `a7b1e93877cda4f4ba6a7a925df5ece13b3b44d3`.
+- Product direction: Rust-first, Linux primary, Windows secondary; local-first execution is the long-term goal. No mobile/GPU/SSD-as-VRAM performance qualification has been established.
+- Completed foundation milestones: HEART-001 through HEART-004 are recorded as completed in their milestone history. HEART-003 deferred Burn Flex from production based on its tiny fixed-workload comparison; pure Rust remains provisional.
+- Open milestone: HEART-005 remains **OPEN / NOT COMPLETE** because the stricter per-pattern held-out generalization gate failed. Its isolated experiments do not supersede that result.
+- Current experiment: HEART-006 sinusoidal-embedding + GELU + Xavier-initialized 15→48→6 model (1,062 parameters), Adam with configurable learning rate/decoupled weight decay, deterministic 390/96/162 train/validation/held-out split, six-seed validation-only optimizer ablation. HEART-006 is **NOT YET ACCEPTED**; no verified ablation metrics are available.
+- Current CI blocker: GitHub Actions runner allocation is blocked by account billing/spending-limit status. The latest failed jobs never started a runner; this is not evidence of a source-code failure. No tests, benchmarks, or artifacts from those blocked attempts may be claimed as executed.
+- L0 remains incomplete. Do not modify `authority_store`, `publication`, `dataset_quality`, or `dataset_import` without explicit authorization.
+- Boundaries: keep experiments isolated; no PR, merge, production promotion, or `main` edits without explicit Product Owner approval.
 
 ## Task log
 
@@ -897,3 +896,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI root cause reaffirmed:** Failed jobs terminate with `runner_id=0` and zero steps; the successful historical run #22 used an actual hosted runner and completed all steps. The latest failed attempts therefore cannot establish a source compile/test regression.
 - **External blocker:** Exact GitHub runner-provisioning annotation is not accessible through the connected GitHub API surface. Browser inspection is unavailable in this execution context. Owner must inspect the run's **Annotations** / failure detail in GitHub Actions, or restore hosted-runner availability.
 - **No code/workflow behavior changed in this audit.** Do not weaken CI, skip checks, or claim HEART-006 verified until a real runner executes the workflow and the optimizer-ablation artifact is reviewed.
+
+
+### HEART-006 restart audit — 2026-12-13
+
+- **Purpose:** Re-check the experiment from the live repository state after the Product Owner supplied GitHub's exact runner-allocation error.
+- **Live refs:** `experiments/heart-006-sinusoidal-gelu` was confirmed at `a7b1e93877cda4f4ba6a7a925df5ece13b3b44d3`; `main` was independently confirmed at `d11e1dae577dfaa3c54c054316654069244c96da`. No branch was reset, force-pushed, merged, or deleted.
+- **Files re-read:** HEART-006 `model.rs`, `lib.rs`, `hyperparameters.rs`, `hyperparameter_ablation.rs`, `early_stopping.rs`, `Cargo.toml`, the dedicated workflow, and this worklog.
+- **Static source findings:** The sinusoidal encoder, GELU approximation/derivative, Xavier-normal sampler, stable softmax, Adam bias correction, batch-gradient averaging, deterministic stratified split, and validation-only candidate ranking are internally consistent on inspection. This is a static review only, not a compile/test result.
+- **Hardening gaps identified:** Public `Example` values can be constructed with invalid fields; the internal forward path rejects them, but public convenience APIs (`probabilities`, `predict`, and `evaluate`) currently use `expect`/unchecked target indexing and can panic on malformed input. Add explicit API-contract tests and decide whether fallible `try_*` methods are needed before expanding external use. Additional numerical tests should finite-difference-check GELU derivatives and cover Xavier sampler edge cases. These are source-review findings, not the cause of the GitHub runner failure.
+- **Workflow diagnosis:** GitHub reported: “The job was not started because recent account payments have failed or your spending limit needs to be increased.” The runner is therefore blocked before any workflow step executes. Fix account billing/spending limit before attempting a fresh Actions run; do not repeatedly rerun while blocked.
+- **Verification boundary:** No Rust toolchain is available in this session, and no hosted runner was allocated. Format, Clippy, tests, optimizer ablation, benchmark, and artifact upload remain **UNVERIFIED** for this branch head.
+- **Next engineering sequence:** (1) resolve GitHub Actions billing; (2) add the API/numerical hardening tests test-first; (3) run Format, Clippy, all tests and inspect actual logs; (4) execute the six-seed/four-config validation ablation; (5) inspect held-out results once for the predeclared seed/config protocol; (6) accept or reject HEART-006 based on declared gates. Do not tune against held-out data or promote an unqualified model.

@@ -37,10 +37,26 @@ Specialists are capability modules, not automatically separate neural models. Ea
 ## Current status
 
 **Milestone:** F2 — Rust foundation (in progress)  
-**Implementation:** The Rust foundation includes a policy-decision contract, permission-gated Tool interface, exact-capability Agent contract, validated runtime configuration, bounded task lifecycle and FIFO scheduler, capability-based worker execution, durable append-only event store, and subprocess worker adapter with bounded stdout and wall-clock timeout. The executor remains synchronous and has no parallel worker pool or scheduler-driven cancellation. Subprocess execution is not an OS sandbox: filesystem/network restrictions, process-tree termination, and OS-level resource controls remain outstanding. GitHub Actions verifies formatting, Clippy, and tests on Linux. No trained model exists yet. The learning-data foundation now includes fail-closed trajectory eligibility, deterministic in-memory dataset building, immutable dataset publication and streaming integrity verification, plus a provenance-aware streaming JSONL importer and an append-only SQLite registry that resolves published trajectories across restarts. The registry stores metadata only and trusts the application publication service; it does not independently authenticate governance evidence or verify source event contents. Runtime-event-store integration, end-to-end redaction/governance adapters, near-duplicate detection, and model training remain pending.
+**Implementation:** The Rust foundation includes a mandatory policy-evaluation gate before worker execution, a permission-gated Tool interface, exact-capability Agent contract, validated runtime configuration, bounded task lifecycle and FIFO scheduler, capability-based worker execution, durable append-only event store, and subprocess worker adapter with bounded stdout and wall-clock timeout. The executor remains synchronous and has no parallel worker pool or scheduler-driven cancellation. Subprocess execution is not an OS sandbox: filesystem/network restrictions, process-tree termination, and OS-level resource controls remain outstanding. GitHub Actions verifies formatting, Clippy, and tests on Linux. No trained model exists yet. The learning-data foundation now includes fail-closed trajectory eligibility, deterministic in-memory dataset building, immutable dataset publication and streaming integrity verification, plus a provenance-aware streaming JSONL importer and an append-only SQLite registry that resolves published trajectories across restarts. The registry stores metadata only and trusts the application publication service; it does not independently authenticate governance evidence or verify source event contents. Runtime-event-store integration, end-to-end redaction/governance adapters, near-duplicate detection, and model training remain pending.
 
 See the roadmap for milestone details and remaining acceptance criteria.
 
 ## Development
 
 All architectural and behavior changes should be made on focused branches, reviewed, and tested before merging into `main`. See [AGENTS.md](AGENTS.md) for the contribution and agent-continuity protocol.
+
+
+## Neural experiment status
+
+- **HEART-007:** the compact GRU validation study completed 30 runs across five partitions and six initialization seeds. Mean validation accuracy was 36.67%; results remain partition-sensitive on the same finite synthetic corpus and are not an independent generalization result.
+- **HEART-008:** the frozen GRU-24 + parity model (2,574 parameters) completed 18 validation runs across three globally disjoint partitions and six initialization seeds. Aggregate validation accuracy was 53.67%; task means were ModularSum8 41.79%, AlternatingChecksum8 40.03%, and RollingProductOffset8 79.19%.
+- The preregistered acceptance gate **failed**: split 77's AlternatingChecksum8 mean was 33.93%, below the required 35%. HEART-008 is therefore **NOT ACCEPTED / NOT PROMOTED**. The final-test partition was not accessed.
+- Validation accuracy by sequence length, averaged across all 18 runs, was:
+
+| Task | Length 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---:|---:|---:|---:|---:|---:|
+| ModularSum8 | 44.44% | 42.04% | 41.00% | 42.64% | 41.69% | 38.89% |
+| AlternatingChecksum8 | 43.64% | 40.51% | 40.47% | 38.40% | 38.87% | 38.31% |
+| RollingProductOffset8 | 74.16% | 81.62% | 77.53% | 82.69% | 76.02% | 83.11% |
+
+These are validation diagnostics, not new acceptance gates. The 18-run study took 416.342 seconds on hosted CI; this is not a mobile, ARM, GPU, or local-device benchmark. No production model or language capability is claimed.

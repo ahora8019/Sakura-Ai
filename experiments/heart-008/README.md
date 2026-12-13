@@ -1,6 +1,6 @@
 # HEART-008 — Independent Sequence-Generalization Benchmark
 
-**Status:** Data generator and compact GRU forward/BPTT implementation are in place and CI-verified. Training, baseline comparisons, validation robustness, and acceptance remain pending; no model acceptance or promotion is implied.
+**Status:** Data generator, compact GRU, manual BPTT, bounded Adam mini-batch training, and evaluation API are implemented and CI-verified. End-to-end HEART-008 training experiments, baseline comparisons, validation robustness, and acceptance remain pending; no model acceptance or promotion is implied.
 
 ## Why this milestone exists
 
@@ -34,7 +34,9 @@ HEART-008 therefore introduces a new, explicitly versioned benchmark distributio
 ## Model experiment
 
 - Implemented foundation: pure-Rust one-layer GRU, 4D token embeddings, 2D task embeddings, 8 hidden units, 8 output classes (502 parameters total), variable-length sequence processing, and manual BPTT.
-- Current model API supports deterministic initialization, probabilities, prediction, loss, and analytical gradients. Training/optimizer and evaluation harness are not implemented yet.
+- Training API now includes configurable Adam, decoupled weight decay, global gradient-norm clipping, a hard maximum-step budget, deterministic batch updates, and mean cross-entropy/accuracy evaluation.
+- Training API tests verify parameter updates, same-seed determinism, empty-batch rejection, and no parameter mutation after the step budget is exhausted.
+- The end-to-end trainer/early-stopping harness, train-only and non-recurrent baselines, per-task/per-length reporting, and HEART-008 validation sweep are still pending.
 - Add a train-only majority/class-frequency baseline and a simple non-recurrent baseline.
 - Include finite-difference gradient checks for embedding, recurrent gates, and output head.
 - Use at least six initialization seeds for validation robustness.
@@ -60,6 +62,7 @@ HEART-008 therefore introduces a new, explicitly versioned benchmark distributio
 
 1. **Done:** benchmark data types, deterministic generator, partition manifest, and generator tests.
 2. **Done:** learned token/task embeddings, variable-length GRU forward pass, manual BPTT, and finite-difference gradient tests.
-3. **Next:** bounded optimizer/training API, training-state tests, train-only and non-recurrent baselines, then validation-only multi-seed evaluation.
+3. **Done:** bounded Adam training/evaluation API and training-state tests.
+4. **Next:** implement the HEART-008 training harness with validation-only early stopping, train-only and non-recurrent baselines, per-task/per-length metrics, and six-seed evaluation.
 4. Freeze a candidate and preregister final-test acceptance thresholds before any final-test access.
 5. Run the final test exactly once and record the outcome.

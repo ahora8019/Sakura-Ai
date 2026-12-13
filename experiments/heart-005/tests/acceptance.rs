@@ -51,7 +51,8 @@ fn split_is_stratified_deterministic_disjoint_and_complete() {
     let first = split_dataset(42).expect("valid split");
     let second = split_dataset(42).expect("same deterministic split");
     assert_eq!(first, second);
-    assert_eq!(first.train.len(), 486);
+    assert_eq!(first.train.len(), 390);
+    assert_eq!(first.validation.len(), 96);
     assert_eq!(first.held_out.len(), 162);
 
     for pattern in PatternId::ALL {
@@ -61,7 +62,15 @@ fn split_is_stratified_deterministic_disjoint_and_complete() {
                 .iter()
                 .filter(|row| row.pattern == pattern)
                 .count(),
-            162
+            130
+        );
+        assert_eq!(
+            first
+                .validation
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .count(),
+            32
         );
         assert_eq!(
             first
@@ -75,7 +84,9 @@ fn split_is_stratified_deterministic_disjoint_and_complete() {
 
     let train: HashSet<_> = first.train.iter().copied().collect();
     assert_eq!(train.len(), first.train.len());
+    assert!(first.validation.iter().all(|row| !train.contains(row)));
     assert!(first.held_out.iter().all(|row| !train.contains(row)));
+    assert!(first.held_out.iter().all(|row| !first.validation.contains(row)));
     for symbol in 0..6 {
         assert!(first.train.iter().any(|row| row.x == symbol));
         assert!(first.train.iter().any(|row| row.y == symbol));
@@ -91,6 +102,11 @@ fn train_iterator_never_contains_held_out_examples() {
         .training_batches()
         .flatten()
         .all(|row| !held_out.contains(row)));
+    let validation: HashSet<_> = split.validation.iter().copied().collect();
+    assert!(split
+        .training_batches()
+        .flatten()
+        .all(|row| !validation.contains(row)));
 }
 
 #[test]

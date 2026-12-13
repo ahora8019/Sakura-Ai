@@ -96,6 +96,10 @@ fn executor_runs_matching_worker_and_returns_real_output() {
     );
     assert_eq!(scheduler.task("task-1").unwrap().steps_used(), 1);
     assert_eq!(scheduler.active_count(), 0);
+    assert_eq!(
+        events.events().last().unwrap().kind,
+        RuntimeEventKind::TaskAwaitingConfirmation
+    );
 }
 
 #[test]
@@ -111,12 +115,14 @@ fn executor_emits_ordered_started_and_completed_events() {
     executor.execute_ready(&mut scheduler, &mut events);
 
     let recorded = events.events();
-    assert_eq!(recorded.len(), 2);
+    assert_eq!(recorded.len(), 3);
     assert_eq!(recorded[0].sequence, 1);
-    assert_eq!(recorded[0].kind, RuntimeEventKind::WorkerStarted);
+    assert_eq!(recorded[0].kind, RuntimeEventKind::PolicyEvaluated);
     assert_eq!(recorded[1].sequence, 2);
-    assert_eq!(recorded[1].kind, RuntimeEventKind::TaskCompleted);
-    assert_eq!(recorded[1].task_id, "events");
+    assert_eq!(recorded[1].kind, RuntimeEventKind::WorkerStarted);
+    assert_eq!(recorded[2].sequence, 3);
+    assert_eq!(recorded[2].kind, RuntimeEventKind::TaskCompleted);
+    assert_eq!(recorded[2].task_id, "events");
 }
 
 #[test]
@@ -272,15 +278,18 @@ fn queue_backpressure_returns_worker_request_without_losing_input() {
 
 #[test]
 fn denied_policy_never_invokes_worker_and_fails_task() {
-    use std::cell::Cell;
+    use std::sync::{
+        atomic::{AtomicU32, Ordering},
+        Arc,
+    };
 
-    struct CountingWorker(Cell<u32>);
+    struct CountingWorker(Arc<AtomicU32>);
     impl Worker for CountingWorker {
         fn descriptor(&self) -> WorkerDescriptor {
             WorkerDescriptor::new("counting", vec!["text.transform".to_owned()])
         }
         fn execute(&mut self, _request: WorkerRequest) -> Result<String, WorkerFailure> {
-            self.0.set(self.0.get() + 1);
+            self.0.fetch_add(1, Ordering::SeqCst);
             Ok("should not run".to_owned())
         }
     }
@@ -288,8 +297,10 @@ fn denied_policy_never_invokes_worker_and_fails_task() {
     let mut scheduler = scheduler();
     let mut executor = WorkerExecutor::new();
     let mut events = InMemoryEventSink::default();
-    let worker = CountingWorker(Cell::new(0));
-    executor.register(Box::new(worker)).unwrap();
+    let invocations = Arc::new(AtomicU32::new(0));
+    executor
+        .register(Box::new(CountingWorker(Arc::clone(&invocations))))
+        .unwrap();
     scheduler
         .submit_work(task("denied"), request("text.transform", "secret"))
         .unwrap();
@@ -310,6 +321,7 @@ fn denied_policy_never_invokes_worker_and_fails_task() {
         TaskStatus::Failed
     );
     assert_eq!(scheduler.task("denied").unwrap().steps_used(), 0);
+    assert_eq!(invocations.load(Ordering::SeqCst), 0);
     assert_eq!(
         events.events().last().unwrap().kind,
         RuntimeEventKind::TaskFailed
@@ -342,4 +354,34 @@ fn confirmation_policy_pauses_task_without_invoking_worker() {
     );
     assert_eq!(scheduler.task("confirm").unwrap().steps_used(), 0);
     assert_eq!(scheduler.active_count(), 0);
+}
+
+#[test]
+fn constrained_policy_fails_closed_until_constraints_can_be_enforced() {
+    let mut scheduler = scheduler();
+    let mut executor = WorkerExecutor::new();
+    let mut events = InMemoryEventSink::default();
+    executor.register(Box::new(EchoWorker)).unwrap();
+    scheduler.submit_work(task("constrained"), request("text.transform", "payload")).unwrap();
+    let policy = PolicyDecision {
+        outcome: DecisionOutcome::AllowWithConstraints,
+        reason: DecisionReason::AuthorizedAndFeasible,
+        policy_version: "test-v1".to_owned(),
+        constraints: vec!["read_only".to_owned()],
+    };
+    struct ConstrainedPolicy(PolicyDecision);
+    impl PolicyEvaluator for ConstrainedPolicy {
+        fn evaluate(&self, _request: &WorkerRequest) -> PolicyDecision {
+            self.0.clone()
+        }
+    }
+
+    let results = executor.execute_ready(&mut scheduler, &mut events, &ConstrainedPolicy(policy));
+
+    assert_eq!(
+        results[0].result.as_ref().unwrap_err().code(),
+        "policy.constraints_unsupported"
+    );
+    assert_eq!(scheduler.task("constrained").unwrap().status(), TaskStatus::Failed);
+    assert_eq!(scheduler.task("constrained").unwrap().steps_used(), 0);
 }

@@ -31,6 +31,14 @@ mod tests {
     }
 
     #[test]
+    fn robustness_protocol_uses_six_distinct_initialization_seeds() {
+        let unique: std::collections::HashSet<u64> =
+            super::INIT_SEEDS.into_iter().collect();
+        assert_eq!(super::INIT_SEEDS.len(), 6);
+        assert_eq!(unique.len(), 6);
+    }
+
+    #[test]
     fn minibatch_order_is_deterministic_and_independent_of_initialization_seed() {
         let first = super::batch_order(77, 512);
         let repeated = super::batch_order(77, 512);

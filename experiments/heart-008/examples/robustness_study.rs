@@ -58,7 +58,7 @@ mod tests {
 // Preregistered robustness protocol: three independent train/validation partitions
 // crossed with three fixed initialization seeds. The final_test field is never read.
 const SPLIT_SEEDS: [u64; 3] = [13, 77, 2027];
-const INIT_SEEDS: [u64; 3] = [0, 42, 2026];
+const INIT_SEEDS: [u64; 6] = [0, 1, 7, 42, 2026, u64::MAX];
 const BATCH_SIZE: usize = 32;
 const MAX_STEPS: u64 = 30_000;
 const EVALUATE_EVERY: u64 = 500;

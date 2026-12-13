@@ -80,7 +80,6 @@ fn main() {
             println!("{},{},{},{},{:.8},{:.6}", candidate.name, seed, best_step, step, metrics.cross_entropy, metrics.accuracy);
             ce_sum += metrics.cross_entropy;
             accuracy_sum += metrics.accuracy;
-            let _ = selected;
         }
         let mean_ce = ce_sum / SEEDS.len() as f64;
         let mean_accuracy = accuracy_sum / SEEDS.len() as f64;

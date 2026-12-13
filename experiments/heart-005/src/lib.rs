@@ -322,15 +322,39 @@ impl Heart005Model {
 
             let mut cursor = 0;
             let input_end = cursor + self.input_weights.len();
-            adam_update(&mut self.input_weights, &input_gradient, &mut self.first_moments[cursor..input_end], &mut self.second_moments[cursor..input_end], self.training_steps + 1);
+            adam_update(
+                &mut self.input_weights,
+                &input_gradient,
+                &mut self.first_moments[cursor..input_end],
+                &mut self.second_moments[cursor..input_end],
+                self.training_steps + 1,
+            );
             cursor = input_end;
             let hidden_end = cursor + self.hidden_bias.len();
-            adam_update(&mut self.hidden_bias, &hidden_bias_gradient, &mut self.first_moments[cursor..hidden_end], &mut self.second_moments[cursor..hidden_end], self.training_steps + 1);
+            adam_update(
+                &mut self.hidden_bias,
+                &hidden_bias_gradient,
+                &mut self.first_moments[cursor..hidden_end],
+                &mut self.second_moments[cursor..hidden_end],
+                self.training_steps + 1,
+            );
             cursor = hidden_end;
             let output_end = cursor + self.output_weights.len();
-            adam_update(&mut self.output_weights, &output_gradient, &mut self.first_moments[cursor..output_end], &mut self.second_moments[cursor..output_end], self.training_steps + 1);
+            adam_update(
+                &mut self.output_weights,
+                &output_gradient,
+                &mut self.first_moments[cursor..output_end],
+                &mut self.second_moments[cursor..output_end],
+                self.training_steps + 1,
+            );
             cursor = output_end;
-            adam_update(&mut self.output_bias, &output_bias_gradient, &mut self.first_moments[cursor..], &mut self.second_moments[cursor..], self.training_steps + 1);
+            adam_update(
+                &mut self.output_bias,
+                &output_bias_gradient,
+                &mut self.first_moments[cursor..],
+                &mut self.second_moments[cursor..],
+                self.training_steps + 1,
+            );
             self.training_steps += 1;
         }
         Ok(())
@@ -597,11 +621,14 @@ fn adam_update(
     for index in 0..parameters.len() {
         let gradient = gradients[index] / BATCH_SIZE as f64;
         first_moments[index] = ADAM_BETA1 * first_moments[index] + (1.0 - ADAM_BETA1) * gradient;
-        second_moments[index] = ADAM_BETA2 * second_moments[index] + (1.0 - ADAM_BETA2) * gradient * gradient;
+        second_moments[index] = ADAM_BETA2 * second_moments[index]
+            + (1.0 - ADAM_BETA2) * gradient * gradient;
         let first_hat = first_moments[index] / beta1_correction;
         let second_hat = second_moments[index] / beta2_correction;
         parameters[index] -= LEARNING_RATE * first_hat / (second_hat.sqrt() + ADAM_EPSILON);
-        if WEIGHT_DECAY > 0.0 { parameters[index] *= 1.0 - LEARNING_RATE * WEIGHT_DECAY; }
+        if WEIGHT_DECAY > 0.0 {
+            parameters[index] *= 1.0 - LEARNING_RATE * WEIGHT_DECAY;
+        }
     }
 }
 

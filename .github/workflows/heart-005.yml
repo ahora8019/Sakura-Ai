@@ -2,11 +2,11 @@ name: HEART-005 Multi-pattern MLP
 
 on:
   push:
-    branches: [milestones/heart-005, experiments/heart-005-adam-tanh, experiments/heart-005-validation-wd, experiments/heart-005-early-stopping]
+    branches: [milestones/heart-005, experiments/heart-005-adam-tanh, experiments/heart-005-validation-wd, experiments/heart-005-early-stopping, experiments/heart-005-calibration]
     paths:
       - "experiments/heart-005/**"
   pull_request:
-    branches: [milestones/heart-005, experiments/heart-005-adam-tanh, experiments/heart-005-validation-wd, experiments/heart-005-early-stopping]
+    branches: [milestones/heart-005, experiments/heart-005-adam-tanh, experiments/heart-005-validation-wd, experiments/heart-005-early-stopping, experiments/heart-005-calibration]
     paths:
       - "experiments/heart-005/**"
       - ".github/workflows/heart-005.yml"

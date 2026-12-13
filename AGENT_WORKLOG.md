@@ -1247,3 +1247,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Reordered result classification so a non-success child exit is reported as `worker_process.nonzero_exit` before a broken-pipe write result is considered. Successful child exits still surface stdin write failures.
 - The existing regression test passed in core CI run `49174142860`. This was a real adjacent runtime bug discovered during full-suite verification, not a policy/event-sink side effect.
 - No changes to `main`, no merges/PRs, no protected learning-directory edits, and L0 remains incomplete.
+
+
+### CapabilityPolicy — deterministic default-deny evaluator — 2026-12-14
+
+- **Implementation:** added `CapabilityPolicy` implementing `PolicyEvaluator`. Configuration is immutable and versioned, with three disjoint exact/case-sensitive capability sets: allow, require-confirmation, and deny. Unknown capabilities are denied with `missing_authorization`; explicit denies use `security_constraint`; confirmation rules return `needs_confirmation`; allowed capabilities use the precise `capability_allowed` reason (not `authorized_and_feasible`, because resource feasibility is not evaluated here).
+- **Configuration validation:** empty policy version/capability, duplicate entries, and cross-list conflicts are rejected with stable error codes. No wildcard/prefix matching. No implicit default allow.
+- **Scope limitation:** this is a capability-level gate only. It does not inspect request content, determine legal status, establish identity/consent, evaluate path-level scopes, or replace per-Tool permission checks. Richer context and specialist evaluators remain future work; the host must explicitly select the active policy.
+- **Tests:** exact allow, unknown default-deny, explicit deny, confirmation, case sensitivity, invalid/duplicate/conflicting configuration, and end-to-end scheduler→policy→worker behavior. The integration test proves denied and confirmation tasks never invoke the worker while an allowed capability does.
+- **CI:** core Rust CI run `49174852554` passed Format, Clippy, and all workspace tests on commit `f3dc688eda1996fd54f591deff6c9517e2b8035e`. Subsequent change `41d27bf8122b6868551ccf44a5d03f2438a1c57a` updates roadmap documentation only.
+- **Current policy integration status:** mandatory evaluator + concrete default-deny capability evaluator + fallible durable event sink are now connected in the synchronous WorkerExecutor path. Agent orchestration and trusted event-to-learning projection remain separate open integrations.

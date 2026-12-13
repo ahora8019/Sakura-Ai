@@ -6,12 +6,13 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - Repository: `ahora8019/Sakura-Ai` (private).
 - Default branch: `main`; latest inspected HEAD: `d11e1dae577dfaa3c54c054316654069244c96da`. No changes made to `main`.
-- Active experiment branch: `experiments/heart-007-gru`; latest inspected implementation/evaluation HEAD before this worklog update: `08cfc9ed7d5f1fa765d7c16f6658641abd827375`.
+- Active experiment branch: `experiments/heart-007-gru`; latest inspected code commit for HEART-008 cross-split overlap diagnostics: `8fe9ab3a8e1d7a55552436c8068dc0836239cd19`; latest documentation commit: `be36e966f8b78ebb2f6305f50d967fa61258eb14`.
 - Product direction: Rust-first, Linux primary, Windows secondary; local-first execution is the long-term goal. No mobile/GPU/SSD-as-VRAM performance qualification has been established.
 - Completed foundation milestones: HEART-001 through HEART-004 are recorded as completed in their milestone history. HEART-003 deferred Burn Flex from production based on its tiny fixed-workload comparison; pure Rust remains provisional.
 - Open milestone: HEART-005 remains **OPEN / NOT COMPLETE** because the stricter per-pattern held-out generalization gate failed. Its isolated experiments do not supersede that result.
 - HEART-006: sinusoidal/GELU/Xavier MLP (1,062 parameters) and optimizer ablation have verified CI/results, but HEART-006 is **NOT ACCEPTED** because the validation-selected model failed to beat the train-only CE baseline and held-out accuracy was 17.2840%.
 - Current experiment: HEART-007 compact GRU (870 parameters). BPTT finite-difference gradient checks pass; four-config × six-seed validation-only sweep completed in hosted CI run #16. Best validation config LR=3e-3 / WD=1e-2 achieved mean validation CE 1.38366630 / accuracy 43.7500%, beating the train-only CE baseline 1.82633664. Held-out was deliberately not accessed in the sweep; the earlier seed-42/default-config held-out result remains the only HEART-007 held-out measurement (29.6296% accuracy). HEART-007 remains **NOT ACCEPTED / NOT PROMOTED** pending stronger seed robustness and a separately designed final generalization evaluation.
+- HEART-008: GRU-24 + fixed timestep parity (2,574 parameters) achieved six-seed validation CE 0.894555 / accuracy 50.94% on one fixed partition; remains **NOT ACCEPTED / NOT PROMOTED**. A 3-split × 3-init validation-only robustness study is implemented. It reports per-split/run/task metrics plus pairwise `(task, sequence)` overlap across split seeds; unit tests cover same/different sample IDs and disjoint sequences. CI execution/results for this latest overlap instrumentation are pending. Split seeds resample the same finite synthetic space, so this is partition/initialization sensitivity analysis, not independent-domain generalization. `final_test` is not read.
 - L0 remains incomplete. Do not modify `authority_store`, `publication`, `dataset_quality`, or `dataset_import` without explicit authorization.
 - Boundaries: keep experiments isolated; no PR, merge, production promotion, or `main` edits without explicit Product Owner approval.
 
@@ -1137,3 +1138,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI:** HEART-008 robustness run is wired into .github/workflows/heart-007.yml, with its own heart008-robustness-results.txt artifact/report file. CI execution is pending at this log entry.
 - **README:** records the preregistered matrix and protocol. Split sensitivity here is limited to this synthetic generator and does not establish external-domain or natural-language generalization.
 - **Decision:** HEART-008 remains NOT ACCEPTED / NOT PROMOTED pending robustness results. Final-test partition remains unaccessed; no architecture/config tuning based on it, no main edits, and no protected-directory changes.
+
+
+### HEART-008 — Cross-split overlap diagnostics
+- **Status:** Implemented; hosted CI result pending.
+- **Branch:** `experiments/heart-007-gru`.
+- **Code commit:** `8fe9ab3a8e1d7a55552436c8068dc0836239cd19`.
+- **Documentation commit:** `be36e966f8b78ebb2f6305f50d967fa61258eb14`.
+- **Change:** The three-split × three-initialization validation-only study now reports pairwise train/train, validation/validation, and cross train/validation overlap keyed by `(task, sequence)`, not sample ID. Added tests for duplicate sequence identity across different IDs and zero overlap for distinct sequences.
+- **Interpretation:** Overlap across split seeds is expected because each split resamples from the same finite sequence space. The study measures partition and initialization sensitivity only; it is not evidence of independent external-domain generalization.
+- **Safety boundary:** `final_test` remains unaccessed; no main edits, merge, promotion, or protected-directory changes.

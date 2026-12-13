@@ -1,6 +1,6 @@
 use heart006_experiment::{
-    generate_dataset, split_dataset, Heart006Model, PatternId, INPUT_FEATURES, PARAMETER_COUNT,
-    MAX_TRAINING_STEPS,
+    generate_dataset, split_dataset, Heart006Model, PatternId, INPUT_FEATURES, MAX_TRAINING_STEPS,
+    PARAMETER_COUNT,
 };
 
 #[test]
@@ -19,11 +19,29 @@ fn split_is_deterministic_stratified_and_disjoint() {
     let a = split_dataset(42).unwrap();
     let b = split_dataset(42).unwrap();
     assert_eq!(a, b);
-    assert_eq!((a.train.len(), a.validation.len(), a.held_out.len()), (390, 96, 162));
+    assert_eq!(
+        (a.train.len(), a.validation.len(), a.held_out.len()),
+        (390, 96, 162)
+    );
     for pattern in PatternId::ALL {
-        assert_eq!(a.train.iter().filter(|row| row.pattern == pattern).count(), 130);
-        assert_eq!(a.validation.iter().filter(|row| row.pattern == pattern).count(), 32);
-        assert_eq!(a.held_out.iter().filter(|row| row.pattern == pattern).count(), 54);
+        assert_eq!(
+            a.train.iter().filter(|row| row.pattern == pattern).count(),
+            130
+        );
+        assert_eq!(
+            a.validation
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .count(),
+            32
+        );
+        assert_eq!(
+            a.held_out
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .count(),
+            54
+        );
     }
     for train in &a.train {
         assert!(!a.validation.contains(train));

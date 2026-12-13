@@ -13,6 +13,7 @@ pub const PARAMETER_COUNT: usize =
     INPUT_SIZE * HIDDEN_SIZE + HIDDEN_SIZE + HIDDEN_SIZE * VOCABULARY_SIZE + VOCABULARY_SIZE;
 pub const MAX_TRAINING_STEPS: u32 = 100_000;
 pub const MAX_CHECKPOINT_BYTES: u64 = 2 * 1024 * 1024;
+pub const SELECTED_WEIGHT_DECAY: f64 = 1e-3;
 const BATCH_SIZE: usize = 16;
 pub const LEARNING_RATE: f64 = 0.01;
 pub const WEIGHT_DECAY: f64 = 0.0;
@@ -60,6 +61,28 @@ pub struct DatasetSplit {
     pub train: Vec<Example>,
     pub validation: Vec<Example>,
     pub held_out: Vec<Example>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValidationPartitions {
+    pub early_stopping: Vec<Example>,
+    pub calibration: Vec<Example>,
+}
+
+pub fn split_validation_for_calibration(split: &DatasetSplit) -> Result<ValidationPartitions, Heart005Error> {
+    let mut early_stopping = Vec::with_capacity(48);
+    let mut calibration = Vec::with_capacity(48);
+    for pattern in PatternId::ALL {
+        let rows: Vec<_> = split.validation.iter().copied().filter(|row| row.pattern == pattern).collect();
+        if rows.len() != 32 { return Err(Heart005Error::InvalidCalibrationInput); }
+        early_stopping.extend_from_slice(&rows[..16]);
+        calibration.extend_from_slice(&rows[16..]);
+    }
+    let mut selection_rng = DeterministicRng::new(0x4341_4C49_4252_4154);
+    let mut calibration_rng = DeterministicRng::new(0x5445_4D50_4552_4154);
+    shuffle(&mut early_stopping, &mut selection_rng);
+    shuffle(&mut calibration, &mut calibration_rng);
+    Ok(ValidationPartitions { early_stopping, calibration })
 }
 
 impl DatasetSplit {
@@ -234,6 +257,7 @@ pub enum Heart005Error {
     CheckpointTooLarge,
     InvalidEarlyStoppingConfiguration,
     InvalidEarlyStoppingObservation,
+    InvalidCalibrationInput,
     Io,
 }
 
@@ -392,6 +416,37 @@ impl Heart005Model {
 
     pub fn predict(&self, example: Example) -> u8 {
         argmax(&self.probabilities(example))
+    }
+
+    /// Raw class logits before softmax, exposed for post-hoc calibration.
+    pub fn logits(&self, example: Example) -> [f64; VOCABULARY_SIZE] {
+        let input = encode_features(example);
+        let mut hidden = [0.0; HIDDEN_SIZE];
+        for (unit, value) in hidden.iter_mut().enumerate() {
+            let mut activation = self.hidden_bias[unit];
+            for (feature, input_value) in input.iter().enumerate() {
+                activation += input_value * self.input_weights[feature * HIDDEN_SIZE + unit];
+            }
+            *value = activation.tanh();
+        }
+        let mut logits = [0.0; VOCABULARY_SIZE];
+        for (class, logit) in logits.iter_mut().enumerate() {
+            let mut value = self.output_bias[class];
+            for (unit, activation) in hidden.iter().enumerate() {
+                value += activation * self.output_weights[unit * VOCABULARY_SIZE + class];
+            }
+            *logit = value;
+        }
+        logits
+    }
+
+    pub fn probabilities_at_temperature(&self, example: Example, temperature: f64) -> Result<[f64; VOCABULARY_SIZE], Heart005Error> {
+        if !temperature.is_finite() || !(0.05..=20.0).contains(&temperature) {
+            return Err(Heart005Error::InvalidCalibrationInput);
+        }
+        let mut logits = self.logits(example);
+        for value in &mut logits { *value /= temperature; }
+        Ok(softmax(logits))
     }
 
     /// One optimizer step is one deterministic mini-batch update. The full
@@ -693,25 +748,7 @@ impl Heart005Model {
     }
 
     fn probabilities(&self, example: Example) -> [f64; VOCABULARY_SIZE] {
-        let input = encode_features(example);
-        let mut hidden = [0.0; HIDDEN_SIZE];
-        for (unit, value) in hidden.iter_mut().enumerate() {
-            let mut activation = self.hidden_bias[unit];
-            for (feature, input_value) in input.iter().enumerate() {
-                activation += input_value * self.input_weights[feature * HIDDEN_SIZE + unit];
-            }
-            *value = activation.tanh();
-        }
-
-        let mut logits = [0.0; VOCABULARY_SIZE];
-        for (class, logit) in logits.iter_mut().enumerate() {
-            let mut value = self.output_bias[class];
-            for (unit, activation) in hidden.iter().enumerate() {
-                value += activation * self.output_weights[unit * VOCABULARY_SIZE + class];
-            }
-            *logit = value;
-        }
-        softmax(logits)
+        softmax(self.logits(example))
     }
 
     fn accumulate_gradient(

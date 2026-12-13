@@ -21,7 +21,7 @@ pub const OPTIMIZER_NAME: &str = "adam";
 const ADAM_BETA1: f64 = 0.9;
 const ADAM_BETA2: f64 = 0.999;
 const ADAM_EPSILON: f64 = 1e-8;
-const CHECKPOINT_VERSION: u32 = 2;
+const CHECKPOINT_VERSION: u32 = 3;
 const RULE_SET_VERSION: u32 = 1;
 const VOCABULARY: &str = "abcdef";
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
@@ -58,6 +58,7 @@ pub struct Example {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DatasetSplit {
     pub train: Vec<Example>,
+    pub validation: Vec<Example>,
     pub held_out: Vec<Example>,
 }
 
@@ -96,27 +97,35 @@ pub fn reference_target(pattern: PatternId, x: u8, y: u8, z: u8) -> u8 {
 }
 
 pub fn split_dataset(seed: u64) -> Result<DatasetSplit, Heart005Error> {
-    let mut train = Vec::with_capacity(486);
+    let mut train = Vec::with_capacity(390);
+    let mut validation = Vec::with_capacity(96);
     let mut held_out = Vec::with_capacity(162);
+    let generated = generate_dataset();
+
     for pattern in PatternId::ALL {
-        let mut rows: Vec<_> = generate_dataset()
-            .into_iter()
+        let mut rows: Vec<_> = generated
+            .iter()
+            .copied()
             .filter(|row| row.pattern == pattern)
             .collect();
         let mut rng = DeterministicRng::new(seed ^ ((pattern.index() as u64 + 1) * 0x9E37_79B9));
         shuffle(&mut rows, &mut rng);
-        train.extend_from_slice(&rows[..162]);
+
+        // First reserve the original 25% test partition. Split only the
+        // remaining 75% into approximately 80% train / 20% validation.
+        train.extend_from_slice(&rows[..130]);
+        validation.extend_from_slice(&rows[130..162]);
         held_out.extend_from_slice(&rows[162..]);
     }
 
-    // Mix the already-stratified partitions so mini-batches do not train
-    // one rule family in long consecutive blocks.
     let mut train_rng = DeterministicRng::new(seed ^ 0xA076_1D64_78BD_642F);
     shuffle(&mut train, &mut train_rng);
+    let mut validation_rng = DeterministicRng::new(seed ^ 0x8EBC_6AF0_9C88_C6E3);
+    shuffle(&mut validation, &mut validation_rng);
     let mut held_out_rng = DeterministicRng::new(seed ^ 0xE703_7ED1_A0B4_28DB);
     shuffle(&mut held_out, &mut held_out_rng);
 
-    Ok(DatasetSplit { train, held_out })
+    Ok(DatasetSplit { train, validation, held_out })
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -223,7 +232,7 @@ impl std::fmt::Display for Heart005Error {
 impl std::error::Error for Heart005Error {}
 
 #[derive(Serialize, Deserialize)]
-struct CheckpointV2 {
+struct CheckpointV3 {
     version: u32,
     vocabulary: String,
     input_size: usize,
@@ -238,6 +247,7 @@ struct CheckpointV2 {
     output_bias: Vec<f64>,
     first_moments: Vec<f64>,
     second_moments: Vec<f64>,
+    weight_decay: f64,
 }
 
 #[derive(Debug, Clone)]
@@ -250,6 +260,7 @@ pub struct Heart005Model {
     output_bias: Vec<f64>,
     first_moments: Vec<f64>,
     second_moments: Vec<f64>,
+    weight_decay: f64,
 }
 
 impl Heart005Model {
@@ -273,6 +284,7 @@ impl Heart005Model {
             output_bias: vec![0.0; VOCABULARY_SIZE],
             first_moments: vec![0.0; PARAMETER_COUNT],
             second_moments: vec![0.0; PARAMETER_COUNT],
+            weight_decay: WEIGHT_DECAY,
         })
     }
 
@@ -290,8 +302,27 @@ impl Heart005Model {
 
     /// One optimizer step is one deterministic mini-batch update. The full
     /// requested budget is validated before any parameter mutation.
+    pub fn weight_decay(&self) -> f64 {
+        self.weight_decay
+    }
+
     pub fn train(&mut self, split: &DatasetSplit, steps: u32) -> Result<(), Heart005Error> {
-        if split.train.is_empty() || split.held_out.is_empty() {
+        self.train_with_weight_decay(split, steps, self.weight_decay)
+    }
+
+    pub fn train_with_weight_decay(
+        &mut self,
+        split: &DatasetSplit,
+        steps: u32,
+        weight_decay: f64,
+    ) -> Result<(), Heart005Error> {
+        if split.train.is_empty()
+            || split.validation.is_empty()
+            || split.held_out.is_empty()
+            || !weight_decay.is_finite()
+            || weight_decay < 0.0
+            || (self.training_steps > 0 && self.weight_decay != weight_decay)
+        {
             return Err(Heart005Error::InvalidInput);
         }
         let next_steps = self
@@ -301,6 +332,7 @@ impl Heart005Model {
         if next_steps > u64::from(MAX_TRAINING_STEPS) {
             return Err(Heart005Error::StepBudgetExceeded);
         }
+        self.weight_decay = weight_decay;
 
         for _ in 0..steps {
             let start = (self.training_steps as usize * BATCH_SIZE) % split.train.len();
@@ -328,6 +360,7 @@ impl Heart005Model {
                 &mut self.first_moments[cursor..input_end],
                 &mut self.second_moments[cursor..input_end],
                 self.training_steps + 1,
+                weight_decay,
             );
             cursor = input_end;
             let hidden_end = cursor + self.hidden_bias.len();
@@ -337,6 +370,7 @@ impl Heart005Model {
                 &mut self.first_moments[cursor..hidden_end],
                 &mut self.second_moments[cursor..hidden_end],
                 self.training_steps + 1,
+                0.0,
             );
             cursor = hidden_end;
             let output_end = cursor + self.output_weights.len();
@@ -346,6 +380,7 @@ impl Heart005Model {
                 &mut self.first_moments[cursor..output_end],
                 &mut self.second_moments[cursor..output_end],
                 self.training_steps + 1,
+                weight_decay,
             );
             cursor = output_end;
             adam_update(
@@ -354,13 +389,29 @@ impl Heart005Model {
                 &mut self.first_moments[cursor..],
                 &mut self.second_moments[cursor..],
                 self.training_steps + 1,
+                0.0,
             );
             self.training_steps += 1;
         }
         Ok(())
     }
 
+    /// Evaluates only the validation partition; held-out examples are never read.
+    pub fn evaluate_validation(&self, split: &DatasetSplit) -> Evaluation {
+        let validation_view = DatasetSplit {
+            train: split.train.clone(),
+            validation: Vec::new(),
+            held_out: split.validation.clone(),
+        };
+        self.evaluate_rows(&validation_view)
+    }
+
+    /// Final test evaluation. Use only after selecting hyperparameters on validation.
     pub fn evaluate(&self, split: &DatasetSplit) -> Evaluation {
+        self.evaluate_rows(split)
+    }
+
+    fn evaluate_rows(&self, split: &DatasetSplit) -> Evaluation {
         let training_cross_entropy = mean_loss(&split.train, |row| self.probabilities(*row));
         let held_out_cross_entropy = mean_loss(&split.held_out, |row| self.probabilities(*row));
         let correct = split
@@ -423,7 +474,7 @@ impl Heart005Model {
     }
 
     pub fn save_checkpoint(&self, path: impl AsRef<Path>) -> Result<(), Heart005Error> {
-        let checkpoint = CheckpointV2 {
+        let checkpoint = CheckpointV3 {
             version: CHECKPOINT_VERSION,
             vocabulary: VOCABULARY.to_owned(),
             input_size: INPUT_SIZE,
@@ -438,6 +489,7 @@ impl Heart005Model {
             output_bias: self.output_bias.clone(),
             first_moments: self.first_moments.clone(),
             second_moments: self.second_moments.clone(),
+            weight_decay: self.weight_decay,
         };
         let bytes =
             serde_json::to_vec(&checkpoint).map_err(|_| Heart005Error::InvalidCheckpoint)?;
@@ -488,7 +540,7 @@ impl Heart005Model {
             return Err(Heart005Error::CheckpointTooLarge);
         }
 
-        let checkpoint: CheckpointV2 =
+        let checkpoint: CheckpointV3 =
             serde_json::from_slice(&bytes).map_err(|_| Heart005Error::InvalidCheckpoint)?;
         if checkpoint.version != CHECKPOINT_VERSION {
             return Err(Heart005Error::UnsupportedCheckpointVersion);
@@ -499,6 +551,8 @@ impl Heart005Model {
             || checkpoint.output_size != VOCABULARY_SIZE
             || checkpoint.rule_set_version != RULE_SET_VERSION
             || checkpoint.training_steps > u64::from(MAX_TRAINING_STEPS)
+            || !checkpoint.weight_decay.is_finite()
+            || checkpoint.weight_decay < 0.0
             || checkpoint.first_moments.len() != PARAMETER_COUNT
             || checkpoint.second_moments.len() != PARAMETER_COUNT
             || checkpoint.input_weights.len() != INPUT_SIZE * HIDDEN_SIZE
@@ -527,6 +581,7 @@ impl Heart005Model {
             output_bias: checkpoint.output_bias,
             first_moments: checkpoint.first_moments,
             second_moments: checkpoint.second_moments,
+            weight_decay: checkpoint.weight_decay,
         })
     }
 
@@ -612,6 +667,7 @@ fn adam_update(
     first_moments: &mut [f64],
     second_moments: &mut [f64],
     step: u64,
+    weight_decay: f64,
 ) {
     debug_assert_eq!(parameters.len(), gradients.len());
     debug_assert_eq!(parameters.len(), first_moments.len());
@@ -626,8 +682,8 @@ fn adam_update(
         let first_hat = first_moments[index] / beta1_correction;
         let second_hat = second_moments[index] / beta2_correction;
         parameters[index] -= LEARNING_RATE * first_hat / (second_hat.sqrt() + ADAM_EPSILON);
-        if WEIGHT_DECAY > 0.0 {
-            parameters[index] *= 1.0 - LEARNING_RATE * WEIGHT_DECAY;
+        if weight_decay > 0.0 {
+            parameters[index] *= 1.0 - LEARNING_RATE * weight_decay;
         }
     }
 }

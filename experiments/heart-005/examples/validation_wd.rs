@@ -25,8 +25,8 @@ fn main() {
             println!(
                 "curve,{weight_decay:.0e},{step},{:.8},{:.8},{:.6}",
                 metrics.training_cross_entropy,
-                metrics.held_out_cross_entropy,
-                metrics.held_out_accuracy
+                metrics.validation_cross_entropy,
+                metrics.validation_accuracy
             );
         }
 
@@ -34,17 +34,17 @@ fn main() {
         println!(
             "candidate,{weight_decay:.0e},steps={},validation_cross_entropy={:.8},validation_accuracy={:.6},elapsed_ms={}",
             model.training_steps(),
-            validation.held_out_cross_entropy,
-            validation.held_out_accuracy,
+            validation.validation_cross_entropy,
+            validation.validation_accuracy,
             start.elapsed().as_millis()
         );
 
         let replace = best
             .as_ref()
-            .map(|(best_loss, _, _)| validation.held_out_cross_entropy < *best_loss)
+            .map(|(best_loss, _, _)| validation.validation_cross_entropy < *best_loss)
             .unwrap_or(true);
         if replace {
-            best = Some((validation.held_out_cross_entropy, weight_decay, model));
+            best = Some((validation.validation_cross_entropy, weight_decay, model));
         }
     }
 

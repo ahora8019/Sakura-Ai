@@ -771,3 +771,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Runtime evidence:** six-seed example elapsed 2,036 ms on the hosted CI runner; seed42 best checkpoint 87,855 bytes. Do not extrapolate to mobile or ordinary hardware.
 - **Calibration:** Temperature scaling remains a separate experiment and must use a dedicated calibration partition within validation. No temperature was fit and test was not used for calibration.
 - **Scope:** no main edits, PR, merge, production integration, external/private data, GPU/mobile qualification, or L0 changes.
+
+### HEART-005 temperature-scaling and calibration experiment — implementation pushed, verification pending — 2026-12-13
+
+- **Branch:** `experiments/heart-005-calibration`, created from `experiments/heart-005-early-stopping`. Prior experiment branches and `main` remain untouched.
+- **Question:** Can post-hoc scalar temperature scaling improve probabilistic calibration of the early-stopped model without changing predicted classes?
+- **Protocol:** Preserve 390 train / 96 validation / 162 held-out. Deterministically split validation into 48 early-stopping-selection examples and 48 calibration examples (16 per pattern in each). Early stopping reads only selection rows; temperature fitting reads only calibration rows; final test is evaluated once for seed 42 after fitting temperature.
+- **Model:** Same 21→48→6 Tanh MLP, Adam, weight decay 1e-3, six fixed seeds, 1,000-step validation interval, patience 5, min_delta 1e-4, max 100k steps.
+- **Implementation:** Added explicit raw-logit access and temperature-scaled softmax; bounded scalar T in [0.05, 20.0] fitted by deterministic 96-iteration golden-section search in log-temperature space. Added NLL, multiclass Brier score, 10-bin ECE, and accuracy diagnostics before/after scaling. Positive temperature preserves class ordering by design.
+- **Tests:** Added `tests/calibration.rs` for stratified partition sizes/disjointness, deterministic bounded fitting, non-worsening calibration NLL, finite Brier/ECE, and unchanged accuracy. Test-contract commit `3f954f1d53b3e1a6795fd7b8a2593006ffc52bd8` was pushed before implementation; GitHub workflow lookup returned no run for that commit, so a RED result is not claimed.
+- **Files:** `src/lib.rs`, `tests/calibration.rs`, `examples/calibration.rs`, `.github/workflows/heart-005.yml`, `docs/superpowers/specs/2026-12-13-heart-005-calibration.md`, and this worklog.
+- **CI:** Calibration branch is included in workflow filters; dedicated calibration release sweep and artifact upload are configured. Workflow run/Format/Clippy/tests/benchmark evidence is still pending retrieval. Do not claim validation success until Actions evidence and artifact are inspected.
+- **Boundaries:** No production promotion, main edits, PR, merge, external data, GPU/mobile qualification, or L0 changes.

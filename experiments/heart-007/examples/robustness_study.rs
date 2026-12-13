@@ -100,7 +100,7 @@ mod tests {
     #[test]
     fn protocol_uses_a_frozen_single_configuration_and_distinct_split_seeds() {
         assert_eq!(CONFIG, (3e-3, 1e-2));
-        let mut sorted = SPLIT_SEEDS;
+        let mut sorted = SPLIT_SEEDS.to_vec();
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), SPLIT_SEEDS.len());

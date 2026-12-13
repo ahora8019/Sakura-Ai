@@ -125,7 +125,11 @@ pub fn split_dataset(seed: u64) -> Result<DatasetSplit, Heart005Error> {
     let mut held_out_rng = DeterministicRng::new(seed ^ 0xE703_7ED1_A0B4_28DB);
     shuffle(&mut held_out, &mut held_out_rng);
 
-    Ok(DatasetSplit { train, validation, held_out })
+    Ok(DatasetSplit {
+        train,
+        validation,
+        held_out,
+    })
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -407,8 +411,7 @@ impl Heart005Model {
 
     /// Evaluates only the validation partition; held-out examples are never read.
     pub fn evaluate_validation(&self, split: &DatasetSplit) -> ValidationEvaluation {
-        let validation_cross_entropy =
-            mean_loss(&split.validation, |row| self.probabilities(*row));
+        let validation_cross_entropy = mean_loss(&split.validation, |row| self.probabilities(*row));
         let correct = split
             .validation
             .iter()

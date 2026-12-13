@@ -1,6 +1,6 @@
 # HEART-008 — Independent Sequence-Generalization Benchmark
 
-**Status:** Specification draft; no model acceptance or promotion implied.
+**Status:** Data generator and compact GRU forward/BPTT implementation are in place and CI-verified. Training, baseline comparisons, validation robustness, and acceptance remain pending; no model acceptance or promotion is implied.
 
 ## Why this milestone exists
 
@@ -33,7 +33,8 @@ HEART-008 therefore introduces a new, explicitly versioned benchmark distributio
 
 ## Model experiment
 
-- Start with a compact one-layer GRU. Keep the implementation pure Rust initially.
+- Implemented foundation: pure-Rust one-layer GRU, 4D token embeddings, 2D task embeddings, 8 hidden units, 8 output classes (502 parameters total), variable-length sequence processing, and manual BPTT.
+- Current model API supports deterministic initialization, probabilities, prediction, loss, and analytical gradients. Training/optimizer and evaluation harness are not implemented yet.
 - Add a train-only majority/class-frequency baseline and a simple non-recurrent baseline.
 - Include finite-difference gradient checks for embedding, recurrent gates, and output head.
 - Use at least six initialization seeds for validation robustness.
@@ -55,10 +56,10 @@ HEART-008 therefore introduces a new, explicitly versioned benchmark distributio
 - It does not qualify execution on Redmi 13C, iPhone, CPU/GPU backends, SSD-as-VRAM, or low-memory devices.
 - It does not authorize edits to main, production promotion, or changes to protected directories.
 
-## Immediate implementation sequence
+## Implementation status and next sequence
 
-1. Implement the benchmark data types, generator, manifest, and generator tests.
-2. Implement the new GRU input embedding/sequence loop and gradient tests.
-3. Add training, validation-only seed robustness, and baseline comparisons.
-4. Freeze a candidate and preregister final-test acceptance thresholds.
+1. **Done:** benchmark data types, deterministic generator, partition manifest, and generator tests.
+2. **Done:** learned token/task embeddings, variable-length GRU forward pass, manual BPTT, and finite-difference gradient tests.
+3. **Next:** bounded optimizer/training API, training-state tests, train-only and non-recurrent baselines, then validation-only multi-seed evaluation.
+4. Freeze a candidate and preregister final-test acceptance thresholds before any final-test access.
 5. Run the final test exactly once and record the outcome.

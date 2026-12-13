@@ -50,7 +50,6 @@ fn main() {
 
     let started = Instant::now();
     let mut candidate_means = Vec::new();
-    let mut representative_config = None;
 
     for candidate in candidates {
         let mut ce_sum = 0.0;
@@ -81,10 +80,7 @@ fn main() {
             println!("{},{},{},{},{:.8},{:.6}", candidate.name, seed, best_step, step, metrics.cross_entropy, metrics.accuracy);
             ce_sum += metrics.cross_entropy;
             accuracy_sum += metrics.accuracy;
-            if seed == REPRESENTATIVE_SEED {
-                // Stored only for the currently best candidate after all seeds are aggregated below.
-                let _ = selected;
-            }
+            let _ = selected;
         }
         let mean_ce = ce_sum / SEEDS.len() as f64;
         let mean_accuracy = accuracy_sum / SEEDS.len() as f64;
@@ -94,11 +90,11 @@ fn main() {
 
     candidate_means.sort_by(|a, b| a.1.total_cmp(&b.1).then_with(|| b.2.total_cmp(&a.2)));
     let selected = candidate_means[0].0;
-    representative_config = Some(selected.config);
+    let representative_config = selected.config;
     println!("selected_by_validation,name={},mean_validation_ce={:.8},mean_validation_accuracy={:.6}", selected.name, candidate_means[0].1, candidate_means[0].2);
 
     // One final held-out evaluation, for the predeclared seed 42 and the validation-selected configuration.
-    let mut representative = Heart006Model::with_config(REPRESENTATIVE_SEED, representative_config.unwrap()).unwrap();
+    let mut representative = Heart006Model::with_config(REPRESENTATIVE_SEED, representative_config).unwrap();
     let mut best_model = None;
     let mut best_ce = f64::INFINITY;
     let mut stale = 0;

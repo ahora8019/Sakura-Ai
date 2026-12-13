@@ -999,3 +999,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Decision:** HEART-007 remains **NOT ACCEPTED / NOT PROMOTED**. Seed and split variability remain substantial; prior held-out evaluation was already inspected. Do not tune against it.
 - **Next action:** Design a genuinely fresh, independently generated task corpus (with explicit generation-domain separation and a preregistered untouched test partition) before any new final generalization claim. Do not merely reshuffle the existing 648-row corpus and call it independent.
 - **Boundaries:** No changes to `main`, L0, HEART-005/006, or protected directories. No mobile/GPU performance qualification.
+
+
+### HEART-008 — independent sequence-generalization benchmark — specification drafted — 2026-12-13
+
+- **Status:** Specification only; implementation has not started.
+- **File added:** `experiments/heart-008/README.md`.
+- **Motivation:** HEART-007's five split seeds only repartition the same 648 exhaustive examples (three task families × all 6^3 length-3 tuples). The split study is useful robustness evidence but not a fresh-data generalization test. The prior held-out partition was already inspected.
+- **Proposed benchmark:** 16-symbol vocabulary, variable sequence lengths 3–8, eight output classes, task-conditioned recurrent input, and three deterministic algorithmic task families (modular sum, alternating checksum, rolling product-offset).
+- **Data controls:** Versioned generator; disjoint sample-ID ranges and PRNG streams; cross-partition duplicate checks; balanced task/length histograms; manifest and partition digests; validation-only tuning; one-time final test after freeze.
+- **Model controls:** New compact pure-Rust GRU with learned token/task embeddings; finite-difference checks; six initialization seeds; train-only and non-recurrent baselines; per-task and per-length metrics.
+- **Acceptance proposal:** Beat both baselines on mean validation CE, no task-family validation accuracy below a pre-registered floor, all CI checks green, then freeze before one final-test run. Thresholds must be finalized before implementation/evaluation.
+- **Boundaries:** This remains an algorithmic benchmark, not evidence of language/reasoning/code capability. HEART-007 remains not accepted; no held-out reuse, main changes, protected-directory changes, L0 completion, or device/GPU claims.

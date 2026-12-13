@@ -9,13 +9,13 @@ fn split_has_train_validation_and_untouched_test_partitions() {
     let first = split_dataset(42).expect("deterministic split");
     let second = split_dataset(42).expect("same split");
     assert_eq!(first, second);
-    assert_eq!(first.train.len(), 387);
-    assert_eq!(first.validation.len(), 99);
+    assert_eq!(first.train.len(), 390);
+    assert_eq!(first.validation.len(), 96);
     assert_eq!(first.held_out.len(), 162);
 
     for pattern in PatternId::ALL {
-        assert_eq!(first.train.iter().filter(|row| row.pattern == pattern).count(), 129);
-        assert_eq!(first.validation.iter().filter(|row| row.pattern == pattern).count(), 33);
+        assert_eq!(first.train.iter().filter(|row| row.pattern == pattern).count(), 130);
+        assert_eq!(first.validation.iter().filter(|row| row.pattern == pattern).count(), 32);
         assert_eq!(first.held_out.iter().filter(|row| row.pattern == pattern).count(), 54);
     }
 

@@ -296,3 +296,46 @@ impl SplitMix64 {
     }
     fn next_unit(&mut self) -> f64 { ((self.next_u64() >> 11) as f64 + 0.5) / ((1u64 << 53) as f64) }
 }
+
+
+#[cfg(test)]
+mod gradient_tests {
+    use super::*;
+    use heart006_experiment::split_dataset;
+
+    #[test]
+    fn bptt_gradients_match_central_finite_differences_across_all_gru_gate_families() {
+        let split = split_dataset(42).unwrap();
+        let row = split.train[17];
+        let model = Heart007Model::new(123).unwrap();
+        let (_, analytical) = model.loss_and_gradient(row).unwrap();
+        let indexes = [
+            WZ + 3 * HIDDEN_UNITS + 2,
+            UZ + 4 * HIDDEN_UNITS + 5,
+            BZ + 1,
+            WR + 2 * HIDDEN_UNITS + 4,
+            UR + 3 * HIDDEN_UNITS + 6,
+            BR + 2,
+            WN + 5 * HIDDEN_UNITS + 7,
+            UN + 2 * HIDDEN_UNITS + 8,
+            BN + 3,
+            WO + 4 * OUTPUT_CLASSES + 2,
+            BO + 1,
+        ];
+        let epsilon = 1e-6;
+        for index in indexes {
+            let mut plus = model.clone();
+            plus.params[index] += epsilon;
+            let mut minus = model.clone();
+            minus.params[index] -= epsilon;
+            let numerical = (plus.loss(row).unwrap() - minus.loss(row).unwrap()) / (2.0 * epsilon);
+            let error = (analytical[index] - numerical).abs();
+            let scale = analytical[index].abs().max(numerical.abs()).max(1e-7);
+            assert!(
+                error / scale < 2e-4 || error < 2e-7,
+                "gradient mismatch at parameter {index}: analytical={}, numerical={}, relative_error={}",
+                analytical[index], numerical, error / scale
+            );
+        }
+    }
+}

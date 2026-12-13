@@ -15,15 +15,27 @@ fn split_has_train_validation_and_untouched_test_partitions() {
 
     for pattern in PatternId::ALL {
         assert_eq!(
-            first.train.iter().filter(|row| row.pattern == pattern).count(),
+            first
+                .train
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .count(),
             130
         );
         assert_eq!(
-            first.validation.iter().filter(|row| row.pattern == pattern).count(),
+            first
+                .validation
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .count(),
             32
         );
         assert_eq!(
-            first.held_out.iter().filter(|row| row.pattern == pattern).count(),
+            first
+                .held_out
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .count(),
             54
         );
     }

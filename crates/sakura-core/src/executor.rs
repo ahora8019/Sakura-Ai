@@ -129,9 +129,37 @@ pub struct WorkerExecution {
     pub result: Result<String, WorkerFailure>,
 }
 
-/// Receives structured lifecycle events; implementations may persist or export them.
+/// Failure to sequence or persist a runtime lifecycle event.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EventSinkError {
+    code: String,
+    message: String,
+}
+
+impl EventSinkError {
+    #[must_use]
+    pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            message: message.into(),
+        }
+    }
+
+    #[must_use]
+    pub fn code(&self) -> &str {
+        &self.code
+    }
+
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+}
+
+/// Receives ordered lifecycle events; failures must be surfaced to the executor.
 pub trait EventSink {
-    fn emit(&mut self, event: RuntimeEvent);
+    fn next_sequence(&self) -> Result<u64, EventSinkError>;
+    fn emit(&mut self, event: RuntimeEvent) -> Result<(), EventSinkError>;
 }
 
 /// Simple in-memory sink useful for tests and local development.
@@ -148,8 +176,23 @@ impl InMemoryEventSink {
 }
 
 impl EventSink for InMemoryEventSink {
-    fn emit(&mut self, event: RuntimeEvent) {
+    fn next_sequence(&self) -> Result<u64, EventSinkError> {
+        self.events
+            .last()
+            .map_or(Some(1), |event| event.sequence.checked_add(1))
+            .ok_or_else(|| EventSinkError::new("event_sink.sequence_overflow", "event sequence overflow"))
+    }
+
+    fn emit(&mut self, event: RuntimeEvent) -> Result<(), EventSinkError> {
+        let expected = self.next_sequence()?;
+        if event.sequence != expected {
+            return Err(EventSinkError::new(
+                "event_sink.invalid_sequence",
+                format!("expected event sequence {expected}, found {}", event.sequence),
+            ));
+        }
         self.events.push(event);
+        Ok(())
     }
 }
 
@@ -157,7 +200,6 @@ impl EventSink for InMemoryEventSink {
 /// ties are resolved by worker ID order for deterministic behavior.
 pub struct WorkerExecutor {
     workers: BTreeMap<String, Box<dyn Worker>>,
-    next_event_sequence: u64,
 }
 
 impl Default for WorkerExecutor {
@@ -171,7 +213,6 @@ impl WorkerExecutor {
     pub fn new() -> Self {
         Self {
             workers: BTreeMap::new(),
-            next_event_sequence: 1,
         }
     }
 
@@ -197,6 +238,7 @@ impl WorkerExecutor {
 
     /// Dispatch and execute the scheduler's currently available batch.
     /// Execution is synchronous and sequential in this first implementation.
+    /// Every request requires a policy decision and durable event emission before worker start.
     pub fn execute_ready(
         &mut self,
         scheduler: &mut Scheduler,
@@ -213,16 +255,8 @@ impl WorkerExecutor {
                     "scheduled task has no worker request",
                 );
                 let _ = scheduler.fail(&task_id, failure.message());
-                self.emit(
-                    sink,
-                    &task_id,
-                    RuntimeEventKind::TaskFailed,
-                    failure.message(),
-                );
-                results.push(WorkerExecution {
-                    task_id,
-                    result: Err(failure),
-                });
+                let _ = self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
+                results.push(WorkerExecution { task_id, result: Err(failure) });
                 continue;
             };
 
@@ -234,34 +268,27 @@ impl WorkerExecutor {
                 decision.reason.code(),
                 decision.constraints.join(",")
             );
-            self.emit(
+            if let Err(failure) = self.emit(
                 sink,
                 &task_id,
                 RuntimeEventKind::PolicyEvaluated,
                 &decision_detail,
-            );
+            ) {
+                let _ = scheduler.fail(&task_id, failure.message());
+                results.push(WorkerExecution { task_id, result: Err(failure) });
+                continue;
+            }
 
             let invalid_decision = decision.policy_version.trim().is_empty()
-                || decision
-                    .constraints
-                    .iter()
-                    .any(|constraint| constraint.trim().is_empty());
+                || decision.constraints.iter().any(|constraint| constraint.trim().is_empty());
             if invalid_decision {
                 let failure = WorkerFailure::new(
                     "policy.invalid_decision",
                     "policy evaluator returned an invalid decision",
                 );
                 let _ = scheduler.fail(&task_id, failure.message());
-                self.emit(
-                    sink,
-                    &task_id,
-                    RuntimeEventKind::TaskFailed,
-                    failure.message(),
-                );
-                results.push(WorkerExecution {
-                    task_id,
-                    result: Err(failure),
-                });
+                let _ = self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
+                results.push(WorkerExecution { task_id, result: Err(failure) });
                 continue;
             }
 
@@ -272,16 +299,8 @@ impl WorkerExecutor {
                         format!("policy denied request: {}", decision.reason.code()),
                     );
                     let _ = scheduler.fail(&task_id, failure.message());
-                    self.emit(
-                        sink,
-                        &task_id,
-                        RuntimeEventKind::TaskFailed,
-                        failure.message(),
-                    );
-                    results.push(WorkerExecution {
-                        task_id,
-                        result: Err(failure),
-                    });
+                    let _ = self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
+                    results.push(WorkerExecution { task_id, result: Err(failure) });
                     continue;
                 }
                 crate::DecisionOutcome::NeedsConfirmation => {
@@ -290,36 +309,26 @@ impl WorkerExecutor {
                         format!("policy requires confirmation: {}", decision.reason.code()),
                     );
                     let _ = scheduler.request_confirmation(&task_id, failure.message());
-                    self.emit(
+                    let result = match self.emit(
                         sink,
                         &task_id,
                         RuntimeEventKind::TaskAwaitingConfirmation,
                         failure.message(),
-                    );
-                    results.push(WorkerExecution {
-                        task_id,
-                        result: Err(failure),
-                    });
+                    ) {
+                        Ok(()) => Err(failure),
+                        Err(sink_failure) => Err(sink_failure),
+                    };
+                    results.push(WorkerExecution { task_id, result });
                     continue;
                 }
-                crate::DecisionOutcome::AllowWithConstraints
-                    if !decision.constraints.is_empty() =>
-                {
+                crate::DecisionOutcome::AllowWithConstraints if !decision.constraints.is_empty() => {
                     let failure = WorkerFailure::new(
                         "policy.constraints_unsupported",
                         "runtime cannot enforce constrained policy decisions yet",
                     );
                     let _ = scheduler.fail(&task_id, failure.message());
-                    self.emit(
-                        sink,
-                        &task_id,
-                        RuntimeEventKind::TaskFailed,
-                        failure.message(),
-                    );
-                    results.push(WorkerExecution {
-                        task_id,
-                        result: Err(failure),
-                    });
+                    let _ = self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
+                    results.push(WorkerExecution { task_id, result: Err(failure) });
                     continue;
                 }
                 crate::DecisionOutcome::Allow | crate::DecisionOutcome::AllowWithConstraints => {}
@@ -334,20 +343,17 @@ impl WorkerExecutor {
                     ),
                 );
                 let _ = scheduler.fail(&task_id, failure.message());
-                self.emit(
-                    sink,
-                    &task_id,
-                    RuntimeEventKind::TaskFailed,
-                    failure.message(),
-                );
-                results.push(WorkerExecution {
-                    task_id,
-                    result: Err(failure),
-                });
+                let _ = self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
+                results.push(WorkerExecution { task_id, result: Err(failure) });
                 continue;
             };
 
-            self.emit(sink, &task_id, RuntimeEventKind::WorkerStarted, &worker_id);
+            if let Err(failure) = self.emit(sink, &task_id, RuntimeEventKind::WorkerStarted, &worker_id) {
+                let _ = scheduler.fail(&task_id, failure.message());
+                results.push(WorkerExecution { task_id, result: Err(failure) });
+                continue;
+            }
+
             let execution = {
                 let mut consume_step = || {
                     scheduler.consume_step(&task_id).map_err(|error| {
@@ -366,24 +372,38 @@ impl WorkerExecutor {
             match execution {
                 Ok(output) => {
                     let _ = scheduler.complete(&task_id, "worker execution completed");
-                    self.emit(sink, &task_id, RuntimeEventKind::TaskCompleted, &worker_id);
-                    results.push(WorkerExecution {
-                        task_id,
-                        result: Ok(output),
-                    });
+                    match self.emit(sink, &task_id, RuntimeEventKind::TaskCompleted, &worker_id) {
+                        Ok(()) => results.push(WorkerExecution { task_id, result: Ok(output) }),
+                        Err(sink_failure) => results.push(WorkerExecution {
+                            task_id,
+                            result: Err(WorkerFailure::new(
+                                "executor.event_sink_failed_after_execution",
+                                format!(
+                                    "worker completed and task is marked complete, but completion audit failed ({}: {}); do not retry automatically",
+                                    sink_failure.code(),
+                                    sink_failure.message()
+                                ),
+                            )),
+                        }),
+                    }
                 }
-                Err(failure) => {
-                    let _ = scheduler.fail(&task_id, failure.message());
-                    self.emit(
-                        sink,
-                        &task_id,
-                        RuntimeEventKind::TaskFailed,
-                        failure.message(),
-                    );
-                    results.push(WorkerExecution {
-                        task_id,
-                        result: Err(failure),
-                    });
+                Err(worker_failure) => {
+                    let _ = scheduler.fail(&task_id, worker_failure.message());
+                    match self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, worker_failure.message()) {
+                        Ok(()) => results.push(WorkerExecution { task_id, result: Err(worker_failure) }),
+                        Err(sink_failure) => results.push(WorkerExecution {
+                            task_id,
+                            result: Err(WorkerFailure::new(
+                                "executor.event_sink_failed_after_worker_failure",
+                                format!(
+                                    "worker failed with {} and failure audit could not be persisted ({}: {})",
+                                    worker_failure.code(),
+                                    sink_failure.code(),
+                                    sink_failure.message()
+                                ),
+                            )),
+                        }),
+                    }
                 }
             }
         }
@@ -402,15 +422,25 @@ impl WorkerExecutor {
     }
 
     fn emit(
-        &mut self,
+        &self,
         sink: &mut impl EventSink,
         task_id: &str,
         kind: RuntimeEventKind,
         detail: &str,
-    ) {
-        let event = RuntimeEvent::new(self.next_event_sequence, task_id, kind, detail);
-        self.next_event_sequence = self.next_event_sequence.saturating_add(1);
-        sink.emit(event);
+    ) -> Result<(), WorkerFailure> {
+        let sequence = sink.next_sequence().map_err(|error| {
+            WorkerFailure::new(
+                "executor.event_sink_failed",
+                format!("cannot allocate event sequence ({}: {})", error.code(), error.message()),
+            )
+        })?;
+        let event = RuntimeEvent::new(sequence, task_id, kind, detail);
+        sink.emit(event).map_err(|error| {
+            WorkerFailure::new(
+                "executor.event_sink_failed",
+                format!("cannot persist runtime event ({}: {})", error.code(), error.message()),
+            )
+        })
     }
 }
 

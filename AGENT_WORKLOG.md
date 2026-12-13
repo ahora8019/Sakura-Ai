@@ -1141,7 +1141,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 ### HEART-008 — Cross-split overlap diagnostics
-- **Status:** Implemented; hosted CI result pending.
+- **Status:** Implemented and CI-verified; robustness candidate rejected against the provisional task floor.
 - **Branch:** `experiments/heart-007-gru`.
 - **Code commit:** `8fe9ab3a8e1d7a55552436c8068dc0836239cd19`.
 - **Documentation commit:** `be36e966f8b78ebb2f6305f50d967fa61258eb14`.
@@ -1149,4 +1149,17 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Interpretation:** Overlap across split seeds is expected because each split resamples from the same finite sequence space. The study measures partition and initialization sensitivity only; it is not evidence of independent external-domain generalization.
 - **Safety boundary:** `final_test` remains unaccessed; no main edits, merge, promotion, or protected-directory changes.
 
-- **CI update:** runs #71 (`49166206426`) and #72 (`49166238564`) both passed steps 1–9 (setup, toolchain, format, both Clippy jobs, HEART-007/HEART-008 tests, generator smoke check); both were in HEART-008 six-seed training at last inspection. The nine-run robustness study has not started yet in either run. Numeric results remain pending.
+- **CI result:** run #72 (`49166238564`, head `be36e966f8b78ebb2f6305f50d967fa61258eb14`) completed successfully. Format, Clippy, HEART-007/HEART-008 tests, generator smoke check, six-seed HEART-008 training, nine-run HEART-008 robustness study, HEART-007 validation sweep/robustness diagnostics, report verification, and artifact upload all passed. Artifact `16697812870` was downloaded and inspected. Duplicate run #71 (`49166206426`) was still in progress at the last poll; run #72 provides a complete verified result.
+
+### HEART-008 — multi-split robustness result and decision — 2026-12-14
+
+- **Branch:** `experiments/heart-007-gru`; no main changes.
+- **CI:** Run #72, ID `49166238564`, completed successfully on documentation head `be36e966f8b78ebb2f6305f50d967fa61258eb14`. All workflow steps passed, including the three-split × three-initialization study and artifact verification. Artifact ID `16697812870` was inspected.
+- **Frozen protocol:** partition seeds [13, 77, 2027] × initialization seeds [0, 42, 2026] = 9 runs; GRU-24 + fixed timestep parity, 2,574 parameters, LR=0.003, WD=0.01, maximum 30,000 updates; checkpoint selection used validation only.
+- **Aggregate:** mean validation CE **0.973122**, mean validation accuracy **47.82%**. Split-level mean CE/accuracy: split 13 = 0.928903 / 48.59%; split 77 = 1.081483 / 43.86%; split 2027 = 0.908979 / 51.01%.
+- **Nine-run task means:** ModularSum8 **30.90%**, AlternatingChecksum8 **31.64%**, RollingProductOffset8 **80.90%**. Both ModularSum8 and AlternatingChecksum8 fail the provisional 35% mean task floor. Some split/init combinations are materially stronger (aggregate validation accuracy 57.89% and 60.87%), while most are around 43–47%; initialization sensitivity remains substantial.
+- **Cross-split overlap:** unique (task, sequence) pairs shared between split pairs: 13↔77 train/train 783, validation/validation 43, cross train/validation 382; 13↔2027 = 784 / 48 / 364; 77↔2027 = 781 / 39 / 388. These overlaps are expected because the split seeds sample from the same finite sequence domain. The study is a partition/initialization sensitivity analysis, not independent external-domain generalization.
+- **Training duration:** 200.642 seconds for nine hosted-CI runs. Not a local/mobile/ARM/GPU benchmark; selected checkpoints used 22,500–30,000 updates, so convergence is not established.
+- **Protocol integrity:** artifact explicitly records `final_test_accessed=false`; final-test remains untouched. No tuning against final-test.
+- **README:** updated with the numeric robustness results, overlap diagnostics, failed task gates, and next-step sequence (commit `70cccf32e4988361384fe41936914fc43ae002c6`).
+- **Decision:** HEART-008 is **NOT ACCEPTED / NOT PROMOTED**. Do not freeze or promote the current candidate. A future candidate needs a new preregistered validation-only experiment and must pass per-task robustness gates before final-test is considered. No main edits, merge, production promotion, protected-directory changes, L0 completion, or device-performance claims.

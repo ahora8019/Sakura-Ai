@@ -47,6 +47,9 @@ jobs:
       - name: Early-stopping sweep
         if: always() && (steps.acceptance.outcome == 'success' || steps.acceptance.outcome == 'failure')
         run: cargo run --release --manifest-path experiments/heart-005/Cargo.toml --example early_stopping | tee heart005-early-stopping-results.txt
+      - name: Temperature calibration sweep
+        if: always() && (steps.acceptance.outcome == 'success' || steps.acceptance.outcome == 'failure')
+        run: cargo run --release --manifest-path experiments/heart-005/Cargo.toml --example calibration | tee heart005-calibration-results.txt
       - name: Upload benchmark evidence
         if: always() && (steps.acceptance.outcome == 'success' || steps.acceptance.outcome == 'failure')
         uses: actions/upload-artifact@v4
@@ -56,4 +59,5 @@ jobs:
             experiments/heart-005/Cargo.lock
             heart005-validation-wd-results.txt
             heart005-early-stopping-results.txt
+            heart005-calibration-results.txt
           if-no-files-found: warn

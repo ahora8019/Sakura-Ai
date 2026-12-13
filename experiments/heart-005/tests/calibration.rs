@@ -1,6 +1,6 @@
 use heart005_experiment::{
-    fit_temperature, split_dataset, split_validation_for_calibration, Heart005Error,
-    Heart005Model, SELECTED_WEIGHT_DECAY,
+    fit_temperature, split_dataset, split_validation_for_calibration, Heart005Error, Heart005Model,
+    SELECTED_WEIGHT_DECAY,
 };
 
 #[test]
@@ -72,14 +72,23 @@ fn temperature_scaling_is_deterministic_bounded_and_does_not_change_accuracy() {
     assert!(first.before_ece.is_finite());
     assert!(first.after_ece.is_finite());
     for row in &partitions.calibration {
-        let probabilities = selected.probabilities_at_temperature(*row, first.temperature).unwrap();
-        let scaled_prediction = probabilities.iter().enumerate()
-            .max_by(|a, b| a.1.total_cmp(b.1)).map(|(index, _)| index as u8).unwrap();
+        let probabilities = selected
+            .probabilities_at_temperature(*row, first.temperature)
+            .unwrap();
+        let scaled_prediction = probabilities
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.total_cmp(b.1))
+            .map(|(index, _)| index as u8)
+            .unwrap();
         assert_eq!(scaled_prediction, selected.predict(*row));
     }
     assert_eq!(
         selected.probabilities_at_temperature(partitions.calibration[0], 0.0),
         Err(Heart005Error::InvalidCalibrationInput)
     );
-    assert_eq!(fit_temperature(selected, &[]), Err(Heart005Error::InvalidCalibrationInput));
+    assert_eq!(
+        fit_temperature(selected, &[]),
+        Err(Heart005Error::InvalidCalibrationInput)
+    );
 }

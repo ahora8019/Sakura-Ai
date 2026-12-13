@@ -621,8 +621,8 @@ fn adam_update(
     for index in 0..parameters.len() {
         let gradient = gradients[index] / BATCH_SIZE as f64;
         first_moments[index] = ADAM_BETA1 * first_moments[index] + (1.0 - ADAM_BETA1) * gradient;
-        second_moments[index] = ADAM_BETA2 * second_moments[index]
-            + (1.0 - ADAM_BETA2) * gradient * gradient;
+        second_moments[index] =
+            ADAM_BETA2 * second_moments[index] + (1.0 - ADAM_BETA2) * gradient * gradient;
         let first_hat = first_moments[index] / beta1_correction;
         let second_hat = second_moments[index] / beta2_correction;
         parameters[index] -= LEARNING_RATE * first_hat / (second_hat.sqrt() + ADAM_EPSILON);

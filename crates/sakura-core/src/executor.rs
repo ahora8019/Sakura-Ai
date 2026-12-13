@@ -242,7 +242,10 @@ impl WorkerExecutor {
             );
 
             let invalid_decision = decision.policy_version.trim().is_empty()
-                || decision.constraints.iter().any(|constraint| constraint.trim().is_empty());
+                || decision
+                    .constraints
+                    .iter()
+                    .any(|constraint| constraint.trim().is_empty());
             if invalid_decision {
                 let failure = WorkerFailure::new(
                     "policy.invalid_decision",
@@ -299,7 +302,9 @@ impl WorkerExecutor {
                     });
                     continue;
                 }
-                crate::DecisionOutcome::AllowWithConstraints if !decision.constraints.is_empty() => {
+                crate::DecisionOutcome::AllowWithConstraints
+                    if !decision.constraints.is_empty() =>
+                {
                     let failure = WorkerFailure::new(
                         "policy.constraints_unsupported",
                         "runtime cannot enforce constrained policy decisions yet",

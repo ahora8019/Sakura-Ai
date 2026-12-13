@@ -162,6 +162,7 @@ fn main() {
         aggregate_accuracy += validation_score.accuracy;
         let train_score = score(&model, &data.train);
         println!("seed={seed} params={} selected_steps={} train_ce={:.6} train_accuracy={:.4} validation_ce={:.6} validation_accuracy={:.4}", model.parameter_count(), steps, train_score.loss, train_score.accuracy, validation_score.loss, validation_score.accuracy);
+        evaluate_slices(&model, &data.train, "train");
         evaluate_slices(&model, &data.validation, "validation");
     }
     let count = SEEDS.len() as f64;

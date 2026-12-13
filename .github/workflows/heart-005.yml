@@ -2,7 +2,7 @@ name: HEART-005 Multi-pattern MLP
 
 on:
   push:
-    branches: [milestones/heart-005, experiments/heart-005-adam-tanh]
+    branches: [milestones/heart-005, experiments/heart-005-adam-tanh, experiments/heart-005-validation-wd]
     paths:
       - "experiments/heart-005/**"
       - ".github/workflows/heart-005.yml"
@@ -43,6 +43,9 @@ jobs:
       - name: Tests
         id: acceptance
         run: cargo test --manifest-path experiments/heart-005/Cargo.toml --all-targets
+      - name: Validation and weight-decay experiment
+        if: always() && (steps.acceptance.outcome == 'success' || steps.acceptance.outcome == 'failure')
+        run: cargo run --release --manifest-path experiments/heart-005/Cargo.toml --example validation_wd | tee heart005-validation-wd-results.txt
       - name: Release benchmark
         if: always() && (steps.acceptance.outcome == 'success' || steps.acceptance.outcome == 'failure')
         run: |
@@ -56,5 +59,6 @@ jobs:
           path: |
             experiments/heart-005/Cargo.lock
             heart005-benchmark-results.txt
+            heart005-validation-wd-results.txt
             heart005-resource.txt
           if-no-files-found: warn

@@ -920,9 +920,9 @@ fn calibration_diagnostics(
         let probabilities = model.probabilities_at_temperature(*row, temperature)?;
         let target = row.target as usize;
         nll -= probabilities[target].max(1e-15).ln();
-        for class in 0..VOCABULARY_SIZE {
+        for (class, probability) in probabilities.iter().enumerate() {
             let expected = if class == target { 1.0 } else { 0.0 };
-            brier += (probabilities[class] - expected).powi(2);
+            brier += (probability - expected).powi(2);
         }
         let (predicted, confidence) = probabilities
             .iter()

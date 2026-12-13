@@ -17,7 +17,7 @@ fn sequence_overlap(left: &[Example], right: &[Example]) -> usize {
 #[cfg(test)]
 mod tests {
     use super::sequence_overlap;
-    use heart008_benchmark::{Example, Task};
+    use heart008_benchmark::{Example, Heart008Model, Task, MAX_SEQUENCE_LEN, MIN_SEQUENCE_LEN};
 
     fn row(id: u64, task: Task, symbols: &[u8]) -> Example {
         Example { sample_id: id, task, symbols: symbols.to_vec(), target: task.target(symbols).unwrap() }

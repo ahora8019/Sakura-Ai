@@ -139,6 +139,8 @@ fn kind_name(kind: RuntimeEventKind) -> &'static str {
         RuntimeEventKind::WorkerStarted => "worker_started",
         RuntimeEventKind::TaskCompleted => "task_completed",
         RuntimeEventKind::TaskFailed => "task_failed",
+        RuntimeEventKind::PolicyEvaluated => "policy_evaluated",
+        RuntimeEventKind::TaskAwaitingConfirmation => "task_awaiting_confirmation",
     }
 }
 
@@ -148,6 +150,8 @@ fn parse_kind(value: &str) -> Result<RuntimeEventKind, EventStoreError> {
         "worker_started" => Ok(RuntimeEventKind::WorkerStarted),
         "task_completed" => Ok(RuntimeEventKind::TaskCompleted),
         "task_failed" => Ok(RuntimeEventKind::TaskFailed),
+        "policy_evaluated" => Ok(RuntimeEventKind::PolicyEvaluated),
+        "task_awaiting_confirmation" => Ok(RuntimeEventKind::TaskAwaitingConfirmation),
         _ => Err(EventStoreError::corrupt("unknown runtime event kind")),
     }
 }

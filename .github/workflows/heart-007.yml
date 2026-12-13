@@ -12,6 +12,7 @@ on:
     branches: [experiments/heart-007-gru]
     paths:
       - "experiments/heart-007/**"
+      - "experiments/heart-008/**"
       - ".github/workflows/heart-007.yml"
 
 permissions:

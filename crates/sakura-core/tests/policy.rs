@@ -25,7 +25,7 @@ fn capability_allowlist_matches_exact_capability() {
     let decision = policy.evaluate(&WorkerRequest::new("text.transform", "hello"));
 
     assert_eq!(decision.outcome, DecisionOutcome::Allow);
-    assert_eq!(decision.reason, DecisionReason::AuthorizedAndFeasible);
+    assert_eq!(decision.reason, DecisionReason::CapabilityAllowed);
     assert_eq!(decision.policy_version, "policy-v1");
     assert!(decision.constraints.is_empty());
 }

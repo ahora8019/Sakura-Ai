@@ -1,8 +1,7 @@
 use sakura_core::{
     DecisionOutcome, DecisionReason, EventSink, EventSinkError, InMemoryEventSink, PolicyDecision,
-    PolicyEvaluator,
-    RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord, TaskStatus, Worker, WorkerDescriptor,
-    WorkerExecutor, WorkerFailure, WorkerRequest,
+    PolicyEvaluator, RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord, TaskStatus, Worker,
+    WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
 };
 
 struct AllowPolicy;
@@ -437,6 +436,9 @@ fn event_sink_failure_before_dispatch_prevents_worker_execution() {
         "executor.event_sink_failed"
     );
     assert_eq!(invocations.load(Ordering::SeqCst), 0);
-    assert_eq!(scheduler.task("sink-failure").unwrap().status(), TaskStatus::Failed);
+    assert_eq!(
+        scheduler.task("sink-failure").unwrap().status(),
+        TaskStatus::Failed
+    );
     assert_eq!(scheduler.task("sink-failure").unwrap().steps_used(), 0);
 }

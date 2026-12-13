@@ -1,6 +1,6 @@
 # HEART-008 — Independent Sequence-Generalization Benchmark
 
-**Status:** Generator, pure-Rust GRU, manual BPTT, bounded Adam trainer, validation-only early stopping, baselines, six-seed evaluation, and the preregistered three-split × three-initialization robustness study are implemented and CI-verified. The 24-unit GRU with fixed timestep parity beats aggregate baselines, but it **fails the provisional per-task robustness floor** even after a stronger rerun with globally disjoint train/validation partitions: ModularSum8 averages 34.30% and AlternatingChecksum8 34.67%, both below 35%. The disjoint rerun reports zero sequence overlap across all train/validation split pairs. HEART-008 is **NOT ACCEPTED / NOT PROMOTED**. The final-test partition remains untouched.
+**Status:** Generator, pure-Rust GRU, manual BPTT, bounded Adam trainer, validation-only early stopping, baselines, six-seed evaluation, and the preregistered three-split × three-initialization robustness study are implemented and CI-verified. The 24-unit GRU with fixed timestep parity now exceeds the provisional 35% **nine-run mean** floor for every task in the fixed-order seed-factorization study: ModularSum8 45.85%, AlternatingChecksum8 43.97%, RollingProductOffset8 79.44%. However, individual initialization/split combinations remain below 35% on the first two tasks, so seed robustness is not yet established and HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. HEART-008 is **NOT ACCEPTED / NOT PROMOTED**. The final-test partition remains untouched.
 
 ## Why this milestone exists
 
@@ -169,3 +169,42 @@ The robustness trainer currently derives both model initialization and minibatch
 CI run #76 (49167425809) passed format, Clippy, HEART-007/HEART-008 tests, generator smoke check, six-seed training, the disjoint nine-run robustness study, HEART-007 validation diagnostics, report verification, and artifact upload. Artifact 16698632540 was inspected. The report explicitly records final_test_accessed=false.
 
 **Decision:** HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. The globally disjoint robustness rerun is stronger evidence, but the current candidate fails two task floors. Final-test remains untouched.
+
+## Factorized initialization vs minibatch-order study (CI run #80)
+
+The previous robustness trainer coupled model initialization and minibatch-order RNG to one seed. This study separates them: initialization varies over [0, 42, 2026], while each data split uses one fixed, split-specific minibatch order shared across all three initialization runs. Train/validation partitions remain globally disjoint across split seeds [13, 77, 2027]. The final-test partition is not read.
+
+| Split seed | Mean validation CE | Mean validation accuracy |
+|---|---:|---:|
+| 13 | 0.778484 | 56.41% |
+| 77 | 0.865395 | 53.36% |
+| 2027 | 0.626755 | 59.49% |
+| **All 9 runs** | **0.756878** | **56.42%** |
+
+Nine-run mean task accuracy:
+
+| Task | Mean validation accuracy |
+|---|---:|
+| ModularSum8 | 45.85% |
+| AlternatingChecksum8 | 43.97% |
+| RollingProductOffset8 | 79.44% |
+
+All three task means exceed the provisional 35% mean floor. Nevertheless, individual run values still show material initialization sensitivity: ModularSum8 ranges from 32.13% to 52.53%; AlternatingChecksum8 ranges from 29.00% to 52.20%. Thus the mean-floor gate passes, but the robustness gate is not considered satisfied: the sample is only three initialization seeds × three splits, and several individual task/run cells remain below 35%.
+
+| Split | Initialization seed | ModularSum8 | AlternatingChecksum8 | RollingProductOffset8 |
+|---|---:|---:|---:|---:|
+| 13 | 0 | 52.07% | 49.93% | 82.40% |
+| 13 | 42 | 52.53% | 50.60% | 75.93% |
+| 13 | 2026 | 32.13% | 29.27% | 82.87% |
+| 77 | 0 | 50.47% | 52.20% | 78.60% |
+| 77 | 42 | 34.47% | 29.00% | 81.53% |
+| 77 | 2026 | 40.20% | 32.47% | 81.33% |
+| 2027 | 0 | 49.40% | 52.00% | 77.87% |
+| 2027 | 42 | 49.80% | 49.07% | 73.40% |
+| 2027 | 2026 | 51.60% | 51.20% | 81.07% |
+
+Because the batch order is now held constant within each split, the remaining variation across the three runs per split is attributable to initialization under this protocol, rather than a different minibatch permutation. The split-specific permutations still differ between data splits. This is a controlled sensitivity study, not proof of out-of-domain generalization.
+
+CI run #80 (`49169122403`) passed format, Clippy, HEART-007 and HEART-008 tests, generator smoke check, six-seed training, the factorized nine-run study, HEART-007 validation diagnostics, result verification, and artifact upload. Artifact `16699328020` was inspected. The report states `final_test_accessed=false`. Nine-run hosted-CI runtime was 258.423 seconds; not a device benchmark. Selected checkpoints used 27,000–30,000 updates in the robustness study, so convergence is not established.
+
+**Decision:** the candidate clears the aggregate per-task mean floor in this factorized study, but remains **NOT ACCEPTED / NOT PROMOTED** pending a larger pre-registered initialization sample and explicit stability criteria. Final-test remains untouched.

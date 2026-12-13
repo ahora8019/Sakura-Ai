@@ -86,10 +86,40 @@ struct SplitSpec {
 
 const PARTITION_SEED: u64 = 0xD1B5_4A32_D192_ED03;
 const TASK_ID_STRIDE: u64 = 1_000_000;
+const PARTITION_NAMESPACE_STRIDE: u64 = 10_000_000;
 
 pub fn generate_partition(seed: u64) -> Result<(Partition, PartitionManifest), &'static str> {
-    let mut partition = Partition { train: Vec::new(), validation: Vec::new(), final_test: Vec::new() };
     let mut seen: HashSet<(Task, Vec<u8>)> = HashSet::new();
+    generate_partition_with_seen(seed, 0, &mut seen)
+}
+
+pub fn generate_disjoint_partitions(
+    seeds: &[u64],
+) -> Result<Vec<(Partition, PartitionManifest)>, &'static str> {
+    if seeds.is_empty() {
+        return Err("at least one partition seed is required");
+    }
+    let mut seen: HashSet<(Task, Vec<u8>)> = HashSet::new();
+    let mut partitions = Vec::with_capacity(seeds.len());
+    for (index, &seed) in seeds.iter().enumerate() {
+        let namespace_index = u64::try_from(index).map_err(|_| "too many partitions")?;
+        let namespace_offset = namespace_index
+            .checked_mul(PARTITION_NAMESPACE_STRIDE)
+            .ok_or("too many partitions")?;
+        if namespace_offset.checked_add(3_000_000).is_none() {
+            return Err("too many partitions");
+        }
+        partitions.push(generate_partition_with_seen(seed, namespace_offset, &mut seen)?);
+    }
+    Ok(partitions)
+}
+
+fn generate_partition_with_seen(
+    seed: u64,
+    namespace_offset: u64,
+    seen: &mut HashSet<(Task, Vec<u8>)>,
+) -> Result<(Partition, PartitionManifest), &'static str> {
+    let mut partition = Partition { train: Vec::new(), validation: Vec::new(), final_test: Vec::new() };
     let mut histograms = [[0usize; MAX_SEQUENCE_LEN + 1]; 3];
 
     for task in Task::ALL {
@@ -126,7 +156,7 @@ pub fn generate_partition(seed: u64) -> Result<(Partition, PartitionManifest), &
                     let symbols: Vec<u8> = (0..length).map(|_| (rng.next() % u64::from(VOCAB_SIZE)) as u8).collect();
                     if !seen.insert((task, symbols.clone())) { continue; }
                     let target = task.target(&symbols)?;
-                    let sample_id = task_index as u64 * TASK_ID_STRIDE + spec.id_base + local_index as u64;
+                    let sample_id = namespace_offset + task_index as u64 * TASK_ID_STRIDE + spec.id_base + local_index as u64;
                     destination.push(Example { sample_id, task, symbols, target });
                     *histogram_count += 1;
                     local_index += 1;

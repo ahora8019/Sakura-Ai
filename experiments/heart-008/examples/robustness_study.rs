@@ -1,4 +1,4 @@
-use heart008_benchmark::{generate_partition, Example, Heart008Model, Task, TrainingConfig};
+use heart008_benchmark::{generate_disjoint_partitions, Example, Heart008Model, Task, TrainingConfig};
 use std::collections::HashSet;
 use std::time::Instant;
 
@@ -133,9 +133,9 @@ fn main() {
         "study=heart008-multisplit-v1 split_seeds={SPLIT_SEEDS:?} init_seeds={INIT_SEEDS:?}          lr={LEARNING_RATE} wd={WEIGHT_DECAY} max_steps={MAX_STEPS} final_test_accessed=false"
     );
 
-    for split_seed in SPLIT_SEEDS {
-        let (partition, manifest) =
-            generate_partition(split_seed).expect("deterministic split generation");
+    let partitions = generate_disjoint_partitions(&SPLIT_SEEDS)
+        .expect("deterministic globally disjoint split generation");
+    for (split_seed, (partition, manifest)) in SPLIT_SEEDS.into_iter().zip(partitions) {
         let train = &partition.train;
         let validation = &partition.validation;
         for (prior_seed, prior_train, prior_validation) in &prior_splits {

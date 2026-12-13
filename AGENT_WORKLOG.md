@@ -805,3 +805,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Implementation:** Added `experiments/heart-005/examples/error_analysis.rs` with deterministic report output and focused tests for per-pattern confusion accounting and confidence-bin boundary handling. Added the branch and artifact output to `.github/workflows/heart-005.yml`.
 - **Verification:** Awaiting the dedicated GitHub Actions run. Do not claim Format, Clippy, tests, or the diagnostic report succeeded until the run and uploaded artifact are inspected.
 - **Boundaries:** No model architecture/training behavior changed; no main edits, PR, merge, production promotion, external data, GPU/mobile qualification, or L0 changes.
+
+
+### HEART-005 consolidated error analysis — CI passed and artifact inspected — 2026-12-13
+
+- **CI:** Run #98 `49050343536`, commit `bfd3db69816b528b1a37b7d65717e6a1ca940f56`, completed successfully. Format, Clippy, tests, validation/WD regression, early-stopping sweep, calibration sweep, consolidated error analysis, and artifact upload all passed.
+- **Artifact:** `heart-005-run-49050343536`, artifact ID `16649660716`, 12,834 bytes. Inspected `heart005-error-analysis-results.txt` and the three prior sweep reports.
+- **Protocol:** 390 train / 48 early-stopping selection / 48 calibration / 162 held-out; six seeds. Six-seed selection-partition mean CE 1.69775874 and accuracy 34.0278%. Best steps were 1,000 or 2,000; stopping occurred at 6,000 or 7,000.
+- **Representative held-out test:** Predeclared seed 42 only; 88/162 errors, accuracy 45.679%, CE 1.65481051. Per-pattern accuracy: ModularSum 37.037% (20/54), ModularProductOffset 50.000% (27/54), FoldedXor 50.000% (27/54).
+- **Confidence:** Raw mean top-1 confidence was high relative to accuracy; raw ECE 0.27327279. Using temperature fitted only on calibration data, held-out ECE was 0.16787770 and NLL 1.38726463 vs 1.65481051; accuracy unchanged at 45.679%. Calibration improves probability quality, not classification correctness.
+- **Interpretation:** Errors span all three patterns; no single pattern explains all failures. ModularSum is weakest on seed-42 test. Several incorrect predictions are highly confident, consistent with residual overconfidence / representation or generalization limitations. Six-seed selection accuracy varies widely (10.4%–47.9%), showing initialization sensitivity on this small partition.
+- **Data boundary:** Held-out report is supplemental diagnosis for predeclared seed 42 only; it was not used for model or hyperparameter selection. No architecture/training behavior changed.
+- **Boundaries:** No main edits, PR, merge, production promotion, external data, GPU/mobile qualification, or L0 changes. This worklog-only update is after CI run #98; CI did not run on this documentation update.

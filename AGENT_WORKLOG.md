@@ -1011,3 +1011,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Model controls:** New compact pure-Rust GRU with learned token/task embeddings; finite-difference checks; six initialization seeds; train-only and non-recurrent baselines; per-task and per-length metrics.
 - **Acceptance proposal:** Beat both baselines on mean validation CE, no task-family validation accuracy below a pre-registered floor, all CI checks green, then freeze before one final-test run. Thresholds must be finalized before implementation/evaluation.
 - **Boundaries:** This remains an algorithmic benchmark, not evidence of language/reasoning/code capability. HEART-007 remains not accepted; no held-out reuse, main changes, protected-directory changes, L0 completion, or device/GPU claims.
+
+
+### HEART-008 — benchmark data generator foundation — implementation started — 2026-12-13
+
+- Added standalone crate `experiments/heart-008` with a deterministic v1 data generator.
+- Implemented 16-symbol tokens, sequence lengths 3–8, eight output classes, and three task functions: modular sum, alternating checksum, and rolling product-offset.
+- Implemented train/validation/final-test partitions with disjoint sample-ID ranges and independent PRNG streams; exact (task, sequence) duplicates are rejected across all partitions.
+- Added partition manifest counts, aggregate task/length histograms, and stable FNV-1a digests.
+- Added tests for deterministic generation, digest stability, partition sizes, unique IDs, cross-partition sequence uniqueness, valid targets, balanced task/length histograms, hand-computed task outputs, and invalid inputs.
+- Extended HEART-007 workflow triggers and added HEART-008 fmt/Clippy/tests plus generator smoke check.
+- **Verification:** Hosted CI for this implementation is pending. No HEART-008 model architecture or training code exists yet; do not describe the benchmark as complete.

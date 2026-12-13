@@ -197,8 +197,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Status:** Implemented on the foundation branch; final CI verification is pending.
 - **Goal:** Create reproducible training-ready JSONL partitions and integrity manifests, accepting only examples constructed from published trajectory candidates.
 - **Branch:** foundation/architecture-v0.1
-- **Files added:** crates/sakura-core/src/dataset.rs, crates/sakura-core/tests/dataset_builder.rs.
-- **Files updated:** crates/sakura-core/Cargo.toml, crates/sakura-core/src/lib.rs, README.md, docs/ROADMAP.md, docs/LEARNING_ARCHITECTURE.md, docs/ARCHITECTURE.md, AGENT_WORKLOG.md.
+- **Files added:** crates/sakura-core/src/dataset.rs, crates/sakura-core/tests/dataset_builder.rs.- **Files updated:** crates/sakura-core/Cargo.toml, crates/sakura-core/src/lib.rs, README.md, docs/ROADMAP.md, docs/LEARNING_ARCHITECTURE.md, docs/ARCHITECTURE.md, AGENT_WORKLOG.md.
 - **Dependencies:** serde (derive), serde_json, and sha2 0.10. No ML framework or training backend was added.
 - **Implementation:** Added DatasetConfig with validated basis-point split ratios; TrainingExample can only be constructed through the published-candidate gate and is intentionally not deserializable, preventing ordinary JSON deserialization from bypassing publication eligibility. DatasetBuilder validates records, rejects duplicate trajectory IDs, removes exact duplicate training content deterministically, assigns whole groups to one partition using SHA-256(seed, group ID), and emits stable JSONL bytes for Train/Validation/Test. DatasetManifest records schema/version/seed/counts and per-partition SHA-256 checksums, preprocessing revision, and split/deduplication strategy identifiers. Artifacts remain in memory; callers own persistence.
 - **Tests added:** 14 integration tests plus 2 unit tests cover publication gating, empty inputs, split ratio validation, deterministic order-independent output, exact deduplication, group-level split isolation, JSONL validity, duplicate ID rejection, manifest round-trip, checksums, and stable error codes.
@@ -398,7 +397,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **SAKURA-LEARNING-016 implementation update:** HMAC-SHA-256 reviewer proofs, host-resolved key IDs, bounded expiry, constant-time signature comparison, persistent nonce replay protection, authenticated approval recording, and append-only self-revocation have been implemented. SQLite schema v1→v2 migration is included. New databases initialize directly at v2. CI verification is pending; no completion claim until all checks pass.
 
-
 - **CI correction:** GitHub Actions run #389 (ID `48995296255`) on implementation commit `67e2f16667be0b52a55ade1e2599f7c54da5b522` failed at `cargo fmt --all -- --check` only; Clippy and tests were skipped. Applied the exact rustfmt changes to the authority module and reviewer governance tests. The next run is the executable verification gate.
 
 
@@ -597,8 +595,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Test-first evidence for generation:** Dedicated run #35 (ID `49035427906`) failed during Clippy compilation because bounded `generate` and `GenerationTooLong` were not implemented. This was the expected RED state for the generation tests.
 - **Model:** Two position-specific learned embeddings (embedding width 4) feed a linear vocabulary projection with softmax cross-entropy. Context length is 2. Total parameters: 102 (48 embeddings + 48 projection weights + 6 biases). Training remains deterministic pure Rust with SGD and a hard 10,000-step limit.
 - **Synthetic generalization task:** For each two-character context `(x, y)`, target is `x` (the generated pattern is `xyx`). The six contexts `(x, next(x))` are held out; all six individual characters remain represented in both context positions in the training split. Held-out contexts are never used for gradient updates. This is a deliberately simple compositional smoke test, not natural-language generalization.
-- **Autoregressive generation:** `generate(initial_context, steps)` accepts exactly two initial characters, rolls the context forward after every predicted character, and rejects invalid characters/context lengths and requests above 128 generated characters.
-- **Checkpoint:** Version 2 records the two-character context shape and updated parameter arrays. Save/load parity and continued-training parity remain covered.
+- **Autoregressive generation:** `generate(initial_context, steps)` accepts exactly two initial characters, rolls the context forward after every predicted character, and rejects invalid characters/context lengths and requests above 128 generated characters.- **Checkpoint:** Version 2 records the two-character context shape and updated parameter arrays. Save/load parity and continued-training parity remain covered.
 - **Acceptance GREEN:** Dedicated run #38 (ID `49035691523`) passed Format, Clippy, all 11 acceptance tests, release benchmark, and artifact upload. Workspace Rust CI run #601 (ID `49035691551`) passed format, Clippy, and all workspace tests.
 - **Benchmark environment:** Ubuntu 26.04, Linux x86_64, Intel Xeon Platinum 8573C, 2 vCPUs, Rust/Cargo 1.100.1.
 - **Measured benchmark:** 8,000 training steps in 1,178,040 ns; training cross-entropy 0.00030692; held-out cross-entropy 0.00031055; add-one unigram baseline cross-entropy 1.79175947; held-out exact-match accuracy 1.0000; 20,000 held-out-context inference calls at 44 ns/call average; checkpoint size 2,220 bytes; process peak RSS 2,800 KiB.
@@ -798,7 +795,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 ### HEART-005 consolidated error analysis — implementation and CI verification pending — 2026-12-13
-
 - **Branch:** `experiments/heart-005-error-analysis`, based on `experiments/heart-005-calibration`. Earlier experiment branches and `main` remain untouched.
 - **Scope:** One consolidated report covers six-seed validation stability, per-pattern held-out breakdown, global and per-pattern confusion matrices, grouped error clusters, individual misclassified inputs, confidence/entropy/margin diagnostics, and raw-versus-temperature-scaled calibration metrics.
 - **Leakage boundary:** All six seeds are compared on the existing early-stopping selection partition. Only the predeclared seed 42 model is inspected on the held-out set. The held-out analysis is supplemental reporting only; it must not select seeds, architecture, thresholds, or hyperparameters. Temperature is fitted only on the reserved calibration partition.
@@ -817,3 +813,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Interpretation:** Errors span all three patterns; no single pattern explains all failures. ModularSum is weakest on seed-42 test. Several incorrect predictions are highly confident, consistent with residual overconfidence / representation or generalization limitations. Six-seed selection accuracy varies widely (10.4%–47.9%), showing initialization sensitivity on this small partition.
 - **Data boundary:** Held-out report is supplemental diagnosis for predeclared seed 42 only; it was not used for model or hyperparameter selection. No architecture/training behavior changed.
 - **Boundaries:** No main edits, PR, merge, production promotion, external data, GPU/mobile qualification, or L0 changes. This worklog-only update is after CI run #98; CI did not run on this documentation update.
+
+### HEART-006 numerical architecture — component implementation started — 2026-12-13
+
+- **Branch:** `experiments/heart-006-sinusoidal-gelu`, created from `experiments/heart-005-error-analysis`. HEART-005 experiment branches and `main` remain untouched.
+- **Research motivation:** HEART-005 error analysis showed seed sensitivity, weak ModularSum performance, and high-confidence errors. HEART-006 tests a changed inductive bias rather than increasing hidden width.
+- **Input contract correction:** HEART-005 has three pattern-identity one-hot features plus three modulo-6 symbols. Each symbol is encoded as four sinusoidal features, so HEART-006 input width is 3 + (3×4) = 15, not 12. With 48 hidden units and 6 outputs, parameter count is 15×48 + 48 + 48×6 + 6 = 1,062.
+- **Implemented files:** `experiments/heart-006/Cargo.toml`, `src/lib.rs`, `tests/components.rs`, and dedicated `.github/workflows/heart-006.yml`.
+- **Components:** Two-frequency modulo-6 sinusoidal embedding; full 15D example encoder preserving pattern identity; tanh-approximate GELU and analytic derivative of that same approximation; Xavier Normal with standard deviation sqrt(2/(fan_in+fan_out)) using Box-Muller and injected seeded RNG; max-subtracted stable softmax.
+- **Numerical safeguards:** Reject invalid symbols/pattern IDs, reject invalid RNG values and non-finite samples, handle extreme finite GELU inputs through asymptotic branches, reject empty/non-finite softmax logits, and normalize after max subtraction.
+- **Tests authored:** Circular distance (5 close to 0 vs 3), encoding order/validation, full 15D layout and 1,062 parameter count, GELU negative-region behavior, finite-difference derivative agreement, seeded Xavier reproducibility and scale, invalid RNG/dimensions, and stable softmax for large logits.
+- **Verification status:** Code and test files are committed. The GitHub workflow-run lookup and combined commit status returned no runs/status for the latest branch commits; no successful Format, Clippy, or test execution is claimed. No local Rust toolchain was available in this session to execute Cargo commands.
+- **Next:** Obtain actual CI execution for HEART-006, fix any formatting/compile/test failures, then implement the 15→48→6 MLP training loop and the four controlled ablations against HEART-005. Do not select or promote the architecture based on component tests alone.
+- **Boundaries:** No main edits, PR, merge, production promotion, external data, GPU/mobile qualification, or L0 changes.

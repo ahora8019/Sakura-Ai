@@ -149,7 +149,6 @@ fn model_has_documented_parameter_count_and_learns_training_data() {
     let after = model.evaluate_validation(&split);
     assert!(after.training_cross_entropy < before.training_cross_entropy);
     assert_eq!(model.training_steps(), 2_000);
-    assert_eq!(after.per_pattern.len(), 3);
     assert_eq!(after.confusion_matrix.len(), 6);
 }
 

@@ -1,7 +1,7 @@
 use heart005_experiment::{
     evaluate_temperature, fit_temperature, split_dataset, split_validation_for_calibration,
-    EarlyStopping, Example, Heart005Model, PatternId, MAX_TRAINING_STEPS,
-    SELECTED_WEIGHT_DECAY, VOCABULARY_SIZE,
+    EarlyStopping, Example, Heart005Model, PatternId, MAX_TRAINING_STEPS, SELECTED_WEIGHT_DECAY,
+    VOCABULARY_SIZE,
 };
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -30,7 +30,12 @@ fn print_matrix(label: &str, matrix: &[Vec<usize>]) {
     }
 }
 
-fn print_confidence_diagnostics(model: &Heart005Model, rows: &[Example], temperature: f64, label: &str) {
+fn print_confidence_diagnostics(
+    model: &Heart005Model,
+    rows: &[Example],
+    temperature: f64,
+    label: &str,
+) {
     let mut bins = [(0usize, 0.0_f64, 0usize); 10];
     let mut correct = 0usize;
     let mut mean_entropy = 0.0;
@@ -105,7 +110,11 @@ fn main() {
         let mut step = 0;
         while step < MAX_TRAINING_STEPS {
             model
-                .train_with_weight_decay(&selection_split, EVALUATION_INTERVAL, SELECTED_WEIGHT_DECAY)
+                .train_with_weight_decay(
+                    &selection_split,
+                    EVALUATION_INTERVAL,
+                    SELECTED_WEIGHT_DECAY,
+                )
                 .expect("bounded training");
             step += EVALUATION_INTERVAL;
             let metrics = model.evaluate_validation(&selection_split);
@@ -169,7 +178,10 @@ fn main() {
     println!("error_cluster,pattern,expected,predicted,count,examples_xyz");
     for ((expected, predicted), errors) in &clusters {
         for pattern in PatternId::ALL {
-            let matching: Vec<_> = errors.iter().filter(|error| error.pattern == pattern).collect();
+            let matching: Vec<_> = errors
+                .iter()
+                .filter(|error| error.pattern == pattern)
+                .collect();
             if !matching.is_empty() {
                 let examples = matching
                     .iter()
@@ -178,7 +190,8 @@ fn main() {
                     .join(";");
                 println!(
                     "error_cluster,{pattern:?},{expected},{predicted},{},{}",
-                    matching.len(), examples
+                    matching.len(),
+                    examples
                 );
             }
         }
@@ -197,7 +210,9 @@ fn main() {
                     && row.target == error.expected
             })
             .expect("error row exists");
-        let probabilities = model.probabilities_at_temperature(*row, 1.0).expect("raw probabilities");
+        let probabilities = model
+            .probabilities_at_temperature(*row, 1.0)
+            .expect("raw probabilities");
         let (predicted, confidence) = probabilities
             .iter()
             .enumerate()
@@ -248,13 +263,40 @@ mod tests {
     #[test]
     fn confusion_matrix_counts_only_the_requested_pattern_and_preserves_totals() {
         let rows = vec![
-            Example { pattern: PatternId::ModularSum, x: 0, y: 0, z: 0, target: 0 },
-            Example { pattern: PatternId::ModularSum, x: 0, y: 0, z: 1, target: 1 },
-            Example { pattern: PatternId::FoldedXor, x: 0, y: 0, z: 1, target: 1 },
+            Example {
+                pattern: PatternId::ModularSum,
+                x: 0,
+                y: 0,
+                z: 0,
+                target: 0,
+            },
+            Example {
+                pattern: PatternId::ModularSum,
+                x: 0,
+                y: 0,
+                z: 1,
+                target: 1,
+            },
+            Example {
+                pattern: PatternId::FoldedXor,
+                x: 0,
+                y: 0,
+                z: 1,
+                target: 1,
+            },
         ];
-        let matrix = confusion_for_pattern(&rows, PatternId::ModularSum, |row| {
-            if row.z == 0 { 0 } else { 2 }
-        });
+        let matrix =
+            confusion_for_pattern(
+                &rows,
+                PatternId::ModularSum,
+                |row| {
+                    if row.z == 0 {
+                        0
+                    } else {
+                        2
+                    }
+                },
+            );
         assert_eq!(matrix[0][0], 1);
         assert_eq!(matrix[1][2], 1);
         assert_eq!(matrix.iter().flatten().sum::<usize>(), 2);

@@ -759,3 +759,15 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **CI run #81 (49048284571):** Format failed only because rustfmt wanted two layout adjustments in the new example; Clippy, tests, and benchmarks were skipped. Applied the exact rustfmt changes in commit `f2805b5a2433ef4612d3c618a6199fe1952ecd05`.
 - **CI run #83 (49048354495), commit `96dca5dd0f2f7fc2a3d2ae7a3eceb342a48e1718`:** Format passed and Clippy passed. The full test step was still running at the latest inspection; validation/WD and early-stopping release sweeps had not started. Do not claim test or benchmark success until run completion.
+
+### HEART-005 early-stopping — CI and benchmark results — 2026-12-13
+- **CI run #83:** [49048354495](https://github.com/ahora8019/Sakura-Ai/actions/runs/49048354495), commit `96dca5dd0f2f7fc2a3d2ae7a3eceb342a48e1718`, completed **success**. Format, Clippy, all tests, previous validation/WD regression sweep, early-stopping release sweep, and artifact upload all passed.
+- **Artifact:** `heart-005-run-49048354495`, artifact ID `16647589087`, 8,367 bytes. Contains `heart005-early-stopping-results.txt` and the prior validation/WD regression output.
+- **Protocol observed:** 390 train / 96 validation / 162 held-out; validation baseline CE 1.82633664. Fixed WD=1e-3, six seeds, validation every 1,000 steps, patience 5, min_delta 0.0001, max 100k.
+- **Per-seed selected checkpoints:** seed0 step1000 CE1.38761913 acc41.67%; seed1 step2000 CE1.54845285 acc50.00%; seed7 step2000 CE1.28514269 acc56.25%; seed42 step2000 CE1.47399578 acc55.21%; seed2026 step2000 CE1.98030088 acc40.63%; seed u64::MAX step1000 CE1.46844796 acc34.38%. Actual stop steps were 6k or 7k.
+- **Six-seed mean best validation:** CE 1.52399321 and accuracy 46.3542%; mean selected step 1,666.7. Validation baseline CE 1.82633664 / accuracy 21.7949%. Mean best validation CE is ~16.6% lower than baseline CE, and accuracy is +24.56 percentage points. This is a material validation improvement on this synthetic task.
+- **Final test (once, representative seed42):** CE 1.65481051, accuracy 45.6790%. Per-pattern accuracies: 37.04%, 50.00%, 50.00%. Test was not used for checkpoint selection.
+- **Interpretation:** Early stopping materially improved validation CE versus the train-only baseline and the previous 5k best-checkpoint sweep, while seed42 test CE is also below the validation baseline CE. However, the held-out accuracy is modest (45.68%), and seed-to-seed spread is substantial; this is not evidence of broad generalization or natural-language reasoning. Keep as an isolated experimental result, not a production model.
+- **Runtime evidence:** six-seed example elapsed 2,036 ms on the hosted CI runner; seed42 best checkpoint 87,855 bytes. Do not extrapolate to mobile or ordinary hardware.
+- **Calibration:** Temperature scaling remains a separate experiment and must use a dedicated calibration partition within validation. No temperature was fit and test was not used for calibration.
+- **Scope:** no main edits, PR, merge, production integration, external/private data, GPU/mobile qualification, or L0 changes.

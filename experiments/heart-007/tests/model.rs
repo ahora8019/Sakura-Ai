@@ -50,3 +50,5 @@ fn invalid_optimizer_configuration_is_rejected() {
     assert!(TrainingConfig::new(1e-3, -1.0).is_err());
     assert!(TrainingConfig::new(f64::NAN, 0.0).is_err());
 }
+
+// RED phase: contract tests intentionally precede the GRU implementation.

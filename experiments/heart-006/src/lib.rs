@@ -174,5 +174,5 @@ impl PatternId {
 mod model;
 pub use model::{
     generate_dataset, split_dataset, DatasetSplit, Example, Heart006Model, Metrics, ModelError,
-    BATCH_SIZE, LEARNING_RATE, MAX_TRAINING_STEPS, WEIGHT_DECAY,
+    BATCH_SIZE, LEARNING_RATE, MAX_TRAINING_STEPS, TrainingConfig, WEIGHT_DECAY,
 };

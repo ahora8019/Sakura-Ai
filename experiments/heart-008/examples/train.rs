@@ -3,8 +3,8 @@ use std::time::Instant;
 
 const SEEDS: [u64; 6] = [0, 1, 7, 42, 2026, u64::MAX];
 const BATCH_SIZE: usize = 32;
-const MAX_STEPS: u64 = 2_000;
-const EVALUATE_EVERY: u64 = 100;
+const MAX_STEPS: u64 = 10_000;
+const EVALUATE_EVERY: u64 = 250;
 const PATIENCE: usize = 8;
 const LEARNING_RATE: f64 = 3e-3;
 const WEIGHT_DECAY: f64 = 1e-2;
@@ -160,7 +160,8 @@ fn main() {
         let (model, validation_score, steps) = train_one(seed, &data.train, &data.validation, config);
         aggregate_loss += validation_score.loss;
         aggregate_accuracy += validation_score.accuracy;
-        println!("seed={seed} params={} selected_steps={} validation_ce={:.6} validation_accuracy={:.4}", model.parameter_count(), steps, validation_score.loss, validation_score.accuracy);
+        let train_score = score(&model, &data.train);
+        println!("seed={seed} params={} selected_steps={} train_ce={:.6} train_accuracy={:.4} validation_ce={:.6} validation_accuracy={:.4}", model.parameter_count(), steps, train_score.loss, train_score.accuracy, validation_score.loss, validation_score.accuracy);
         evaluate_slices(&model, &data.validation, "validation");
     }
     let count = SEEDS.len() as f64;

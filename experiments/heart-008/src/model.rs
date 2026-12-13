@@ -1,4 +1,4 @@
-use super::{Example, Task, MAX_SEQUENCE_LEN, MIN_SEQUENCE_LEN, OUTPUT_CLASSES, VOCAB_SIZE};
+use super::{Example, MAX_SEQUENCE_LEN, MIN_SEQUENCE_LEN, OUTPUT_CLASSES, VOCAB_SIZE};
 
 pub const TOKEN_EMBEDDING: usize = 4;
 pub const TASK_EMBEDDING: usize = 2;
@@ -142,6 +142,7 @@ impl Heart008Model {
             .max_by(|a, b| a.1.total_cmp(b.1)).map(|(index, _)| index as u8).unwrap_or(0))
     }
 
+    #[cfg(test)]
     pub(super) fn loss(&self, row: &Example) -> Result<f64, ModelError> {
         let (logits, _) = self.forward(row)?;
         let max = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
@@ -149,6 +150,7 @@ impl Heart008Model {
         Ok(max + sum.ln() - logits[row.target as usize])
     }
 
+    #[cfg(test)]
     pub(super) fn loss_and_gradient(&self, row: &Example) -> Result<(f64, Vec<f64>), ModelError> {
         let (logits, caches) = self.forward(row)?;
         let max = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);

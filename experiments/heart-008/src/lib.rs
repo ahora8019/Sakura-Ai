@@ -109,7 +109,12 @@ pub fn generate_partition(seed: u64) -> Result<(Partition, PartitionManifest), &
             let per_length = spec.count / (MAX_SEQUENCE_LEN - MIN_SEQUENCE_LEN + 1);
             let remainder = spec.count % (MAX_SEQUENCE_LEN - MIN_SEQUENCE_LEN + 1);
             let mut local_index = 0usize;
-            for length in MIN_SEQUENCE_LEN..=MAX_SEQUENCE_LEN {
+            for (length, histogram_count) in histograms[task_index]
+                .iter_mut()
+                .enumerate()
+                .take(MAX_SEQUENCE_LEN + 1)
+                .skip(MIN_SEQUENCE_LEN)
+            {
                 let quota = per_length + if length - MIN_SEQUENCE_LEN < remainder { 1 } else { 0 };
                 let mut accepted = 0usize;
                 let mut attempts = 0usize;
@@ -123,7 +128,7 @@ pub fn generate_partition(seed: u64) -> Result<(Partition, PartitionManifest), &
                     let target = task.target(&symbols)?;
                     let sample_id = task_index as u64 * TASK_ID_STRIDE + spec.id_base + local_index as u64;
                     destination.push(Example { sample_id, task, symbols, target });
-                    histograms[task_index][length] += 1;
+                    *histogram_count += 1;
                     local_index += 1;
                     accepted += 1;
                 }
@@ -222,9 +227,9 @@ mod tests {
     #[test]
     fn every_task_is_balanced_across_all_sequence_lengths() {
         let (_, manifest) = generate_partition(99).unwrap();
-        for task in 0..3 {
-            for length in MIN_SEQUENCE_LEN..=MAX_SEQUENCE_LEN {
-                assert_eq!(manifest.task_length_histograms[task][length], 1_750);
+        for task_histogram in &manifest.task_length_histograms {
+            for count in task_histogram.iter().take(MAX_SEQUENCE_LEN + 1).skip(MIN_SEQUENCE_LEN) {
+                assert_eq!(*count, 1_750);
             }
         }
     }

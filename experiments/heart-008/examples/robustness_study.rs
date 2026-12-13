@@ -114,6 +114,27 @@ fn metrics(model: &Heart008Model, rows: &[Example]) -> (f64, f64) {
     (result.cross_entropy, result.accuracy)
 }
 
+fn task_length_metrics(
+    model: &Heart008Model,
+    rows: &[Example],
+) -> Vec<(Task, usize, usize, f64, f64)> {
+    let mut slices = Vec::new();
+    for task in Task::ALL {
+        for length in MIN_SEQUENCE_LEN..=MAX_SEQUENCE_LEN {
+            let group: Vec<Example> = rows
+                .iter()
+                .filter(|row| row.task == task && row.symbols.len() == length)
+                .cloned()
+                .collect();
+            if !group.is_empty() {
+                let (loss, accuracy) = metrics(model, &group);
+                slices.push((task, length, group.len(), loss, accuracy));
+            }
+        }
+    }
+    slices
+}
+
 fn train_one(
     initialization_seed: u64,
     batch_order_seed: u64,
@@ -220,6 +241,12 @@ fn main() {
                 println!(
                     "task split={split_seed} init={init_seed} task={task:?} n={}                      validation_ce={loss:.6} validation_accuracy={task_accuracy:.4}",
                     rows.len()
+                );
+            }
+
+            for (task, length, count, loss, accuracy) in task_length_metrics(&model, validation) {
+                println!(
+                    "task_length split={split_seed} init={init_seed} task={task:?} length={length} n={count} validation_ce={loss:.6} validation_accuracy={accuracy:.4}"
                 );
             }
         }

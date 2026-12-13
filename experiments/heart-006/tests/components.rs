@@ -54,7 +54,10 @@ fn gelu_derivative_matches_finite_difference() {
     for x in [-4.0, -2.0, -0.5, 0.0, 0.5, 2.0, 4.0] {
         let epsilon = 1e-6;
         let numerical = (gelu(x + epsilon) - gelu(x - epsilon)) / (2.0 * epsilon);
-        assert!((numerical - gelu_derivative(x)).abs() < 2e-6, "x={x}");
+        assert!(
+            (numerical - gelu_derivative(x)).abs() < 2e-6,
+            "x={x}"
+        );
     }
 }
 
@@ -75,7 +78,10 @@ fn xavier_normal_is_seed_reproducible_finite_and_correctly_scaled() {
     assert_eq!(first, second);
     assert!(first.iter().all(|value| value.is_finite()));
     let mean = first.iter().sum::<f64>() / first.len() as f64;
-    let variance = first.iter().map(|value| (value - mean).powi(2)).sum::<f64>()
+    let variance = first
+        .iter()
+        .map(|value| (value - mean).powi(2))
+        .sum::<f64>()
         / first.len() as f64;
     let expected_std = (2.0_f64 / 63.0).sqrt();
     assert!(mean.abs() < expected_std * 0.12);

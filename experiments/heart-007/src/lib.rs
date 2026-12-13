@@ -260,7 +260,7 @@ impl Heart007Model {
             self.second[i] = b2 * self.second[i] + (1.0 - b2) * g * g;
             let update = (self.first[i] / correction1) / ((self.second[i] / correction2).sqrt() + 1e-8);
             self.params[i] -= self.config.learning_rate * update;
-            if i < WO { self.params[i] *= 1.0 - self.config.learning_rate * self.config.weight_decay; }
+            if i < BZ || (WR..BR).contains(&i) || (WN..BN).contains(&i) || (WO..BO).contains(&i) { self.params[i] *= 1.0 - self.config.learning_rate * self.config.weight_decay; }
         }
     }
 }

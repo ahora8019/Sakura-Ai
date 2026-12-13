@@ -180,7 +180,9 @@ impl EventSink for InMemoryEventSink {
         self.events
             .last()
             .map_or(Some(1), |event| event.sequence.checked_add(1))
-            .ok_or_else(|| EventSinkError::new("event_sink.sequence_overflow", "event sequence overflow"))
+            .ok_or_else(|| {
+                EventSinkError::new("event_sink.sequence_overflow", "event sequence overflow")
+            })
     }
 
     fn emit(&mut self, event: RuntimeEvent) -> Result<(), EventSinkError> {
@@ -188,7 +190,10 @@ impl EventSink for InMemoryEventSink {
         if event.sequence != expected {
             return Err(EventSinkError::new(
                 "event_sink.invalid_sequence",
-                format!("expected event sequence {expected}, found {}", event.sequence),
+                format!(
+                    "expected event sequence {expected}, found {}",
+                    event.sequence
+                ),
             ));
         }
         self.events.push(event);
@@ -255,8 +260,16 @@ impl WorkerExecutor {
                     "scheduled task has no worker request",
                 );
                 let _ = scheduler.fail(&task_id, failure.message());
-                let _ = self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
-                results.push(WorkerExecution { task_id, result: Err(failure) });
+                let _ = self.emit(
+                    sink,
+                    &task_id,
+                    RuntimeEventKind::TaskFailed,
+                    failure.message(),
+                );
+                results.push(WorkerExecution {
+                    task_id,
+                    result: Err(failure),
+                });
                 continue;
             };
 
@@ -280,7 +293,10 @@ impl WorkerExecutor {
             }
 
             let invalid_decision = decision.policy_version.trim().is_empty()
-                || decision.constraints.iter().any(|constraint| constraint.trim().is_empty());
+                || decision
+                    .constraints
+                    .iter()
+                    .any(|constraint| constraint.trim().is_empty());
             if invalid_decision {
                 let failure = WorkerFailure::new(
                     "policy.invalid_decision",
@@ -299,8 +315,16 @@ impl WorkerExecutor {
                         format!("policy denied request: {}", decision.reason.code()),
                     );
                     let _ = scheduler.fail(&task_id, failure.message());
-                    let _ = self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
-                    results.push(WorkerExecution { task_id, result: Err(failure) });
+                    let _ = self.emit(
+                        sink,
+                        &task_id,
+                        RuntimeEventKind::TaskFailed,
+                        failure.message(),
+                    );
+                    results.push(WorkerExecution {
+                        task_id,
+                        result: Err(failure),
+                    });
                     continue;
                 }
                 crate::DecisionOutcome::NeedsConfirmation => {
@@ -321,7 +345,9 @@ impl WorkerExecutor {
                     results.push(WorkerExecution { task_id, result });
                     continue;
                 }
-                crate::DecisionOutcome::AllowWithConstraints if !decision.constraints.is_empty() => {
+                crate::DecisionOutcome::AllowWithConstraints
+                    if !decision.constraints.is_empty() =>
+                {
                     let failure = WorkerFailure::new(
                         "policy.constraints_unsupported",
                         "runtime cannot enforce constrained policy decisions yet",
@@ -348,7 +374,9 @@ impl WorkerExecutor {
                 continue;
             };
 
-            if let Err(failure) = self.emit(sink, &task_id, RuntimeEventKind::WorkerStarted, &worker_id) {
+            if let Err(failure) =
+                self.emit(sink, &task_id, RuntimeEventKind::WorkerStarted, &worker_id)
+            {
                 let _ = scheduler.fail(&task_id, failure.message());
                 results.push(WorkerExecution { task_id, result: Err(failure) });
                 continue;
@@ -431,14 +459,22 @@ impl WorkerExecutor {
         let sequence = sink.next_sequence().map_err(|error| {
             WorkerFailure::new(
                 "executor.event_sink_failed",
-                format!("cannot allocate event sequence ({}: {})", error.code(), error.message()),
+                format!(
+                    "cannot allocate event sequence ({}: {})",
+                    error.code(),
+                    error.message()
+                ),
             )
         })?;
         let event = RuntimeEvent::new(sequence, task_id, kind, detail);
         sink.emit(event).map_err(|error| {
             WorkerFailure::new(
                 "executor.event_sink_failed",
-                format!("cannot persist runtime event ({}: {})", error.code(), error.message()),
+                format!(
+                    "cannot persist runtime event ({}: {})",
+                    error.code(),
+                    error.message()
+                ),
             )
         })
     }

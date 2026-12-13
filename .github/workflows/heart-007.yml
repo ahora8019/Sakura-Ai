@@ -38,10 +38,14 @@ jobs:
         run: cargo test --manifest-path experiments/heart-007/Cargo.toml --all-targets
       - name: Four-config six-seed validation-only sweep
         run: cargo run --release --manifest-path experiments/heart-007/Cargo.toml --example hyperparameter_sweep | tee heart007-gru-results.txt
+      - name: Multi-split six-seed validation robustness study
+        run: cargo run --release --manifest-path experiments/heart-007/Cargo.toml --example robustness_study | tee heart007-robustness-results.txt
       - name: Upload experiment results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: heart-007-gru-results-${{ github.run_id }}
-          path: heart007-gru-results.txt
+          path: |
+            heart007-gru-results.txt
+            heart007-robustness-results.txt
           if-no-files-found: warn

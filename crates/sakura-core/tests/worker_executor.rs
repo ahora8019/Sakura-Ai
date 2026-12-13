@@ -1,8 +1,7 @@
 use sakura_core::{
     DecisionOutcome, DecisionReason, EventSink, EventSinkError, FileEventStore, InMemoryEventSink,
-    PolicyDecision,
-    PolicyEvaluator, RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord, TaskStatus, Worker,
-    WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
+    PolicyDecision, PolicyEvaluator, RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord,
+    TaskStatus, Worker, WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
 };
 
 struct AllowPolicy;
@@ -505,7 +504,10 @@ fn completion_audit_failure_does_not_reclassify_completed_task_as_failed() {
         }
         fn emit(&mut self, event: sakura_core::RuntimeEvent) -> Result<(), EventSinkError> {
             if event.kind == RuntimeEventKind::TaskCompleted {
-                return Err(EventSinkError::new("test.disk_full", "cannot persist completion"));
+                return Err(EventSinkError::new(
+                    "test.disk_full",
+                    "cannot persist completion",
+                ));
             }
             self.events.push(event);
             Ok(())
@@ -517,7 +519,10 @@ fn completion_audit_failure_does_not_reclassify_completed_task_as_failed() {
     let mut sink = FailCompletionSink { events: Vec::new() };
     executor.register(Box::new(EchoWorker)).unwrap();
     scheduler
-        .submit_work(task("completion-audit"), request("text.transform", "payload"))
+        .submit_work(
+            task("completion-audit"),
+            request("text.transform", "payload"),
+        )
         .unwrap();
 
     let results = executor.execute_ready(&mut scheduler, &mut sink, &AllowPolicy);

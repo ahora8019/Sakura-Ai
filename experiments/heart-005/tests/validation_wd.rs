@@ -55,7 +55,10 @@ fn validation_evaluation_uses_validation_partition_and_reports_accuracy() {
 fn weight_decay_is_validated_and_applied_as_a_training_configuration() {
     let split = split_dataset(42).expect("valid split");
     let mut model = Heart005Model::new(42).expect("valid model");
-    assert_eq!(model.train_with_weight_decay(&split, 10, f64::NAN), Err(Heart005Error::InvalidInput));
+    assert_eq!(
+        model.train_with_weight_decay(&split, 10, f64::NAN),
+        Err(Heart005Error::InvalidInput)
+    );
     assert_eq!(model.training_steps(), 0);
     model.train_with_weight_decay(&split, 10, 1e-4).expect("valid decay");
     assert_eq!(model.weight_decay(), 1e-4);

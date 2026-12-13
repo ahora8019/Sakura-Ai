@@ -965,3 +965,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Interpretation:** Stronger weight decay improves mean validation CE and accuracy versus the original default. The best config beats the baseline by 0.44267034 CE and improves mean validation accuracy by 7.1181 percentage points over the original default. However, the seed-42 validation result remains weaker than the other seeds and the spread is material; no robust-generalization claim is justified.
 - **Held-out discipline:** The sweep prints `held_out_accessed=false` and does not read the held-out partition. The earlier exploratory seed-42 held-out result under the original default config (CE 2.08079068 / accuracy 29.6296%) remains recorded; it must not be used to tune the next config. Since that held-out set has already been inspected once, it is not a pristine final test for a new selected config.
 - **Decision:** HEART-007 is **gradient-checked and CI-verified, but NOT ACCEPTED / NOT PROMOTED**. Next work should investigate seed sensitivity and design a genuinely separate generalization evaluation, ideally with newly generated task instances or a predeclared independent corpus. Do not claim mobile/GPU performance or modify HEART-005/006, L0, or `main`.
+
+
+### HEART-007 — multi-split validation robustness study — protocol added — 2026-12-13
+
+- **Branch:** `experiments/heart-007-gru`. Added `experiments/heart-007/examples/robustness_study.rs` and wired it into `.github/workflows/heart-007.yml`.
+- **Frozen configuration:** LR=3e-3 / WD=1e-2, selected by the earlier validation-only sweep. No hyperparameter re-selection is performed in this study.
+- **Protocol:** Five new deterministic partition seeds [13, 77, 2027, 9001, 65535] × six initialization seeds [0, 1, 7, 42, 2026, u64::MAX], for 30 validation-only runs. Early stopping remains validation-only (1,000-step checkpoints, patience 5, min_delta 1e-4).
+- **Tests in the example:** Assert the frozen config and unique split seeds; assert the expected 390/96/162 partition sizes and that different split seeds change training membership.
+- **Data discipline:** The same finite 648-row synthetic corpus is repartitioned; this is a partition-sensitivity diagnostic, not independent data or a true independent generalization test. The study does not iterate over held-out rows and prints `held_out_accessed=false`.
+- **Verification status:** Protocol and CI workflow are committed. Hosted execution and measured results are pending; do not claim the study passed until the new workflow completes and its artifact is inspected.
+- **Boundaries:** HEART-007 remains NOT ACCEPTED / NOT PROMOTED. No changes to `main`, HEART-005/006, L0, or forbidden directories; no mobile/GPU qualification.

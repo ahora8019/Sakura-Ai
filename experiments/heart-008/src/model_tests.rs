@@ -3,7 +3,7 @@ use super::model::{Heart008Model, INPUT_EMBEDDING, HIDDEN_UNITS};
 #[test]
 fn model_uses_learned_token_and_task_embeddings_and_has_finite_normalized_outputs() {
     let (data, _) = super::generate_partition(20261213).unwrap();
-    let row = data.train[37];
+    let row = &data.train[37];
     let model = Heart008Model::new(17).unwrap();
     assert_eq!(model.parameter_count(), 16 * INPUT_EMBEDDING + 3 * 2 + 3 * (INPUT_EMBEDDING + 2) * HIDDEN_UNITS + 3 * HIDDEN_UNITS * HIDDEN_UNITS + 3 * HIDDEN_UNITS + HIDDEN_UNITS * 8 + 8);
     let probabilities = model.probabilities(&row).unwrap();
@@ -19,11 +19,12 @@ fn embedding_and_recurrent_gradients_match_central_finite_differences() {
     let model = Heart008Model::new(123).unwrap();
     let (_, gradient) = model.loss_and_gradient(row).unwrap();
     let indexes = [
-        0,
-        16 * INPUT_EMBEDDING,
-        16 * INPUT_EMBEDDING + 3 * 2,
-        16 * INPUT_EMBEDDING + 3 * 2 + 1,
-        model.parameter_count() - 1,
+        0, // token embedding
+        16 * INPUT_EMBEDDING + 1, // task embedding
+        16 * INPUT_EMBEDDING + 3 * 2 + 2 * HIDDEN_UNITS + 3, // update input gate
+        16 * INPUT_EMBEDDING + 3 * 2 + (INPUT_EMBEDDING * HIDDEN_UNITS) + 4 * HIDDEN_UNITS + 2, // update recurrent gate
+        16 * INPUT_EMBEDDING + 3 * 2 + 2 * (INPUT_EMBEDDING * HIDDEN_UNITS + HIDDEN_UNITS * HIDDEN_UNITS + HIDDEN_UNITS) + 1, // candidate bias
+        model.parameter_count() - 1, // output bias
     ];
     let epsilon = 1e-6;
     for index in indexes {

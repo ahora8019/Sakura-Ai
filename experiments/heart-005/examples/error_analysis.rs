@@ -267,3 +267,5 @@ mod tests {
         assert_eq!(bin, 9);
     }
 }
+
+// Consolidated diagnostics: validation stability, error structure, and confidence.

@@ -1,0 +1,41 @@
+name: HEART-006 Numerical Components
+
+on:
+  push:
+    branches: [experiments/heart-006-sinusoidal-gelu]
+    paths:
+      - "experiments/heart-006/**"
+      - ".github/workflows/heart-006.yml"
+  pull_request:
+    branches: [experiments/heart-006-sinusoidal-gelu]
+    paths:
+      - "experiments/heart-006/**"
+      - ".github/workflows/heart-006.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heart-006-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  numerical-components:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Record environment
+        run: |
+          rustc --version
+          cargo --version
+          uname -a
+      - name: Format
+        run: cargo fmt --manifest-path experiments/heart-006/Cargo.toml --all -- --check
+      - name: Clippy
+        run: cargo clippy --manifest-path experiments/heart-006/Cargo.toml --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --manifest-path experiments/heart-006/Cargo.toml --all-targets

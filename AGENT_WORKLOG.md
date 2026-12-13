@@ -783,3 +783,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Files:** `src/lib.rs`, `tests/calibration.rs`, `examples/calibration.rs`, `.github/workflows/heart-005.yml`, `docs/superpowers/specs/2026-12-13-heart-005-calibration.md`, and this worklog.
 - **CI:** Calibration branch is included in workflow filters; dedicated calibration release sweep and artifact upload are configured. Workflow run/Format/Clippy/tests/benchmark evidence is still pending retrieval. Do not claim validation success until Actions evidence and artifact are inspected.
 - **Boundaries:** No production promotion, main edits, PR, merge, external data, GPU/mobile qualification, or L0 changes.
+
+### HEART-005 temperature scaling — verified results — 2026-12-13
+
+- **CI run #94:** [49049406463](https://github.com/ahora8019/Sakura-Ai/actions/runs/49049406463), tested commit `9c7fbcbd20152ab7940c48f5b625271da7fb710d`, completed **success**. Format, Clippy, all tests, validation/WD regression sweep, early-stopping sweep, calibration sweep, and artifact upload all passed.
+- **Artifact:** `heart-005-run-49049406463`, ID `16649270234`, 9,087 bytes; downloaded and inspected. Contains `heart005-calibration-results.txt`, `heart005-early-stopping-results.txt`, `heart005-validation-wd-results.txt`, and Cargo.lock.
+- **Partition:** 390 train / 48 early-stopping-selection / 48 calibration / 162 held-out. Each validation subpartition has 16 examples per pattern. Early stopping used only selection rows; temperature fitting used only calibration rows; final held-out set was evaluated once for seed 42.
+- **Six-seed calibration means:** temperature 2.25377627; calibration NLL 1.35378107 → 1.23766995; Brier 0.64899417 → 0.61576460; 10-bin ECE 0.15687244 → 0.09841707. Accuracy is invariant under positive scalar temperature, as expected.
+- **Per-seed fitted temperatures:** seed0 1.26519529; seed1 2.05047708; seed7 1.57740184; seed42 1.53894981; seed2026 6.03705658; seed u64::MAX 1.05357700.
+- **Final test (once, seed42):** T=1.53894981; NLL 1.65481051 → 1.38726463; Brier 0.77637743 → 0.69872817; ECE 0.27327279 → 0.16787770; accuracy unchanged at 45.6790%.
+- **Runtime:** six-seed calibration sweep 1,967 ms on hosted CI. This is hosted-runner evidence only.
+- **Interpretation:** Temperature scaling improved all reported probability-quality metrics on the calibration partition and on the one predeclared held-out evaluation, without changing classification accuracy. This is a post-hoc calibration improvement, not a classifier-accuracy improvement. Held-out accuracy remains 45.68%; do not infer general intelligence or natural-language capability.
+- **Branch HEAD at verification:** `9c7fbcbd20152ab7940c48f5b625271da7fb710d`. Main and all prior experiment branches remain unchanged; no PR, merge, or production promotion.

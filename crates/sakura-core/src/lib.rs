@@ -73,6 +73,17 @@ impl DecisionOutcome {
     pub const fn permits_execution(self) -> bool {
         matches!(self, Self::Allow | Self::AllowWithConstraints)
     }
+
+    /// Returns a stable machine-readable outcome identifier.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Allow => "allow",
+            Self::AllowWithConstraints => "allow_with_constraints",
+            Self::NeedsConfirmation => "needs_confirmation",
+            Self::Deny => "deny",
+        }
+    }
 }
 
 /// A stable, machine-readable explanation for a policy decision.
@@ -129,6 +140,14 @@ impl PolicyDecision {
     pub const fn permits_execution(&self) -> bool {
         self.outcome.permits_execution()
     }
+}
+
+/// Evaluates every worker request before it can begin execution.
+///
+/// Implementations must be deterministic for a given request and active policy
+/// version. Runtime execution fails closed when the returned decision is invalid.
+pub trait PolicyEvaluator {
+    fn evaluate(&self, request: &WorkerRequest) -> PolicyDecision;
 }
 
 /// A capability that must be explicitly granted before a tool can run.

@@ -1,6 +1,6 @@
 # HEART-008 — Independent Sequence-Generalization Benchmark
 
-**Status:** Generator, pure-Rust GRU, manual BPTT, bounded Adam trainer, validation-only early stopping, baselines, six-seed evaluation, and the preregistered three-split × three-initialization robustness study are implemented and CI-verified. The 24-unit GRU with fixed timestep parity beats aggregate baselines, but it **fails the provisional per-task robustness floor**: across nine robustness runs, ModularSum8 averages 30.90% and AlternatingChecksum8 31.64%, both below 35%. Cross-split sequence overlap confirms these are partition-sensitivity checks over one finite synthetic domain, not independent external datasets. HEART-008 is **NOT ACCEPTED / NOT PROMOTED**. The final-test partition remains untouched.
+**Status:** Generator, pure-Rust GRU, manual BPTT, bounded Adam trainer, validation-only early stopping, baselines, six-seed evaluation, and the preregistered three-split × three-initialization robustness study are implemented and CI-verified. The 24-unit GRU with fixed timestep parity beats aggregate baselines, but it **fails the provisional per-task robustness floor** even after a stronger rerun with globally disjoint train/validation partitions: ModularSum8 averages 34.30% and AlternatingChecksum8 34.67%, both below 35%. The disjoint rerun reports zero sequence overlap across all train/validation split pairs. HEART-008 is **NOT ACCEPTED / NOT PROMOTED**. The final-test partition remains untouched.
 
 ## Why this milestone exists
 
@@ -102,7 +102,7 @@ The six selected checkpoints used 22,500 to 30,000 updates; three selected the 3
 
 A dedicated HEART-008 validation-only robustness study is implemented in `examples/robustness_study.rs` and wired into the experiment workflow. The preregistered matrix is three data-partition seeds (`13, 77, 2027`) crossed with three initialization seeds (`0, 42, 2026`), for nine training runs. Each run retains the 24-unit GRU with the fixed timestep-parity feature, LR=0.003, weight decay=0.01, a 30,000-update cap, validation-only checkpoint selection, and the same early-stopping policy as the six-seed trainer. The study reports split-level, run-level, and per-task validation metrics. It never reads the `final_test` field; logs explicitly state `final_test_accessed=false`. It also reports pairwise overlap counts for task-conditioned sequences across the three generated splits (train↔train, validation↔validation, and cross train↔validation), with unit tests confirming overlap is keyed by `(task, sequence)` rather than sample ID. This overlap report is descriptive: because each split seed independently samples from the same finite sequence space, the nine runs are not nine independent external datasets and some sequence reuse across split seeds is expected. These split changes quantify sensitivity to generated train/validation partitions and initialization, not external-domain or natural-language generalization. Results are pending CI execution. HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**.
 
-## HEART-008 multi-split robustness result (CI run #72)
+## Initial multi-split diagnostic with cross-split overlap (CI run #72; superseded)
 
 The preregistered matrix used partition seeds [13, 77, 2027] × initialization seeds [0, 42, 2026] = 9 runs. The architecture and configuration were frozen at 24 hidden units + fixed timestep parity, 2,574 parameters, LR=0.003, WD=0.01, and a 30,000-update cap. Checkpoint selection used validation only.
 
@@ -121,7 +121,7 @@ Nine-run mean task accuracy:
 | AlternatingChecksum8 | 31.64% |
 | RollingProductOffset8 | 80.90% |
 
-The candidate fails the provisional 35% mean floor for ModularSum8 and AlternatingChecksum8. The split/init interaction is material: two runs reached about 57.89% and 60.87% aggregate validation accuracy, while most runs were around 43–47%. Selected checkpoints used 22,500–30,000 updates; convergence is not established. The nine-run hosted-CI training study took 200.642 seconds; this is not a local/mobile/ARM/GPU benchmark.
+This initial diagnostic showed 30.90% ModularSum8 and 31.64% AlternatingChecksum8. It used independently generated split seeds that had sequence overlap; the result is retained as a historical diagnostic and is superseded by the globally disjoint rerun below. The nine-run hosted-CI training study took 200.642 seconds; this is not a local/mobile/ARM/GPU benchmark.
 
 ### Cross-split overlap diagnostics
 
@@ -133,8 +133,39 @@ Pairwise overlap is counted by unique (task, sequence) pairs, not sample IDs:
 | 13 ↔ 2027 | 784 | 48 | 364 |
 | 77 ↔ 2027 | 781 | 39 | 388 |
 
-These non-zero counts are expected because each split samples from the same finite sequence domain. The three split seeds are therefore not independent external datasets. The study quantifies sensitivity to generated partition and initialization choices only; it does not establish out-of-domain generalization.
+These non-zero counts were expected because each split sampled from the same finite sequence domain. This diagnostic is retained to explain why the robustness protocol was strengthened.
 
 CI run #72 (49166238564) passed all workflow steps, including format, Clippy, tests, generator smoke check, six-seed training, the nine-run robustness study, report verification, and artifact upload. Artifact 16697812870 was inspected. The report explicitly records final_test_accessed=false; final-test remains untouched.
 
 **Decision:** HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. Do not tune against final-test, claim general reasoning/language capability, or infer device performance from hosted CI.
+
+## Globally disjoint train/validation robustness rerun (CI run #76)
+
+To remove cross-split sequence reuse from the robustness comparison, the generator now supports a group of split seeds with one shared uniqueness set for train and validation rows. Each split retains its own final-test partition, disjoint from that split's train/validation rows; final-test is never included in the shared robustness set or read by the study. Sample IDs are namespaced per split. A test verifies globally unique task-conditioned train/validation sequences and IDs, plus local final-test separation.
+
+The preregistered 3 partition seeds × 3 initialization seeds = 9 runs were repeated with the same model and training configuration. Pairwise overlap is now zero for train/train, validation/validation, and both train/validation directions across all split pairs.
+
+| Split seed | Mean validation CE | Mean validation accuracy |
+|---|---:|---:|
+| 13 | 0.928903 | 48.59% |
+| 77 | 0.913812 | 49.67% |
+| 2027 | 0.895130 | 51.25% |
+| **All 9 runs** | **0.912615** | **49.83%** |
+
+Nine-run mean task accuracy:
+
+| Task | Mean validation accuracy |
+|---|---:|
+| ModularSum8 | 34.30% |
+| AlternatingChecksum8 | 34.67% |
+| RollingProductOffset8 | 80.53% |
+
+Despite zero cross-split overlap, ModularSum8 and AlternatingChecksum8 remain below the provisional 35% task floor. The aggregate result improves to 49.83%, but the candidate still fails the predeclared per-task gate. Selected checkpoints used 18,000–30,000 updates; convergence is not established. Nine-run hosted-CI runtime was 215.374 seconds, not a local/mobile/ARM/GPU benchmark.
+
+### Remaining experimental confound
+
+The robustness trainer currently derives both model initialization and minibatch shuffle order from the same run seed. Therefore, the observed run-to-run spread cannot yet be attributed to initialization alone; it combines initialization and sample-order effects. The next diagnostic should freeze the minibatch order within each data split while varying initialization seeds, or otherwise factor those seed dimensions explicitly. Do not tune against final-test.
+
+CI run #76 (49167425809) passed format, Clippy, HEART-007/HEART-008 tests, generator smoke check, six-seed training, the disjoint nine-run robustness study, HEART-007 validation diagnostics, report verification, and artifact upload. Artifact 16698632540 was inspected. The report explicitly records final_test_accessed=false.
+
+**Decision:** HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. The globally disjoint robustness rerun is stronger evidence, but the current candidate fails two task floors. Final-test remains untouched.

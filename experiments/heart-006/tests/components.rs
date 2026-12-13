@@ -54,10 +54,7 @@ fn gelu_derivative_matches_finite_difference() {
     for x in [-4.0, -2.0, -0.5, 0.0, 0.5, 2.0, 4.0] {
         let epsilon = 1e-6;
         let numerical = (gelu(x + epsilon) - gelu(x - epsilon)) / (2.0 * epsilon);
-        assert!(
-            (numerical - gelu_derivative(x)).abs() < 2e-6,
-            "x={x}"
-        );
+        assert!((numerical - gelu_derivative(x)).abs() < 2e-6, "x={x}");
     }
 }
 

@@ -1038,3 +1038,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Artifact:** `heart-007-gru-results-49158986767`, artifact ID `16695116295`. The two sweep/robustness steps are HEART-007 diagnostics; they are not HEART-008 training or performance results.
 - **Current boundary:** HEART-008 model is not trained. No validation score, task-family accuracy, generalization result, mobile/GPU performance, or acceptance claim exists yet. The final-test partition remains untouched by model tuning.
 - **Next:** implement bounded Adam training with validation-only early stopping, baselines, per-task/per-length metrics, and six-seed evaluation. Keep final-test access disabled until protocol and thresholds are frozen.
+
+
+### HEART-008 — bounded Adam training API and successful CI — 2026-12-13
+
+- **Branch:** `experiments/heart-007-gru`; latest verified code commit: `1cd10d6cd05bfd1d067d21716bb8341c5bdd3fea`. No `main` changes.
+- Added configurable Adam mini-batch training, decoupled weight decay, global gradient-norm clipping, hard step budget, deterministic optimizer state, and batch evaluation returning mean cross-entropy and accuracy.
+- Added tests for same-seed deterministic updates, parameter mutation after a valid update, empty-batch rejection, exhausted-budget rejection without mutation, invalid configurations, and empty evaluation input.
+- **Hosted CI:** Run #40, ID `49159322998`, conclusion **success**. Format, root Clippy, HEART-007 tests, HEART-008 Clippy, HEART-008 tests, generator manifest smoke check, HEART-007 validation sweep, HEART-007 robustness study, and artifact upload all passed.
+- **Artifact:** `heart-007-gru-results-49159322998`, artifact ID `16694953957`. Existing sweep and robustness jobs still exercise HEART-007 only; they do not train or evaluate HEART-008.
+- **HEART-008 status:** Generator + 502-parameter GRU + analytical BPTT + bounded Adam training/evaluation APIs are implemented and CI-verified. The end-to-end HEART-008 trainer, validation-only early stopping, baseline implementations, per-task/per-length metrics, and multi-seed HEART-008 experiment are not yet implemented. No HEART-008 training score or generalization claim exists. Final-test partition remains untouched.
+- **Next:** build the HEART-008 training/evaluation harness and baselines; select hyperparameters only on train/validation; preregister thresholds before final-test access.

@@ -51,3 +51,47 @@ fn model_rejects_out_of_range_tokens_and_is_deterministic_for_same_seed() {
     invalid.symbols[0] = 16;
     assert!(first.probabilities(&invalid).is_err());
 }
+
+
+#[test]
+fn adam_training_is_deterministic_bounded_and_changes_parameters() {
+    use super::model::TrainingConfig;
+    let (data, _) = super::generate_partition(2026).unwrap();
+    let batch = &data.train[..12];
+    let config = TrainingConfig::new(0.01, 0.0001, 4).unwrap();
+    let mut first = Heart008Model::with_config(55, config).unwrap();
+    let mut second = Heart008Model::with_config(55, config).unwrap();
+    let initial = first.params.clone();
+    first.train_batch(batch).unwrap();
+    second.train_batch(batch).unwrap();
+    assert_eq!(first.training_steps(), 1);
+    assert_ne!(first.params, initial);
+    assert_eq!(first.params, second.params);
+    assert_eq!(first.evaluate(&data.validation[..24]).unwrap(),
+        second.evaluate(&data.validation[..24]).unwrap());
+}
+
+#[test]
+fn training_rejects_empty_batches_and_does_not_update_after_budget() {
+    use super::model::{ModelError, TrainingConfig};
+    let (data, _) = super::generate_partition(42).unwrap();
+    let config = TrainingConfig::new(0.005, 0.0, 1).unwrap();
+    let mut model = Heart008Model::with_config(9, config).unwrap();
+    assert_eq!(model.train_batch(&[]), Err(ModelError::EmptyBatch));
+    assert_eq!(model.training_steps(), 0);
+    model.train_batch(&data.train[..8]).unwrap();
+    let frozen = model.params.clone();
+    assert_eq!(model.train_batch(&data.train[8..16]), Err(ModelError::StepBudgetExceeded));
+    assert_eq!(model.params, frozen);
+    assert_eq!(model.training_steps(), 1);
+}
+
+#[test]
+fn training_configuration_and_evaluation_validate_inputs() {
+    use super::model::{ModelError, TrainingConfig};
+    assert_eq!(TrainingConfig::new(0.0, 0.0, 10), Err(ModelError::InvalidConfiguration));
+    assert_eq!(TrainingConfig::new(0.01, -0.1, 10), Err(ModelError::InvalidConfiguration));
+    assert_eq!(TrainingConfig::new(0.01, 0.0, 0), Err(ModelError::InvalidConfiguration));
+    let model = Heart008Model::new(2).unwrap();
+    assert_eq!(model.evaluate(&[]), Err(ModelError::EmptyBatch));
+}

@@ -1,3 +1,4 @@
+# Re-triggered after the GitHub Actions account billing limit was cleared; workflow behavior unchanged.
 name: HEART-006 Architecture Experiments
 
 on:

@@ -756,3 +756,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Calibration boundary:** No temperature is fit in this phase. A subsequent calibration experiment must reserve a dedicated calibration subset from validation, separate from the examples used for early-stopping selection. Final test remains untouched and is not used to fit temperature.
 - **Files:** `experiments/heart-005/tests/early_stopping.rs`, `src/lib.rs`, `examples/early_stopping.rs`, `early_stopping_contract.md`, `.github/workflows/heart-005.yml`, and the early-stopping spec.
 - **No** main edits, PR, merge, production integration, external data, GPU/mobile claims, or L0 changes.
+
+- **CI run #81 (49048284571):** Format failed only because rustfmt wanted two layout adjustments in the new example; Clippy, tests, and benchmarks were skipped. Applied the exact rustfmt changes in commit `f2805b5a2433ef4612d3c618a6199fe1952ecd05`.
+- **CI run #83 (49048354495), commit `96dca5dd0f2f7fc2a3d2ae7a3eceb342a48e1718`:** Format passed and Clippy passed. The full test step was still running at the latest inspection; validation/WD and early-stopping release sweeps had not started. Do not claim test or benchmark success until run completion.

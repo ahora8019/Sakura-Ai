@@ -34,17 +34,33 @@ jobs:
           cargo --version
           uname -a
       - name: Format
+        id: format
         run: |
           cargo fmt --manifest-path experiments/heart-006/Cargo.toml --all
           cargo fmt --manifest-path experiments/heart-006/Cargo.toml --all -- --check
       - name: Clippy
+        id: clippy
         run: cargo clippy --manifest-path experiments/heart-006/Cargo.toml --all-targets -- -D warnings
       - name: Tests
+        id: tests
         run: cargo test --manifest-path experiments/heart-006/Cargo.toml --all-targets
       - name: Six-seed early-stopping evaluation
+        id: early_stopping
         run: cargo run --release --manifest-path experiments/heart-006/Cargo.toml --example early_stopping | tee heart006-early-stopping-results.txt
       - name: Validation-only optimizer ablation
+        id: optimizer_ablation
         run: cargo run --release --manifest-path experiments/heart-006/Cargo.toml --example hyperparameter_ablation | tee heart006-hyperparameter-ablation-results.txt
+      - name: Record step outcomes
+        if: always()
+        run: |
+          {
+            echo '## HEART-006 CI outcomes'
+            echo '- Format: ${{ steps.format.outcome }}'
+            echo '- Clippy: ${{ steps.clippy.outcome }}'
+            echo '- Tests: ${{ steps.tests.outcome }}'
+            echo '- Early stopping: ${{ steps.early_stopping.outcome }}'
+            echo '- Optimizer ablation: ${{ steps.optimizer_ablation.outcome }}'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Package rustfmt output for source synchronization
         if: always()
         run: |
@@ -53,6 +69,7 @@ jobs:
             experiments/heart-006/tests \
             experiments/heart-006/examples
       - name: Upload formatted source
+        if: always()
         if: always()
         uses: actions/upload-artifact@v4
         with:

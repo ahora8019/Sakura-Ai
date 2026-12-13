@@ -70,10 +70,7 @@ impl PolicyEvaluator for CapabilityPolicy {
                 DecisionReason::ConsentRequired,
             )
         } else if self.allowed_capabilities.contains(&request.capability) {
-            (
-                DecisionOutcome::Allow,
-                DecisionReason::CapabilityAllowed,
-            )
+            (DecisionOutcome::Allow, DecisionReason::CapabilityAllowed)
         } else {
             (DecisionOutcome::Deny, DecisionReason::MissingAuthorization)
         };

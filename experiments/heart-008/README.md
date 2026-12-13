@@ -95,3 +95,8 @@ The six selected checkpoints used 22,500 to 30,000 updates; three selected the 3
 7. **Next:** run a multi-split HEART-008 robustness study using disjoint train/validation split seeds; report per-task and per-seed results, with final-test access disabled.
 8. Freeze a candidate and preregister final-test acceptance thresholds only after validation robustness is satisfactory.
 9. Run the final test exactly once and record the outcome.
+
+
+## Multi-split robustness study protocol
+
+A dedicated HEART-008 validation-only robustness study is implemented in `examples/robustness_study.rs` and wired into the experiment workflow. The preregistered matrix is three data-partition seeds (`13, 77, 2027`) crossed with three initialization seeds (`0, 42, 2026`), for nine training runs. Each run retains the 24-unit GRU with the fixed timestep-parity feature, LR=0.003, weight decay=0.01, a 30,000-update cap, validation-only checkpoint selection, and the same early-stopping policy as the six-seed trainer. The study reports split-level, run-level, and per-task validation metrics. It never reads the `final_test` field; logs explicitly state `final_test_accessed=false`. These split changes quantify sensitivity to generated train/validation partitions and initialization, not external-domain or natural-language generalization. Results are pending CI execution. HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**.

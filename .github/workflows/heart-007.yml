@@ -1,5 +1,5 @@
 name: HEART-007 GRU Experiment
-# Trigger finite-difference BPTT gradient check after test-only helper fix
+# Trigger BPTT checks, optimizer sweep, and multi-split validation robustness study
 
 on:
   push:

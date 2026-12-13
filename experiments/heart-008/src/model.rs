@@ -2,7 +2,8 @@ use super::{Example, MAX_SEQUENCE_LEN, MIN_SEQUENCE_LEN, OUTPUT_CLASSES, VOCAB_S
 
 pub const TOKEN_EMBEDDING: usize = 4;
 pub const TASK_EMBEDDING: usize = 2;
-pub const INPUT_EMBEDDING: usize = TOKEN_EMBEDDING + TASK_EMBEDDING;
+pub const POSITION_FEATURES: usize = 1;
+pub const INPUT_EMBEDDING: usize = TOKEN_EMBEDDING + TASK_EMBEDDING + POSITION_FEATURES;
 pub const HIDDEN_UNITS: usize = 24;
 const TOKEN_START: usize = 0;
 const TASK_START: usize = TOKEN_START + VOCAB_SIZE as usize * TOKEN_EMBEDDING;
@@ -178,12 +179,14 @@ impl Heart008Model {
         if task >= 3 { return Err(ModelError::InvalidInput); }
         let mut state = [0.0; HIDDEN_UNITS];
         let mut caches = Vec::with_capacity(row.symbols.len());
-        for &token in &row.symbols {
+        for (position, &token) in row.symbols.iter().enumerate() {
             let mut input = [0.0; INPUT_EMBEDDING];
             let token_offset = TOKEN_START + token as usize * TOKEN_EMBEDDING;
             let task_offset = TASK_START + task * TASK_EMBEDDING;
             input[..TOKEN_EMBEDDING].copy_from_slice(&self.params[token_offset..token_offset + TOKEN_EMBEDDING]);
-            input[TOKEN_EMBEDDING..].copy_from_slice(&self.params[task_offset..task_offset + TASK_EMBEDDING]);
+            input[TOKEN_EMBEDDING..TOKEN_EMBEDDING + TASK_EMBEDDING]
+                .copy_from_slice(&self.params[task_offset..task_offset + TASK_EMBEDDING]);
+            input[TOKEN_EMBEDDING + TASK_EMBEDDING] = if position % 2 == 0 { 1.0 } else { -1.0 };
             let previous = state;
             let update = self.gate(&input, &previous, WZ, UZ, BZ, true);
             let reset = self.gate(&input, &previous, WR, UR, BR, true);

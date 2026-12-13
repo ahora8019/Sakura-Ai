@@ -1,6 +1,6 @@
 # HEART-008 — Independent Sequence-Generalization Benchmark
 
-**Status:** Generator, pure-Rust GRU, manual BPTT, bounded Adam trainer, validation-only early stopping, baselines, six-seed evaluation, and the preregistered three-split × three-initialization robustness study are implemented and CI-verified. The 24-unit GRU with fixed timestep parity now exceeds the provisional 35% **nine-run mean** floor for every task in the fixed-order seed-factorization study: ModularSum8 45.85%, AlternatingChecksum8 43.97%, RollingProductOffset8 79.44%. However, individual initialization/split combinations remain below 35% on the first two tasks, so seed robustness is not yet established and HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. A preregistered 18-run study with six initialization seeds is now underway. HEART-008 is **NOT ACCEPTED / NOT PROMOTED**. The final-test partition remains untouched.
+**Status:** Generator, pure-Rust GRU, manual BPTT, bounded Adam trainer, validation-only early stopping, baselines, six-seed evaluation, and the preregistered three-split × three-initialization robustness study are implemented and CI-verified. The 24-unit GRU with fixed timestep parity now exceeds the provisional 35% **nine-run mean** floor for every task in the fixed-order seed-factorization study: ModularSum8 45.85%, AlternatingChecksum8 43.97%, RollingProductOffset8 79.44%. However, individual initialization/split combinations remain below 35% on the first two tasks, so seed robustness is not yet established and HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. The preregistered 18-run study is complete. Overall task means pass, and all six initialization-seed means pass narrowly, but the split-level AlternatingChecksum8 mean on split 77 is 33.93%, below the 35% gate. HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. HEART-008 is **NOT ACCEPTED / NOT PROMOTED**. The final-test partition remains untouched.
 
 ## Why this milestone exists
 
@@ -220,3 +220,48 @@ Before inspecting the next run's metrics, expand the factorized study to six ini
 3. For each of the six initialization seeds, each task's mean across the three data splits must be at least 35%.
 
 All three gates must pass for all three task families. Report the full 18-run per-task matrix and the min/max of the six initialization-seed means per task. If any gate fails, retain NOT ACCEPTED and do not access final-test. These thresholds do not establish external-domain generalization or device performance.
+
+## Six-initialization-seed robustness study — completed (CI run #83)
+
+Protocol: globally disjoint train/validation partitions [13, 77, 2027] × initialization seeds [0, 1, 7, 42, 2026, u64::MAX] = 18 runs. For each split, the minibatch-order stream is fixed and shared across all six initialization seeds. Model initialization varies independently. Architecture/configuration remains GRU-24 + fixed parity, 2,574 parameters, LR=0.003, WD=0.01, max 30,000 updates. Checkpoint selection uses validation only. Final-test remains unread.
+
+### Aggregate metrics
+
+| Metric | Result |
+|---|---:|
+| Mean validation CE | 0.835996 |
+| Mean validation accuracy | 53.67% |
+| ModularSum8 mean accuracy | 41.79% |
+| AlternatingChecksum8 mean accuracy | 40.03% |
+| RollingProductOffset8 mean accuracy | 79.19% |
+
+### Split-level task means
+
+| Split | ModularSum8 | AlternatingChecksum8 | RollingProductOffset8 |
+|---|---:|---:|---:|
+| 13 | 37.10% | 35.91% | 80.41% |
+| 77 | 37.64% | **33.93%** | 81.54% |
+| 2027 | 50.62% | 50.26% | 75.61% |
+
+### Initialization-seed means across all three splits
+
+| Initialization seed | ModularSum8 | AlternatingChecksum8 | RollingProductOffset8 |
+|---|---:|---:|---:|
+| 0 | 50.65% | 51.38% | 79.62% |
+| 1 | 35.60% | 35.85% | 80.56% |
+| 7 | 42.13% | 36.02% | 78.84% |
+| 42 | 45.60% | 42.89% | 76.95% |
+| 2026 | 41.31% | 37.65% | 81.76% |
+| u64::MAX | 35.42% | 36.42% | 77.40% |
+
+### Preregistered gate assessment
+
+1. **Overall per-task mean ≥35%:** PASS for all three tasks.
+2. **Each split's per-task mean ≥35%:** FAIL. Split 77 AlternatingChecksum8 = 33.93%.
+3. **Each initialization seed's per-task mean across splits ≥35%:** PASS, but the weakest values are close to the floor (ModularSum8 35.42%, AlternatingChecksum8 35.85%).
+
+Because all gates were required, the candidate **fails acceptance**. The aggregate mean is not enough to hide the split-specific weakness. No hyperparameter changes were made based on final-test; it remains untouched.
+
+CI run #83 (`49170243345`) passed format, Clippy, HEART-007/HEART-008 tests, generator smoke check, six-seed training, 18-run robustness study, HEART-007 validation diagnostics, result verification, and artifact upload. Artifact `16700261555` was inspected. Cross-split train/train, validation/validation, and train/validation sequence overlap are all zero. Report records `final_test_accessed=false`. Hosted-CI robustness runtime was 414.793 seconds; this is not a local/mobile/ARM/GPU benchmark. Selected checkpoints were mostly 28,000–30,000 updates; convergence is not established.
+
+**Decision:** HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. The remaining failure is split-specific AlternatingChecksum8 robustness; do not lower the threshold after seeing results and do not access final-test. Any next candidate must be a new validation-only experiment with a preregistered protocol.

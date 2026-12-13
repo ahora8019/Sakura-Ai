@@ -6,12 +6,12 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - Repository: `ahora8019/Sakura-Ai` (private).
 - Default branch: `main`; latest inspected HEAD: `d11e1dae577dfaa3c54c054316654069244c96da`. No changes made to `main`.
-- Active experiment branch: `experiments/heart-006-sinusoidal-gelu`; latest inspected HEAD before this entry: `a7b1e93877cda4f4ba6a7a925df5ece13b3b44d3`.
+- Active experiment branch: `experiments/heart-007-gru`; latest inspected HEAD before this worklog update: `5559ce882f61162ecd64c5d02d175d9fa129e612` (implementation) / `343f18651bee56eab425ac290d4ec30d3b4ccf67` (worklog-only commit).
 - Product direction: Rust-first, Linux primary, Windows secondary; local-first execution is the long-term goal. No mobile/GPU/SSD-as-VRAM performance qualification has been established.
 - Completed foundation milestones: HEART-001 through HEART-004 are recorded as completed in their milestone history. HEART-003 deferred Burn Flex from production based on its tiny fixed-workload comparison; pure Rust remains provisional.
 - Open milestone: HEART-005 remains **OPEN / NOT COMPLETE** because the stricter per-pattern held-out generalization gate failed. Its isolated experiments do not supersede that result.
-- Current experiment: HEART-006 sinusoidal-embedding + GELU + Xavier-initialized 15→48→6 model (1,062 parameters), Adam with configurable learning rate/decoupled weight decay, deterministic 390/96/162 train/validation/held-out split, six-seed validation-only optimizer ablation. HEART-006 is **NOT YET ACCEPTED**; no verified ablation metrics are available.
-- Current CI blocker: GitHub Actions runner allocation is blocked by account billing/spending-limit status. The latest failed jobs never started a runner; this is not evidence of a source-code failure. No tests, benchmarks, or artifacts from those blocked attempts may be claimed as executed.
+- HEART-006: sinusoidal/GELU/Xavier MLP (1,062 parameters) and optimizer ablation have verified CI/results, but HEART-006 is **NOT ACCEPTED** because the validation-selected model failed to beat the train-only CE baseline and held-out accuracy was 17.2840%.
+- Current experiment: HEART-007 compact GRU (870 parameters) on the same deterministic 390/96/162 split. Hosted CI run #7 passed Format, Clippy, tests, six-seed evaluation and artifact upload. Mean validation CE 1.44608808 / accuracy 36.6319%; seed-42 held-out accuracy 29.6296%. This is promising but **NOT ACCEPTED / NOT PROMOTED** pending BPTT gradient checks and further validation-only generalization work.
 - L0 remains incomplete. Do not modify `authority_store`, `publication`, `dataset_quality`, or `dataset_import` without explicit authorization.
 - Boundaries: keep experiments isolated; no PR, merge, production promotion, or `main` edits without explicit Product Owner approval.
 

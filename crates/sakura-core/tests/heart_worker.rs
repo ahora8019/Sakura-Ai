@@ -1,9 +1,23 @@
 use sakura_core::{
-    InMemoryEventSink, RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord, TaskStatus,
-    WorkerExecutor, WorkerRequest,
+    DecisionOutcome, DecisionReason, InMemoryEventSink, PolicyDecision, PolicyEvaluator,
+    RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord, TaskStatus, WorkerExecutor,
+    WorkerRequest,
 };
 
 use sakura_core::heart::HeartTrainer;
+
+struct AllowPolicy;
+
+impl PolicyEvaluator for AllowPolicy {
+    fn evaluate(&self, _request: &WorkerRequest) -> PolicyDecision {
+        PolicyDecision {
+            outcome: DecisionOutcome::Allow,
+            reason: DecisionReason::AuthorizedAndFeasible,
+            policy_version: "heart-test-v1".to_owned(),
+            constraints: Vec::new(),
+        }
+    }
+}
 
 fn scheduler() -> Scheduler {
     Scheduler::new(RuntimeConfig::default(), 8).unwrap()
@@ -25,7 +39,7 @@ fn run_heart(
         )
         .unwrap();
 
-    let result = executor.execute_ready(&mut scheduler, &mut sink);
+    let result = executor.execute_ready(&mut scheduler, &mut sink, &AllowPolicy);
     let output = result[0]
         .result
         .as_ref()
@@ -64,12 +78,13 @@ fn registered_heart_worker_executes_model_step_and_emits_lifecycle_events() {
 
     assert!(output.starts_with("seed=7 steps=40 loss_before="));
     assert_eq!(status, TaskStatus::Completed);
-    assert_eq!(events.len(), 2);
-    assert_eq!(events[0].kind, RuntimeEventKind::WorkerStarted);
-    assert_eq!(events[1].kind, RuntimeEventKind::TaskCompleted);
-    assert_eq!(events[0].task_id, "heart-events");
-    assert_eq!(events[0].detail, "heart.trainer");
+    assert_eq!(events.len(), 3);
+    assert_eq!(events[0].kind, RuntimeEventKind::PolicyEvaluated);
+    assert_eq!(events[1].kind, RuntimeEventKind::WorkerStarted);
+    assert_eq!(events[2].kind, RuntimeEventKind::TaskCompleted);
     assert_eq!(events[1].task_id, "heart-events");
+    assert_eq!(events[1].detail, "heart.trainer");
+    assert_eq!(events[2].task_id, "heart-events");
 }
 
 #[test]
@@ -85,7 +100,7 @@ fn invalid_request_fails_before_consuming_any_training_step() {
         )
         .unwrap();
 
-    let results = executor.execute_ready(&mut scheduler, &mut sink);
+    let results = executor.execute_ready(&mut scheduler, &mut sink, &AllowPolicy);
 
     assert_eq!(
         results[0].result.as_ref().unwrap_err().code(),
@@ -113,7 +128,7 @@ fn scheduler_step_budget_rejects_the_second_training_step() {
         )
         .unwrap();
 
-    let results = executor.execute_ready(&mut scheduler, &mut sink);
+    let results = executor.execute_ready(&mut scheduler, &mut sink, &AllowPolicy);
 
     assert_eq!(
         results[0].result.as_ref().unwrap_err().code(),

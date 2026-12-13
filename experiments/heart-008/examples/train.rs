@@ -3,8 +3,8 @@ use std::time::Instant;
 
 const SEEDS: [u64; 6] = [0, 1, 7, 42, 2026, u64::MAX];
 const BATCH_SIZE: usize = 32;
-const MAX_STEPS: u64 = 10_000;
-const EVALUATE_EVERY: u64 = 250;
+const MAX_STEPS: u64 = 30_000;
+const EVALUATE_EVERY: u64 = 500;
 const PATIENCE: usize = 8;
 const LEARNING_RATE: f64 = 3e-3;
 const WEIGHT_DECAY: f64 = 1e-2;

@@ -736,3 +736,10 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **CI update:** Dedicated GitHub Actions run #76 (ID 49044855840), commit 5e3aa18b7c5fc28b928875af74a8d991020448dd: Format passed, Clippy passed, and the complete acceptance suite passed. The six-seed/four-candidate release sweep was still running at this worklog update; no validation ranking or final-test metrics are recorded yet.
 - **Formatting history:** Run #71 and #75 stopped at rustfmt only. Their exact formatter diffs were applied; run #76 is the first run to pass Format, Clippy, and all tests.
+
+- **Run #76 artifact inspected:** artifact 16647360334 (heart-005-run-49044855840) contains the full CSV learning curves and successful validation sweep output. The sweep and upload steps succeeded; the enclosing run was later marked cancelled after a docs-only push. Run #77 is repeating the same implementation for a clean final workflow status.
+- **Validation baseline:** train-only smoothed baseline scored on validation: CE 1.82633664, accuracy 21.7949%.
+- **Mean final validation metrics (six seeds):** WD=0 → CE 4.11635604 / accuracy 60.7639%; WD=1e-5 → 4.08962121 / 60.5903%; WD=1e-4 → 3.91246948 / 59.7222%; WD=1e-3 → 3.40320193 / 63.3681%. WD=1e-3 wins the declared selection criterion, but no candidate beats baseline CE.
+- **Learning-curve finding:** every one of the 24 candidate/seed runs reached its best recorded validation CE at the first 5,000-step checkpoint. Mean best-checkpoint CE by WD: 0 → 1.96682042; 1e-5 → 1.96647015; 1e-4 → 1.96333296; 1e-3 → 1.93401582. The 100k-step endpoint is materially worse; early stopping is the most evidence-supported next experiment.
+- **Final test (selected WD=1e-3, seed 42, after selection only):** CE 3.20532461, accuracy 66.6667%; per-pattern accuracy 70.3704%, 64.8148%, 64.8148%. Test metrics did not affect candidate ranking.
+- **Conclusion:** Weight decay improved validation CE versus WD=0 but did not solve generalization or beat the train-only baseline. High accuracy paired with high CE suggests poorly calibrated/confident errors. No Grokking or production capability claim.

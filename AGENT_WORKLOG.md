@@ -1231,3 +1231,19 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Tests:** denied path verifies zero worker invocations and zero consumed steps; confirmation path verifies AwaitingConfirmation and released active slot; constrained allow verifies fail-closed behavior; HEART trainer path and ordered event sequence updated.
 - **CI:** enabled the core Rust CI workflow on `experiments/heart-007-gru`. Run `49173327282` passed Format, Clippy, and all workspace tests on commit `ec7d6787b9c4326f77e0a4b7fb7b458a34490146`. The later README/architecture/worklog edits are documentation-only. No production promotion, no main edits, and no protected learning-directory modifications.
 - **Known limitation:** policy evaluation currently occurs after the scheduler leases a task (but before any worker is selected or invoked). Constrained allow decisions are intentionally not executed until constraint propagation/enforcement exists. EventSink is still infallible and FileEventStore is not yet an EventSink adapter; that remains the next integration gap.
+
+
+### Fallible durable EventSink integration — 2026-12-14
+
+- **Contract:** changed `EventSink` to expose `next_sequence() -> Result<u64, EventSinkError>` and fallible `emit`. Sequence allocation belongs to the sink, so a newly constructed executor can continue a durable log's sequence after reopen.
+- **Durable adapter:** `FileEventStore` now implements `EventSink`; append/recovery sequence validation remains authoritative. `InMemoryEventSink` implements the same fallible sequencing contract.
+- **Executor semantics:** policy-evaluation and worker-start events must persist before worker invocation. If either pre-execution event cannot be persisted, the task is failed and the worker is not invoked. If completion persistence fails after worker execution, the task remains Completed and the executor returns `executor.event_sink_failed_after_execution` with an explicit do-not-retry warning; it does not misclassify completed side effects as failed. Worker-failure audit failures are separately surfaced.
+- **Coverage:** FileEventStore EventSink round-trip and sequence continuation after reopen; executor integration across two executor/store lifetimes; sink failure before execution blocks worker invocation; completion-audit failure leaves task Completed; prior policy deny/confirmation/constrained-policy tests remain.
+- **CI:** core Rust CI run `49174142860` passed Format, Clippy, and all workspace tests on commit `dfc8b62bca9f0230a70f1d64b760f70a3da2b9e2`.
+
+### ProcessWorker exit-status classification fix — 2026-12-14
+
+- A full-suite CI run exposed a race in `subprocess_worker_maps_nonzero_exit_to_typed_failure`: a child that exits immediately can close stdin before the writer finishes, causing `stdin_failed` to mask the more informative nonzero exit status.
+- Reordered result classification so a non-success child exit is reported as `worker_process.nonzero_exit` before a broken-pipe write result is considered. Successful child exits still surface stdin write failures.
+- The existing regression test passed in core CI run `49174142860`. This was a real adjacent runtime bug discovered during full-suite verification, not a policy/event-sink side effect.
+- No changes to `main`, no merges/PRs, no protected learning-directory edits, and L0 remains incomplete.

@@ -22,7 +22,7 @@ fn embedding_and_recurrent_gradients_match_central_finite_differences() {
     let indexes = [
         0, // token embedding
         16 * 4 + 3 * 2 + 1, // position embedding
-        16 * INPUT_EMBEDDING + 1, // task embedding
+        16 * 4 + 1, // task embedding
         16 * INPUT_EMBEDDING + 3 * 2 + 2 * HIDDEN_UNITS + 3, // update input gate
         16 * INPUT_EMBEDDING + 3 * 2 + (INPUT_EMBEDDING * HIDDEN_UNITS) + 4 * HIDDEN_UNITS + 2, // update recurrent gate
         16 * INPUT_EMBEDDING + 3 * 2 + 2 * (INPUT_EMBEDDING * HIDDEN_UNITS + HIDDEN_UNITS * HIDDEN_UNITS + HIDDEN_UNITS) + 1, // candidate bias

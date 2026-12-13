@@ -70,7 +70,6 @@ jobs:
             experiments/heart-006/examples
       - name: Upload formatted source
         if: always()
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: heart-006-formatted-source-${{ github.run_id }}

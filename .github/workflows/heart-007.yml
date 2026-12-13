@@ -47,11 +47,18 @@ jobs:
       - name: HEART-008 generator manifest smoke check
         run: cargo test --manifest-path experiments/heart-008/Cargo.toml generator_is_deterministic_and_manifest_digests_match
       - name: HEART-008 six-seed training and validation report
-        run: cargo run --release --manifest-path experiments/heart-008/Cargo.toml --example train | tee heart008-training-results.txt
+        run: cargo run --release --manifest-path experiments/heart-008/Cargo.toml --example train | tee heart008-training-results.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Four-config six-seed validation-only sweep
         run: cargo run --release --manifest-path experiments/heart-007/Cargo.toml --example hyperparameter_sweep | tee heart007-gru-results.txt
       - name: Multi-split six-seed validation robustness study
         run: cargo run --release --manifest-path experiments/heart-007/Cargo.toml --example robustness_study | tee heart007-robustness-results.txt
+      - name: Verify experiment result files
+        if: always()
+        run: |
+          for file in heart007-gru-results.txt heart007-robustness-results.txt heart008-training-results.txt; do
+            test -s "$file" || { echo "Missing or empty result file: $file"; exit 1; }
+          done
+          ls -lh heart007-gru-results.txt heart007-robustness-results.txt heart008-training-results.txt
       - name: Upload experiment results
         if: always()
         uses: actions/upload-artifact@v4
@@ -61,4 +68,5 @@ jobs:
             heart007-gru-results.txt
             heart007-robustness-results.txt
             heart008-training-results.txt
-          if-no-files-found: warn
+          if-no-files-found: error
+          compression-level: 0

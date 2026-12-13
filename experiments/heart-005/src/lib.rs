@@ -805,6 +805,107 @@ impl Heart005Model {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemperatureScalingResult {
+    pub temperature: f64,
+    pub before_cross_entropy: f64,
+    pub after_cross_entropy: f64,
+    pub before_brier_score: f64,
+    pub after_brier_score: f64,
+    pub before_ece: f64,
+    pub after_ece: f64,
+    pub accuracy: f64,
+    pub accuracy_after_scaling: f64,
+}
+
+/// Fit one scalar temperature on calibration rows only, minimizing NLL in log-temperature space.
+pub fn fit_temperature(model: &Heart005Model, rows: &[Example]) -> Result<TemperatureScalingResult, Heart005Error> {
+    if rows.is_empty() || rows.iter().any(|row| row.target as usize >= VOCABULARY_SIZE) {
+        return Err(Heart005Error::InvalidCalibrationInput);
+    }
+    let before = calibration_diagnostics(model, rows, 1.0)?;
+    let mut low = 0.05_f64.ln();
+    let mut high = 20.0_f64.ln();
+    let ratio = (5.0_f64.sqrt() - 1.0) / 2.0;
+    let mut left = high - ratio * (high - low);
+    let mut right = low + ratio * (high - low);
+    let mut left_loss = calibration_nll(model, rows, left.exp())?;
+    let mut right_loss = calibration_nll(model, rows, right.exp())?;
+    for _ in 0..96 {
+        if left_loss <= right_loss {
+            high = right;
+            right = left;
+            right_loss = left_loss;
+            left = high - ratio * (high - low);
+            left_loss = calibration_nll(model, rows, left.exp())?;
+        } else {
+            low = left;
+            left = right;
+            left_loss = right_loss;
+            right = low + ratio * (high - low);
+            right_loss = calibration_nll(model, rows, right.exp())?;
+        }
+    }
+    let temperature = ((low + high) * 0.5).exp();
+    let after = calibration_diagnostics(model, rows, temperature)?;
+    Ok(TemperatureScalingResult {
+        temperature,
+        before_cross_entropy: before.0,
+        after_cross_entropy: after.0,
+        before_brier_score: before.1,
+        after_brier_score: after.1,
+        before_ece: before.2,
+        after_ece: after.2,
+        accuracy: before.3,
+        accuracy_after_scaling: after.3,
+    })
+}
+
+fn calibration_nll(model: &Heart005Model, rows: &[Example], temperature: f64) -> Result<f64, Heart005Error> {
+    Ok(calibration_diagnostics(model, rows, temperature)?.0)
+}
+
+fn calibration_diagnostics(
+    model: &Heart005Model, rows: &[Example], temperature: f64,
+) -> Result<(f64, f64, f64, f64), Heart005Error> {
+    if rows.is_empty() || !temperature.is_finite() || !(0.05..=20.0).contains(&temperature) {
+        return Err(Heart005Error::InvalidCalibrationInput);
+    }
+    let mut nll = 0.0;
+    let mut brier = 0.0;
+    let mut correct = 0usize;
+    let mut bin_counts = [0usize; 10];
+    let mut bin_confidence = [0.0; 10];
+    let mut bin_accuracy = [0.0; 10];
+    for row in rows {
+        let probabilities = model.probabilities_at_temperature(*row, temperature)?;
+        let target = row.target as usize;
+        nll -= probabilities[target].max(1e-15).ln();
+        for class in 0..VOCABULARY_SIZE {
+            let expected = if class == target { 1.0 } else { 0.0 };
+            brier += (probabilities[class] - expected).powi(2);
+        }
+        let (predicted, confidence) = probabilities.iter().enumerate()
+            .max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, p)| (i, *p)).unwrap();
+        let is_correct = predicted == target;
+        correct += usize::from(is_correct);
+        let bin = ((confidence * 10.0) as usize).min(9);
+        bin_counts[bin] += 1;
+        bin_confidence[bin] += confidence;
+        bin_accuracy[bin] += if is_correct { 1.0 } else { 0.0 };
+    }
+    let count = rows.len() as f64;
+    let mut ece = 0.0;
+    for bin in 0..10 {
+        if bin_counts[bin] > 0 {
+            let bin_count = bin_counts[bin] as f64;
+            ece += bin_count / count
+                * (bin_accuracy[bin] / bin_count - bin_confidence[bin] / bin_count).abs();
+        }
+    }
+    Ok((nll / count, brier / count, ece, correct as f64 / count))
+}
+
 fn adam_update(
     parameters: &mut [f64],
     gradients: &[f64],

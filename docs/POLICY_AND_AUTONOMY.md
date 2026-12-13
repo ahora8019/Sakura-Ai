@@ -68,3 +68,10 @@ Policy decisions should return structured outcomes such as `allow`, `allow_with_
 - Treating owner control as permission to violate consent, privacy, or other people's rights.
 - Building a system that bypasses another service's access controls or usage restrictions.
 - Promising high-quality video generation from a small phone or an untrained model.
+
+
+## Initial executable policy implementation
+
+The core now provides a deterministic `CapabilityPolicy` implementation of the `PolicyEvaluator` contract. It uses exact, case-sensitive capability identifiers in three disjoint lists: allowed, confirmation-required, and denied. Unknown capabilities are denied by default; duplicate or overlapping rules are rejected at configuration time. There are no wildcard or prefix matches.
+
+This is an initial capability-level gate, not a complete policy engine. It does not inspect request content, infer legal status, establish identity or consent, evaluate file-path scopes, or replace each Tool's permission checks. Those controls require richer request context and specialized evaluators. A host must choose and supply the active policy explicitly; the runtime does not silently default to allow.

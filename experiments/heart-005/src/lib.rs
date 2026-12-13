@@ -154,7 +154,7 @@ impl BaselineMetrics {
                 let index = pattern.index();
                 let denominator = (totals[index] + VOCABULARY_SIZE) as f64;
                 let loss = split
-                    .held_out
+                    .validation
                     .iter()
                     .filter(|row| row.pattern == *pattern)
                     .map(|row| {
@@ -164,7 +164,7 @@ impl BaselineMetrics {
                     })
                     .sum::<f64>()
                     / split
-                        .held_out
+                        .validation
                         .iter()
                         .filter(|row| row.pattern == *pattern)
                         .count() as f64;
@@ -191,6 +191,14 @@ pub struct PatternEvaluation {
     pub training_cross_entropy: f64,
     pub held_out_cross_entropy: f64,
     pub held_out_accuracy: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ValidationEvaluation {
+    pub training_cross_entropy: f64,
+    pub validation_cross_entropy: f64,
+    pub validation_accuracy: f64,
+    pub confusion_matrix: Vec<Vec<usize>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -397,13 +405,26 @@ impl Heart005Model {
     }
 
     /// Evaluates only the validation partition; held-out examples are never read.
-    pub fn evaluate_validation(&self, split: &DatasetSplit) -> Evaluation {
-        let validation_view = DatasetSplit {
-            train: split.train.clone(),
-            validation: Vec::new(),
-            held_out: split.validation.clone(),
-        };
-        self.evaluate_rows(&validation_view)
+    pub fn evaluate_validation(&self, split: &DatasetSplit) -> ValidationEvaluation {
+        let validation_cross_entropy =
+            mean_loss(&split.validation, |row| self.probabilities(*row));
+        let correct = split
+            .validation
+            .iter()
+            .filter(|row| self.predict(**row) == row.target)
+            .count();
+        let validation_accuracy = correct as f64 / split.validation.len() as f64;
+        let mut confusion_matrix = vec![vec![0usize; VOCABULARY_SIZE]; VOCABULARY_SIZE];
+        for row in &split.validation {
+            let predicted = self.predict(*row);
+            confusion_matrix[row.target as usize][predicted as usize] += 1;
+        }
+        ValidationEvaluation {
+            training_cross_entropy: mean_loss(&split.train, |row| self.probabilities(*row)),
+            validation_cross_entropy,
+            validation_accuracy,
+            confusion_matrix,
+        }
     }
 
     /// Final test evaluation. Use only after selecting hyperparameters on validation.

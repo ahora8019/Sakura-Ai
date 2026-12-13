@@ -249,7 +249,7 @@ mod tests {
 }
 
 mod model;
-pub use model::{Heart008Model, ModelError};
+pub use model::{Heart008Model, Metrics, ModelError, TrainingConfig};
 
 #[cfg(test)]
 mod model_tests;

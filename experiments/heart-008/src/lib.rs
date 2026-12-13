@@ -110,7 +110,7 @@ pub fn generate_partition(seed: u64) -> Result<(Partition, PartitionManifest), &
             let remainder = spec.count % (MAX_SEQUENCE_LEN - MIN_SEQUENCE_LEN + 1);
             let mut local_index = 0usize;
             for length in MIN_SEQUENCE_LEN..=MAX_SEQUENCE_LEN {
-                let quota = per_length + usize::from(length - MIN_SEQUENCE_LEN < remainder);
+                let quota = per_length + if length - MIN_SEQUENCE_LEN < remainder { 1 } else { 0 };
                 let mut accepted = 0usize;
                 let mut attempts = 0usize;
                 while accepted < quota {

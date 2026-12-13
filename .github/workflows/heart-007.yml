@@ -1,0 +1,46 @@
+name: HEART-007 GRU Experiment
+
+on:
+  push:
+    branches: [experiments/heart-007-gru]
+    paths:
+      - "experiments/heart-007/**"
+      - ".github/workflows/heart-007.yml"
+  pull_request:
+    branches: [experiments/heart-007-gru]
+    paths:
+      - "experiments/heart-007/**"
+      - ".github/workflows/heart-007.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heart-007-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gru-experiment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format
+        run: |
+          cargo fmt --manifest-path experiments/heart-007/Cargo.toml --all
+          cargo fmt --manifest-path experiments/heart-007/Cargo.toml --all -- --check
+      - name: Clippy
+        run: cargo clippy --manifest-path experiments/heart-007/Cargo.toml --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --manifest-path experiments/heart-007/Cargo.toml --all-targets
+      - name: Six-seed recurrent evaluation
+        run: cargo run --release --manifest-path experiments/heart-007/Cargo.toml --example evaluation | tee heart007-gru-results.txt
+      - name: Upload experiment results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart-007-gru-results-${{ github.run_id }}
+          path: heart007-gru-results.txt
+          if-no-files-found: warn

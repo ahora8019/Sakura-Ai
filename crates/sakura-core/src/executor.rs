@@ -288,7 +288,10 @@ impl WorkerExecutor {
                 &decision_detail,
             ) {
                 let _ = scheduler.fail(&task_id, failure.message());
-                results.push(WorkerExecution { task_id, result: Err(failure) });
+                results.push(WorkerExecution {
+                    task_id,
+                    result: Err(failure),
+                });
                 continue;
             }
 
@@ -304,7 +307,10 @@ impl WorkerExecutor {
                 );
                 let _ = scheduler.fail(&task_id, failure.message());
                 let _ = self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
-                results.push(WorkerExecution { task_id, result: Err(failure) });
+                results.push(WorkerExecution {
+                    task_id,
+                    result: Err(failure),
+                });
                 continue;
             }
 
@@ -353,8 +359,16 @@ impl WorkerExecutor {
                         "runtime cannot enforce constrained policy decisions yet",
                     );
                     let _ = scheduler.fail(&task_id, failure.message());
-                    let _ = self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, failure.message());
-                    results.push(WorkerExecution { task_id, result: Err(failure) });
+                    let _ = self.emit(
+                        sink,
+                        &task_id,
+                        RuntimeEventKind::TaskFailed,
+                        failure.message(),
+                    );
+                    results.push(WorkerExecution {
+                        task_id,
+                        result: Err(failure),
+                    });
                     continue;
                 }
                 crate::DecisionOutcome::Allow | crate::DecisionOutcome::AllowWithConstraints => {}

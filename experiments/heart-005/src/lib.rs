@@ -69,12 +69,21 @@ pub struct ValidationPartitions {
     pub calibration: Vec<Example>,
 }
 
-pub fn split_validation_for_calibration(split: &DatasetSplit) -> Result<ValidationPartitions, Heart005Error> {
+pub fn split_validation_for_calibration(
+    split: &DatasetSplit,
+) -> Result<ValidationPartitions, Heart005Error> {
     let mut early_stopping = Vec::with_capacity(48);
     let mut calibration = Vec::with_capacity(48);
     for pattern in PatternId::ALL {
-        let rows: Vec<_> = split.validation.iter().copied().filter(|row| row.pattern == pattern).collect();
-        if rows.len() != 32 { return Err(Heart005Error::InvalidCalibrationInput); }
+        let rows: Vec<_> = split
+            .validation
+            .iter()
+            .copied()
+            .filter(|row| row.pattern == pattern)
+            .collect();
+        if rows.len() != 32 {
+            return Err(Heart005Error::InvalidCalibrationInput);
+        }
         early_stopping.extend_from_slice(&rows[..16]);
         calibration.extend_from_slice(&rows[16..]);
     }
@@ -82,7 +91,10 @@ pub fn split_validation_for_calibration(split: &DatasetSplit) -> Result<Validati
     let mut calibration_rng = DeterministicRng::new(0x5445_4D50_4552_4154);
     shuffle(&mut early_stopping, &mut selection_rng);
     shuffle(&mut calibration, &mut calibration_rng);
-    Ok(ValidationPartitions { early_stopping, calibration })
+    Ok(ValidationPartitions {
+        early_stopping,
+        calibration,
+    })
 }
 
 impl DatasetSplit {
@@ -440,12 +452,18 @@ impl Heart005Model {
         logits
     }
 
-    pub fn probabilities_at_temperature(&self, example: Example, temperature: f64) -> Result<[f64; VOCABULARY_SIZE], Heart005Error> {
+    pub fn probabilities_at_temperature(
+        &self,
+        example: Example,
+        temperature: f64,
+    ) -> Result<[f64; VOCABULARY_SIZE], Heart005Error> {
         if !temperature.is_finite() || !(0.05..=20.0).contains(&temperature) {
             return Err(Heart005Error::InvalidCalibrationInput);
         }
         let mut logits = self.logits(example);
-        for value in &mut logits { *value /= temperature; }
+        for value in &mut logits {
+            *value /= temperature;
+        }
         Ok(softmax(logits))
     }
 
@@ -819,8 +837,15 @@ pub struct TemperatureScalingResult {
 }
 
 /// Fit one scalar temperature on calibration rows only, minimizing NLL in log-temperature space.
-pub fn fit_temperature(model: &Heart005Model, rows: &[Example]) -> Result<TemperatureScalingResult, Heart005Error> {
-    if rows.is_empty() || rows.iter().any(|row| row.target as usize >= VOCABULARY_SIZE) {
+pub fn fit_temperature(
+    model: &Heart005Model,
+    rows: &[Example],
+) -> Result<TemperatureScalingResult, Heart005Error> {
+    if rows.is_empty()
+        || rows
+            .iter()
+            .any(|row| row.target as usize >= VOCABULARY_SIZE)
+    {
         return Err(Heart005Error::InvalidCalibrationInput);
     }
     let before = calibration_diagnostics(model, rows, 1.0)?;
@@ -850,7 +875,11 @@ pub fn fit_temperature(model: &Heart005Model, rows: &[Example]) -> Result<Temper
     evaluate_temperature(model, rows, temperature)
 }
 
-pub fn evaluate_temperature(model: &Heart005Model, rows: &[Example], temperature: f64) -> Result<TemperatureScalingResult, Heart005Error> {
+pub fn evaluate_temperature(
+    model: &Heart005Model,
+    rows: &[Example],
+    temperature: f64,
+) -> Result<TemperatureScalingResult, Heart005Error> {
     let before = calibration_diagnostics(model, rows, 1.0)?;
     let after = calibration_diagnostics(model, rows, temperature)?;
     Ok(TemperatureScalingResult {
@@ -866,12 +895,18 @@ pub fn evaluate_temperature(model: &Heart005Model, rows: &[Example], temperature
     })
 }
 
-fn calibration_nll(model: &Heart005Model, rows: &[Example], temperature: f64) -> Result<f64, Heart005Error> {
+fn calibration_nll(
+    model: &Heart005Model,
+    rows: &[Example],
+    temperature: f64,
+) -> Result<f64, Heart005Error> {
     Ok(calibration_diagnostics(model, rows, temperature)?.0)
 }
 
 fn calibration_diagnostics(
-    model: &Heart005Model, rows: &[Example], temperature: f64,
+    model: &Heart005Model,
+    rows: &[Example],
+    temperature: f64,
 ) -> Result<(f64, f64, f64, f64), Heart005Error> {
     if rows.is_empty() || !temperature.is_finite() || !(0.05..=20.0).contains(&temperature) {
         return Err(Heart005Error::InvalidCalibrationInput);
@@ -890,8 +925,12 @@ fn calibration_diagnostics(
             let expected = if class == target { 1.0 } else { 0.0 };
             brier += (probabilities[class] - expected).powi(2);
         }
-        let (predicted, confidence) = probabilities.iter().enumerate()
-            .max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, p)| (i, *p)).unwrap();
+        let (predicted, confidence) = probabilities
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.total_cmp(b.1))
+            .map(|(i, p)| (i, *p))
+            .unwrap();
         let is_correct = predicted == target;
         correct += usize::from(is_correct);
         let bin = ((confidence * 10.0) as usize).min(9);

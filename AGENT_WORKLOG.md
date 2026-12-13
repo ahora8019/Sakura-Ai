@@ -885,3 +885,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Code review:** Static review of the optimizer config, model update path, tests, and ablation protocol did not reveal a demonstrated compile-time defect. This is not a substitute for executing Cargo. The optimizer ablation has no verified metrics yet.
 - **Next gate:** Restore GitHub-hosted runner availability or obtain the exact annotation in the GitHub Actions UI, then rerun the existing workflow. Only after a real runner executes all steps and the artifact is inspected may the optimizer sweep be accepted.
 - **Boundaries:** No `main` edits, no HEART-005 edits, no production promotion, no PR/merge, no L0 changes.
+
+
+### HEART-006-D — Full isolated-source and workflow audit — 2026-12-13
+
+- **Reviewed exact branch snapshot:** `2cb58ec0b98520bbe60eedeb5f3948e6b8d3a22e`.
+- **Files reviewed:** HEART-006 Cargo manifest, numerical primitives, model/optimizer, all three integration/unit test files, early-stopping example, optimizer-ablation example, and the complete HEART-006 GitHub Actions workflow.
+- **Workflow finding:** `runs-on: ubuntu-latest`, workflow event/path filters, step ordering, and read-only contents permission are structurally valid for this workflow. The artifact upload is post-test reporting and does not grant runner provisioning. The workflow has `workflow_dispatch` enabled, but the available GitHub connector does not expose a dispatch action.
+- **Source review:** The sinusoidal embedding, GELU derivative, stable softmax, Xavier normal sampler, Adam bias correction, batch-gradient averaging, deterministic stratified split, and validation-only candidate selection were checked against their implementation. No definite mathematical or Rust source defect was established from static inspection.
+- **Coverage gaps noted:** Public `Example` values permit construction of invalid targets; the forward path rejects them, but direct tests do not explicitly assert this. The numerical test suite could also add broader finite-difference checks and explicit Xavier edge cases. These are test-hardening opportunities, not a proven cause of the CI failures.
+- **CI root cause reaffirmed:** Failed jobs terminate with `runner_id=0` and zero steps; the successful historical run #22 used an actual hosted runner and completed all steps. The latest failed attempts therefore cannot establish a source compile/test regression.
+- **External blocker:** Exact GitHub runner-provisioning annotation is not accessible through the connected GitHub API surface. Browser inspection is unavailable in this execution context. Owner must inspect the run's **Annotations** / failure detail in GitHub Actions, or restore hosted-runner availability.
+- **No code/workflow behavior changed in this audit.** Do not weaken CI, skip checks, or claim HEART-006 verified until a real runner executes the workflow and the optimizer-ablation artifact is reviewed.

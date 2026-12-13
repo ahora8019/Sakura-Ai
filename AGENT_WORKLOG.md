@@ -1257,3 +1257,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Tests:** exact allow, unknown default-deny, explicit deny, confirmation, case sensitivity, invalid/duplicate/conflicting configuration, and end-to-end scheduler→policy→worker behavior. The integration test proves denied and confirmation tasks never invoke the worker while an allowed capability does.
 - **CI:** core Rust CI run `49174852554` passed Format, Clippy, and all workspace tests on commit `f3dc688eda1996fd54f591deff6c9517e2b8035e`. Subsequent change `41d27bf8122b6868551ccf44a5d03f2438a1c57a` updates roadmap documentation only.
 - **Current policy integration status:** mandatory evaluator + concrete default-deny capability evaluator + fallible durable event sink are now connected in the synchronous WorkerExecutor path. Agent orchestration and trusted event-to-learning projection remain separate open integrations.
+
+
+### Capability policy end-to-end verification — 2026-12-14
+
+- Added a real scheduler→CapabilityPolicy→WorkerExecutor integration test with concurrency fixed at one: explicit deny transitions directly to Failed, confirmation transitions to AwaitingConfirmation, and only the allowlisted capability invokes the worker. Invocation count is exactly one.
+- Added stable `capability_allowed` reason code. This avoids claiming `authorized_and_feasible` when the initial capability policy has not evaluated resource feasibility.
+- CI run `49174852554` passed Format, Clippy, and all workspace tests on commit `f3dc688eda1996fd54f591deff6c9517e2b8035e`. Roadmap documentation update followed in commit `41d27bf8122b6868551ccf44a5d03f2438a1c57a`.

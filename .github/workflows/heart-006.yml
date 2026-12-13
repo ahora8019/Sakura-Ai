@@ -48,7 +48,7 @@ jobs:
         run: |
           tar -czf heart006-formatted-source.tar.gz \
             experiments/heart-006/src \
-            experiments/heart-006/tests
+            experiments/heart-006/tests \
             experiments/heart-006/examples
       - name: Upload formatted source
         if: always()

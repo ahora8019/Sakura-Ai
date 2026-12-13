@@ -1,5 +1,12 @@
+use std::sync::{
+    atomic::{AtomicU32, Ordering},
+    Arc,
+};
+
 use sakura_core::{
-    CapabilityPolicy, DecisionOutcome, DecisionReason, PolicyEvaluator, WorkerRequest,
+    CapabilityPolicy, DecisionOutcome, DecisionReason, InMemoryEventSink, PolicyEvaluator,
+    RuntimeConfig, Scheduler, TaskRecord, TaskStatus, Worker, WorkerDescriptor, WorkerExecutor,
+    WorkerFailure, WorkerRequest,
 };
 
 fn policy() -> CapabilityPolicy {
@@ -84,4 +91,84 @@ fn policy_configuration_rejects_duplicates_and_conflicting_rules() {
     )
     .unwrap_err();
     assert_eq!(conflict.code(), "policy.conflicting_rules");
+}
+
+struct CountingWorker(Arc<AtomicU32>);
+
+impl Worker for CountingWorker {
+    fn descriptor(&self) -> WorkerDescriptor {
+        WorkerDescriptor::new(
+            "policy-test-worker",
+            vec![
+                "text.transform".to_owned(),
+                "file.publish".to_owned(),
+                "system.erase".to_owned(),
+            ],
+        )
+    }
+
+    fn execute(&mut self, request: WorkerRequest) -> Result<String, WorkerFailure> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        Ok(format!("executed:{}", request.capability))
+    }
+}
+
+#[test]
+fn capability_policy_controls_real_worker_dispatch_end_to_end() {
+    let policy = CapabilityPolicy::new(
+        "policy-v1",
+        vec!["text.transform".to_owned()],
+        vec!["file.publish".to_owned()],
+        vec!["system.erase".to_owned()],
+    )
+    .unwrap();
+    let mut scheduler = Scheduler::new(RuntimeConfig::default(), 8).unwrap();
+    let mut executor = WorkerExecutor::new();
+    let mut events = InMemoryEventSink::default();
+    let invocations = Arc::new(AtomicU32::new(0));
+    executor
+        .register(Box::new(CountingWorker(Arc::clone(&invocations))))
+        .unwrap();
+    scheduler
+        .submit_work(
+            TaskRecord::new("denied", 2).unwrap(),
+            WorkerRequest::new("system.erase", "all"),
+        )
+        .unwrap();
+    scheduler
+        .submit_work(
+            TaskRecord::new("confirmation", 2).unwrap(),
+            WorkerRequest::new("file.publish", "release"),
+        )
+        .unwrap();
+    scheduler
+        .submit_work(
+            TaskRecord::new("allowed", 2).unwrap(),
+            WorkerRequest::new("text.transform", "hello"),
+        )
+        .unwrap();
+
+    let denied = executor.execute_ready(&mut scheduler, &mut events, &policy);
+    let confirmation = executor.execute_ready(&mut scheduler, &mut events, &policy);
+    let allowed = executor.execute_ready(&mut scheduler, &mut events, &policy);
+
+    assert_eq!(denied[0].result.as_ref().unwrap_err().code(), "policy.denied");
+    assert_eq!(
+        scheduler.task("denied").unwrap().status(),
+        TaskStatus::Failed
+    );
+    assert_eq!(
+        confirmation[0].result.as_ref().unwrap_err().code(),
+        "policy.needs_confirmation"
+    );
+    assert_eq!(
+        scheduler.task("confirmation").unwrap().status(),
+        TaskStatus::AwaitingConfirmation
+    );
+    assert_eq!(allowed[0].result, Ok("executed:text.transform".to_owned()));
+    assert_eq!(
+        scheduler.task("allowed").unwrap().status(),
+        TaskStatus::Completed
+    );
+    assert_eq!(invocations.load(Ordering::SeqCst), 1);
 }

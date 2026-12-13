@@ -34,10 +34,11 @@ impl CapabilityPolicy {
         let confirmation_capabilities = collect_capabilities(confirmation_capabilities)?;
         let denied_capabilities = collect_capabilities(denied_capabilities)?;
 
-        for capability in allowed_capabilities
+        if let Some(capability) = allowed_capabilities
             .intersection(&confirmation_capabilities)
             .chain(allowed_capabilities.intersection(&denied_capabilities))
             .chain(confirmation_capabilities.intersection(&denied_capabilities))
+            .next()
         {
             return Err(PolicyConfigurationError::ConflictingRules {
                 capability: capability.clone(),

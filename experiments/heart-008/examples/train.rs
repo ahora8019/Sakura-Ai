@@ -125,7 +125,7 @@ fn train_one(seed: u64, train: &[Example], validation: &[Example], config: Train
         model.train_batch(&batch).expect("bounded batch update");
         cursor += BATCH_SIZE;
 
-        if model.training_steps() % EVALUATE_EVERY == 0 {
+        if model.training_steps().is_multiple_of(EVALUATE_EVERY) {
             let current = score(&model, validation);
             if current.loss + 1e-5 < best.loss {
                 best = current;

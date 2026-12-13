@@ -1,4 +1,4 @@
-use heart006_experiment::{split_dataset, PatternId, MAX_TRAINING_STEPS as _};
+use heart006_experiment::{split_dataset, PatternId};
 use heart007_gru_experiment::{Heart007Model, TrainingConfig, MAX_TRAINING_STEPS};
 use std::time::Instant;
 

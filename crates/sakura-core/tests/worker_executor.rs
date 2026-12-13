@@ -1,5 +1,6 @@
 use sakura_core::{
-    DecisionOutcome, DecisionReason, EventSink, EventSinkError, InMemoryEventSink, PolicyDecision,
+    DecisionOutcome, DecisionReason, EventSink, EventSinkError, FileEventStore, InMemoryEventSink,
+    PolicyDecision,
     PolicyEvaluator, RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord, TaskStatus, Worker,
     WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
 };
@@ -441,4 +442,93 @@ fn event_sink_failure_before_dispatch_prevents_worker_execution() {
         TaskStatus::Failed
     );
     assert_eq!(scheduler.task("sink-failure").unwrap().steps_used(), 0);
+}
+
+#[test]
+fn executor_persists_events_and_continues_sequence_after_store_reopen() {
+    use std::fs;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "sakura-executor-event-sink-{}-{nonce}.events",
+        std::process::id()
+    ));
+
+    {
+        let mut scheduler = scheduler();
+        let mut executor = WorkerExecutor::new();
+        let mut store = FileEventStore::open(&path).unwrap();
+        executor.register(Box::new(EchoWorker)).unwrap();
+        scheduler
+            .submit_work(task("durable-first"), request("text.transform", "first"))
+            .unwrap();
+        let results = executor.execute_ready(&mut scheduler, &mut store, &AllowPolicy);
+        assert_eq!(results[0].result, Ok("echo: first".to_owned()));
+        assert_eq!(store.events().len(), 3);
+    }
+
+    {
+        let mut scheduler = scheduler();
+        let mut executor = WorkerExecutor::new();
+        let mut store = FileEventStore::open(&path).unwrap();
+        executor.register(Box::new(EchoWorker)).unwrap();
+        scheduler
+            .submit_work(task("durable-second"), request("text.transform", "second"))
+            .unwrap();
+        let results = executor.execute_ready(&mut scheduler, &mut store, &AllowPolicy);
+        assert_eq!(results[0].result, Ok("echo: second".to_owned()));
+        assert_eq!(store.events().len(), 6);
+        assert_eq!(store.events()[3].sequence, 4);
+        assert_eq!(store.events()[5].sequence, 6);
+    }
+
+    let recovered = FileEventStore::open(&path).unwrap();
+    assert_eq!(recovered.events().len(), 6);
+    fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn completion_audit_failure_does_not_reclassify_completed_task_as_failed() {
+    struct FailCompletionSink {
+        events: Vec<sakura_core::RuntimeEvent>,
+    }
+    impl EventSink for FailCompletionSink {
+        fn next_sequence(&self) -> Result<u64, EventSinkError> {
+            self.events
+                .last()
+                .map_or(Some(1), |event| event.sequence.checked_add(1))
+                .ok_or_else(|| EventSinkError::new("test.sequence_overflow", "overflow"))
+        }
+        fn emit(&mut self, event: sakura_core::RuntimeEvent) -> Result<(), EventSinkError> {
+            if event.kind == RuntimeEventKind::TaskCompleted {
+                return Err(EventSinkError::new("test.disk_full", "cannot persist completion"));
+            }
+            self.events.push(event);
+            Ok(())
+        }
+    }
+
+    let mut scheduler = scheduler();
+    let mut executor = WorkerExecutor::new();
+    let mut sink = FailCompletionSink { events: Vec::new() };
+    executor.register(Box::new(EchoWorker)).unwrap();
+    scheduler
+        .submit_work(task("completion-audit"), request("text.transform", "payload"))
+        .unwrap();
+
+    let results = executor.execute_ready(&mut scheduler, &mut sink, &AllowPolicy);
+
+    assert_eq!(
+        results[0].result.as_ref().unwrap_err().code(),
+        "executor.event_sink_failed_after_execution"
+    );
+    assert_eq!(
+        scheduler.task("completion-audit").unwrap().status(),
+        TaskStatus::Completed
+    );
+    assert_eq!(scheduler.task("completion-audit").unwrap().steps_used(), 1);
 }

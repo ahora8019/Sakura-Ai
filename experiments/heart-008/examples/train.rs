@@ -1,4 +1,4 @@
-use heart008_benchmark::{generate_partition, Example, Heart008Model, Metrics, Task, TrainingConfig, MAX_SEQUENCE_LEN, MIN_SEQUENCE_LEN, OUTPUT_CLASSES, VOCAB_SIZE};
+use heart008_benchmark::{generate_partition, Example, Heart008Model, Task, TrainingConfig, MAX_SEQUENCE_LEN, MIN_SEQUENCE_LEN, OUTPUT_CLASSES, VOCAB_SIZE};
 use std::time::Instant;
 
 const SEEDS: [u64; 6] = [0, 1, 7, 42, 2026, u64::MAX];

@@ -908,3 +908,20 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Workflow diagnosis:** GitHub reported: “The job was not started because recent account payments have failed or your spending limit needs to be increased.” The runner is therefore blocked before any workflow step executes. Fix account billing/spending limit before attempting a fresh Actions run; do not repeatedly rerun while blocked.
 - **Verification boundary:** No Rust toolchain is available in this session, and no hosted runner was allocated. Format, Clippy, tests, optimizer ablation, benchmark, and artifact upload remain **UNVERIFIED** for this branch head.
 - **Next engineering sequence:** (1) resolve GitHub Actions billing; (2) add the API/numerical hardening tests test-first; (3) run Format, Clippy, all tests and inspect actual logs; (4) execute the six-seed/four-config validation ablation; (5) inspect held-out results once for the predeclared seed/config protocol; (6) accept or reject HEART-006 based on declared gates. Do not tune against held-out data or promote an unqualified model.
+
+
+### HEART-006 — first complete hosted run and measured outcome — 2026-12-13
+
+- **Run:** Dedicated GitHub Actions run #33, ID `49152220457`, on code/workflow commit `7490040e7919f7c68d1e0cb377e86fa301c60156`; job conclusion **success**. The account billing/spending-limit blocker is cleared sufficiently for this run to allocate a hosted runner.
+- **CI gates:** Rust toolchain setup, environment capture, Format, Clippy, all experiment tests, six-seed early-stopping evaluation, four-candidate optimizer ablation, result packaging, and artifact upload all completed successfully.
+- **Artifact:** `heart-006-formatted-source-49152220457`, ID `16691784479`, 11,733 bytes. Downloaded and inspected; it contains the formatted-source archive and both raw evaluation outputs.
+- **Early-stopping result:** Validation train-only baseline CE = 1.82633664. With LR=1e-2 / WD=1e-3, mean best validation CE across six seeds = 2.93623114 and mean accuracy = 21.0069%; best checkpoint was step 1,000 for every seed. Seed-42 held-out CE = 2.80361312, accuracy = 29.0123%. This configuration is substantially worse than the validation baseline.
+- **Optimizer ablation:** Four fixed candidates × six seeds completed. Mean validation CE / accuracy:
+  - LR=1e-2, WD=1e-3: 2.93623114 / 21.0069%.
+  - LR=1e-3, WD=1e-3: 1.97252825 / 14.9306%.
+  - LR=1e-3, WD=1e-2: 1.97064586 / 14.9306%.
+  - LR=3e-4, WD=1e-2: **1.87045175 / 18.2292%** (selected by validation CE).
+- **Held-out once:** The validation-selected LR=3e-4 / WD=1e-2 candidate, seed 42, scored held-out CE 1.89519237 and accuracy 17.2840%. Per-pattern accuracies: ModularSum 14.8148%, ModularProductOffset 18.5185%, FoldedXor 18.5185%.
+- **Decision:** The run and all code-quality/test gates are GREEN, but HEART-006 is **NOT ACCEPTED**. The selected candidate's mean validation CE (1.87045175) still fails to beat the train-only baseline (1.82633664); its one-time held-out accuracy is only 17.2840%. A successful workflow is not evidence that the model learned the task adequately.
+- **Next engineering action:** Preserve the fixed held-out partition and do not tune against it. Investigate the model/data/optimization mismatch using train/validation diagnostics, check baseline accuracy and per-pattern validation metrics, and formulate a new hypothesis before changing architecture or training protocol. Add the previously identified public-input and numerical edge-case tests test-first. Do not silently relax the baseline gate.
+- **Boundaries:** No production promotion, PR, merge, `main` changes, L0 changes, external data, or mobile/GPU qualification.

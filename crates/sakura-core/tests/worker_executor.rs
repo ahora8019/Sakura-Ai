@@ -247,7 +247,8 @@ fn event_sink_trait_accepts_runtime_events() {
         "manual",
         RuntimeEventKind::TaskAccepted,
         "accepted",
-    ));
+    ))
+    .unwrap();
 
     assert_eq!(sink.events().len(), 1);
     assert_eq!(sink.events()[0].task_id, "manual");
@@ -401,8 +402,8 @@ fn event_sink_failure_before_dispatch_prevents_worker_execution() {
 
     struct FailingSink;
     impl EventSink for FailingSink {
-        fn next_sequence(&self) -> u64 {
-            1
+        fn next_sequence(&self) -> Result<u64, EventSinkError> {
+            Ok(1)
         }
         fn emit(&mut self, _event: sakura_core::RuntimeEvent) -> Result<(), EventSinkError> {
             Err(EventSinkError::new("test.sink_failure", "disk unavailable"))

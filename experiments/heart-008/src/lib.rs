@@ -248,5 +248,7 @@ mod tests {
     }
 }
 
+mod model;
+
 #[cfg(test)]
 mod model_tests;

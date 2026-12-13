@@ -7,8 +7,29 @@ const EVALUATION_INTERVAL: u32 = 1_000;
 const PATIENCE: u32 = 5;
 const MIN_DELTA: f64 = 1e-4;
 
+fn training_only_baseline_ce(split: &heart006_experiment::DatasetSplit) -> f64 {
+    let mut total = 0.0;
+    for pattern in heart006_experiment::PatternId::ALL {
+        let mut counts = [0usize; 6];
+        let mut training_count = 0usize;
+        for row in &split.train {
+            if row.pattern == pattern {
+                counts[row.target as usize] += 1;
+                training_count += 1;
+            }
+        }
+        let rows: Vec<_> = split.validation.iter().filter(|row| row.pattern == pattern).collect();
+        let denominator = (training_count + 6) as f64;
+        let loss = rows.iter().map(|row| -((counts[row.target as usize] + 1) as f64 / denominator).ln()).sum::<f64>()
+            / rows.len() as f64;
+        total += loss;
+    }
+    total / 3.0
+}
+
 fn main() {
     let split = split_dataset(42).expect("deterministic dataset split");
+    println!("validation_train_only_baseline,cross_entropy={:.8}", training_only_baseline_ce(&split));
     println!(
         "partition,train={},validation={},held_out={}",
         split.train.len(), split.validation.len(), split.held_out.len()

@@ -36,7 +36,7 @@ A modular Rust workspace with explicit interfaces. Start as a small, testable co
 
 The policy engine should return a structured decision: `allow`, `allow_with_constraints`, `needs_confirmation`, or `deny`. Each result includes a stable reason code, policy version, and optional constraints. Product preferences are configurable by the Product Owner; applicable legal, consent, privacy, security, and rights constraints are not overridden by a creative profile.
 
-A refusal must identify its actual reason. The system must distinguish policy denial from missing capability, unavailable resources, missing authorization, and technical/provider failure. Core policy evaluation must not be delegated to a third-party model provider. When a request is allowed and feasible, the runtime should execute it rather than return instructions in place of the requested result.
+A refusal must identify its actual reason. The system must distinguish policy denial from missing capability, unavailable resources, missing authorization, and technical/provider failure. Core policy evaluation must not be delegated to a third-party model provider. When a request is allowed and feasible, the runtime should execute it rather than return instructions in place of the requested result. The initial `CapabilityPolicy` implementation uses exact, disjoint allow/confirmation/deny capability lists and defaults unknown capabilities to deny. It is intentionally only a capability-level gate; it does not replace content-aware legal/consent/security evaluation or Tool permission scopes.
 
 ## Module contracts
 

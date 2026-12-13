@@ -1,6 +1,7 @@
 use heart005_experiment::{
-    encode_features, generate_dataset, split_dataset, BaselineMetrics, Heart005Error, Heart005Model, PatternId,
-    MAX_TRAINING_STEPS, PARAMETER_COUNT, ACTIVATION_NAME, OPTIMIZER_NAME, LEARNING_RATE, WEIGHT_DECAY,
+    encode_features, generate_dataset, split_dataset, BaselineMetrics, Heart005Error,
+    Heart005Model, PatternId, ACTIVATION_NAME, LEARNING_RATE, MAX_TRAINING_STEPS,
+    OPTIMIZER_NAME, PARAMETER_COUNT, WEIGHT_DECAY,
 };
 use std::collections::HashSet;
 use tempfile::tempdir;
@@ -11,7 +12,12 @@ const SEEDS: [u64; 6] = [0, 1, 7, 42, 2026, u64::MAX];
 fn one_hot_encoding_has_exact_pattern_and_symbol_positions() {
     let example = generate_dataset()
         .into_iter()
-        .find(|row| row.pattern == PatternId::ModularProductOffset && row.x == 2 && row.y == 4 && row.z == 1)
+        .find(|row| {
+            row.pattern == PatternId::ModularProductOffset
+                && row.x == 2
+                && row.y == 4
+                && row.z == 1
+        })
         .expect("example exists");
     let features = encode_features(example);
     assert_eq!(features.len(), 21);

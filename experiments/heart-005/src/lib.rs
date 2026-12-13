@@ -315,7 +315,8 @@ impl Heart005Model {
     }
 
     pub fn train(&mut self, split: &DatasetSplit, steps: u32) -> Result<(), Heart005Error> {
-        self.train_with_weight_decay(split, steps, self.weight_decay)
+        let weight_decay = self.weight_decay;
+        self.train_with_weight_decay(split, steps, weight_decay)
     }
 
     pub fn train_with_weight_decay(

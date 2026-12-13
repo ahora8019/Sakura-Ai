@@ -18,9 +18,16 @@ fn training_only_baseline_ce(split: &heart006_experiment::DatasetSplit) -> f64 {
                 training_count += 1;
             }
         }
-        let rows: Vec<_> = split.validation.iter().filter(|row| row.pattern == pattern).collect();
+        let rows: Vec<_> = split
+            .validation
+            .iter()
+            .filter(|row| row.pattern == pattern)
+            .collect();
         let denominator = (training_count + 6) as f64;
-        let loss = rows.iter().map(|row| -((counts[row.target as usize] + 1) as f64 / denominator).ln()).sum::<f64>()
+        let loss = rows
+            .iter()
+            .map(|row| -((counts[row.target as usize] + 1) as f64 / denominator).ln())
+            .sum::<f64>()
             / rows.len() as f64;
         total += loss;
     }
@@ -29,10 +36,15 @@ fn training_only_baseline_ce(split: &heart006_experiment::DatasetSplit) -> f64 {
 
 fn main() {
     let split = split_dataset(42).expect("deterministic dataset split");
-    println!("validation_train_only_baseline,cross_entropy={:.8}", training_only_baseline_ce(&split));
+    println!(
+        "validation_train_only_baseline,cross_entropy={:.8}",
+        training_only_baseline_ce(&split)
+    );
     println!(
         "partition,train={},validation={},held_out={}",
-        split.train.len(), split.validation.len(), split.held_out.len()
+        split.train.len(),
+        split.validation.len(),
+        split.held_out.len()
     );
     println!("curve,seed,step,train_ce,validation_ce,validation_accuracy");
 
@@ -51,7 +63,8 @@ fn main() {
         let mut step = 0;
 
         while step < MAX_TRAINING_STEPS {
-            model.train(&split, EVALUATION_INTERVAL)
+            model
+                .train(&split, EVALUATION_INTERVAL)
                 .expect("training remains within step budget");
             step += EVALUATION_INTERVAL;
             let train = model.evaluate(&split.train);
@@ -69,7 +82,9 @@ fn main() {
             } else {
                 stale += 1;
             }
-            if stale >= PATIENCE { break; }
+            if stale >= PATIENCE {
+                break;
+            }
         }
 
         let selected = best_model.expect("at least one validation checkpoint");
@@ -81,7 +96,9 @@ fn main() {
         validation_loss_sum += metrics.cross_entropy;
         validation_accuracy_sum += metrics.accuracy;
         best_step_sum += u64::from(best_step);
-        if seed == REPRESENTATIVE_SEED { representative = Some(selected); }
+        if seed == REPRESENTATIVE_SEED {
+            representative = Some(selected);
+        }
     }
 
     println!(
@@ -96,11 +113,17 @@ fn main() {
     let test = selected.evaluate(&split.held_out);
     println!(
         "final_test,seed={REPRESENTATIVE_SEED},best_step={},cross_entropy={:.8},accuracy={:.6}",
-        selected.training_steps(), test.cross_entropy, test.accuracy
+        selected.training_steps(),
+        test.cross_entropy,
+        test.accuracy
     );
     for pattern in heart006_experiment::PatternId::ALL {
-        let rows: Vec<_> = split.held_out.iter().copied()
-            .filter(|row| row.pattern == pattern).collect();
+        let rows: Vec<_> = split
+            .held_out
+            .iter()
+            .copied()
+            .filter(|row| row.pattern == pattern)
+            .collect();
         let metrics = selected.evaluate(&rows);
         println!(
             "final_test_pattern_{pattern:?},cross_entropy={:.8},accuracy={:.6}",

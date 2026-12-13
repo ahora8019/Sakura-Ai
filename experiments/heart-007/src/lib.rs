@@ -172,6 +172,105 @@ impl Heart007Model {
         Metrics { cross_entropy: loss / rows.len() as f64, accuracy: correct as f64 / rows.len() as f64 }
     }
 
+    fn loss(&self, row: Example) -> Result<f64, ModelError> {
+        let (logits, _) = self.forward(row)?;
+        let max = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let sum: f64 = logits.iter().map(|value| (value - max).exp()).sum();
+        let log_partition = max + sum.ln();
+        Ok(log_partition - logits[row.target as usize])
+    }
+
+    fn loss_and_gradient(&self, row: Example) -> Result<(f64, Vec<f64>), ModelError> {
+        let (logits, cache) = self.forward(row)?;
+        let max = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let mut probs = [0.0; OUTPUT_CLASSES];
+        let mut sum = 0.0;
+        for i in 0..OUTPUT_CLASSES {
+            probs[i] = (logits[i] - max).exp();
+            sum += probs[i];
+        }
+        for probability in &mut probs { *probability /= sum; }
+        let loss = max + sum.ln() - logits[row.target as usize];
+        probs[row.target as usize] -= 1.0;
+
+        let mut gradient = vec![0.0; PARAMETER_COUNT];
+        let mut dh = [0.0; HIDDEN_UNITS];
+        let final_state = &cache[2].state;
+        for class in 0..OUTPUT_CLASSES {
+            gradient[BO + class] += probs[class];
+            for hidden in 0..HIDDEN_UNITS {
+                gradient[WO + hidden * OUTPUT_CLASSES + class] += final_state[hidden] * probs[class];
+                dh[hidden] += self.params[WO + hidden * OUTPUT_CLASSES + class] * probs[class];
+            }
+        }
+
+        for step in (0..3).rev() {
+            let state = &cache[step];
+            let mut d_previous = [0.0; HIDDEN_UNITS];
+            let mut d_update_pre = [0.0; HIDDEN_UNITS];
+            let mut d_reset_pre = [0.0; HIDDEN_UNITS];
+            let mut d_candidate_pre = [0.0; HIDDEN_UNITS];
+            let mut d_reset_state = [0.0; HIDDEN_UNITS];
+
+            for hidden in 0..HIDDEN_UNITS {
+                let d_candidate = dh[hidden] * state.update[hidden];
+                d_update_pre[hidden] = dh[hidden]
+                    * (state.candidate[hidden] - state.previous[hidden])
+                    * state.update[hidden] * (1.0 - state.update[hidden]);
+                d_previous[hidden] = dh[hidden] * (1.0 - state.update[hidden]);
+                d_candidate_pre[hidden] =
+                    d_candidate * (1.0 - state.candidate[hidden] * state.candidate[hidden]);
+            }
+
+            for hidden in 0..HIDDEN_UNITS {
+                gradient[BN + hidden] += d_candidate_pre[hidden];
+                for input in 0..INPUT_SIZE {
+                    gradient[WN + input * HIDDEN_UNITS + hidden] +=
+                        state.input[input] * d_candidate_pre[hidden];
+                }
+                for recurrent in 0..HIDDEN_UNITS {
+                    let reset_previous = state.reset[recurrent] * state.previous[recurrent];
+                    gradient[UN + recurrent * HIDDEN_UNITS + hidden] +=
+                        reset_previous * d_candidate_pre[hidden];
+                    d_reset_state[recurrent] +=
+                        self.params[UN + recurrent * HIDDEN_UNITS + hidden] * d_candidate_pre[hidden];
+                }
+            }
+
+            for recurrent in 0..HIDDEN_UNITS {
+                let d_reset = d_reset_state[recurrent] * state.previous[recurrent];
+                d_previous[recurrent] += d_reset_state[recurrent] * state.reset[recurrent];
+                d_reset_pre[recurrent] =
+                    d_reset * state.reset[recurrent] * (1.0 - state.reset[recurrent]);
+            }
+
+            for hidden in 0..HIDDEN_UNITS {
+                gradient[BZ + hidden] += d_update_pre[hidden];
+                gradient[BR + hidden] += d_reset_pre[hidden];
+                for input in 0..INPUT_SIZE {
+                    gradient[WZ + input * HIDDEN_UNITS + hidden] +=
+                        state.input[input] * d_update_pre[hidden];
+                    gradient[WR + input * HIDDEN_UNITS + hidden] +=
+                        state.input[input] * d_reset_pre[hidden];
+                }
+                for recurrent in 0..HIDDEN_UNITS {
+                    gradient[UZ + recurrent * HIDDEN_UNITS + hidden] +=
+                        state.previous[recurrent] * d_update_pre[hidden];
+                    gradient[UR + recurrent * HIDDEN_UNITS + hidden] +=
+                        state.previous[recurrent] * d_reset_pre[hidden];
+                    d_previous[recurrent] +=
+                        self.params[UZ + recurrent * HIDDEN_UNITS + hidden] * d_update_pre[hidden]
+                        + self.params[UR + recurrent * HIDDEN_UNITS + hidden] * d_reset_pre[hidden];
+                }
+            }
+            dh = d_previous;
+        }
+        if !loss.is_finite() || gradient.iter().any(|value| !value.is_finite()) {
+            return Err(ModelError::NonFiniteParameter);
+        }
+        Ok((loss, gradient))
+    }
+
     pub fn train(&mut self, split: &DatasetSplit, count: u32) -> Result<(), ModelError> {
         if split.train.is_empty() || split.validation.is_empty() || split.held_out.is_empty() { return Err(ModelError::InvalidInput); }
         let end = self.steps.checked_add(u64::from(count)).ok_or(ModelError::StepBudgetExceeded)?;
@@ -181,65 +280,9 @@ impl Heart007Model {
             let start = (self.steps as usize * BATCH_SIZE) % split.train.len();
             for offset in 0..BATCH_SIZE {
                 let row = split.train[(start + offset) % split.train.len()];
-                let (logits, cache) = self.forward(row)?;
-                let max = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-                let mut probs = [0.0; OUTPUT_CLASSES];
-                let mut sum = 0.0;
-                for i in 0..OUTPUT_CLASSES { probs[i] = (logits[i] - max).exp(); sum += probs[i]; }
-                for p in &mut probs { *p /= sum; }
-                probs[row.target as usize] -= 1.0;
-
-                let mut dh = [0.0; HIDDEN_UNITS];
-                let final_state = &cache[2].state;
-                for c in 0..OUTPUT_CLASSES {
-                    gradient[BO + c] += probs[c];
-                    for h in 0..HIDDEN_UNITS {
-                        gradient[WO + h * OUTPUT_CLASSES + c] += final_state[h] * probs[c];
-                        dh[h] += self.params[WO + h * OUTPUT_CLASSES + c] * probs[c];
-                    }
-                }
-                for step in (0..3).rev() {
-                    let s = &cache[step];
-                    let mut d_previous = [0.0; HIDDEN_UNITS];
-                    let mut d_update_pre = [0.0; HIDDEN_UNITS];
-                    let mut d_reset_pre = [0.0; HIDDEN_UNITS];
-                    let mut d_candidate_pre = [0.0; HIDDEN_UNITS];
-                    let mut d_reset_state = [0.0; HIDDEN_UNITS];
-                    for h in 0..HIDDEN_UNITS {
-                        let d_candidate = dh[h] * s.update[h];
-                        d_update_pre[h] = dh[h] * (s.candidate[h] - s.previous[h]) * s.update[h] * (1.0 - s.update[h]);
-                        d_previous[h] = dh[h] * (1.0 - s.update[h]);
-                        d_candidate_pre[h] = d_candidate * (1.0 - s.candidate[h] * s.candidate[h]);
-                    }
-                    for h in 0..HIDDEN_UNITS {
-                        gradient[BN + h] += d_candidate_pre[h];
-                        for i in 0..INPUT_SIZE { gradient[WN + i * HIDDEN_UNITS + h] += s.input[i] * d_candidate_pre[h]; }
-                        for i in 0..HIDDEN_UNITS {
-                            let q = s.reset[i] * s.previous[i];
-                            gradient[UN + i * HIDDEN_UNITS + h] += q * d_candidate_pre[h];
-                            d_reset_state[i] += self.params[UN + i * HIDDEN_UNITS + h] * d_candidate_pre[h];
-                        }
-                    }
-                    for i in 0..HIDDEN_UNITS {
-                        let d_reset = d_reset_state[i] * s.previous[i];
-                        d_previous[i] += d_reset_state[i] * s.reset[i];
-                        d_reset_pre[i] = d_reset * s.reset[i] * (1.0 - s.reset[i]);
-                    }
-                    for h in 0..HIDDEN_UNITS {
-                        gradient[BZ + h] += d_update_pre[h];
-                        gradient[BR + h] += d_reset_pre[h];
-                        for i in 0..INPUT_SIZE {
-                            gradient[WZ + i * HIDDEN_UNITS + h] += s.input[i] * d_update_pre[h];
-                            gradient[WR + i * HIDDEN_UNITS + h] += s.input[i] * d_reset_pre[h];
-                        }
-                        for i in 0..HIDDEN_UNITS {
-                            gradient[UZ + i * HIDDEN_UNITS + h] += s.previous[i] * d_update_pre[h];
-                            gradient[UR + i * HIDDEN_UNITS + h] += s.previous[i] * d_reset_pre[h];
-                            d_previous[i] += self.params[UZ + i * HIDDEN_UNITS + h] * d_update_pre[h]
-                                + self.params[UR + i * HIDDEN_UNITS + h] * d_reset_pre[h];
-                        }
-                    }
-                    dh = d_previous;
+                let (_, sample_gradient) = self.loss_and_gradient(row)?;
+                for (total, sample) in gradient.iter_mut().zip(sample_gradient) {
+                    *total += sample;
                 }
             }
             self.adam_step(&gradient);

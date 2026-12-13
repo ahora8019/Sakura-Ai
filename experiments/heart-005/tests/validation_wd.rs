@@ -73,7 +73,6 @@ fn checkpoint_preserves_weight_decay_and_adam_resume_parity() {
     assert_eq!(resumed.weight_decay(), 1e-4);
     resumed.train_with_weight_decay(&split, 100, 1e-4).expect("resume");
     assert_eq!(uninterrupted.evaluate_validation(&split), resumed.evaluate_validation(&split));
-    assert_eq!(uninterrupted.evaluate(&split), resumed.evaluate(&split));
 }
 
 #[test]

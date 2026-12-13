@@ -41,16 +41,21 @@ jobs:
         run: cargo clippy --manifest-path experiments/heart-006/Cargo.toml --all-targets -- -D warnings
       - name: Tests
         run: cargo test --manifest-path experiments/heart-006/Cargo.toml --all-targets
+      - name: Six-seed early-stopping evaluation
+        run: cargo run --release --manifest-path experiments/heart-006/Cargo.toml --example early_stopping | tee heart006-early-stopping-results.txt
       - name: Package rustfmt output for source synchronization
         if: always()
         run: |
           tar -czf heart006-formatted-source.tar.gz \
             experiments/heart-006/src \
             experiments/heart-006/tests
+            experiments/heart-006/examples
       - name: Upload formatted source
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: heart-006-formatted-source-${{ github.run_id }}
-          path: heart006-formatted-source.tar.gz
+          path: |
+            heart006-formatted-source.tar.gz
+            heart006-early-stopping-results.txt
           if-no-files-found: warn

@@ -116,7 +116,7 @@ fn file_event_store_is_a_fallible_sink_and_continues_sequence_after_reopen() {
     let path = temp_path("event-sink");
     {
         let mut store = FileEventStore::open(&path).unwrap();
-        assert_eq!(store.next_sequence(), 1);
+        assert_eq!(store.next_sequence().unwrap(), 1);
         store
             .emit(RuntimeEvent::new(
                 1,
@@ -127,7 +127,7 @@ fn file_event_store_is_a_fallible_sink_and_continues_sequence_after_reopen() {
             .unwrap();
     }
     let mut reopened = FileEventStore::open(&path).unwrap();
-    assert_eq!(reopened.next_sequence(), 2);
+    assert_eq!(reopened.next_sequence().unwrap(), 2);
     reopened
         .emit(RuntimeEvent::new(
             2,

@@ -93,6 +93,7 @@ impl DecisionOutcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DecisionReason {
     AuthorizedAndFeasible,
+    CapabilityAllowed,
     OwnerPreference,
     MissingAuthorization,
     LegalConstraint,
@@ -111,6 +112,7 @@ impl DecisionReason {
     pub const fn code(self) -> &'static str {
         match self {
             Self::AuthorizedAndFeasible => "authorized_and_feasible",
+            Self::CapabilityAllowed => "capability_allowed",
             Self::OwnerPreference => "owner_preference",
             Self::MissingAuthorization => "missing_authorization",
             Self::LegalConstraint => "legal_constraint",

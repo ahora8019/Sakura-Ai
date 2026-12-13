@@ -1,4 +1,4 @@
-use heart008_benchmark::{generate_partition, Example, Heart008Model, Task, TrainingConfig, OUTPUT_CLASSES};
+use heart008_benchmark::{generate_partition, Example, Heart008Model, Task, TrainingConfig};
 use std::time::Instant;
 
 // Preregistered robustness protocol: three independent train/validation partitions

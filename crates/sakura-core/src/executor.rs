@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{PolicyDecision, PolicyEvaluator, Scheduler};
+use crate::{PolicyEvaluator, Scheduler};
 
 /// Kind of a structured runtime lifecycle event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

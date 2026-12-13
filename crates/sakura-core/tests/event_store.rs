@@ -1,7 +1,7 @@
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use sakura_core::{FileEventStore, RuntimeEvent, RuntimeEventKind};
+use sakura_core::{EventSink, FileEventStore, RuntimeEvent, RuntimeEventKind};
 
 fn temp_path(label: &str) -> std::path::PathBuf {
     let nonce = SystemTime::now()
@@ -108,5 +108,35 @@ fn event_store_round_trips_policy_evaluation_and_confirmation_events() {
     }
     let recovered = FileEventStore::open(&path).unwrap();
     assert_eq!(recovered.events(), &expected);
+    fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn file_event_store_is_a_fallible_sink_and_continues_sequence_after_reopen() {
+    let path = temp_path("event-sink");
+    {
+        let mut store = FileEventStore::open(&path).unwrap();
+        assert_eq!(store.next_sequence(), 1);
+        store
+            .emit(RuntimeEvent::new(
+                1,
+                "first",
+                RuntimeEventKind::PolicyEvaluated,
+                "version=v1;outcome=allow",
+            ))
+            .unwrap();
+    }
+    let mut reopened = FileEventStore::open(&path).unwrap();
+    assert_eq!(reopened.next_sequence(), 2);
+    reopened
+        .emit(RuntimeEvent::new(
+            2,
+            "second",
+            RuntimeEventKind::TaskCompleted,
+            "done",
+        ))
+        .unwrap();
+    assert_eq!(reopened.events().len(), 2);
+    assert_eq!(reopened.events()[1].sequence, 2);
     fs::remove_file(path).unwrap();
 }

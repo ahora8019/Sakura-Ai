@@ -743,3 +743,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Learning-curve finding:** every one of the 24 candidate/seed runs reached its best recorded validation CE at the first 5,000-step checkpoint. Mean best-checkpoint CE by WD: 0 → 1.96682042; 1e-5 → 1.96647015; 1e-4 → 1.96333296; 1e-3 → 1.93401582. The 100k-step endpoint is materially worse; early stopping is the most evidence-supported next experiment.
 - **Final test (selected WD=1e-3, seed 42, after selection only):** CE 3.20532461, accuracy 66.6667%; per-pattern accuracy 70.3704%, 64.8148%, 64.8148%. Test metrics did not affect candidate ranking.
 - **Conclusion:** Weight decay improved validation CE versus WD=0 but did not solve generalization or beat the train-only baseline. High accuracy paired with high CE suggests poorly calibrated/confident errors. No Grokking or production capability claim.
+
+### HEART-005 early-stopping experiment — implementation pushed, verification pending — 2026-12-13
+- **Branch:** `experiments/heart-005-early-stopping`, created from `experiments/heart-005-validation-wd`. Earlier branches and `main` remain untouched.
+- **Approval:** Product Owner approved the early-stopping and calibration follow-up.
+- **Question:** Does best-validation-checkpoint retention with patience improve held-out performance compared with the 100,000-step endpoint?
+- **Fixed variables:** Same deterministic 648-example dataset and 390/96/162 train/validation/test split; same 21→48→6 Tanh MLP and Adam; fixed WD=1e-3 selected by the prior validation sweep; six seeds 0, 1, 7, 42, 2026, and u64::MAX.
+- **Policy:** Evaluate every 1,000 steps, maximum 100,000; patience 5 validation evaluations; min_delta=0.0001. Snapshot the model only when validation CE improves by more than min_delta. Retain the best snapshot, not the final step.
+- **Test contract:** Added tests for snapshot retention, patience, min_delta, invalid configuration/metrics, and strictly increasing positive evaluation steps. Tests were committed before the implementation. A RED CI result has not been observed; do not claim a verified RED run.
+- **Implementation:** Added generic `EarlyStopping<T: Clone>` in the experiment library and `examples/early_stopping.rs`. The example runs all six seeds, reports best and stopping steps, aggregates validation metrics, and evaluates final test once for predeclared representative seed 42.
+- **Workflow:** Added the early-stopping branch to the workflow filters, a release sweep step, and an artifact output. Workflow-run lookup currently returns no run/status for the latest commits; Format, Clippy, tests, and release benchmark are therefore **not yet verified**.
+- **Calibration boundary:** No temperature is fit in this phase. A subsequent calibration experiment must reserve a dedicated calibration subset from validation, separate from the examples used for early-stopping selection. Final test remains untouched and is not used to fit temperature.
+- **Files:** `experiments/heart-005/tests/early_stopping.rs`, `src/lib.rs`, `examples/early_stopping.rs`, `early_stopping_contract.md`, `.github/workflows/heart-005.yml`, and the early-stopping spec.
+- **No** main edits, PR, merge, production integration, external data, GPU/mobile claims, or L0 changes.

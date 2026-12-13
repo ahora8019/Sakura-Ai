@@ -122,7 +122,14 @@ fn capability_policy_controls_real_worker_dispatch_end_to_end() {
         vec!["system.erase".to_owned()],
     )
     .unwrap();
-    let mut scheduler = Scheduler::new(RuntimeConfig::default(), 8).unwrap();
+    let mut scheduler = Scheduler::new(
+        RuntimeConfig {
+            max_concurrent_tasks: 1,
+            ..RuntimeConfig::default()
+        },
+        8,
+    )
+    .unwrap();
     let mut executor = WorkerExecutor::new();
     let mut events = InMemoryEventSink::default();
     let invocations = Arc::new(AtomicU32::new(0));

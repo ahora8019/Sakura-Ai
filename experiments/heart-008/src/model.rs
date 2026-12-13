@@ -50,8 +50,8 @@ impl Heart008Model {
     pub fn new(seed: u64) -> Result<Self, ModelError> {
         let mut rng = SplitMix64::new(seed);
         let mut params = vec![0.0; PARAMETER_COUNT];
-        for i in TOKEN_START..TASK_START { params[i] = rng.symmetric(0.15); }
-        for i in TASK_START..WZ { params[i] = rng.symmetric(0.15); }
+        for value in params.iter_mut().take(TASK_START).skip(TOKEN_START) { *value = rng.symmetric(0.15); }
+        for value in params.iter_mut().take(WZ).skip(TASK_START) { *value = rng.symmetric(0.15); }
         for (start, fan_in, fan_out, count) in [
             (WZ, INPUT_EMBEDDING, HIDDEN_UNITS, WI),
             (UZ, HIDDEN_UNITS, HIDDEN_UNITS, WH),
@@ -142,16 +142,14 @@ impl Heart008Model {
             .max_by(|a, b| a.1.total_cmp(b.1)).map(|(index, _)| index as u8).unwrap_or(0))
     }
 
-    #[cfg(test)]
-    pub(super) fn loss(&self, row: &Example) -> Result<f64, ModelError> {
+    pub fn loss(&self, row: &Example) -> Result<f64, ModelError> {
         let (logits, _) = self.forward(row)?;
         let max = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         let sum: f64 = logits.iter().map(|value| (value - max).exp()).sum();
         Ok(max + sum.ln() - logits[row.target as usize])
     }
 
-    #[cfg(test)]
-    pub(super) fn loss_and_gradient(&self, row: &Example) -> Result<(f64, Vec<f64>), ModelError> {
+    pub fn loss_and_gradient(&self, row: &Example) -> Result<(f64, Vec<f64>), ModelError> {
         let (logits, caches) = self.forward(row)?;
         let max = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         let mut probabilities = [0.0; OUTPUT_CLASSES as usize];

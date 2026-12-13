@@ -1,6 +1,6 @@
 //! HEART-007: a compact, single-layer GRU for ordered three-symbol tasks.
 
-use heart006_experiment::{Example, DatasetSplit, PatternId, OUTPUT_CLASSES as _};
+use heart006_experiment::{Example, DatasetSplit};
 use std::f64::consts::TAU;
 
 pub const INPUT_SIZE: usize = 9;
@@ -12,7 +12,6 @@ pub const MAX_TRAINING_STEPS: u32 = 100_000;
 
 const WI: usize = INPUT_SIZE * HIDDEN_UNITS;
 const WH: usize = HIDDEN_UNITS * HIDDEN_UNITS;
-const GATE: usize = WI + WH + HIDDEN_UNITS;
 const WZ: usize = 0;
 const UZ: usize = WZ + WI;
 const BZ: usize = UZ + WH;

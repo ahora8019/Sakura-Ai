@@ -46,7 +46,8 @@ fn gelu_and_derivative_are_finite_and_nonzero_on_negative_inputs() {
         assert!(gelu_derivative(x).is_finite());
     }
     assert!(gelu(-1.0) < 0.0);
-    assert!(gelu_derivative(-1.0) > 0.0);
+    assert!(gelu_derivative(-1.0).abs() > 1e-6);
+    assert!(gelu_derivative(-0.5) > 0.0);
 }
 
 #[test]

@@ -38,3 +38,18 @@
 - This is a hyperparameter-selection experiment, not evidence of Grokking or natural-language capability.
 - The final test result is reported for the selected weight decay and representative seed only. It must not be used to revise the candidate ranking.
 - No production integration, main-branch edits, PR, merge, external data, GPU/mobile claims, or changes to L0.
+
+
+## First release-sweep results (GitHub Actions run 76)
+
+- Artifact: heart-005-run-49044855840 (artifact ID 16647360334). The validation-sweep and artifact-upload steps succeeded; the enclosing run was subsequently marked cancelled by a documentation-only push after those steps had completed. Run 77 is repeating the same commit contents for a clean workflow completion.
+- Validation baseline from train-only smoothed frequencies: cross-entropy 1.82633664; accuracy 21.7949%.
+- Mean final validation metrics across six seeds:
+  - WD 0: CE 4.11635604; accuracy 60.7639%.
+  - WD 1e-5: CE 4.08962121; accuracy 60.5903%.
+  - WD 1e-4: CE 3.91246948; accuracy 59.7222%.
+  - WD 1e-3: CE 3.40320193; accuracy 63.3681%.
+- WD 1e-3 wins the declared final-validation-CE selection criterion, but it does not beat the validation baseline.
+- For every one of the 24 candidate/seed runs, the lowest recorded validation CE occurred at the first checkpoint (5,000 steps). Mean best-checkpoint validation CE was 1.96682042 (WD 0), 1.96647015 (1e-5), 1.96333296 (1e-4), and 1.93401582 (1e-3). Thus 100,000 steps materially worsened validation CE.
+- Selected WD 1e-3, representative seed 42, final untouched test metrics: CE 3.20532461; accuracy 66.6667%. Per-pattern test accuracy: 70.3704%, 64.8148%, 64.8148%. The test result did not influence candidate selection.
+- Interpretation: regularization improves the final validation score relative to WD=0, but the MLP remains poorly calibrated/overconfident on held-out combinations as reflected by high CE. Early stopping is now the most evidence-supported next experiment; do not claim Grokking or generalization success.

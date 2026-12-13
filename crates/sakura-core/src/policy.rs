@@ -72,7 +72,7 @@ impl PolicyEvaluator for CapabilityPolicy {
         } else if self.allowed_capabilities.contains(&request.capability) {
             (
                 DecisionOutcome::Allow,
-                DecisionReason::AuthorizedAndFeasible,
+                DecisionReason::CapabilityAllowed,
             )
         } else {
             (DecisionOutcome::Deny, DecisionReason::MissingAuthorization)

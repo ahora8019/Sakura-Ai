@@ -8,13 +8,26 @@ use std::fs::OpenOptions;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use crate::{RuntimeEvent, RuntimeEventKind};
+use crate::{EventSink, EventSinkError, RuntimeEvent, RuntimeEventKind};
 
 /// A durable local event log. Every successful append is synced before returning.
 #[derive(Debug)]
 pub struct FileEventStore {
     path: PathBuf,
     events: Vec<RuntimeEvent>,
+}
+
+impl EventSink for FileEventStore {
+    fn next_sequence(&self) -> Result<u64, EventSinkError> {
+        self.events
+            .last()
+            .map_or(Some(1), |event| event.sequence.checked_add(1))
+            .ok_or_else(|| EventSinkError::new("event_sink.sequence_overflow", "event sequence overflow"))
+    }
+
+    fn emit(&mut self, event: RuntimeEvent) -> Result<(), EventSinkError> {
+        self.append(event).map_err(|error| EventSinkError::new(error.code(), error.message()))
+    }
 }
 
 impl FileEventStore {

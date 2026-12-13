@@ -93,9 +93,8 @@ fn train_one(
     let mut best_model = model.clone();
     let (mut best_loss, _) = metrics(&model, validation);
     let mut stale = 0usize;
-    let mut rng = SplitMix64::new(batch_order_seed ^ 0xE703_7ED1_A0B4_28DB);
-    let mut order: Vec<usize> = (0..train.len()).collect();
-    shuffle_indices(&mut order, &mut rng);
+    let mut rng = SplitMix64::new(batch_order_seed ^ 0x5899_65CC_7537_4CC3);
+    let mut order = batch_order(batch_order_seed, train.len());
     let mut cursor = 0usize;
 
     while model.training_steps() < MAX_STEPS {

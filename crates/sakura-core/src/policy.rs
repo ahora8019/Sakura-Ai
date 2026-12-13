@@ -63,13 +63,16 @@ impl PolicyEvaluator for CapabilityPolicy {
     fn evaluate(&self, request: &WorkerRequest) -> PolicyDecision {
         let (outcome, reason) = if self.denied_capabilities.contains(&request.capability) {
             (DecisionOutcome::Deny, DecisionReason::SecurityConstraint)
-        } else if self
-            .confirmation_capabilities
-            .contains(&request.capability)
-        {
-            (DecisionOutcome::NeedsConfirmation, DecisionReason::ConsentRequired)
+        } else if self.confirmation_capabilities.contains(&request.capability) {
+            (
+                DecisionOutcome::NeedsConfirmation,
+                DecisionReason::ConsentRequired,
+            )
         } else if self.allowed_capabilities.contains(&request.capability) {
-            (DecisionOutcome::Allow, DecisionReason::AuthorizedAndFeasible)
+            (
+                DecisionOutcome::Allow,
+                DecisionReason::AuthorizedAndFeasible,
+            )
         } else {
             (DecisionOutcome::Deny, DecisionReason::MissingAuthorization)
         };

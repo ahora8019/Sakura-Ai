@@ -1,5 +1,6 @@
 use heart006_experiment::{
-    encode_symbols, gelu, gelu_derivative, sinusoidal_embedding, stable_softmax, xavier_normal,
+    encode_example, encode_symbols, gelu, gelu_derivative, sinusoidal_embedding, stable_softmax,
+    xavier_normal, INPUT_FEATURES, PARAMETER_COUNT,
 };
 
 #[test]
@@ -8,9 +9,7 @@ fn sinusoidal_embedding_encodes_circular_distance() {
     assert_eq!(zero, [0.0, 1.0, 0.0, 1.0]);
     let five = sinusoidal_embedding(5).unwrap();
     let three = sinusoidal_embedding(3).unwrap();
-    let distance = |a: [f64; 4], b: [f64; 4]| {
-        (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)
-    };
+    let distance = |a: [f64; 4], b: [f64; 4]| (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2);
     assert!(distance(five, zero) < distance(three, zero));
 }
 
@@ -23,6 +22,20 @@ fn encoding_preserves_order_and_rejects_invalid_symbols() {
     assert_eq!(&encoded[8..], &sinusoidal_embedding(5).unwrap());
     assert!(sinusoidal_embedding(6).is_err());
     assert!(encode_symbols(&[0, 6]).is_err());
+}
+
+#[test]
+fn full_input_preserves_pattern_identity_and_encodes_three_symbols() {
+    let features = encode_example(2, [5, 0, 1]).unwrap();
+    assert_eq!(INPUT_FEATURES, 15);
+    assert_eq!(features.len(), 15);
+    assert_eq!(&features[..3], &[0.0, 0.0, 1.0]);
+    assert_eq!(&features[3..7], &sinusoidal_embedding(5).unwrap());
+    assert_eq!(&features[7..11], &sinusoidal_embedding(0).unwrap());
+    assert_eq!(&features[11..15], &sinusoidal_embedding(1).unwrap());
+    assert!(encode_example(3, [0, 1, 2]).is_err());
+    assert!(encode_example(0, [0, 1, 6]).is_err());
+    assert_eq!(PARAMETER_COUNT, 1_062);
 }
 
 #[test]
@@ -57,14 +70,14 @@ fn xavier_normal_is_seed_reproducible_finite_and_correctly_scaled() {
         state_b = state_b.wrapping_mul(6364136223846793005).wrapping_add(1);
         ((state_b >> 11) as f64 + 0.5) / ((1u64 << 53) as f64)
     };
-    let first = xavier_normal(12, 48, 12 * 48, &mut rng_a).unwrap();
-    let second = xavier_normal(12, 48, 12 * 48, &mut rng_b).unwrap();
+    let first = xavier_normal(15, 48, 15 * 48, &mut rng_a).unwrap();
+    let second = xavier_normal(15, 48, 15 * 48, &mut rng_b).unwrap();
     assert_eq!(first, second);
     assert!(first.iter().all(|value| value.is_finite()));
     let mean = first.iter().sum::<f64>() / first.len() as f64;
     let variance = first.iter().map(|value| (value - mean).powi(2)).sum::<f64>()
         / first.len() as f64;
-    let expected_std = (2.0_f64 / 60.0).sqrt();
+    let expected_std = (2.0_f64 / 63.0).sqrt();
     assert!(mean.abs() < expected_std * 0.12);
     assert!((variance.sqrt() - expected_std).abs() < expected_std * 0.18);
 }

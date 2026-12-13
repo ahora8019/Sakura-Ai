@@ -172,6 +172,7 @@ impl Heart007Model {
         Metrics { cross_entropy: loss / rows.len() as f64, accuracy: correct as f64 / rows.len() as f64 }
     }
 
+    #[cfg(test)]
     fn loss(&self, row: Example) -> Result<f64, ModelError> {
         let (logits, _) = self.forward(row)?;
         let max = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);

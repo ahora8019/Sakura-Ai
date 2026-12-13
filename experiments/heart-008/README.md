@@ -36,7 +36,7 @@ HEART-008 therefore introduces a new, explicitly versioned benchmark distributio
 - Implemented foundation: pure-Rust one-layer GRU, 4D token embeddings, 2D task embeddings, 8 hidden units, 8 output classes (502 parameters total), variable-length sequence processing, and manual BPTT.
 - Training API now includes configurable Adam, decoupled weight decay, global gradient-norm clipping, a hard maximum-step budget, deterministic batch updates, and mean cross-entropy/accuracy evaluation.
 - Training API tests verify parameter updates, same-seed determinism, empty-batch rejection, and no parameter mutation after the step budget is exhausted.
-- The end-to-end trainer/early-stopping harness, train-only and non-recurrent baselines, per-task/per-length reporting, and HEART-008 validation sweep are still pending.
+- The six-seed training harness is implemented: bounded mini-batch updates, validation-only early stopping, a train-only task/class-frequency baseline, a non-recurrent task-conditioned token-histogram nearest-centroid baseline, and per-task/per-length validation reporting. The first strict-Clippy run exposed one style issue in the example; it was corrected. The current branch-head CI run is the verification gate for the harness and its actual training report.
 - Add a train-only majority/class-frequency baseline and a simple non-recurrent baseline.
 - Include finite-difference gradient checks for embedding, recurrent gates, and output head.
 - Use at least six initialization seeds for validation robustness.
@@ -63,6 +63,7 @@ HEART-008 therefore introduces a new, explicitly versioned benchmark distributio
 1. **Done:** benchmark data types, deterministic generator, partition manifest, and generator tests.
 2. **Done:** learned token/task embeddings, variable-length GRU forward pass, manual BPTT, and finite-difference gradient tests.
 3. **Done:** bounded Adam training/evaluation API and training-state tests.
-4. **Next:** implement the HEART-008 training harness with validation-only early stopping, train-only and non-recurrent baselines, per-task/per-length metrics, and six-seed evaluation.
-4. Freeze a candidate and preregister final-test acceptance thresholds before any final-test access.
-5. Run the final test exactly once and record the outcome.
+4. **Done (verification pending):** six-seed trainer, validation-only early stopping, train-only baselines, and per-task/per-length reporting.
+5. Inspect the first complete six-seed validation report; adjust only using train/validation evidence and record any protocol change.
+6. Freeze a candidate and preregister final-test acceptance thresholds before any final-test access.
+7. Run the final test exactly once and record the outcome.

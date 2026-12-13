@@ -165,3 +165,22 @@ mod tests {
         assert_eq!(gelu_derivative(-1.0e200), 0.0);
     }
 }
+
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[repr(u8)]
+pub enum PatternId {
+    ModularSum = 0,
+    ModularProductOffset = 1,
+    FoldedXor = 2,
+}
+
+impl PatternId {
+    pub const ALL: [Self; 3] = [Self::ModularSum, Self::ModularProductOffset, Self::FoldedXor];
+}
+
+mod model;
+pub use model::{
+    generate_dataset, split_dataset, DatasetSplit, Example, Heart006Model, Metrics, ModelError,
+    MAX_TRAINING_STEPS, BATCH_SIZE, LEARNING_RATE, WEIGHT_DECAY,
+};

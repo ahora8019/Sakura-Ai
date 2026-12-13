@@ -83,25 +83,24 @@ fn metrics(model: &Heart008Model, rows: &[Example]) -> (f64, f64) {
 }
 
 fn train_one(
-    seed: u64,
+    initialization_seed: u64,
+    batch_order_seed: u64,
     train: &[Example],
     validation: &[Example],
     config: TrainingConfig,
 ) -> (Heart008Model, f64, u64) {
-    let mut model = Heart008Model::with_config(seed, config).expect("valid configuration");
+    let mut model = Heart008Model::with_config(initialization_seed, config).expect("valid configuration");
     let mut best_model = model.clone();
     let (mut best_loss, _) = metrics(&model, validation);
     let mut stale = 0usize;
-    let mut rng = SplitMix64::new(seed ^ 0xE703_7ED1_A0B4_28DB);
+    let mut rng = SplitMix64::new(batch_order_seed ^ 0xE703_7ED1_A0B4_28DB);
     let mut order: Vec<usize> = (0..train.len()).collect();
+    shuffle_indices(&mut order, &mut rng);
     let mut cursor = 0usize;
 
     while model.training_steps() < MAX_STEPS {
         if cursor + BATCH_SIZE > order.len() {
-            for index in (1..order.len()).rev() {
-                let swap = (rng.next() as usize) % (index + 1);
-                order.swap(index, swap);
-            }
+            shuffle_indices(&mut order, &mut rng);
             cursor = 0;
         }
         let batch: Vec<Example> = order[cursor..cursor + BATCH_SIZE]
@@ -167,8 +166,9 @@ fn main() {
 
         let mut split = Aggregate::default();
         for init_seed in INIT_SEEDS {
+            let batch_order_seed = split_seed ^ 0x8EBC_6AF0_9C88_C6E3;
             let (model, selected_loss, selected_steps) =
-                train_one(init_seed, train, validation, config);
+                train_one(init_seed, batch_order_seed, train, validation, config);
             let (_, accuracy) = metrics(&model, validation);
             split.add(selected_loss, accuracy);
             overall.add(selected_loss, accuracy);
@@ -215,6 +215,20 @@ fn main() {
         "training_wall_seconds={:.3} final_test_accessed=false",
         started.elapsed().as_secs_f64()
     );
+}
+
+fn batch_order(seed: u64, length: usize) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..length).collect();
+    let mut rng = SplitMix64::new(seed ^ 0xE703_7ED1_A0B4_28DB);
+    shuffle_indices(&mut order, &mut rng);
+    order
+}
+
+fn shuffle_indices(order: &mut [usize], rng: &mut SplitMix64) {
+    for index in (1..order.len()).rev() {
+        let swap = (rng.next() as usize) % (index + 1);
+        order.swap(index, swap);
+    }
 }
 
 struct SplitMix64(u64);

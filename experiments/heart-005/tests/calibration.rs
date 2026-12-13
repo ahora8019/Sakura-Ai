@@ -12,11 +12,19 @@ fn validation_is_split_into_disjoint_stratified_selection_and_calibration_sets()
     assert_eq!(partitions.calibration.len(), 48);
     for pattern in heart005_experiment::PatternId::ALL {
         assert_eq!(
-            partitions.early_stopping.iter().filter(|row| row.pattern == pattern).count(),
+            partitions
+                .early_stopping
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .count(),
             16
         );
         assert_eq!(
-            partitions.calibration.iter().filter(|row| row.pattern == pattern).count(),
+            partitions
+                .calibration
+                .iter()
+                .filter(|row| row.pattern == pattern)
+                .count(),
             16
         );
     }
@@ -43,7 +51,9 @@ fn temperature_scaling_is_deterministic_bounded_and_does_not_change_accuracy() {
             .train_with_weight_decay(&selection_split, 1_000, SELECTED_WEIGHT_DECAY)
             .expect("train");
         let metrics = model.evaluate_validation(&selection_split);
-        stopping.observe(step, metrics.validation_cross_entropy, model.clone()).unwrap();
+        stopping
+            .observe(step, metrics.validation_cross_entropy, model.clone())
+            .unwrap();
         if stopping.should_stop() {
             break;
         }

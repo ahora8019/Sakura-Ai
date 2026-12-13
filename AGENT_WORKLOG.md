@@ -869,3 +869,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Local verification:** No Rust toolchain is available in this execution environment; cannot independently run Cargo here.
 - **Next gate:** Obtain a verifiable green run with artifact after the workflow observability changes. Then inspect all candidate results. Do not start or select the One-Hot-vs-Sinusoidal representation comparison until the optimizer sweep and CI are evidenced.
 - **Boundaries:** No `main` changes, no HEART-005 edits, no PR/merge, no production promotion, no external/private data, no mobile/GPU qualification, no L0 changes.
+
+
+- **Follow-up CI observation:** Run #32 (ID `49149629076`) was subsequently returned for code commit `f1fb15e30210c41b202a9f1301b85a0e7a7fa5fb` and also concluded `failure`. Job ID `151193296995`; the connector still returned no step details, logs endpoint returned BlobNotFound, and no artifacts were listed. The failure is therefore still not diagnosable from available evidence.

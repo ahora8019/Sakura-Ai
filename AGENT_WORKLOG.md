@@ -795,3 +795,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Runtime:** six-seed calibration sweep 1,967 ms on hosted CI. This is hosted-runner evidence only.
 - **Interpretation:** Temperature scaling improved all reported probability-quality metrics on the calibration partition and on the one predeclared held-out evaluation, without changing classification accuracy. This is a post-hoc calibration improvement, not a classifier-accuracy improvement. Held-out accuracy remains 45.68%; do not infer general intelligence or natural-language capability.
 - **Branch HEAD at verification:** `9c7fbcbd20152ab7940c48f5b625271da7fb710d`. Main and all prior experiment branches remain unchanged; no PR, merge, or production promotion.
+
+
+### HEART-005 consolidated error analysis — implementation and CI verification pending — 2026-12-13
+
+- **Branch:** `experiments/heart-005-error-analysis`, based on `experiments/heart-005-calibration`. Earlier experiment branches and `main` remain untouched.
+- **Scope:** One consolidated report covers six-seed validation stability, per-pattern held-out breakdown, global and per-pattern confusion matrices, grouped error clusters, individual misclassified inputs, confidence/entropy/margin diagnostics, and raw-versus-temperature-scaled calibration metrics.
+- **Leakage boundary:** All six seeds are compared on the existing early-stopping selection partition. Only the predeclared seed 42 model is inspected on the held-out set. The held-out analysis is supplemental reporting only; it must not select seeds, architecture, thresholds, or hyperparameters. Temperature is fitted only on the reserved calibration partition.
+- **Implementation:** Added `experiments/heart-005/examples/error_analysis.rs` with deterministic report output and focused tests for per-pattern confusion accounting and confidence-bin boundary handling. Added the branch and artifact output to `.github/workflows/heart-005.yml`.
+- **Verification:** Awaiting the dedicated GitHub Actions run. Do not claim Format, Clippy, tests, or the diagnostic report succeeded until the run and uploaded artifact are inspected.
+- **Boundaries:** No model architecture/training behavior changed; no main edits, PR, merge, production promotion, external data, GPU/mobile qualification, or L0 changes.

@@ -1,7 +1,7 @@
 use heart005_experiment::{
     encode_features, generate_dataset, split_dataset, BaselineMetrics, Heart005Error,
-    Heart005Model, PatternId, ACTIVATION_NAME, LEARNING_RATE, MAX_TRAINING_STEPS,
-    OPTIMIZER_NAME, PARAMETER_COUNT, WEIGHT_DECAY,
+    Heart005Model, PatternId, ACTIVATION_NAME, LEARNING_RATE, MAX_TRAINING_STEPS, OPTIMIZER_NAME,
+    PARAMETER_COUNT, WEIGHT_DECAY,
 };
 use std::collections::HashSet;
 use tempfile::tempdir;
@@ -13,16 +13,19 @@ fn one_hot_encoding_has_exact_pattern_and_symbol_positions() {
     let example = generate_dataset()
         .into_iter()
         .find(|row| {
-            row.pattern == PatternId::ModularProductOffset
-                && row.x == 2
-                && row.y == 4
-                && row.z == 1
+            row.pattern == PatternId::ModularProductOffset && row.x == 2 && row.y == 4 && row.z == 1
         })
         .expect("example exists");
     let features = encode_features(example);
     assert_eq!(features.len(), 21);
     assert_eq!(features.iter().filter(|value| **value == 1.0).count(), 4);
-    assert_eq!(features.iter().filter(|value| **value != 0.0 && **value != 1.0).count(), 0);
+    assert_eq!(
+        features
+            .iter()
+            .filter(|value| **value != 0.0 && **value != 1.0)
+            .count(),
+        0
+    );
     assert_eq!(features[PatternId::ModularProductOffset.index()], 1.0);
     assert_eq!(features[3 + 2], 1.0);
     assert_eq!(features[3 + 6 + 4], 1.0);
@@ -123,7 +126,9 @@ fn model_has_documented_parameter_count_and_learns_training_data() {
 fn held_out_metrics_are_reported_against_train_only_baseline_for_each_pattern() {
     let split = split_dataset(42).expect("valid split");
     let mut model = Heart005Model::new(42).expect("valid model");
-    model.train(&split, MAX_TRAINING_STEPS).expect("training succeeds");
+    model
+        .train(&split, MAX_TRAINING_STEPS)
+        .expect("training succeeds");
     let evaluation = model.evaluate(&split);
     let baseline = BaselineMetrics::from_training(&split);
 

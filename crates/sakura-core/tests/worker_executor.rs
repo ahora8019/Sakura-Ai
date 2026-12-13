@@ -1,5 +1,6 @@
 use sakura_core::{
-    DecisionOutcome, DecisionReason, EventSink, InMemoryEventSink, PolicyDecision, PolicyEvaluator,
+    DecisionOutcome, DecisionReason, EventSink, EventSinkError, InMemoryEventSink, PolicyDecision,
+    PolicyEvaluator,
     RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord, TaskStatus, Worker, WorkerDescriptor,
     WorkerExecutor, WorkerFailure, WorkerRequest,
 };
@@ -389,4 +390,52 @@ fn constrained_policy_fails_closed_until_constraints_can_be_enforced() {
         TaskStatus::Failed
     );
     assert_eq!(scheduler.task("constrained").unwrap().steps_used(), 0);
+}
+
+#[test]
+fn event_sink_failure_before_dispatch_prevents_worker_execution() {
+    use std::sync::{
+        atomic::{AtomicU32, Ordering},
+        Arc,
+    };
+
+    struct FailingSink;
+    impl EventSink for FailingSink {
+        fn next_sequence(&self) -> u64 {
+            1
+        }
+        fn emit(&mut self, _event: sakura_core::RuntimeEvent) -> Result<(), EventSinkError> {
+            Err(EventSinkError::new("test.sink_failure", "disk unavailable"))
+        }
+    }
+    struct CountingWorker(Arc<AtomicU32>);
+    impl Worker for CountingWorker {
+        fn descriptor(&self) -> WorkerDescriptor {
+            WorkerDescriptor::new("counting", vec!["text.transform".to_owned()])
+        }
+        fn execute(&mut self, _request: WorkerRequest) -> Result<String, WorkerFailure> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok("must not execute".to_owned())
+        }
+    }
+
+    let mut scheduler = scheduler();
+    let mut executor = WorkerExecutor::new();
+    let invocations = Arc::new(AtomicU32::new(0));
+    executor
+        .register(Box::new(CountingWorker(Arc::clone(&invocations))))
+        .unwrap();
+    scheduler
+        .submit_work(task("sink-failure"), request("text.transform", "payload"))
+        .unwrap();
+
+    let results = executor.execute_ready(&mut scheduler, &mut FailingSink, &AllowPolicy);
+
+    assert_eq!(
+        results[0].result.as_ref().unwrap_err().code(),
+        "executor.event_sink_failed"
+    );
+    assert_eq!(invocations.load(Ordering::SeqCst), 0);
+    assert_eq!(scheduler.task("sink-failure").unwrap().status(), TaskStatus::Failed);
+    assert_eq!(scheduler.task("sink-failure").unwrap().steps_used(), 0);
 }

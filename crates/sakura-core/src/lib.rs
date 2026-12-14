@@ -15,8 +15,8 @@ pub mod task;
 pub mod tokenizer;
 
 pub use byte_bpe::{
-    ByteBpeConfig, ByteBpeTextPolicy, ByteBpeTokenizer, PreTokenization,
-    SpecialTokenPolicy, UnicodeNormalization,
+    ByteBpeConfig, ByteBpeTextPolicy, ByteBpeTokenizer, PreTokenization, SpecialTokenPolicy,
+    UnicodeNormalization,
 };
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use dataset::{

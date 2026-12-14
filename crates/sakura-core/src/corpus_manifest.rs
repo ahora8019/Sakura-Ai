@@ -219,7 +219,10 @@ impl CorpusManifest {
     ///
     /// The root and each path component are checked for symlinks, and files
     /// are hashed incrementally so large corpora are not loaded into memory.
-    pub fn verify_partition_files(&self, root: impl AsRef<Path>) -> Result<(), CorpusManifestError> {
+    pub fn verify_partition_files(
+        &self,
+        root: impl AsRef<Path>,
+    ) -> Result<(), CorpusManifestError> {
         let root = root
             .as_ref()
             .canonicalize()
@@ -230,8 +233,8 @@ impl CorpusManifest {
             &self.partitions.test,
         ] {
             let path = checked_partition_path(&root, &partition.path)?;
-            let mut file = std::fs::File::open(path)
-                .map_err(|_| CorpusManifestError::PartitionFileMissing)?;
+            let mut file =
+                std::fs::File::open(path).map_err(|_| CorpusManifestError::PartitionFileMissing)?;
             let mut hasher = Sha256::new();
             let mut buffer = [0_u8; 64 * 1024];
             loop {

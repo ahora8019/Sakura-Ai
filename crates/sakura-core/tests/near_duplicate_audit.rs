@@ -36,7 +36,9 @@ fn long_seed() -> String {
 fn detects_high_similarity_persian_and_english_copy_edits() {
     let english = long_seed();
     let edited_english = english.replacen("reliable", "robust", 1);
-    let persian = "ساکورا یک سامانه هوش مصنوعی محلی است که با اجزای قطعی و قابل اعتماد ساخته می‌شود. ".repeat(3);
+    let persian =
+        "ساکورا یک سامانه هوش مصنوعی محلی است که با اجزای قطعی و قابل اعتماد ساخته می‌شود. "
+            .repeat(3);
     let edited_persian = persian.replacen("قابل اعتماد", "قابل اعتماذ", 1);
 
     let report = detect_near_duplicates(
@@ -56,7 +58,10 @@ fn detects_high_similarity_persian_and_english_copy_edits() {
     assert!(report.pairs.iter().any(|pair| {
         pair.left_id == "fa-a" && pair.right_id == "fa-b" && pair.similarity() >= 0.90
     }));
-    assert!(report.pairs.iter().all(|pair| pair.review == ReviewOutcome::Unresolved));
+    assert!(report
+        .pairs
+        .iter()
+        .all(|pair| pair.review == ReviewOutcome::Unresolved));
 }
 
 #[test]
@@ -90,15 +95,27 @@ fn preserves_zwnj_diacritics_and_persian_arabic_letter_distinctions() {
     )
     .unwrap();
 
-    assert!(report.pairs.iter().any(|pair| pair.left_id == "base" && pair.right_id == "zwnj"));
-    assert!(report.pairs.iter().any(|pair| pair.left_id == "base" && pair.right_id == "diacritic"));
-    assert!(report.pairs.iter().any(|pair| pair.left_id == "base" && pair.right_id == "arabic-kaf"));
+    assert!(report
+        .pairs
+        .iter()
+        .any(|pair| pair.left_id == "base" && pair.right_id == "zwnj"));
+    assert!(report
+        .pairs
+        .iter()
+        .any(|pair| pair.left_id == "base" && pair.right_id == "diacritic"));
+    assert!(report
+        .pairs
+        .iter()
+        .any(|pair| pair.left_id == "base" && pair.right_id == "arabic-kaf"));
 }
 
 #[test]
 fn short_records_are_excluded_from_automatic_classification() {
     let report = detect_near_duplicates(
-        &[record("short-a", "سلام دنیا"), record("short-b", "سلام دنیا!")],
+        &[
+            record("short-a", "سلام دنیا"),
+            record("short-b", "سلام دنیا!"),
+        ],
         &config(),
     )
     .unwrap();
@@ -122,11 +139,8 @@ fn candidate_generation_and_pair_order_are_deterministic() {
 fn human_review_updates_a_pair_without_copying_source_text() {
     let text = long_seed();
     let edited = text.replacen("reliable", "robust", 1);
-    let mut report = detect_near_duplicates(
-        &[record("a", &text), record("b", &edited)],
-        &config(),
-    )
-    .unwrap();
+    let mut report =
+        detect_near_duplicates(&[record("a", &text), record("b", &edited)], &config()).unwrap();
 
     assert!(report.has_unresolved_reviews());
     report
@@ -140,8 +154,11 @@ fn human_review_updates_a_pair_without_copying_source_text() {
 #[test]
 fn rejects_duplicate_ids_empty_records_and_resource_limit_overflow() {
     assert_eq!(
-        detect_near_duplicates(&[record("same", &long_seed()), record("same", &long_seed())], &config())
-            .unwrap_err(),
+        detect_near_duplicates(
+            &[record("same", &long_seed()), record("same", &long_seed())],
+            &config()
+        )
+        .unwrap_err(),
         NearDuplicateError::DuplicateRecordId
     );
     assert_eq!(
@@ -168,7 +185,11 @@ fn candidate_and_index_limits_fail_closed() {
     tiny_candidates.max_candidate_pairs = 1;
     assert_eq!(
         detect_near_duplicates(
-            &[record("a", &first), record("b", &first), record("c", &first)],
+            &[
+                record("a", &first),
+                record("b", &first),
+                record("c", &first)
+            ],
             &tiny_candidates,
         )
         .unwrap_err(),
@@ -204,7 +225,6 @@ fn rejects_invalid_review_targets_and_keeps_distinct_outcome_explicit() {
         .unwrap();
     assert_eq!(report.pairs[0].review, ReviewOutcome::Distinct);
 }
-
 
 #[test]
 fn labeled_persian_english_fixture_measures_precision_and_recall() {

@@ -105,9 +105,9 @@ impl DecoderModel {
             let start = head * HEAD_DIM;
             for position in 0..length {
                 let mut scores = Vec::with_capacity(position + 1);
-                for prior in 0..=position {
+                for key_row in k.iter().take(position + 1) {
                     let dot: f64 = (0..HEAD_DIM)
-                        .map(|d| q[position][start + d] * k[prior][start + d])
+                        .map(|d| q[position][start + d] * key_row[start + d])
                         .sum();
                     scores.push(dot / (HEAD_DIM as f64).sqrt());
                 }
@@ -127,9 +127,9 @@ impl DecoderModel {
             }
         }
         let attention_output = project(&attended, &self.wo, HIDDEN, HIDDEN);
-        for position in 0..length {
-            for d in 0..HIDDEN {
-                x[position][d] += attention_output[position][d];
+        for (row, attention_row) in x.iter_mut().zip(&attention_output) {
+            for (value, attention_value) in row.iter_mut().zip(attention_row) {
+                *value += attention_value;
             }
         }
 

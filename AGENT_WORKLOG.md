@@ -427,3 +427,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** GitHub Actions run has not yet been observed for the implementation commits. No local Cargo toolchain is available in this environment. CI remains pending; do not mark the milestone CI-verified.
 - **Limitations:** Exact duplicate detection is not near-duplicate/semantic similarity detection. Group isolation is only as trustworthy as the supplied group IDs. The audit uses bounded in-memory indexes and fails closed at the configured cap; a disk-backed index remains future work.
 - **Next:** Obtain a green full Rust CI run, fix any compiler/lint/test failures, then add a documented near-duplicate audit policy and evaluate only a Product-Owner-approved rights-cleared corpus. F3 remains OPEN.
+
+
+- **Implementation follow-up:** Identifier and group keys are stored as fixed-size SHA-256 digests rather than retaining unbounded source strings; language labels and identifier/group lengths are capped. This tightens the configured in-memory index bound.
+- **Latest source/test revision:** `ad7f9b007436bf7b3324d278f12874c1313a4f54` (followed by documentation updates); connected GitHub Actions lookup still returns no workflow run for the new commits. The source and test files were fetched back from the branch. This is persistence verification only, not a successful build/test result.

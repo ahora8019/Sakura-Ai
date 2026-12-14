@@ -458,7 +458,11 @@ impl DecoderModel {
             &self.output,
             &self.output_bias,
         ];
-        if parameter_groups.iter().flat_map(|group| group.iter()).any(|value| !value.is_finite()) {
+        if parameter_groups
+            .iter()
+            .flat_map(|group| group.iter())
+            .any(|value| !value.is_finite())
+        {
             return Err(ModelError::InvalidCheckpoint);
         }
         let mut bytes = Vec::new();
@@ -689,7 +693,9 @@ fn read_checkpoint_values(
     let end = cursor
         .checked_add(byte_count)
         .ok_or(ModelError::InvalidCheckpoint)?;
-    let chunk = bytes.get(*cursor..end).ok_or(ModelError::InvalidCheckpoint)?;
+    let chunk = bytes
+        .get(*cursor..end)
+        .ok_or(ModelError::InvalidCheckpoint)?;
     let values = chunk
         .chunks_exact(8)
         .map(|value| {

@@ -185,6 +185,7 @@ fn rejects_invalid_jsonl_record_and_duplicate_record_ids() {
         &format!("{}\\n", record("c", "fa", "three", "g3")),
     ]);
     fs::write(root.join("train.jsonl"), "not-json\\n").unwrap();
+    manifest.partitions.train.sha256 = sha256(b"not-json\\n");
     let error = manifest.audit_partition_contents(&root, &options()).unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.invalid_record");
     fs::remove_dir_all(root).unwrap();

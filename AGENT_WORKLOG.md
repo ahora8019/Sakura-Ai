@@ -1608,3 +1608,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Commits:** tests `a3689a1b48a25562e3392e66e43fa2b45d24519b` and import correction `f85ef95c3afd262555193c93078400af8e070dac`; implementation `049376492dd668bc1aae14ecc9d4989521e0d156`.
 - **Verification:** the 14-test dedicated HEART-011 workflow is pending. No successful gradient verification is claimed until finite-difference tests pass in CI.
 - **Scope:** output-logit gradient only. No gradient propagation through the Transformer body, optimizer, or parameter updates yet.
+
+
+### HEART-011 — gradient test formatting correction — 2026-12-15
+
+- **CI finding:** dedicated run #12 (run ID `49392372217`) stopped at rustfmt because the appended gradient test block had one extra blank line. No compile or test result was produced for that commit.
+- **Correction:** removed the extra blank line only; gradient logic and assertions are unchanged.
+- **Commit:** `1930702582db73a704695d162d638754d8375821`.
+- **Verification:** the latest dedicated workflow must still validate formatting, Clippy, and all 14 tests.

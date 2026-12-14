@@ -1644,3 +1644,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Documentation:** README records the new gradient foundation and finite-difference validation plan.
 - **Verification:** the corrected implementation still requires a fresh dedicated CI run. Do not claim LayerNorm gradient correctness until all tests pass.
 - **Scope:** no output projection gradients, Transformer-body backpropagation, optimizer, parameter updates, or training loop yet.
+
+
+### HEART-011 — output projection backward foundation — 2026-12-15
+
+- **TDD tests first:** added finite-difference checks for every input and row-major weight parameter in a small linear projection; bias gradient is checked against the upstream gradient. Added empty input, shape mismatch, zero output-width, and non-finite input rejection tests.
+- **Implementation:** added `linear_projection_backward`, returning input, weight, and bias gradients for one row-major projection. Shape multiplication is checked for overflow and all input/output gradients are validated as finite.
+- **Commits:** tests `193fb60f57e54d72868f65e4324a1227655fd4c0`; implementation `25b3ea95ebae682475f237cc9ca89e4d21be7b7a`; test formatting correction `7586df55179f8f4e0c373337fe57c72118625eb2`.
+- **CI:** implementation commit workflow initially stopped at rustfmt due to test formatting; the test formatting correction triggered dedicated run #38 (run ID `49399320206`). Verification is pending; no gradient test pass is claimed yet.
+- **Documentation:** README records the new linear-projection gradient helper and the next output-head integration step.
+- **Scope:** this is a tested building block, not yet wired to model parameters or the cross-entropy output gradient. No optimizer or training loop exists.

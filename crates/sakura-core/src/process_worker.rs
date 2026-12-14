@@ -188,13 +188,6 @@ impl Worker for ProcessWorker {
                 "worker stdout exceeded the configured output limit",
             ));
         }
-        if let Err(error) = write_result {
-            return Err(WorkerFailure::new(
-                "worker_process.stdin_failed",
-                format!("failed to send request to worker: {error}"),
-            ));
-        }
-
         if !status.success() {
             return Err(WorkerFailure::new(
                 "worker_process.nonzero_exit",
@@ -205,7 +198,16 @@ impl Worker for ProcessWorker {
             ));
         }
 
-        decode_response(&stdout)
+        let response = decode_response(&stdout)?;
+
+        if let Err(error) = write_result {
+            return Err(WorkerFailure::new(
+                "worker_process.stdin_failed",
+                format!("failed to send request to worker: {error}"),
+            ));
+        }
+
+        Ok(response)
     }
 }
 

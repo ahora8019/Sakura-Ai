@@ -106,9 +106,9 @@ impl DecoderModel {
             let start = head * HEAD_DIM;
             for position in 0..length {
                 let mut scores = Vec::with_capacity(position + 1);
-                for prior in 0..=position {
+                for prior_key in k.iter().take(position + 1) {
                     let dot: f64 = (0..HEAD_DIM)
-                        .map(|d| q[position][start + d] * k[prior][start + d])
+                        .map(|d| q[position][start + d] * prior_key[start + d])
                         .sum();
                     scores.push(dot / (HEAD_DIM as f64).sqrt());
                 }
@@ -135,8 +135,8 @@ impl DecoderModel {
         }
 
         // Pre-LN feed-forward residual block with tanh-approximate GELU.
-        for position in 0..length {
-            let norm = layer_norm(&x[position]);
+        for row in &mut x {
+            let norm = layer_norm(row);
             let mut hidden = vec![0.0; FFN];
             for j in 0..FFN {
                 let mut value = self.b1[j];
@@ -150,7 +150,7 @@ impl DecoderModel {
                 for j in 0..FFN {
                     value += hidden[j] * self.w2[j * HIDDEN + d];
                 }
-                x[position][d] += value;
+                row[d] += value;
             }
         }
 

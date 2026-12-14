@@ -50,9 +50,9 @@ impl ModelBackend for Heart011ModelAdapter {
             if token_id >= BYTE_VOCAB_SIZE as u32 {
                 return Err(ModelError::TokenOutOfVocabulary { token_id });
             }
-            byte_ids.push(
-                u16::try_from(token_id).map_err(|_| ModelError::TokenOutOfVocabulary { token_id })?,
-            );
+            let byte_id = u16::try_from(token_id)
+                .map_err(|_| ModelError::TokenOutOfVocabulary { token_id })?;
+            byte_ids.push(byte_id);
         }
 
         let positions = self.model.forward(&byte_ids).map_err(map_model_error)?;

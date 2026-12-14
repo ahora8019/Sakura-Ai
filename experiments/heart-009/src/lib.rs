@@ -44,13 +44,22 @@ impl fmt::Display for TokenizerError {
             }
             Self::EmptyCorpus => write!(formatter, "training corpus must not be empty"),
             Self::TrainingCorpusTooLarge { limit, actual } => {
-                write!(formatter, "training corpus is too large: {actual} bytes (limit {limit})")
+                write!(
+                    formatter,
+                    "training corpus is too large: {actual} bytes (limit {limit})"
+                )
             }
             Self::InputTooLarge { limit, actual } => {
-                write!(formatter, "input text is too large: {actual} bytes (limit {limit})")
+                write!(
+                    formatter,
+                    "input text is too large: {actual} bytes (limit {limit})"
+                )
             }
             Self::DecodedOutputTooLarge { limit, actual } => {
-                write!(formatter, "decoded output is too large: {actual} bytes (limit {limit})")
+                write!(
+                    formatter,
+                    "decoded output is too large: {actual} bytes (limit {limit})"
+                )
             }
             Self::PairCountOverflow => write!(formatter, "BPE pair frequency overflow"),
             Self::InvalidModel(message) => write!(formatter, "invalid tokenizer model: {message}"),

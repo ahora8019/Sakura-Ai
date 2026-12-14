@@ -43,11 +43,11 @@ pub use executor::{
     WorkerRequest,
 };
 pub use heart::HeartTrainer;
-pub use model_backend::{ModelBackend, ModelDescriptor, ModelError, ModelOutput, ModelRunner};
 pub use learning::{
     EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, PublishedTrajectory,
     PublishedTrajectoryError, QualityStatus, TrajectoryCandidate,
 };
+pub use model_backend::{ModelBackend, ModelDescriptor, ModelError, ModelOutput, ModelRunner};
 pub use policy::{CapabilityPolicy, PolicyConfigurationError};
 pub use process_worker::ProcessWorker;
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};

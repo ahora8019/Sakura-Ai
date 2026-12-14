@@ -28,9 +28,15 @@ fn tokenizer(context_limit: usize) -> sakura_core::TokenizerRunner<Heart009Token
         .unwrap()
 }
 
-fn runner(context_limit: usize, next_byte: u32) -> GenerationRunner<FixedByteModel, Heart009TokenizerAdapter> {
+fn runner(
+    context_limit: usize,
+    next_byte: u32,
+) -> GenerationRunner<FixedByteModel, Heart009TokenizerAdapter> {
     GenerationRunner::new(
-        FixedByteModel { context_limit, next_byte },
+        FixedByteModel {
+            context_limit,
+            next_byte,
+        },
         tokenizer(context_limit),
     )
     .unwrap()
@@ -44,7 +50,10 @@ fn greedy_generation_is_deterministic_and_obeys_output_budget() {
     assert_eq!(result.text, "AAA");
     assert_eq!(result.generated_token_ids, vec![65, 65, 65]);
     assert_eq!(result.input_token_count, 2);
-    assert_eq!(result.stop_reason, GenerationStopReason::OutputBudgetReached);
+    assert_eq!(
+        result.stop_reason,
+        GenerationStopReason::OutputBudgetReached
+    );
 }
 
 #[test]
@@ -54,7 +63,10 @@ fn generation_stops_before_exceeding_model_context() {
 
     assert_eq!(result.text, "Z");
     assert_eq!(result.generated_token_ids, vec![90]);
-    assert_eq!(result.stop_reason, GenerationStopReason::ContextLimitReached);
+    assert_eq!(
+        result.stop_reason,
+        GenerationStopReason::ContextLimitReached
+    );
 }
 
 #[test]

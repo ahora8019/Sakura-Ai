@@ -459,3 +459,6 @@ This file preserves concise, factual project continuity across agents and sessio
 
 ### TOKENIZER-008 rustfmt adjustment after compile fix
 - CI run #1159 failed at formatting only; the compiler fix itself had the expected `or_insert(LanguageDistribution { ... })` structure but rustfmt wanted the chained expression compacted to its canonical layout. Applied the exact CI diff.
+
+### TOKENIZER-008 rustfmt chain layout
+- CI run #1161 confirmed the exact expected formatting for the chained map-entry initializer: line-break after `let language =`, then each chained call on its own indented line. Applied the formatter's precise diff.

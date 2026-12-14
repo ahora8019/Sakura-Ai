@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use sakura_core::{
     detect_near_duplicates, NearDuplicateConfig, NearDuplicateError, NearDuplicateRecord,
     ReviewOutcome,
@@ -201,4 +203,65 @@ fn rejects_invalid_review_targets_and_keeps_distinct_outcome_explicit() {
         .set_review("a", "b", ReviewOutcome::Distinct)
         .unwrap();
     assert_eq!(report.pairs[0].review, ReviewOutcome::Distinct);
+}
+
+
+#[test]
+fn labeled_persian_english_fixture_measures_precision_and_recall() {
+    let english = long_seed();
+    let edited_english = english.replacen("reliable", "robust", 1);
+    let persian = (0..40)
+        .map(|index| {
+            format!(
+                "ساکورا بخش {index} یک سامانه هوش مصنوعی محلی با اجزای قابل اعتماد و شناسه {index} است."
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let edited_persian = persian.replacen("قابل اعتماد", "قابل اعتماذ", 1);
+    let unrelated_a = format!(
+        "Template notice for Sakura corpus. {}",
+        (0..40)
+            .map(|index| format!("Independent alpha topic {index} covers astronomy and oceans."))
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
+    let unrelated_b = format!(
+        "Template notice for Sakura corpus. {}",
+        (0..40)
+            .map(|index| format!("Separate beta material {index} discusses cooking and gardens."))
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
+
+    let report = detect_near_duplicates(
+        &[
+            record("en-a", &english),
+            record("en-b", &edited_english),
+            record("fa-a", &persian),
+            record("fa-b", &edited_persian),
+            record("neg-a", &unrelated_a),
+            record("neg-b", &unrelated_b),
+        ],
+        &config(),
+    )
+    .unwrap();
+
+    let expected = BTreeSet::from([
+        ("en-a".to_owned(), "en-b".to_owned()),
+        ("fa-a".to_owned(), "fa-b".to_owned()),
+    ]);
+    let actual = report
+        .pairs
+        .iter()
+        .map(|pair| (pair.left_id.clone(), pair.right_id.clone()))
+        .collect::<BTreeSet<_>>();
+    let true_positives = actual.intersection(&expected).count();
+    let false_positives = actual.difference(&expected).count();
+    let false_negatives = expected.difference(&actual).count();
+    let precision = true_positives as f64 / (true_positives + false_positives) as f64;
+    let recall = true_positives as f64 / (true_positives + false_negatives) as f64;
+
+    assert_eq!(precision, 1.0);
+    assert_eq!(recall, 1.0);
 }

@@ -386,3 +386,16 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Final verification update:** Rust CI run `49378732767` (run #923) completed successfully on code revision `9968111b8b2de180e230cb69edacf39c601242f7`. Format, Clippy, `cargo test --workspace`, and `cargo run -p sakura-core --example tokenizer_eval` all passed. The run is linked from `data/tokenizer_eval/v0.1/RESULTS.md`. This supersedes the earlier pending status above.
+
+
+### SAKURA-CORE-TOKENIZER-006 — Corpus governance and benchmark groundwork
+- **Status:** Governance and benchmark protocols documented; no external corpus admitted; executable manifest validation and target-device measurements remain pending.
+- **Branch:** `foundation/architecture-v0.1`; no changes to `main`, protected learning-governance paths, or Research & ML experiment branches.
+- **Branch head before work:** `cd02b6111808bf7e0bbcd8ab38c91bafd3a96704`.
+- **Files added:** `docs/TOKENIZER_CORPUS_GOVERNANCE.md`, `docs/TOKENIZER_BENCHMARK_PROTOCOL.md`.
+- **Files updated:** `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
+- **Governance protocol:** Requires source identity/revision, exact license evidence and permitted-use scope, purpose limitation, privacy/safety screening, provenance/checksums, language distribution, exact and near-duplicate review, group-aware splits, and explicit human/Product Owner approval. Approval for tokenizer evaluation does not grant model-training or redistribution rights.
+- **Benchmark protocol:** Separates training, encoding, decoding, correctness, and compression metrics; requires release builds, frozen corpus/configuration, device/build metadata, fresh-process repetitions, median/range reporting, and peak RSS measurement (Linux/Android `VmHWM` or verified equivalent). GitHub CI timing is explicitly not target-device evidence.
+- **Data decision:** No external corpus was downloaded or imported. The existing synthetic v0.1 fixture remains an internal harness smoke fixture and is not approved as representative or for general model training. No external dataset is approved by this milestone.
+- **Verification:** Documentation files were committed and fetched from the target branch. No Rust source or tests changed; no build/test/benchmark run was performed. Documentation persistence is not executable verification.
+- **Remaining work:** Implement a strict machine-readable corpus-manifest validator; implement near-duplicate/group leakage audit; obtain approval for a specific rights-cleared corpus; then add a repeatable benchmark runner and measure on a confirmed target device. F3 remains OPEN.

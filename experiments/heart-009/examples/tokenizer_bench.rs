@@ -201,5 +201,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             / (large_encode_elapsed.as_secs_f64() * REFERENCE_ITERATIONS as f64)
     );
 
+    // Training scaling diagnostic: hold the merge budget constant while growing
+    // the deterministic corpus. Three samples reduce single-run timing noise.
+    let scaling_corpus = synthetic.repeat(8);
+    const SCALING_SIZES: [usize; 4] = [8 * 1024, 16 * 1024, 32 * 1024, 64 * 1024];
+    const SCALING_REPEATS: usize = 3;
+    const SCALING_VOCAB_SIZE: usize = 512;
+
+    println!("training_scaling_repeats={SCALING_REPEATS}");
+    println!("training_scaling_vocab_limit={SCALING_VOCAB_SIZE}");
+    for corpus_bytes in SCALING_SIZES {
+        let corpus_slice = &scaling_corpus[..corpus_bytes];
+        let mut elapsed_total = std::time::Duration::ZERO;
+        let mut trained_vocab_size = 0;
+        for _ in 0..SCALING_REPEATS {
+            let started = Instant::now();
+            let scaled_tokenizer = BpeTokenizer::train(
+                &[corpus_slice],
+                BpeConfig {
+                    max_vocab_size: SCALING_VOCAB_SIZE,
+                    min_pair_frequency: 2,
+                },
+            )?;
+            elapsed_total += started.elapsed();
+            trained_vocab_size = scaled_tokenizer.vocab_size();
+            black_box(&scaled_tokenizer);
+        }
+        println!(
+            "training_scaling_corpus_bytes={corpus_bytes} vocab_size={trained_vocab_size} mean_train_ms={:.3}",
+            elapsed_total.as_secs_f64() * 1_000.0 / SCALING_REPEATS as f64
+        );
+    }
+
     Ok(())
 }

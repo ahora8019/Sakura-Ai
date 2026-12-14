@@ -31,7 +31,9 @@ pub struct NearDuplicateRecord {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NearDuplicateConfig {
     pub max_record_bytes: usize,
+    pub max_total_input_bytes: usize,
     pub max_shingles_per_record: usize,
+    pub max_total_shingles: usize,
     pub max_candidate_pairs: usize,
     pub max_index_entries: usize,
 }
@@ -40,7 +42,9 @@ impl Default for NearDuplicateConfig {
     fn default() -> Self {
         Self {
             max_record_bytes: 1024 * 1024,
+            max_total_input_bytes: 8 * 1024 * 1024,
             max_shingles_per_record: 100_000,
+            max_total_shingles: 1_000_000,
             max_candidate_pairs: 100_000,
             max_index_entries: 1_000_000,
         }
@@ -124,7 +128,9 @@ pub enum NearDuplicateError {
     InvalidRecord,
     DuplicateRecordId,
     RecordTooLarge,
+    TotalInputLimitExceeded,
     ShingleLimitExceeded,
+    TotalShingleLimitExceeded,
     CandidateLimitExceeded,
     IndexLimitExceeded,
     UnknownPair,
@@ -141,7 +147,9 @@ impl NearDuplicateError {
             Self::InvalidRecord => "near_duplicate.invalid_record",
             Self::DuplicateRecordId => "near_duplicate.duplicate_record_id",
             Self::RecordTooLarge => "near_duplicate.record_too_large",
+            Self::TotalInputLimitExceeded => "near_duplicate.total_input_limit_exceeded",
             Self::ShingleLimitExceeded => "near_duplicate.shingle_limit_exceeded",
+            Self::TotalShingleLimitExceeded => "near_duplicate.total_shingle_limit_exceeded",
             Self::CandidateLimitExceeded => "near_duplicate.candidate_limit_exceeded",
             Self::IndexLimitExceeded => "near_duplicate.index_limit_exceeded",
             Self::UnknownPair => "near_duplicate.unknown_pair",
@@ -161,7 +169,9 @@ pub fn detect_near_duplicates(
     config: &NearDuplicateConfig,
 ) -> Result<NearDuplicateReport, NearDuplicateError> {
     if config.max_record_bytes == 0
+        || config.max_total_input_bytes == 0
         || config.max_shingles_per_record == 0
+        || config.max_total_shingles == 0
         || config.max_candidate_pairs == 0
         || config.max_index_entries == 0
     {
@@ -171,6 +181,8 @@ pub fn detect_near_duplicates(
     let mut ids = BTreeSet::new();
     let mut normalized = Vec::<(String, BTreeSet<Vec<u8>>)>::new();
     let mut excluded_short_records = Vec::new();
+    let mut total_input_bytes = 0_usize;
+    let mut total_shingle_windows = 0_usize;
 
     for record in records {
         if record.id.trim().is_empty() || record.text.is_empty() {
@@ -178,6 +190,12 @@ pub fn detect_near_duplicates(
         }
         if record.id.len() > 256 || record.text.len() > config.max_record_bytes {
             return Err(NearDuplicateError::RecordTooLarge);
+        }
+        total_input_bytes = total_input_bytes
+            .checked_add(record.text.len())
+            .ok_or(NearDuplicateError::TotalInputLimitExceeded)?;
+        if total_input_bytes > config.max_total_input_bytes {
+            return Err(NearDuplicateError::TotalInputLimitExceeded);
         }
         if !ids.insert(record.id.clone()) {
             return Err(NearDuplicateError::DuplicateRecordId);
@@ -188,6 +206,12 @@ pub fn detect_near_duplicates(
         if scalar_count < MIN_RECORD_SCALARS {
             excluded_short_records.push(record.id.clone());
             continue;
+        }
+        total_shingle_windows = total_shingle_windows
+            .checked_add(scalar_count.saturating_sub(SHINGLE_WIDTH - 1))
+            .ok_or(NearDuplicateError::TotalShingleLimitExceeded)?;
+        if total_shingle_windows > config.max_total_shingles {
+            return Err(NearDuplicateError::TotalShingleLimitExceeded);
         }
 
         let shingles = make_shingles(&comparison, config.max_shingles_per_record)?;

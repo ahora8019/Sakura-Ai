@@ -1978,3 +1978,11 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **CI finding:** benchmark-gate run `49407211921` passed source/example formatting but stopped at one extra blank line before the parameter-count test. Clippy, tests, and benchmark were skipped.
 - **Correction:** removed the extra test separator; no test logic changed.
+
+
+### HEART-011 — first integrated trainer benchmark verified — 2026-12-15
+
+- **Dedicated CI run:** `49407343297` succeeded end-to-end: rustfmt, Clippy (`-D warnings`), all 31 release contract tests, and release benchmark.
+- **Verified contract:** default model parameter count is 70,080; tiny repeated-byte corpus loss decreases over 12 training updates; invalid sequences do not advance optimizer state.
+- **Hosted-runner benchmark sample:** 256 inference calls over 32-byte input in 499.260 ms (512.76 calls/s); 32 training updates on a 33-byte sequence in 233.825 ms (136.85 updates/s). This is one hosted-runner measurement, not mobile performance and not yet a same-workload GRU comparison.
+- **Next development batch:** add mini-batch gradient accumulation, then versioned checkpoint save/load with corruption/round-trip tests. After that, run an identical workload comparison against GRU-24 before considering runtime integration.

@@ -14,7 +14,7 @@ use crate::tokenizer::{
     ModelTokenContract, TokenizerBackend, TokenizerBinding, TokenizerDescriptor, TokenizerError,
 };
 
-const ARTIFACT_SCHEMA_VERSION: u32 = 1;
+const ARTIFACT_SCHEMA_VERSION: u32 = 2;
 const MAX_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 const MAX_ARTIFACT_VOCABULARY: u32 = 65_536;
 
@@ -27,6 +27,7 @@ struct ByteBpeArtifactPayload {
     max_input_bytes: usize,
     max_output_bytes: usize,
     max_tokens: usize,
+    text_policy: ByteBpeTextPolicy,
     merges: Vec<(u32, u32)>,
     vocabulary_fingerprint: String,
 }
@@ -36,6 +37,46 @@ struct ByteBpeArtifactPayload {
 struct ByteBpeArtifactEnvelope {
     payload: ByteBpeArtifactPayload,
     checksum_sha256: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnicodeNormalization {
+    /// Preserve the exact Unicode scalar sequence supplied by the caller.
+    None,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PreTokenization {
+    /// Apply BPE to the complete UTF-8 byte stream without segment boundaries.
+    WholeInput,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpecialTokenPolicy {
+    /// No token IDs are reserved for control or special-token spellings.
+    Disabled,
+}
+
+/// Versioned language-processing behavior bound to the vocabulary fingerprint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ByteBpeTextPolicy {
+    pub normalization: UnicodeNormalization,
+    pub pre_tokenization: PreTokenization,
+    pub special_tokens: SpecialTokenPolicy,
+}
+
+impl Default for ByteBpeTextPolicy {
+    fn default() -> Self {
+        Self {
+            normalization: UnicodeNormalization::None,
+            pre_tokenization: PreTokenization::WholeInput,
+            special_tokens: SpecialTokenPolicy::Disabled,
+        }
+    }
 }
 
 /// Resource and training limits for a byte-fallback BPE vocabulary.
@@ -88,6 +129,7 @@ impl ByteBpeConfig {
 #[derive(Debug, Clone)]
 pub struct ByteBpeTokenizer {
     descriptor: TokenizerDescriptor,
+    text_policy: ByteBpeTextPolicy,
     merges: Vec<(u32, u32)>,
     expansions: Vec<Vec<u8>>,
 }
@@ -164,12 +206,13 @@ impl ByteBpeTokenizer {
             merges.push((left, right));
         }
 
-        let fingerprint = vocabulary_fingerprint(&merges);
+        let text_policy = ByteBpeTextPolicy::default();
+        let fingerprint = vocabulary_fingerprint(&merges, text_policy);
         let binding =
-            TokenizerBinding::new("sakura.byte-bpe", "0.1.0", format!("sha256:{fingerprint}"));
+            TokenizerBinding::new("sakura.byte-bpe", "0.2.0", format!("sha256:{fingerprint}"));
         let descriptor = TokenizerDescriptor::new(
             "sakura.byte-bpe",
-            "0.1.0",
+            "0.2.0",
             256 + merges.len() as u32,
             config.max_input_bytes,
             config.max_output_bytes,
@@ -179,6 +222,7 @@ impl ByteBpeTokenizer {
 
         Ok(Self {
             descriptor,
+            text_policy,
             merges,
             expansions,
         })
@@ -206,6 +250,7 @@ impl ByteBpeTokenizer {
             max_input_bytes: self.descriptor.max_input_bytes,
             max_output_bytes: self.descriptor.max_output_bytes,
             max_tokens: self.descriptor.max_tokens,
+            text_policy: self.text_policy,
             merges: self.merges.clone(),
             vocabulary_fingerprint: self.descriptor.binding.vocabulary_fingerprint.clone(),
         };
@@ -239,7 +284,8 @@ impl ByteBpeTokenizer {
         let payload = envelope.payload;
         if payload.schema_version != ARTIFACT_SCHEMA_VERSION
             || payload.tokenizer_id != "sakura.byte-bpe"
-            || payload.tokenizer_version != "0.1.0"
+            || payload.tokenizer_version != "0.2.0"
+            || payload.text_policy != ByteBpeTextPolicy::default()
             || payload.max_input_bytes == 0
             || payload.max_output_bytes == 0
             || payload.max_tokens == 0
@@ -276,7 +322,7 @@ impl ByteBpeTokenizer {
             expansions.push(expansion);
         }
 
-        let expected_fingerprint = vocabulary_fingerprint(&payload.merges);
+        let expected_fingerprint = vocabulary_fingerprint(&payload.merges, payload.text_policy);
         if payload.vocabulary_fingerprint != format!("sha256:{expected_fingerprint}") {
             return Err(TokenizerError::InvalidArtifact);
         }
@@ -296,9 +342,16 @@ impl ByteBpeTokenizer {
         );
         Ok(Self {
             descriptor,
+            text_policy: payload.text_policy,
             merges: payload.merges,
             expansions,
         })
+    }
+
+    /// Returns the immutable Unicode and segmentation policy for this vocabulary.
+    #[must_use]
+    pub const fn text_policy(&self) -> ByteBpeTextPolicy {
+        self.text_policy
     }
 
     /// Returns the number of learned merges (excluding the 256 byte tokens).
@@ -392,9 +445,18 @@ fn sha256_hex(bytes: &[u8]) -> String {
     format!("{:x}", digest.finalize())
 }
 
-fn vocabulary_fingerprint(merges: &[(u32, u32)]) -> String {
+fn vocabulary_fingerprint(merges: &[(u32, u32)], policy: ByteBpeTextPolicy) -> String {
     let mut digest = Sha256::new();
-    digest.update(b"sakura-byte-bpe-v1\0");
+    digest.update(b"sakura-byte-bpe-v2\0");
+    digest.update(match policy.normalization {
+        UnicodeNormalization::None => b"normalization:none\0".as_slice(),
+    });
+    digest.update(match policy.pre_tokenization {
+        PreTokenization::WholeInput => b"pretokenization:whole_input\0".as_slice(),
+    });
+    digest.update(match policy.special_tokens {
+        SpecialTokenPolicy::Disabled => b"special_tokens:disabled\0".as_slice(),
+    });
     digest.update(256_u32.to_be_bytes());
     for (left, right) in merges {
         digest.update(left.to_be_bytes());

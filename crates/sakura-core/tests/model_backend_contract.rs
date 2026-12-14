@@ -59,33 +59,18 @@ fn runner_rejects_context_longer_than_backend_limit() {
 
     assert_eq!(
         runner.infer_next(&[0; 17]),
-        Err(ModelError::ContextTooLong { limit: 16, actual: 17 })
+        Err(ModelError::ContextTooLong {\n            limit: 16,\n            actual: 17\n        })
     );
 }
 
 #[test]
 fn runner_rejects_wrong_logit_width_and_non_finite_values() {
     let wrong_width = ModelRunner::new(backend(vec![0.0; 7])).expect("valid backend");
-    assert_eq!(
-        wrong_width.infer_next(&[1]),
-        Err(ModelError::InvalidLogits)
-    );
+    assert_eq!(wrong_width.infer_next(&[1]), Err(ModelError::InvalidLogits));
 
-    let non_finite = ModelRunner::new(backend(vec![
-        0.0,
-        0.0,
-        f32::NAN,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-    ]))
-    .expect("valid backend");
-    assert_eq!(
-        non_finite.infer_next(&[1]),
-        Err(ModelError::InvalidLogits)
-    );
+    let non_finite = ModelRunner::new(backend(vec![0.0, 0.0, f32::NAN, 0.0, 0.0, 0.0, 0.0, 0.0]))
+        .expect("valid backend");
+    assert_eq!(non_finite.infer_next(&[1]), Err(ModelError::InvalidLogits));
 }
 
 #[test]

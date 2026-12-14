@@ -2015,3 +2015,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - Updated `docs/INTEGRATION_ROADMAP.md` and `docs/MODEL_PACKAGE_V1.md`. The roadmap keeps INT-003 formal model acceptance and INT-004 stop-token/prompt/sampling policies open.
 - Qualification: HEART-011 remains an untrained research prototype. Checkpoint integrity and deterministic reload prove persistence fidelity only; generation smoke tests prove pipeline wiring only. Neither proves language capability or production readiness.
 - `main` and protected governance/publication/dataset modules were not modified. PR #3 remains a separate stale Draft; this synchronized branch is intended to be the new review line.
+
+
+### Final synchronized CI verification — 2026-12-15
+
+- Restored the CI workflow to read-only validation after the one-time rustfmt pass; the committed branch now uses the normal formatting check, Clippy, and workspace test steps.
+- GitHub Actions run 49409976351 passed on exact branch head cf8ffcb01f1baa44c58f6d3b9df74f58cea050c9.
+- Verified: formatting passed; Clippy passed with warnings denied; the full Cargo workspace test suite passed 297 tests across 41 test binaries (including zero-test binaries).
+- This is the first green CI run against the exact synchronized branch head with the final read-only workflow.

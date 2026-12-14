@@ -1670,3 +1670,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Correction:** replaced the tuple with a public `ProjectionGradients` struct exposing named `input`, `weights`, and `bias` fields. Updated the finite-difference contract test and README; no lint suppression was added.
 - **Verification:** a fresh dedicated HEART-011 workflow must pass formatting, Clippy, and all 19 release contract tests before this gradient helper is considered verified.
 - **Scope:** API clarity only. No Transformer output-head integration, optimizer, training loop, or model capability claim.
+
+
+### HEART-011 — verified projection-gradient API and output-head composition tests — 2026-12-15
+
+- **Verified CI:** dedicated HEART-011 run #45 (run ID `49400650468`) on the named-gradient API commit passed rustfmt, Clippy (`-D warnings`), and all 19 release contract tests. The test log confirms the output-projection finite-difference and invalid-input tests passed.
+- **Next TDD step:** added finite-difference contract tests for composing final LayerNorm backward with output-projection backward across multiple sequence positions, including hidden-state, weight, and bias gradients; added invalid-shape/value cases.
+- **RED gate:** the new tests intentionally reference `output_head_backward`, which is not implemented yet. A dedicated CI compile failure is expected before adding the implementation.
+- **Scope:** no optimizer, model parameter update, training loop, or natural-language capability claim.

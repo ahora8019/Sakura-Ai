@@ -1,4 +1,7 @@
-use heart009_tokenizer::{\n    BpeConfig, BpeTokenizer, TokenizerError, MAX_DECODE_BYTES, MAX_ENCODE_BYTES,\n    MAX_TRAINING_CORPUS_BYTES,\n};
+use heart009_tokenizer::{
+    BpeConfig, BpeTokenizer, TokenizerError, MAX_DECODE_BYTES, MAX_ENCODE_BYTES,
+    MAX_TRAINING_CORPUS_BYTES,
+};
 
 fn config(max_vocab_size: usize) -> BpeConfig {
     BpeConfig {

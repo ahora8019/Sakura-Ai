@@ -1900,3 +1900,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** run `49405824071` passed rustfmt and Clippy; 27/28 tests passed. The attention finite-difference input-gradient test failed because its scalar test objective omitted the attention block's residual identity contribution, while `causal_attention_backward` correctly includes that path.
 - **Correction:** updated the independent scalar objective to evaluate `input + attention(LayerNorm(input))`, matching the pre-LN residual block contract. This changes only the test objective, not production gradients.
 - **Verification:** rerun the full dedicated suite; no attention-backprop acceptance until finite differences pass.
+
+
+### HEART-011 — end-to-end single-sequence trainer TDD — 2026-12-15
+
+- Added RED contract for a complete one-block decoder training step: next-byte targets, full-model gradient flow, AdamW update, finite loss, and decreasing loss on a deterministic repeated-byte corpus.
+- Added invalid-sequence tests to ensure short/OOV input is rejected without advancing optimizer state.
+- The trainer must compose output head → FFN → attention → token/position embedding gradients; standalone component tests remain in place.
+- No training capability is claimed until the end-to-end test passes on CI.

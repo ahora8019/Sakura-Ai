@@ -8,15 +8,19 @@ pub mod dataset_quality;
 pub mod dataset_store;
 pub mod event_store;
 pub mod executor;
+pub mod generation;
 pub mod heart;
+pub mod integration;
 pub mod learning;
 pub mod model_backend;
+pub mod model_package;
 pub mod policy;
 pub mod process_worker;
 pub mod provenance_registry;
 pub mod publication;
 pub mod scheduler;
 pub mod task;
+pub mod tokenizer;
 
 pub use authority_store::{
     AuthorityStoreError, HmacReviewerAuthenticator, ReviewerAuthError, ReviewerDecisionAudit,
@@ -42,12 +46,16 @@ pub use executor::{
     WorkerDescriptor, WorkerExecution, WorkerExecutor, WorkerFailure, WorkerRegistryError,
     WorkerRequest,
 };
+pub use generation::{GenerationError, GenerationResult, GenerationRunner, GenerationStopReason};
 pub use heart::HeartTrainer;
 pub use learning::{
     EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, PublishedTrajectory,
     PublishedTrajectoryError, QualityStatus, TrajectoryCandidate,
 };
 pub use model_backend::{ModelBackend, ModelDescriptor, ModelError, ModelOutput, ModelRunner};
+pub use model_package::{
+    ModelPackage, ModelPackageError, ModelPackageManifest, ModelPackageStage, VerifiedModelPackage,
+};
 pub use policy::{CapabilityPolicy, PolicyConfigurationError};
 pub use process_worker::ProcessWorker;
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};
@@ -58,6 +66,10 @@ pub use publication::{
 };
 pub use scheduler::{Scheduler, SchedulerError};
 pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
+pub use tokenizer::{
+    sha256_hex, TokenizerBackend, TokenizerDescriptor, TokenizerError, TokenizerManifest,
+    TokenizerRunner,
+};
 
 /// The action the runtime should take after policy evaluation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

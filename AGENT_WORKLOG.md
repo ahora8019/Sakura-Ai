@@ -1493,3 +1493,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Documentation:** `experiments/heart-009/README.md` now records the verified 17-test CI and latest benchmark numbers; it explicitly marks the scaling probe as pending verification.
 - **Scope:** tokenizer experiment and its benchmark/docs only. No HEART-008 acceptance, language-model capability claim, runtime integration, model promotion, main-branch change, or protected data-governance module changes.
 - **Next:** verify the scaling probe in CI, inspect the 8–64 KiB timing curve, then decide whether incremental pair-count maintenance is justified. Preserve an independent rank-order reference test before changing merge selection.
+
+
+### INT-000 — Brain–embodiment integration audit and roadmap
+
+- **Status:** Audit complete; implementation roadmap documented. No runtime code changed.
+- **Branch:** `integration/brain-embodiment`, created from `experiments/heart-007-gru`; `main` was not modified.
+- **Files added:** `docs/INTEGRATION_ROADMAP.md`.
+- **Files updated:** `AGENT_WORKLOG.md`.
+- **Audit findings:** Core has a policy-gated task/worker runtime and a backend-neutral `ModelBackend` / `ModelRunner` contract, but no accepted production backend is connected. HEART-009 is a standalone tokenizer experiment with no model-package adapter. No embodiment port or conversation-memory service is present. The EventStore is audit persistence, not semantic memory. HEART-008 remains not accepted/promoted.
+- **Plan:** INT-001 shared contracts; INT-002 tokenizer/package handshake; INT-003 accepted model adapter; INT-004 inference/generation path; INT-005 context/memory; INT-006 embodiment observation/action port; INT-007 planner/tool/body orchestration; INT-008 end-to-end hardening.
+- **Verification:** Repository branch and files were inspected through GitHub. The roadmap file was created on the integration branch. This is a documentation-only change; no Rust build or tests were run. Local checkout/status and local Rust commands were unavailable. Fetch-back verification of the new roadmap and worklog is the next check.
+- **Next action:** INT-001 — write an ADR for cross-component request/response envelopes, correlation IDs, versioning, typed errors, budgets, cancellation, and provenance. Do not modify model research or embodiment code before the contracts are reviewed.

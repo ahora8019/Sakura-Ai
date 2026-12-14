@@ -896,7 +896,6 @@ fn attention_objective(
         .sum()
 }
 
-
 #[test]
 fn decoder_trainer_reduces_loss_on_a_tiny_repeated_byte_corpus() {
     use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};

@@ -611,9 +611,7 @@ fn projection_objective(
 
 #[test]
 fn causal_attention_backward_matches_finite_differences() {
-    use heart011_transformer::{
-        causal_attention_backward, AttentionConfig, AttentionParameters,
-    };
+    use heart011_transformer::{causal_attention_backward, AttentionConfig, AttentionParameters};
 
     let inputs = vec![
         vec![0.2, -0.4, 0.7, 1.1],

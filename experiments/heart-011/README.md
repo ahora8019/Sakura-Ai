@@ -30,10 +30,11 @@ The prototype uses learned token and position embeddings, Q/K/V projections, cau
 - `next_byte_cross_entropy` computes mean softmax cross-entropy using max-subtracted log-sum-exp for numerical stability.
 - Invalid shapes, empty targets, out-of-range target IDs, non-finite logits, and unrepresentable loss values are rejected.
 - The loss contract is covered by tests for uniform logits, extreme finite logits, target shifting, malformed batches, and NaN input.
+- `softmax_cross_entropy_gradient` computes the derivative with respect to the output logits; central finite-difference tests verify selected vocabulary dimensions.
 
 ## Next milestones
 
-1. Implement analytical softmax/output gradients and verify them against finite differences.
+1. Implement and verify backpropagation through the output projection and final LayerNorm.
 2. Implement and verify backpropagation through the feed-forward block, attention, embeddings, and LayerNorm.
 3. Add Adam only after the full gradient path is validated.
 4. Train on a tiny deterministic byte corpus and demonstrate overfit on held-out examples.

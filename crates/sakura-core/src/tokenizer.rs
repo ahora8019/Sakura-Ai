@@ -100,6 +100,7 @@ pub trait TokenizerBackend {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenizerError {
     InvalidDescriptor,
+    InvalidArtifact,
     VocabularyMismatch,
     ContextMismatch {
         tokenizer_limit: usize,
@@ -136,6 +137,7 @@ impl TokenizerError {
     pub const fn code(&self) -> &'static str {
         match self {
             Self::InvalidDescriptor => "tokenizer.invalid_descriptor",
+            Self::InvalidArtifact => "tokenizer.invalid_artifact",
             Self::VocabularyMismatch => "tokenizer.vocabulary_mismatch",
             Self::ContextMismatch { .. } => "tokenizer.context_mismatch",
             Self::BindingMismatch => "tokenizer.binding_mismatch",

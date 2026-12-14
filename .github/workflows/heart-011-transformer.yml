@@ -24,3 +24,5 @@ jobs:
         run: cargo clippy --release --manifest-path experiments/heart-011/Cargo.toml --all-targets -- -D warnings
       - name: Contract tests
         run: cargo test --release --manifest-path experiments/heart-011/Cargo.toml
+      - name: Release trainer benchmark
+        run: cargo run --release --manifest-path experiments/heart-011/Cargo.toml --example trainer_bench

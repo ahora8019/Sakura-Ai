@@ -281,7 +281,10 @@ fn labeled_persian_english_fixture_measures_precision_and_recall() {
     let false_negatives = expected.difference(&actual).count();
     let precision = true_positives as f64 / (true_positives + false_positives) as f64;
     let recall = true_positives as f64 / (true_positives + false_negatives) as f64;
+    let known_negative_pairs = 1_usize;
+    let false_positive_rate = false_positives as f64 / known_negative_pairs as f64;
 
     assert_eq!(precision, 1.0);
     assert_eq!(recall, 1.0);
+    assert_eq!(false_positive_rate, 0.0);
 }

@@ -181,3 +181,19 @@ fn text_policy_is_bound_into_artifact_and_vocabulary_fingerprint() {
     assert_eq!(loaded.text_policy(), tokenizer.text_policy());
     assert_eq!(loaded.descriptor(), tokenizer.descriptor());
 }
+
+
+#[test]
+fn vocabulary_artifact_rejects_unsupported_text_policy() {
+    let tokenizer = ByteBpeTokenizer::train(&["hello world"], &config()).expect("train");
+    let artifact = tokenizer.to_artifact_bytes().expect("serialize");
+    let modified = String::from_utf8(artifact)
+        .expect("JSON artifact")
+        .replace("\"normalization\":\"none\"", "\"normalization\":\"nfc\"");
+
+    assert_ne!(modified, String::from_utf8_lossy(&[]));
+    assert!(matches!(
+        ByteBpeTokenizer::from_artifact_bytes(modified.as_bytes()),
+        Err(TokenizerError::InvalidArtifact)
+    ));
+}

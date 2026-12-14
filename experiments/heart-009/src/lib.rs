@@ -78,6 +78,7 @@ impl BpeTokenizer {
             .collect();
         let mut token_bytes: Vec<Vec<u8>> = (0u16..=255).map(|byte| vec![byte as u8]).collect();
         let mut merges = Vec::new();
+        let mut total_token_bytes = BASE_VOCAB_SIZE;
 
         while token_bytes.len() < config.max_vocab_size {
             let mut counts: HashMap<(u32, u32), usize> = HashMap::new();
@@ -120,6 +121,13 @@ impl BpeTokenizer {
             if merged_len > MAX_TOKEN_BYTES {
                 break;
             }
+            let Some(next_total) = total_token_bytes.checked_add(merged_len) else {
+                break;
+            };
+            if next_total > MAX_TOTAL_TOKEN_BYTES {
+                break;
+            }
+            total_token_bytes = next_total;
             let mut merged = Vec::with_capacity(merged_len);
             merged.extend_from_slice(left);
             merged.extend_from_slice(right);

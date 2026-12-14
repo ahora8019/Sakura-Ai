@@ -1,9 +1,9 @@
 use std::collections::HashSet;
 
-use serde::Deserialize;
 use sakura_core::{
     ByteBpeConfig, ByteBpeTokenizer, TokenizerEvaluationReport, TokenizerEvaluationSample,
 };
+use serde::Deserialize;
 
 const TRAIN_CORPUS: &str = include_str!("../../../data/tokenizer_eval/v0.1/train.jsonl");
 const HELDOUT_CORPUS: &str = include_str!("../../../data/tokenizer_eval/v0.1/heldout.jsonl");
@@ -31,7 +31,11 @@ fn governed_synthetic_fixture_has_disjoint_splits_and_evaluates_exactly() {
 
     let mut ids = HashSet::new();
     for record in train.iter().chain(&heldout) {
-        assert!(ids.insert(record.id.as_str()), "duplicate ID: {}", record.id);
+        assert!(
+            ids.insert(record.id.as_str()),
+            "duplicate ID: {}",
+            record.id
+        );
         assert!(!record.text.trim().is_empty());
         assert!(!record.language.trim().is_empty());
     }

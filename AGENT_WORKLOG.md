@@ -1725,3 +1725,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **RED gate:** tests reference the not-yet-implemented `feed_forward_backward` API. A dedicated compile failure is expected before implementation.
 - **Previous gate:** output-head backward remains verified by dedicated run #49 (`49401228812`), 21/21 tests.
 - **Scope:** no optimizer, full attention backpropagation, parameter updates, or training loop yet.
+
+
+### HEART-011 — feed-forward test formatting correction — 2026-12-15
+
+- **CI finding:** test-only run #50 (run ID `49401456631`) stopped at rustfmt on spacing, match-arm layout, long validation calls, and the objective helper. Clippy and compilation/tests were skipped; no behavioral test result exists yet.
+- **Correction:** applied the stable formatter's layout to the new tests only. Test values and finite-difference assertions are unchanged.
+- **Next:** rerun formatting and reach the expected missing-`feed_forward_backward` compile error before implementation.

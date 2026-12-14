@@ -1,0 +1,91 @@
+# Near-duplicate corpus audit policy (draft)
+
+**Status:** Design proposal only. Not implemented, not calibrated, and not an admission result. No external corpus is approved by this document.
+
+## Goal
+
+Identify records that are likely to be the same underlying text despite small edits, formatting changes, or minor copy differences, so that related material can be assigned to one split group before tokenizer training.
+
+Near-duplicate detection is a review aid. It must not silently delete, rewrite, or auto-approve records.
+
+## Proposed deterministic pipeline
+
+### 1. Conservative comparison view
+
+Create a comparison-only view; never overwrite source text or tokenizer input.
+
+- Apply Unicode NFC canonical normalization.
+- Apply Unicode lowercase mapping for case-insensitive comparison.
+- Collapse each run of Unicode whitespace to one ASCII space and trim leading/trailing whitespace.
+- Preserve punctuation, diacritics, zero-width non-joiner (ZWNJ), and the distinction between Persian and Arabic Yeh/Kaf codepoints.
+- Do not transliterate scripts, remove stop words, stem, strip punctuation, or rewrite spelling.
+
+The normalization algorithm and Unicode data version must be pinned in the implementation version. This comparison view is not the tokenizer's text-normalization policy.
+
+### 2. Shingle representation
+
+- For normalized records containing at least 40 Unicode scalar values, generate the set of contiguous character 5-grams.
+- Treat each shingle as its exact UTF-8 byte sequence.
+- Do not use token IDs from a learned tokenizer; the audit must be independent of the tokenizer vocabulary being evaluated.
+- Records shorter than 40 Unicode scalar values are not automatically classified by this policy. They remain eligible for exact duplicate checks and manual review.
+
+### 3. Candidate generation
+
+Proposed scalable candidate index:
+
+- Compute 64 deterministic MinHash components over the unique 5-gram set.
+- Use 16 bands with 4 components per band to generate candidate pairs.
+- Domain-separate and version all hash inputs; use a fixed, documented seed and stable byte ordering.
+- Sort and deduplicate candidate record-ID pairs before verification.
+- Enforce explicit limits on record bytes, shingle count, candidate-pair count, and total index entries. Exceeding any limit must fail closed with a stable error; never silently truncate candidate pairs.
+
+MinHash/LSH is only a candidate generator. It is not the final similarity decision and can have false negatives; recall must be measured on a labeled fixture before production use.
+
+### 4. Exact candidate verification
+
+For each candidate pair, calculate exact Jaccard similarity over the two unique 5-gram sets:
+
+`J(A,B) = |A ∩ B| / |A ∪ B|`
+
+- Initial provisional review threshold: `J >= 0.90`.
+- Scores below the threshold are not reported as near-duplicate matches by this version.
+- The threshold is provisional and must be calibrated against a representative, rights-cleared corpus with human-labeled positive and negative pairs.
+- Do not interpret the score as semantic equivalence, translation equivalence, or proof of copying.
+
+### 5. Human review and split isolation
+
+Every reported pair must have one of three review outcomes:
+
+- **confirmed_related:** same source text, revision, excerpt, template instance, or otherwise materially overlapping content;
+- **distinct:** similar surface form but independent content;
+- **unresolved:** insufficient evidence.
+
+Confirmed-related records receive a shared stable group ID before split assignment. Unresolved pairs must block corpus admission until reviewed. Distinct pairs remain separate. The audit must report pair IDs, score, method/version, and review outcome without copying private text into logs.
+
+Do not build transitive clusters blindly from pairwise similarity. Reviewers must inspect the full connected component and approve the resulting group assignment to prevent similarity chaining from merging unrelated records.
+
+## False-positive and false-negative review
+
+The evaluation fixture must include:
+
+- Persian and English copy edits, whitespace changes, and punctuation changes;
+- Persian ZWNJ and Arabic/Persian Yeh/Kaf contrasts;
+- diacritics and mixed-script text;
+- repeated boilerplate/template text with different substantive content;
+- short records below the automatic threshold;
+- unrelated records sharing common phrases;
+- exact duplicates (already handled by TOKENIZER-008).
+
+Report precision, recall, false-positive rate, and false-negative examples against human labels. Tune the threshold only on a development partition; freeze it before evaluating a held-out fixture. No score threshold may be relaxed solely to make a corpus pass.
+
+## Acceptance gates before implementation is enabled
+
+1. Product Owner approves this policy and the exact intended use.
+2. A deterministic, versioned normalization and shingle implementation is specified.
+3. Candidate-generation recall and verification precision are measured on a reviewed fixture.
+4. Resource limits and fail-closed behavior are covered by tests.
+5. The report format and human-review workflow are implemented.
+6. CI passes Format, Clippy, workspace tests, and dedicated near-duplicate tests.
+7. Only then may a representative, rights-cleared corpus be evaluated.
+
+Until all gates are satisfied, manifests must continue to record the near-duplicate method as not run or as the already-declared external review method. This draft must not be used to claim that any corpus passed near-duplicate screening.

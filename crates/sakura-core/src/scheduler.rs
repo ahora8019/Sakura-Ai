@@ -158,7 +158,7 @@ impl Scheduler {
             let Some(id) = self.queue.pop_front() else {
                 break;
             };
-            let ready = self.dependencies.get(&id).is_none_or(|prerequisites| {
+            let ready = self.dependencies.get(&id).map_or(true, |prerequisites| {
                 prerequisites.iter().all(|prerequisite| {
                     self.tasks
                         .get(prerequisite)
@@ -226,7 +226,7 @@ impl Scheduler {
         self.queue
             .iter()
             .filter(|id| {
-                self.dependencies.get(*id).is_none_or(|prerequisites| {
+                self.dependencies.get(*id).map_or(true, |prerequisites| {
                     prerequisites.iter().all(|prerequisite| {
                         self.tasks
                             .get(prerequisite)

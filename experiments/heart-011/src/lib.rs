@@ -191,7 +191,7 @@ pub fn causal_attention_forward(
     let mut attended = vec![vec![0.0; hidden]; normalized_inputs.len()];
 
     for (position, attended_row) in attended.iter_mut().enumerate() {
-        for (head, _) in (0..config.heads).enumerate() {
+        for head in 0..config.heads {
             let start = head * head_dim;
             let mut scores = Vec::with_capacity(position + 1);
             for prior_key in k.iter().take(position + 1) {

@@ -51,14 +51,15 @@ Implemented in `src/lib.rs` with no external dependencies:
 
 - Fixed 256-byte fallback vocabulary and deterministic BPE merge training.
 - Frequency-first merge selection with lexicographic token-ID tie-breaking.
-- Rank-ordered left-to-right encoding and exact UTF-8 decoding.\n- Hybrid encoder: in-place rank scans for small vocabularies; a rank/position priority queue for larger vocabularies, with a precomputed pair-rank lookup.
+- Rank-ordered left-to-right encoding and exact UTF-8 decoding.
+- Hybrid encoder: in-place rank scans for small vocabularies; a rank/position priority queue for larger vocabularies, with a precomputed pair-rank lookup.
 - Versioned binary serialization with bounds and reference validation.
 - Per-token and aggregate vocabulary byte limits.
 - Typed errors for invalid configuration, malformed models, unknown IDs, invalid UTF-8, and size limits.
 
-**Verified:** Dedicated GitHub Actions run #11 (commit `a7e619057eae51b4c539527fa0354627460b6c2f`) passed rustfmt, Clippy with warnings denied, and all 10 integration tests. Root Rust CI for that same code state also passed formatting, Clippy, and the full repository test suite.
+**Verified:** Dedicated GitHub Actions run #29 (commit `d8ef76fe603d6dcac07776860d0e7582907d7bd0`) passed rustfmt, Clippy with warnings denied, all 11 integration tests, and the release benchmark. Root Rust CI run #854 for the same code state passed formatting, Clippy, and the full repository test suite.
 
-**Benchmark:** `examples/tokenizer_bench.rs` reports train/encode/decode time and throughput on a fixed Persian/English mixed-script fixture. Its CI execution is pending; results are diagnostic and are not mobile-device performance claims.
+**Benchmark on GitHub runner (diagnostic, not mobile performance):** the 320-token mixed-script fixture measured 24.48 MiB/s encode and 447.19 MiB/s decode. The 775-token synthetic fixture measured 10.20 MiB/s with the priority encoder versus 3.32 MiB/s with the rank-scan reference (3.07x per-call speedup). Training the synthetic fixture took 56.74 ms.
 
 ## Required tests (TDD)
 
@@ -83,9 +84,8 @@ Implemented in `src/lib.rs` with no external dependencies:
 
 ## Next implementation sequence
 
-1. Add the isolated experiments/heart-009 crate and write tests first (RED).
-2. Implement byte fallback and exact encode/decode (GREEN).
-3. Add deterministic BPE training and tie-break tests.
-4. Add validated deterministic serialization.
-5. Add a dedicated CI workflow and inspect the resulting run before marking HEART-009 verified.
-6. Only after tokenizer acceptance, define a separate corpus-quality and next-token language-model experiment.
+1. Add bounded training-corpus and decode-output sizes with regression tests.
+2. Expand malformed-model and Unicode property coverage.
+3. Profile training complexity and peak memory on larger corpora.
+4. Define the tokenizer/model vocabulary handshake and model-side context limits.
+5. Only after tokenizer acceptance, define a separate corpus-quality and next-token language-model experiment.

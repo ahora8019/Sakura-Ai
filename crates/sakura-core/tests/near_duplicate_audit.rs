@@ -12,7 +12,7 @@ fn record(id: &str, text: &str) -> NearDuplicateRecord {
 
 fn config() -> NearDuplicateConfig {
     NearDuplicateConfig {
-        max_record_bytes: 4096,
+        max_record_bytes: 16_384,
         max_shingles_per_record: 4096,
         max_candidate_pairs: 128,
         max_index_entries: 4096,
@@ -147,7 +147,7 @@ fn rejects_duplicate_ids_empty_records_and_resource_limit_overflow() {
         NearDuplicateError::InvalidRecord
     );
     assert_eq!(
-        detect_near_duplicates(&[record("large", &"x".repeat(5000))], &config()).unwrap_err(),
+        detect_near_duplicates(&[record("large", &"x".repeat(20_000))], &config()).unwrap_err(),
         NearDuplicateError::RecordTooLarge
     );
 

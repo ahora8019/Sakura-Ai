@@ -424,8 +424,17 @@ impl AgentExecutor {
             ));
         }
 
+        let mut dependency_map: std::collections::BTreeMap<String, Vec<String>> =
+            std::collections::BTreeMap::new();
+        for edge in &graph.dependencies {
+            dependency_map
+                .entry(edge.step_id.clone())
+                .or_default()
+                .push(edge.depends_on.clone());
+        }
+
         scheduler
-            .submit_work_batch(batch)
+            .submit_work_batch_with_dependencies(batch, dependency_map)
             .map_err(AgentError::Scheduler)?;
         Ok(plan)
     }

@@ -17,7 +17,7 @@ The test computes:
 - Recall = TP / (TP + FN)
 - False-positive rate = FP / known negative pairs
 
-The smoke fixture asserts precision 1.0, recall 1.0, and false-positive rate 0.0. These are assertions over a tiny, deliberately constructed fixture. Rust CI #1248 passed all 10 dedicated detector tests, along with Format, Clippy, workspace tests, and tokenizer evaluation smoke. The observed smoke-fixture values must not be reported as estimates of real-world detector performance.
+The smoke fixture asserts precision 1.0, recall 1.0, and false-positive rate 0.0. These are assertions over a tiny, deliberately constructed fixture. Rust CI #1368 passed all 11 dedicated detector tests and all 8 corpus-admission integration tests, along with Format, Clippy, full workspace tests, and tokenizer evaluation smoke. The observed smoke-fixture values must not be reported as estimates of real-world detector performance.
 
 ## Current algorithm
 
@@ -35,7 +35,7 @@ The smoke fixture asserts precision 1.0, recall 1.0, and false-positive rate 0.0
 3. Report TP, FP, TN, FN, precision, recall, false-positive rate, and false-negative examples, split by language and transformation type.
 4. Measure candidate-generation recall separately from exact-verification precision.
 5. Benchmark wall time and peak memory at declared record-count and record-size scales.
-6. Review all candidate pairs before assigning shared group IDs. Unresolved pairs block admission; no automatic deletion or transitive clustering.
+6. Review all candidate pairs before assigning shared group IDs. The corpus admission API requires a review ledger bound to the exact dataset identity and partition checksums; unresolved pairs block admission, confirmed-related pairs require a preassigned shared group ID, and changed partition content invalidates the ledger. No automatic deletion or transitive clustering.
 7. Evaluate only a representative, rights-cleared corpus after provenance, privacy, and licensing review.
 
 ## Limitations
@@ -43,5 +43,5 @@ The smoke fixture asserts precision 1.0, recall 1.0, and false-positive rate 0.0
 - MinHash/LSH candidate generation can produce false negatives. Exact Jaccard verification cannot recover a pair that LSH never proposes.
 - Character n-gram overlap is not semantic similarity, translation detection, or proof of common authorship.
 - Short records are excluded from automatic classification.
-- The prototype does not persist review decisions, create group IDs, alter manifests, or integrate with corpus admission.
+- The review ledger is JSON-serializable but has no durable ledger store or reviewer UI. The admission API validates decisions but does not create group IDs, alter manifests, or publish datasets.
 - No representative corpus, target-device benchmark, or peak-memory result has been evaluated.

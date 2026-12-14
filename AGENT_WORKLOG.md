@@ -1918,3 +1918,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added `loss` and `train_step` APIs with next-byte shifting, mean-loss gradient scaling, and optimizer step tracking.
 - **Verification pending:** the new tiny-corpus overfit and invalid-sequence tests must pass dedicated CI before describing the trainer as verified.
 - **Scope:** single sequence / single example update; no batching, checkpointing, gradient accumulation, learned LayerNorm affine parameters, tokenizer merge-vocabulary integration, or runtime adapter yet.
+
+
+### HEART-011 — trainer CI formatting correction — 2026-12-15
+
+- **CI finding:** trainer implementation run `49406434145` stopped at rustfmt; no Clippy or contract tests ran. All reported diffs were formatting-only in the new cache/trainer code and two new test separators.
+- **Correction:** applied the stable formatter's wrapping and spacing; no algorithmic changes.
+- **Next gate:** Clippy plus the 30-test contract suite, especially tiny-corpus loss reduction.

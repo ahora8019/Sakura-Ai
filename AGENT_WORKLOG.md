@@ -1514,3 +1514,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Root cause:** `experiments/heart-010/src/main.rs` had not been formatted with rustfmt. This was a formatting-only failure; it provides no evidence yet about compilation, model parity, tests, or performance.
 - **Fix:** applied rustfmt-equivalent formatting to the Rust comparator in commit `9d7d2e1d23a8ab8dec090cfd545b540752a10234`.
 - **Verification:** a fresh HEART-010 push workflow is required. All execution, numerical parity, and benchmark results remain pending.
+
+
+### HEART-010 — first successful Python/Rust parity benchmark — 2026-12-14
+
+- **Verified workflow:** HEART-010 run #8, run ID `49382594524`, completed successfully on the shared hosted Ubuntu runner. Rust formatting, Clippy (`-D warnings`), release build/benchmark, all 6 Python unit tests, and Python benchmark passed.
+- **Numerical parity:** both implementations report 2,574 parameters, inference checksum `241.945754711855`, and post-training class-0 probe probability `0.120072843554` after the same seed-42 initialization, 2,000 inference calls, and 12 updates × batch size 8. The printed probes match to 12 decimal places.
+- **Single-run performance:** Rust release inference 118,241.07 calls/s vs pure Python 945.86 calls/s (~125.0×); training 6,909.97 updates/s vs 34.22 updates/s (~201.9×). Timings: Rust inference 0.016915 s / Python 2.114483 s; Rust training 0.001737 s / Python 0.350633 s.
+- **Interpretation:** this supports numerical equivalence on the fixed benchmark workload and shows a large interpreter overhead for the dependency-free Python implementation. It is a single hosted-run microbenchmark, not a statistically sampled result or an Android/mobile estimate. README explicitly marks this limitation.
+- **Scope:** benchmark-only; HEART-008 training/acceptance/final_test are unchanged. HEART-008 remains NOT ACCEPTED / NOT PROMOTED.
+- **Next:** add repeated timed trials with median reporting and strengthen cross-runtime parity assertions; do not infer general model quality or mobile performance from this result.

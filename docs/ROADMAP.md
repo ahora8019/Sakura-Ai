@@ -100,6 +100,9 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [ ] Add parallel worker execution with cancellation-aware coordination.
 - [x] Define typed tool contracts and permission scopes.
 - [x] Add bounded AgentPlan production and atomic FIFO submission of multi-request plans; each submitted request remains independently policy-gated.
+- [x] Validate AgentPlan dependency DAGs and gate scheduler dispatch on successful prerequisite completion; propagate prerequisite failures without blocking independent steps.
+- [ ] Add explicit typed, size-bounded output bindings from completed prerequisite steps into dependent WorkerRequests.
+- [ ] Add dependency-aware durable plan persistence/replay and retry/idempotency contracts before introducing recovery or parallel execution.
 - [ ] Add OS-level sandboxing, process-tree termination, and resource/permission restrictions for untrusted workloads.
 
 **Exit criteria:** a bounded agent completes a safe, deterministic tool task with evidence.

@@ -34,7 +34,7 @@ The prototype uses learned token and position embeddings, Q/K/V projections, cau
 - `layer_norm_backward` computes the input gradient for the current non-affine LayerNorm (epsilon 1e-5); tests compare every input dimension against central finite differences and cover constant inputs and invalid values.
 - `linear_projection_backward` computes named input, row-major weight, and bias gradients for a single linear projection via a `ProjectionGradients` result; tests compare input and weight gradients against central finite differences.
 - `output_head_backward` composes final non-affine LayerNorm and vocabulary-projection backpropagation across sequence positions, accumulating projection weight/bias gradients and returning per-position hidden-state gradients. The full composition is checked against central finite differences.
-- `feed_forward_backward` backpropagates through the pre-LayerNorm residual FFN (W1 → tanh-approximate GELU → W2), including the residual identity path and sequence-accumulated W1/b1/W2/b2 gradients. Its complete small-fixture gradient is checked against central finite differences.
+- `feed_forward_backward` accepts an explicit `FeedForwardConfig` and backpropagates through the pre-LayerNorm residual FFN (W1 → tanh-approximate GELU → W2), including the residual identity path and sequence-accumulated W1/b1/W2/b2 gradients. Its complete small-fixture gradient is checked against central finite differences.
 
 ## Next milestones
 

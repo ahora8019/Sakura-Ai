@@ -2,9 +2,14 @@
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{BufRead, Read};
 use std::path::{Path, PathBuf};
+
+use crate::near_duplicate::{
+    detect_near_duplicates, NearDuplicateConfig, NearDuplicateRecord, NearDuplicateReport,
+    NearDuplicateReview, NearDuplicateReviewLedger, ReviewOutcome,
+};
 
 /// Current supported corpus manifest schema.
 pub const CORPUS_MANIFEST_SCHEMA_VERSION: u32 = 1;
@@ -378,6 +383,110 @@ impl CorpusManifest {
         Ok(report)
     }
 
+
+
+    /// Audit exact corpus integrity and require a complete human review for every
+    /// detected near-duplicate pair before allowing this corpus audit to succeed.
+    ///
+    /// Confirmed-related records must already share the same group ID. This method
+    /// never assigns group IDs or edits source data.
+    pub fn audit_partition_near_duplicates(
+        &self,
+        root: impl AsRef<Path>,
+        options: &CorpusNearDuplicateAuditOptions,
+        ledger: &NearDuplicateReviewLedger,
+    ) -> Result<CorpusNearDuplicateAuditReport, CorpusManifestError> {
+        let root_path = root.as_ref();
+        let content = self.audit_partition_contents(root_path, &options.content)?;
+        let root = root_path
+            .canonicalize()
+            .map_err(|_| CorpusManifestError::InvalidPartitionRoot)?;
+        let partitions = [
+            &self.partitions.train,
+            &self.partitions.validation,
+            &self.partitions.test,
+        ];
+        let mut records = Vec::new();
+        let mut group_ids = BTreeMap::<String, String>::new();
+
+        for partition in partitions {
+            let path = checked_partition_path(&root, &partition.path)?;
+            let file =
+                std::fs::File::open(path).map_err(|_| CorpusManifestError::PartitionFileMissing)?;
+            let mut reader = std::io::BufReader::new(file);
+            let mut line = Vec::new();
+            loop {
+                match read_bounded_line(&mut reader, &mut line, options.content.max_record_bytes) {
+                    Ok(false) => break,
+                    Ok(true) => {}
+                    Err(BoundedLineError::TooLarge) => {
+                        return Err(CorpusManifestError::RecordTooLarge);
+                    }
+                    Err(BoundedLineError::Io) => {
+                        return Err(CorpusManifestError::PartitionFileMissing);
+                    }
+                }
+                let record: CorpusTextRecord = serde_json::from_slice(&line)
+                    .map_err(|_| CorpusManifestError::InvalidRecord)?;
+                group_ids.insert(record.id.clone(), record.group_id);
+                records.push(NearDuplicateRecord {
+                    id: record.id,
+                    text: record.text,
+                });
+            }
+        }
+
+        let mut near_duplicates = detect_near_duplicates(&records, &options.detector)
+            .map_err(|_| CorpusManifestError::NearDuplicateDetectionFailed)?;
+        if ledger.method != near_duplicates.method || ledger.version != near_duplicates.version {
+            return Err(CorpusManifestError::NearDuplicateReviewMethodMismatch);
+        }
+
+        let mut review_map = BTreeMap::<(String, String), &NearDuplicateReview>::new();
+        for review in &ledger.reviews {
+            if review.left_id.trim().is_empty()
+                || review.right_id.trim().is_empty()
+                || review.left_id >= review.right_id
+                || review.reviewer.trim().is_empty()
+                || !looks_like_timestamp(&review.reviewed_at)
+            {
+                return Err(CorpusManifestError::InvalidNearDuplicateReviewLedger);
+            }
+            let key = (review.left_id.clone(), review.right_id.clone());
+            if review_map.insert(key, review).is_some() {
+                return Err(CorpusManifestError::InvalidNearDuplicateReviewLedger);
+            }
+        }
+
+        let mut detected_pairs = BTreeSet::new();
+        for pair in &mut near_duplicates.pairs {
+            let key = (pair.left_id.clone(), pair.right_id.clone());
+            detected_pairs.insert(key.clone());
+            let review = review_map
+                .get(&key)
+                .ok_or(CorpusManifestError::NearDuplicateReviewRequired)?;
+            if review.outcome == ReviewOutcome::Unresolved {
+                return Err(CorpusManifestError::NearDuplicateReviewRequired);
+            }
+            pair.review = review.outcome;
+            if review.outcome == ReviewOutcome::ConfirmedRelated
+                && group_ids.get(&pair.left_id) != group_ids.get(&pair.right_id)
+            {
+                return Err(CorpusManifestError::NearDuplicateGroupMismatch);
+            }
+        }
+
+        if review_map.keys().any(|key| !detected_pairs.contains(key)) {
+            return Err(CorpusManifestError::NearDuplicateUnknownReview);
+        }
+
+        Ok(CorpusNearDuplicateAuditReport {
+            content,
+            near_duplicates,
+        })
+    }
+
+
     /// Total records across the three disjoint partitions.
     #[must_use]
     pub fn total_partition_records(&self) -> u64 {
@@ -422,6 +531,32 @@ pub struct CorpusAuditReport {
     pub partition_records: [u64; 3],
     pub by_language: BTreeMap<String, LanguageDistribution>,
 }
+
+
+
+/// Limits for the combined exact-content and near-duplicate corpus audit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CorpusNearDuplicateAuditOptions {
+    pub content: CorpusAuditOptions,
+    pub detector: NearDuplicateConfig,
+}
+
+impl Default for CorpusNearDuplicateAuditOptions {
+    fn default() -> Self {
+        Self {
+            content: CorpusAuditOptions::default(),
+            detector: NearDuplicateConfig::default(),
+        }
+    }
+}
+
+/// Combined content-integrity and human-reviewed near-duplicate result.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CorpusNearDuplicateAuditReport {
+    pub content: CorpusAuditReport,
+    pub near_duplicates: NearDuplicateReport,
+}
+
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum BoundedLineError {
@@ -486,6 +621,12 @@ pub enum CorpusManifestError {
     RecordCountMismatch,
     LanguageDistributionMismatch,
     CountOverflow,
+    NearDuplicateDetectionFailed,
+    NearDuplicateReviewMethodMismatch,
+    InvalidNearDuplicateReviewLedger,
+    NearDuplicateReviewRequired,
+    NearDuplicateUnknownReview,
+    NearDuplicateGroupMismatch,
 }
 
 impl CorpusManifestError {
@@ -519,6 +660,18 @@ impl CorpusManifestError {
             Self::RecordCountMismatch => "corpus_manifest.record_count_mismatch",
             Self::LanguageDistributionMismatch => "corpus_manifest.language_distribution_mismatch",
             Self::CountOverflow => "corpus_manifest.count_overflow",
+            Self::NearDuplicateDetectionFailed => "corpus_manifest.near_duplicate_detection_failed",
+            Self::NearDuplicateReviewMethodMismatch => {
+                "corpus_manifest.near_duplicate_review_method_mismatch"
+            }
+            Self::InvalidNearDuplicateReviewLedger => {
+                "corpus_manifest.invalid_near_duplicate_review_ledger"
+            }
+            Self::NearDuplicateReviewRequired => {
+                "corpus_manifest.near_duplicate_review_required"
+            }
+            Self::NearDuplicateUnknownReview => "corpus_manifest.near_duplicate_unknown_review",
+            Self::NearDuplicateGroupMismatch => "corpus_manifest.near_duplicate_group_mismatch",
         }
     }
 }

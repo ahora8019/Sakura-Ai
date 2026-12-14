@@ -118,8 +118,7 @@ impl SessionMemory {
             return Err(MemoryError::EmptyContent);
         }
         let content_bytes = content.len();
-        if content_bytes > self.config.max_turn_bytes
-            || content_bytes > self.config.max_total_bytes
+        if content_bytes > self.config.max_turn_bytes || content_bytes > self.config.max_total_bytes
         {
             return Err(MemoryError::TurnTooLarge);
         }
@@ -136,7 +135,10 @@ impl SessionMemory {
                 None => true,
             }
         {
-            let oldest = self.turns.pop_front().ok_or(MemoryError::InvalidConfiguration)?;
+            let oldest = self
+                .turns
+                .pop_front()
+                .ok_or(MemoryError::InvalidConfiguration)?;
             self.total_content_bytes -= oldest.content.len();
             evicted_turns += 1;
         }

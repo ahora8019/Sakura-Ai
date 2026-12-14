@@ -1,0 +1,10 @@
+[package]
+name = "sakura-model-adapter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+sakura-core = { path = "../sakura-core" }
+heart011-transformer = { path = "../../experiments/heart-011" }
+sakura-tokenizer-adapter = { path = "../sakura-tokenizer-adapter" }

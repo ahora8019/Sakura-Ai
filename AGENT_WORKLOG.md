@@ -1536,3 +1536,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Protected scope:** No edits to `authority_store`, `publication`, `dataset_quality`, or `dataset_import`; no model promotion or HEART-008 status change.
 - **Verification:** ADR was committed and fetched back from GitHub. This is documentation-only; no Rust code or tests were changed or claimed as run.
 - **Next:** Review ADR-0004 against current runtime types, then implement the smallest serializable envelope/error/budget contract with failing tests first.
+
+### INT-000 — Roadmap consolidated onto the INT-001 review branch — 2026-12-14
+
+- **Status:** Documentation consolidated for one reviewable PR.
+- **Files added:** `docs/INTEGRATION_ROADMAP.md`, copied from the existing `integration/brain-embodiment` branch without altering that source branch.
+- **Reason:** The original documentation branch is behind the active GRU line and its PR also changes the shared worklog. The roadmap is now carried on a branch based on the active GRU head, avoiding a stale-history merge.
+- **Verification:** Roadmap fetched from the new branch after commit. No source code or runtime behavior changed.
+- **Next:** Keep PR #2 as the single review surface for the roadmap and ADR-0004; close the superseded documentation-only PR #1.

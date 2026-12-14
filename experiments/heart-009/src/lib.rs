@@ -218,19 +218,9 @@ impl BpeTokenizer {
             }
 
             if let Some(previous_index) = nodes[left_index].previous {
-                push_candidate(
-                    &mut candidates,
-                    &nodes,
-                    previous_index,
-                    &self.merge_lookup,
-                );
+                push_candidate(&mut candidates, &nodes, previous_index, &self.merge_lookup);
             }
-            push_candidate(
-                &mut candidates,
-                &nodes,
-                left_index,
-                &self.merge_lookup,
-            );
+            push_candidate(&mut candidates, &nodes, left_index, &self.merge_lookup);
         }
 
         let mut output = Vec::with_capacity(bytes.len());
@@ -365,7 +355,10 @@ fn build_merge_lookup(merges: &[(u32, u32)]) -> HashMap<(u32, u32), (usize, u32)
         .map(|(rank, pair)| {
             (
                 pair,
-                (rank, u32::try_from(BASE_VOCAB_SIZE + rank).expect("bounded merge rank")),
+                (
+                    rank,
+                    u32::try_from(BASE_VOCAB_SIZE + rank).expect("bounded merge rank"),
+                ),
             )
         })
         .collect()

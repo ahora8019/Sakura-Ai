@@ -1,8 +1,8 @@
 # Sakura AI — Brain–Embodiment Integration Roadmap
 
 **Owner:** Integration & Runtime Architecture  
-**Status:** INT-001/002 contracts and tokenizer bridge integrated; INT-003 checkpoint/package verification implemented; INT-004 bounded greedy generation implemented and CI-verified on `integration/int-003-synced`  
-**Implementation base:** current `experiments/heart-007-gru`; integration work is isolated on `integration/int-003-synced`  
+**Status:** INT-001/002 contracts and tokenizer bridge integrated; INT-003 checkpoint/package verification implemented; INT-004 bounded greedy generation implemented and CI-verified on `integration/int-004-merge-ready`  
+**Implementation base:** current `experiments/heart-007-gru`; integration work is isolated on `integration/int-004-merge-ready`  
 **Scope:** Connect the model, tokenizer, runtime, memory, specialist/tool system, and an external embodiment through explicit, testable contracts.
 
 This roadmap is milestone-based. A component is integrated only when it is exercised through the real boundary with typed success/failure results and tests. A trait, mock, demo, or documentation entry alone does not count as a production integration.

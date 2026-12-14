@@ -1549,3 +1549,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Compatibility/protection:** Existing worker/model backend interfaces and training experiments are unchanged. No new dependencies. No edits to `authority_store`, `publication`, `dataset_quality`, or `dataset_import`. HEART-008 remains NOT ACCEPTED / NOT PROMOTED.
 - **Scope limit:** Contract primitives are not yet end-to-end adapters. No claim is made for OS-level resource enforcement, physical embodiment integration, or model language quality.
 - **Next:** Re-run CI on this rebased branch, then begin INT-002 tokenizer packaging/adapter design against the latest Core and HEART-009/HEART-011 state.
+
+
+### INT-001 — Verification on synchronized branch — 2026-12-14
+
+- **Status:** Verified on the synchronized branch based on the latest GRU/HEART-011 head.
+- **GitHub Actions:** Run `49387510734` passed `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace`.
+- **Result:** 9/9 INT-001 contract tests passed; the complete workspace test suite passed.
+- **Branch/PR:** `integration/int-001-contracts-v2`; PR #3 is open as Draft against `experiments/heart-007-gru`. Superseded PR #2 was closed without merging. Original integration branch remains preserved.
+- **Merge status:** GitHub currently reports the new PR mergeable; keep it Draft until human review of the contract API and diff.
+- **Next:** Start INT-002 tokenizer artifact packaging and adapter design. No model backend should be wired until the tokenizer's exact artifact identity, vocabulary, preprocessing profile, and context limits are validated.

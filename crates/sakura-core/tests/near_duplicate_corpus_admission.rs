@@ -161,8 +161,14 @@ fn fixture(group_a: &str, group_b: &str) -> (PathBuf, CorpusManifest) {
     (root, manifest)
 }
 
-fn reviewed_ledger(outcome: ReviewOutcome) -> NearDuplicateReviewLedger {
+fn reviewed_ledger(
+    manifest: &CorpusManifest,
+    outcome: ReviewOutcome,
+) -> NearDuplicateReviewLedger {
     let mut ledger = NearDuplicateReviewLedger::new();
+    ledger
+        .bind_to_corpus_fingerprint(&manifest.near_duplicate_review_fingerprint())
+        .unwrap();
     ledger
         .record_review(
             "near-a",
@@ -182,7 +188,7 @@ fn admits_corpus_only_after_confirmed_pair_shares_one_group_id() {
         .audit_partition_near_duplicates(
             &root,
             &options(),
-            &reviewed_ledger(ReviewOutcome::ConfirmedRelated),
+            &reviewed_ledger(&manifest, ReviewOutcome::ConfirmedRelated),
         )
         .unwrap();
 
@@ -216,7 +222,7 @@ fn confirmed_related_pair_requires_preassigned_shared_group_id() {
         .audit_partition_near_duplicates(
             &root,
             &options(),
-            &reviewed_ledger(ReviewOutcome::ConfirmedRelated),
+            &reviewed_ledger(&manifest, ReviewOutcome::ConfirmedRelated),
         )
         .unwrap_err();
 
@@ -234,7 +240,7 @@ fn distinct_review_keeps_records_separate_and_allows_admission() {
         .audit_partition_near_duplicates(
             &root,
             &options(),
-            &reviewed_ledger(ReviewOutcome::Distinct),
+            &reviewed_ledger(&manifest, ReviewOutcome::Distinct),
         )
         .unwrap();
 
@@ -249,6 +255,9 @@ fn distinct_review_keeps_records_separate_and_allows_admission() {
 fn rejects_stale_review_pairs_and_incompatible_ledger_versions() {
     let (root, manifest) = fixture("same-source", "same-source");
     let mut stale = NearDuplicateReviewLedger::new();
+    stale
+        .bind_to_corpus_fingerprint(&manifest.near_duplicate_review_fingerprint())
+        .unwrap();
     stale
         .record_review(
             "not-present",
@@ -266,7 +275,7 @@ fn rejects_stale_review_pairs_and_incompatible_ledger_versions() {
         "corpus_manifest.near_duplicate_unknown_review"
     );
 
-    let mut incompatible = reviewed_ledger(ReviewOutcome::ConfirmedRelated);
+    let mut incompatible = reviewed_ledger(&manifest, ReviewOutcome::ConfirmedRelated);
     incompatible.version = "9.9.9".to_owned();
     let error = manifest
         .audit_partition_near_duplicates(&root, &options(), &incompatible)
@@ -280,7 +289,8 @@ fn rejects_stale_review_pairs_and_incompatible_ledger_versions() {
 
 #[test]
 fn review_ledger_is_serializable_and_rejects_duplicate_pair_decisions() {
-    let mut ledger = reviewed_ledger(ReviewOutcome::Distinct);
+    let (root, manifest) = fixture("same-source", "same-source");
+    let mut ledger = reviewed_ledger(&manifest, ReviewOutcome::Distinct);
     let json = serde_json::to_string(&ledger).unwrap();
     let decoded: NearDuplicateReviewLedger = serde_json::from_str(&json).unwrap();
     assert_eq!(decoded, ledger);
@@ -298,4 +308,27 @@ fn review_ledger_is_serializable_and_rejects_duplicate_pair_decisions() {
             .code(),
         "near_duplicate.duplicate_review"
     );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn rejects_review_ledger_when_partition_content_changes() {
+    let (root, manifest) = fixture("same-source", "same-source");
+    let ledger = reviewed_ledger(&manifest, ReviewOutcome::ConfirmedRelated);
+    let changed = long_seed().replacen("reliable", "robust", 1);
+    let changed_pair = format!(
+        "{}\\n{}\\n",
+        record("near-a", "en", &changed, "same-source"),
+        record("near-b", "en", &changed.replacen("stable", "deterministic", 1), "same-source")
+    );
+    fs::write(root.join("train.jsonl"), &changed_pair).unwrap();
+
+    let error = manifest
+        .audit_partition_near_duplicates(&root, &options(), &ledger)
+        .unwrap_err();
+    assert_eq!(
+        error.code(),
+        "corpus_manifest.near_duplicate_review_corpus_mismatch"
+    );
+    fs::remove_dir_all(root).unwrap();
 }

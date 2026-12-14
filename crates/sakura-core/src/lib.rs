@@ -2,6 +2,7 @@
 
 pub mod byte_bpe;
 pub mod config;
+pub mod corpus_manifest;
 pub mod dataset;
 pub mod dataset_import;
 pub mod dataset_store;
@@ -20,6 +21,11 @@ pub use byte_bpe::{
     UnicodeNormalization,
 };
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
+pub use corpus_manifest::{
+    CorpusApproval, CorpusDeduplication, CorpusManifest, CorpusManifestError, CorpusPartition,
+    CorpusPartitions, CorpusPipeline, CorpusSource, CorpusSplit, LanguageDistribution,
+    PrivacyScreening, CORPUS_MANIFEST_SCHEMA_VERSION,
+};
 pub use dataset::{
     training_payload_sha256, DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError,
     DatasetManifest, DatasetSplit, TrainingExample,

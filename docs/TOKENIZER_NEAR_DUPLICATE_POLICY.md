@@ -1,6 +1,6 @@
 # Near-duplicate corpus audit policy (draft)
 
-**Status:** Product Owner approved for implementation. The detector is implemented as a review-only prototype; calibration, CI verification, corpus-admission integration, and representative-corpus evaluation remain pending. No external corpus is approved by this document.
+**Status:** Product Owner approved for implementation. The review-only prototype is implemented and CI-verified (Rust CI #1248, source revision `a29bd965`). The labeled smoke fixture passes, but it is not representative calibration. Corpus-admission integration and representative-corpus evaluation remain pending. No external corpus is approved by this document.
 
 ## Goal
 
@@ -82,10 +82,10 @@ Report precision, recall, false-positive rate, and false-negative examples again
 
 1. [x] Product Owner approves this policy and the exact intended use.
 2. [x] A deterministic, versioned normalization and shingle implementation is specified.
-3. Candidate-generation recall and verification precision are measured on a reviewed fixture. (Fixture authored; CI measurement pending.)
-4. Resource limits and fail-closed behavior are covered by tests. (Tests authored; CI verification pending.)
-5. The report format and human-review workflow are implemented. (Prototype API implemented; CI verification pending.)
-6. CI passes Format, Clippy, workspace tests, and dedicated near-duplicate tests.
+3. [x] Measure candidate-generation recall and exact-verification precision on the first labeled synthetic smoke fixture (CI #1248: precision 1.00, recall 1.00, false-positive rate 0.00; tiny fixture only). Representative calibration remains pending.
+4. [x] Resource limits and fail-closed behavior are covered by tests (CI #1248 passed).
+5. [x] The report format and human-review workflow are implemented as a review-only API (CI #1248 passed).
+6. [x] CI passes Format, Clippy, workspace tests, and dedicated near-duplicate tests (Rust CI #1248).
 7. Only then may a representative, rights-cleared corpus be evaluated.
 
 Until all gates are satisfied, manifests must continue to record the near-duplicate method as not run or as the already-declared external review method. The prototype report must not be used to claim that any corpus passed near-duplicate screening.

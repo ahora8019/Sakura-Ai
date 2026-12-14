@@ -80,9 +80,37 @@ fn serialization_is_deterministic_and_preserves_encoding() {
 fn malformed_model_data_is_rejected() {
     assert!(BpeTokenizer::from_bytes(&[]).is_err());
     let tokenizer = BpeTokenizer::train(&["hello hello"], config(270)).expect("train");
-    let mut bytes = tokenizer.to_bytes();
-    bytes[0] ^= 0xff;
-    assert!(BpeTokenizer::from_bytes(&bytes).is_err());
+    let bytes = tokenizer.to_bytes();
+
+    let mut bad_magic = bytes.clone();
+    bad_magic[0] ^= 0xff;
+    assert!(BpeTokenizer::from_bytes(&bad_magic).is_err());
+
+    let mut unsupported_version = bytes.clone();
+    unsupported_version[8] = 2;
+    assert!(BpeTokenizer::from_bytes(&unsupported_version).is_err());
+
+    let mut truncated = bytes.clone();
+    truncated.pop();
+    assert!(BpeTokenizer::from_bytes(&truncated).is_err());
+
+    let mut future_reference = b"SKBPE001".to_vec();
+    future_reference.extend_from_slice(&1u16.to_le_bytes());
+    future_reference.extend_from_slice(&256u16.to_le_bytes());
+    future_reference.extend_from_slice(&1u32.to_le_bytes());
+    future_reference.extend_from_slice(&256u32.to_le_bytes());
+    future_reference.extend_from_slice(&0u32.to_le_bytes());
+    assert!(BpeTokenizer::from_bytes(&future_reference).is_err());
+
+    let mut duplicate_pair = b"SKBPE001".to_vec();
+    duplicate_pair.extend_from_slice(&1u16.to_le_bytes());
+    duplicate_pair.extend_from_slice(&256u16.to_le_bytes());
+    duplicate_pair.extend_from_slice(&2u32.to_le_bytes());
+    duplicate_pair.extend_from_slice(&97u32.to_le_bytes());
+    duplicate_pair.extend_from_slice(&98u32.to_le_bytes());
+    duplicate_pair.extend_from_slice(&97u32.to_le_bytes());
+    duplicate_pair.extend_from_slice(&98u32.to_le_bytes());
+    assert!(BpeTokenizer::from_bytes(&duplicate_pair).is_err());
 }
 
 #[test]

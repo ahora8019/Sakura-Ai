@@ -1962,3 +1962,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Efficiency:** regular inference calls the shared `forward_internal` with cache capture disabled, avoiding activation-cache clones. Training enables cache capture only for the current sequence.
 - **Boundary:** this proves the one-block model can optimize a tiny synthetic next-byte task. It does not establish language understanding/generation, broad-corpus learning, runtime integration, or mobile performance. No checkpoint persistence, mini-batching, gradient clipping, or validation split is implemented yet.
 - **Next batch:** add mini-batch/window sampling, gradient clipping, checkpoint serialization/load validation, then run a held-out byte-corpus experiment and compare against GRU-24.
+
+
+### HEART-011 — integrated trainer verification and benchmark gate — 2026-12-15
+
+- **Verified CI:** dedicated run `49406848847` completed successfully: Rust formatting, Clippy (`-D warnings`), and all 30 release contract tests passed.
+- **Training proof:** the full one-block decoder trainer reduced next-byte loss on the deterministic repeated-byte fixture in 12 AdamW steps. Invalid sequences are rejected without advancing optimizer state.
+- **Composed gradient path:** final output head → residual FFN → causal attention → token/position embeddings, with one AdamW state per parameter group. Model and optimizer updates are committed transactionally using cloned state.
+- **Architecture accounting:** exposed `DecoderModel::parameter_count()`; default architecture has exactly 70,080 scalar parameters.
+- **Benchmark gate:** added a release example measuring inference throughput and single-sequence training throughput on the CI host; workflow runs it after formatting, Clippy, and contract tests. Hosted figures are not mobile-device claims.
+- **Next:** add true mini-batch gradient accumulation, versioned checkpoint save/load, then identical-hardware comparison with GRU-24. No natural-language competence or Runtime integration claim.

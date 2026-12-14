@@ -173,13 +173,16 @@ The corpus admission gates and reproducible benchmark procedure are documented i
 **Limitations:** Exact-text SHA-256 deduplication is not semantic or near-duplicate detection. Group isolation depends on trustworthy group IDs being supplied by an authoritative preprocessing/provenance process. The in-memory audit is bounded by the configured entry and record-size limits; exceeding the cap fails closed.
 
 
-## SAKURA-CORE-TOKENIZER-009 — Near-duplicate audit design
+## SAKURA-CORE-TOKENIZER-009 — Near-duplicate audit
 
-- [x] Draft a deterministic, conservative near-duplicate policy for review.
-- [ ] Product Owner approval of the policy and intended use.
-- [ ] Build a labeled Persian/English fixture and measure precision/recall, including false-positive and false-negative examples.
-- [ ] Implement bounded deterministic candidate generation and exact similarity verification.
-- [ ] Add human-review outcomes and fail-closed admission integration.
+- [x] Draft and approve the deterministic, conservative near-duplicate policy and intended review-only use.
+- [x] Implement comparison-only NFC/lowercase/whitespace normalization and character 5-gram shingling.
+- [x] Implement deterministic 64-component MinHash and 16x4 LSH candidate generation.
+- [x] Implement exact Jaccard verification at the approved provisional 0.90 threshold.
+- [x] Add bounded record, shingle, candidate-pair, and index-entry limits with fail-closed errors.
+- [x] Add report metadata, deterministic pair ordering, and explicit unresolved/confirmed-related/distinct review outcomes.
+- [ ] Pass labeled Persian/English precision/recall and false-positive/false-negative fixture in CI.
+- [ ] Add fail-closed corpus-admission integration; detector output alone must never admit a dataset.
 - [ ] Verify on a representative, approved rights-cleared corpus.
 
-**Design draft:** [TOKENIZER_NEAR_DUPLICATE_POLICY.md](TOKENIZER_NEAR_DUPLICATE_POLICY.md). The proposed MinHash/LSH and Jaccard settings are provisional and inactive until calibration and approval. No detector code is implemented by this planning milestone.
+**Implementation:** [TOKENIZER_NEAR_DUPLICATE_POLICY.md](TOKENIZER_NEAR_DUPLICATE_POLICY.md). The current implementation is a review-only prototype. Synthetic fixtures are not a representative corpus, and no dataset is approved by detector output. CI verification is pending.

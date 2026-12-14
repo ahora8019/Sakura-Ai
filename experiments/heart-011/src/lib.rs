@@ -112,6 +112,276 @@ pub fn softmax_cross_entropy_gradient(logits: &[f64], target: u16) -> Result<Vec
     }
 }
 
+/// Multi-head causal-attention dimensions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttentionConfig {
+    pub hidden_size: usize,
+    pub heads: usize,
+}
+
+/// Borrowed row-major Q/K/V/output projection matrices.
+#[derive(Debug, Clone, Copy)]
+pub struct AttentionParameters<'a> {
+    pub wq: &'a [f64],
+    pub wk: &'a [f64],
+    pub wv: &'a [f64],
+    pub wo: &'a [f64],
+}
+
+/// Gradients for a pre-LayerNorm causal multi-head attention residual block.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AttentionGradients {
+    /// Input gradients include the residual identity path.
+    pub inputs: Vec<Vec<f64>>,
+    pub wq: Vec<f64>,
+    pub wk: Vec<f64>,
+    pub wv: Vec<f64>,
+    pub wo: Vec<f64>,
+}
+
+fn validate_attention(
+    inputs: &[Vec<f64>],
+    parameters: AttentionParameters<'_>,
+    config: AttentionConfig,
+) -> Result<(), ModelError> {
+    if config.hidden_size == 0
+        || config.heads == 0
+        || config.hidden_size % config.heads != 0
+    {
+        return Err(ModelError::InvalidConfiguration);
+    }
+    if inputs.is_empty() {
+        return Err(ModelError::EmptyInput);
+    }
+    let expected = config
+        .hidden_size
+        .checked_mul(config.hidden_size)
+        .ok_or(ModelError::ShapeMismatch)?;
+    if inputs.iter().any(|row| row.len() != config.hidden_size)
+        || parameters.wq.len() != expected
+        || parameters.wk.len() != expected
+        || parameters.wv.len() != expected
+        || parameters.wo.len() != expected
+    {
+        return Err(ModelError::ShapeMismatch);
+    }
+    if inputs
+        .iter()
+        .flatten()
+        .chain(parameters.wq)
+        .chain(parameters.wk)
+        .chain(parameters.wv)
+        .chain(parameters.wo)
+        .any(|value| !value.is_finite())
+    {
+        return Err(ModelError::InvalidLogits);
+    }
+    Ok(())
+}
+
+/// Computes a pre-LayerNorm multi-head causal self-attention projection.
+/// Each query position attends only to keys at that position or earlier.
+pub fn causal_attention_forward(
+    normalized_inputs: &[Vec<f64>],
+    parameters: AttentionParameters<'_>,
+    config: AttentionConfig,
+) -> Result<Vec<Vec<f64>>, ModelError> {
+    validate_attention(normalized_inputs, parameters, config)?;
+    let hidden = config.hidden_size;
+    let head_dim = hidden / config.heads;
+    let q = project(normalized_inputs, parameters.wq, hidden, hidden);
+    let k = project(normalized_inputs, parameters.wk, hidden, hidden);
+    let v = project(normalized_inputs, parameters.wv, hidden, hidden);
+    let mut attended = vec![vec![0.0; hidden]; normalized_inputs.len()];
+
+    for head in 0..config.heads {
+        let start = head * head_dim;
+        for position in 0..normalized_inputs.len() {
+            let mut scores = Vec::with_capacity(position + 1);
+            for prior_key in k.iter().take(position + 1) {
+                let dot: f64 = (0..head_dim)
+                    .map(|dimension| q[position][start + dimension] * prior_key[start + dimension])
+                    .sum();
+                scores.push(dot / (head_dim as f64).sqrt());
+            }
+            let maximum = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let mut weights: Vec<f64> = scores.iter().map(|score| (score - maximum).exp()).collect();
+            let denominator: f64 = weights.iter().sum();
+            for weight in &mut weights {
+                *weight /= denominator;
+            }
+            for dimension in 0..head_dim {
+                attended[position][start + dimension] = weights
+                    .iter()
+                    .enumerate()
+                    .map(|(prior, weight)| weight * v[prior][start + dimension])
+                    .sum();
+            }
+        }
+    }
+
+    let output = project(&attended, parameters.wo, hidden, hidden);
+    if output.iter().flatten().all(|value| value.is_finite()) {
+        Ok(output)
+    } else {
+        Err(ModelError::InvalidLogits)
+    }
+}
+
+/// Backpropagates through causal attention, all four projections, LayerNorm,
+/// and the residual identity path. Projection gradients sum over positions.
+pub fn causal_attention_backward(
+    inputs: &[Vec<f64>],
+    parameters: AttentionParameters<'_>,
+    upstream_gradients: &[Vec<f64>],
+    config: AttentionConfig,
+) -> Result<AttentionGradients, ModelError> {
+    validate_attention(inputs, parameters, config)?;
+    let hidden = config.hidden_size;
+    if upstream_gradients.len() != inputs.len()
+        || upstream_gradients.iter().any(|row| row.len() != hidden)
+    {
+        return Err(ModelError::ShapeMismatch);
+    }
+    if upstream_gradients.iter().flatten().any(|value| !value.is_finite()) {
+        return Err(ModelError::InvalidLogits);
+    }
+
+    let length = inputs.len();
+    let head_dim = hidden / config.heads;
+    let normalized: Vec<Vec<f64>> = inputs.iter().map(|row| layer_norm(row)).collect();
+    let q = project(&normalized, parameters.wq, hidden, hidden);
+    let k = project(&normalized, parameters.wk, hidden, hidden);
+    let v = project(&normalized, parameters.wv, hidden, hidden);
+
+    let mut attended = vec![vec![0.0; hidden]; length];
+    let mut attention_weights = vec![vec![Vec::<f64>::new(); config.heads]; length];
+    for head in 0..config.heads {
+        let start = head * head_dim;
+        for position in 0..length {
+            let mut scores = Vec::with_capacity(position + 1);
+            for prior_key in k.iter().take(position + 1) {
+                let dot: f64 = (0..head_dim)
+                    .map(|dimension| q[position][start + dimension] * prior_key[start + dimension])
+                    .sum();
+                scores.push(dot / (head_dim as f64).sqrt());
+            }
+            let maximum = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let mut weights: Vec<f64> = scores.iter().map(|score| (score - maximum).exp()).collect();
+            let denominator: f64 = weights.iter().sum();
+            for weight in &mut weights {
+                *weight /= denominator;
+            }
+            for dimension in 0..head_dim {
+                attended[position][start + dimension] = weights
+                    .iter()
+                    .enumerate()
+                    .map(|(prior, weight)| weight * v[prior][start + dimension])
+                    .sum();
+            }
+            attention_weights[position][head] = weights;
+        }
+    }
+
+    let mut attended_gradient = vec![vec![0.0; hidden]; length];
+    let mut wo_gradient = vec![0.0; hidden * hidden];
+    for position in 0..length {
+        for input_dimension in 0..hidden {
+            for output_dimension in 0..hidden {
+                attended_gradient[position][input_dimension] +=
+                    parameters.wo[input_dimension * hidden + output_dimension]
+                        * upstream_gradients[position][output_dimension];
+                wo_gradient[input_dimension * hidden + output_dimension] +=
+                    attended[position][input_dimension] * upstream_gradients[position][output_dimension];
+            }
+        }
+    }
+
+    let mut q_gradient = vec![vec![0.0; hidden]; length];
+    let mut k_gradient = vec![vec![0.0; hidden]; length];
+    let mut v_gradient = vec![vec![0.0; hidden]; length];
+    let scale = (head_dim as f64).sqrt();
+    for head in 0..config.heads {
+        let start = head * head_dim;
+        for position in 0..length {
+            let weights = &attention_weights[position][head];
+            let mut weight_gradient = vec![0.0; position + 1];
+            for prior in 0..=position {
+                weight_gradient[prior] = (0..head_dim)
+                    .map(|dimension| {
+                        attended_gradient[position][start + dimension]
+                            * v[prior][start + dimension]
+                    })
+                    .sum();
+                for dimension in 0..head_dim {
+                    v_gradient[prior][start + dimension] +=
+                        weights[prior] * attended_gradient[position][start + dimension];
+                }
+            }
+            let weighted_mean: f64 = weights
+                .iter()
+                .zip(&weight_gradient)
+                .map(|(weight, gradient)| weight * gradient)
+                .sum();
+            for prior in 0..=position {
+                let score_gradient = weights[prior] * (weight_gradient[prior] - weighted_mean);
+                for dimension in 0..head_dim {
+                    q_gradient[position][start + dimension] +=
+                        score_gradient * k[prior][start + dimension] / scale;
+                    k_gradient[prior][start + dimension] +=
+                        score_gradient * q[position][start + dimension] / scale;
+                }
+            }
+        }
+    }
+
+    let mut normalized_gradient = vec![vec![0.0; hidden]; length];
+    let mut wq_gradient = vec![0.0; hidden * hidden];
+    let mut wk_gradient = vec![0.0; hidden * hidden];
+    let mut wv_gradient = vec![0.0; hidden * hidden];
+    for position in 0..length {
+        for input_dimension in 0..hidden {
+            for output_dimension in 0..hidden {
+                let offset = input_dimension * hidden + output_dimension;
+                wq_gradient[offset] += normalized[position][input_dimension] * q_gradient[position][output_dimension];
+                wk_gradient[offset] += normalized[position][input_dimension] * k_gradient[position][output_dimension];
+                wv_gradient[offset] += normalized[position][input_dimension] * v_gradient[position][output_dimension];
+                normalized_gradient[position][input_dimension] +=
+                    parameters.wq[offset] * q_gradient[position][output_dimension]
+                        + parameters.wk[offset] * k_gradient[position][output_dimension]
+                        + parameters.wv[offset] * v_gradient[position][output_dimension];
+            }
+        }
+    }
+
+    let mut input_gradients = Vec::with_capacity(length);
+    for position in 0..length {
+        let norm_gradient = layer_norm_backward(&inputs[position], &normalized_gradient[position])?;
+        input_gradients.push(
+            upstream_gradients[position]
+                .iter()
+                .zip(norm_gradient)
+                .map(|(residual, branch)| residual + branch)
+                .collect::<Vec<_>>(),
+        );
+    }
+
+    if input_gradients.iter().flatten()
+        .chain(&wq_gradient).chain(&wk_gradient).chain(&wv_gradient).chain(&wo_gradient)
+        .all(|value| value.is_finite())
+    {
+        Ok(AttentionGradients {
+            inputs: input_gradients,
+            wq: wq_gradient,
+            wk: wk_gradient,
+            wv: wv_gradient,
+            wo: wo_gradient,
+        })
+    } else {
+        Err(ModelError::InvalidLogits)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct DecoderModel {
     config: DecoderConfig,
@@ -184,13 +454,20 @@ impl DecoderModel {
 
         // Pre-LN causal self-attention.
         let normalized: Vec<Vec<f64>> = x.iter().map(|row| layer_norm(row)).collect();
-        let q = project(&normalized, &self.wq, HIDDEN, HIDDEN);
-        let k = project(&normalized, &self.wk, HIDDEN, HIDDEN);
-        let v = project(&normalized, &self.wv, HIDDEN, HIDDEN);
-        let mut attended = vec![vec![0.0; HIDDEN]; length];
-        for head in 0..HEADS {
-            let start = head * HEAD_DIM;
-            for position in 0..length {
+        let attention_output = causal_attention_forward(
+            &normalized,
+            AttentionParameters {
+                wq: &self.wq,
+                wk: &self.wk,
+                wv: &self.wv,
+                wo: &self.wo,
+            },
+            AttentionConfig {
+                hidden_size: HIDDEN,
+                heads: HEADS,
+            },
+        )?;
+        for position in 0..length {
                 let mut scores = Vec::with_capacity(position + 1);
                 for prior_key in k.iter().take(position + 1) {
                     let dot: f64 = (0..HEAD_DIM)
@@ -563,6 +840,166 @@ pub fn output_head_backward(
         })
     } else {
         Err(ModelError::InvalidLogits)
+    }
+}
+
+
+/// Dimensions for token and positional embedding tables.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EmbeddingConfig {
+    pub vocab_size: usize,
+    pub hidden_size: usize,
+    pub context_length: usize,
+}
+
+/// Sparse-scatter result represented as dense accumulated embedding gradients.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EmbeddingGradients {
+    pub token_embeddings: Vec<f64>,
+    pub position_embeddings: Vec<f64>,
+}
+
+/// Accumulates input-state gradients into token rows and position rows.
+pub fn embedding_backward(
+    tokens: &[u16],
+    input_gradients: &[Vec<f64>],
+    config: EmbeddingConfig,
+) -> Result<EmbeddingGradients, ModelError> {
+    if config.vocab_size == 0 || config.hidden_size == 0 || config.context_length == 0 {
+        return Err(ModelError::InvalidConfiguration);
+    }
+    if tokens.is_empty() || input_gradients.is_empty() {
+        return Err(ModelError::EmptyInput);
+    }
+    if tokens.len() != input_gradients.len() || tokens.len() > config.context_length {
+        return Err(ModelError::ShapeMismatch);
+    }
+    if tokens.iter().any(|token| usize::from(*token) >= config.vocab_size) {
+        return Err(ModelError::TokenOutOfRange);
+    }
+    if input_gradients.iter().any(|row| row.len() != config.hidden_size) {
+        return Err(ModelError::ShapeMismatch);
+    }
+    if input_gradients.iter().flatten().any(|value| !value.is_finite()) {
+        return Err(ModelError::InvalidLogits);
+    }
+    let token_count = config.vocab_size.checked_mul(config.hidden_size).ok_or(ModelError::ShapeMismatch)?;
+    let position_count = config.context_length.checked_mul(config.hidden_size).ok_or(ModelError::ShapeMismatch)?;
+    let mut token_embeddings = vec![0.0; token_count];
+    let mut position_embeddings = vec![0.0; position_count];
+    for (position, (&token, gradient)) in tokens.iter().zip(input_gradients).enumerate() {
+        let token_start = usize::from(token) * config.hidden_size;
+        let position_start = position * config.hidden_size;
+        for dimension in 0..config.hidden_size {
+            token_embeddings[token_start + dimension] += gradient[dimension];
+            position_embeddings[position_start + dimension] += gradient[dimension];
+        }
+    }
+    Ok(EmbeddingGradients { token_embeddings, position_embeddings })
+}
+
+/// AdamW hyperparameters.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AdamConfig {
+    pub learning_rate: f64,
+    pub beta1: f64,
+    pub beta2: f64,
+    pub epsilon: f64,
+    pub weight_decay: f64,
+}
+
+impl Default for AdamConfig {
+    fn default() -> Self {
+        Self {
+            learning_rate: 1e-3,
+            beta1: 0.9,
+            beta2: 0.999,
+            epsilon: 1e-8,
+            weight_decay: 1e-2,
+        }
+    }
+}
+
+/// Per-parameter Adam moments and update counter.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AdamState {
+    step: u64,
+    first_moment: Vec<f64>,
+    second_moment: Vec<f64>,
+}
+
+impl AdamState {
+    pub fn new(parameter_count: usize) -> Self {
+        Self {
+            step: 0,
+            first_moment: vec![0.0; parameter_count],
+            second_moment: vec![0.0; parameter_count],
+        }
+    }
+
+    /// Applies one decoupled-weight-decay Adam update transactionally.
+    pub fn update(
+        &mut self,
+        parameters: &mut [f64],
+        gradients: &[f64],
+        config: AdamConfig,
+    ) -> Result<(), ModelError> {
+        if parameters.is_empty() {
+            return Err(ModelError::EmptyInput);
+        }
+        if parameters.len() != gradients.len()
+            || parameters.len() != self.first_moment.len()
+            || parameters.len() != self.second_moment.len()
+        {
+            return Err(ModelError::ShapeMismatch);
+        }
+        if !config.learning_rate.is_finite()
+            || config.learning_rate <= 0.0
+            || !config.beta1.is_finite()
+            || !(0.0..1.0).contains(&config.beta1)
+            || !config.beta2.is_finite()
+            || !(0.0..1.0).contains(&config.beta2)
+            || !config.epsilon.is_finite()
+            || config.epsilon <= 0.0
+            || !config.weight_decay.is_finite()
+            || config.weight_decay < 0.0
+        {
+            return Err(ModelError::InvalidConfiguration);
+        }
+        if parameters.iter().chain(gradients).any(|value| !value.is_finite()) {
+            return Err(ModelError::InvalidLogits);
+        }
+        let next_step = self.step.checked_add(1).ok_or(ModelError::InvalidConfiguration)?;
+        let correction1 = 1.0 - config.beta1.powf(next_step as f64);
+        let correction2 = 1.0 - config.beta2.powf(next_step as f64);
+        let mut next_first = self.first_moment.clone();
+        let mut next_second = self.second_moment.clone();
+        let mut next_parameters = parameters.to_vec();
+
+        for index in 0..parameters.len() {
+            next_first[index] =
+                config.beta1 * self.first_moment[index] + (1.0 - config.beta1) * gradients[index];
+            next_second[index] = config.beta2 * self.second_moment[index]
+                + (1.0 - config.beta2) * gradients[index] * gradients[index];
+            let first_hat = next_first[index] / correction1;
+            let second_hat = next_second[index] / correction2;
+            let adaptive = first_hat / (second_hat.sqrt() + config.epsilon);
+            next_parameters[index] -=
+                config.learning_rate * (adaptive + config.weight_decay * parameters[index]);
+        }
+        if next_first.iter().chain(&next_second).chain(&next_parameters).all(|value| value.is_finite()) {
+            self.first_moment = next_first;
+            self.second_moment = next_second;
+            self.step = next_step;
+            parameters.copy_from_slice(&next_parameters);
+            Ok(())
+        } else {
+            Err(ModelError::InvalidLogits)
+        }
+    }
+
+    pub const fn step(&self) -> u64 {
+        self.step
     }
 }
 

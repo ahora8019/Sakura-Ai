@@ -16,6 +16,9 @@ A tiny, deterministic smoke/evaluation fixture for the byte-fallback BPE prototy
 - IDs are globally unique across both files; exact texts are not repeated across splits.
 - The evaluation harness checks duplicate IDs and reports per-language metrics. This small fixture does not establish semantic or domain generalization.
 
+## Latest smoke result
+See [RESULTS.md](RESULTS.md) for the recorded CI run, corpus SHA-256 fingerprints, held-out token counts, per-language breakdown, and throughput-smoke output. These results validate the harness only.
+
 ## Reproduction
 From the repository root:
 

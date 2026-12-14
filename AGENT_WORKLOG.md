@@ -2011,3 +2011,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - CI run 49410122667: rustfmt passed; Clippy was running at the last check. Full workspace tests and all acceptance claims remain pending this run.
 - The research branch continued to advance after the integration branch point; no rebase, merge, or force push was attempted. PR creation is deferred until the latest base comparison and CI status are reviewed.
 - No changes to main or protected governance/publication/dataset modules. HEART-011 remains research-stage and unaccepted; deterministic checkpoints and forward logits do not establish trained language capability.
+
+
+### INT-003 — Clean current-base PR branch — 2026-12-15
+
+- The initial integration/int-003-current-base branch became conflicted after three upstream research commits landed during integration. No merge or rebase was attempted.
+- Created integration/int-003-current-base-v2 directly from the latest experiments/heart-007-gru HEAD 5a833227ceb9aa2d628bf2ba90f61a93399c2961 and ported the reviewed integration files onto it.
+- Preserved the latest upstream HEART-011 independent NumPy attention-parity tests and current worklog history; added the checkpoint persistence tests on top.
+- Branch comparison is cleanly ahead 26 / behind 0 relative to the current research baseline. The first complete CI run on the prior branch passed formatting, Clippy, and workspace tests; CI for this clean branch is running.
+- No merge, force push, or main-branch change. The earlier conflicted Draft PR is superseded; use the v2 branch for review.

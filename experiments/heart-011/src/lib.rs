@@ -268,14 +268,21 @@ fn project(rows: &[Vec<f64>], weights: &[f64], input: usize, output: usize) -> V
         .collect()
 }
 
+/// Gradients produced by backpropagating through one linear projection.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProjectionGradients {
+    pub input: Vec<f64>,
+    pub weights: Vec<f64>,
+    pub bias: Vec<f64>,
+}
+
 /// Backpropagates through a single row-major linear projection (input × weights + bias).
-/// Returns gradients for input, weights, and bias respectively.
 pub fn linear_projection_backward(
     input: &[f64],
     weights: &[f64],
     output_gradient: &[f64],
     output_size: usize,
-) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>), ModelError> {
+) -> Result<ProjectionGradients, ModelError> {
     if input.is_empty() || weights.is_empty() || output_gradient.is_empty() {
         return Err(ModelError::EmptyInput);
     }
@@ -318,7 +325,11 @@ pub fn linear_projection_backward(
         .chain(&weight_gradient)
         .all(|value| value.is_finite())
     {
-        Ok((input_gradient, weight_gradient, output_gradient.to_vec()))
+        Ok(ProjectionGradients {
+            input: input_gradient,
+            weights: weight_gradient,
+            bias: output_gradient.to_vec(),
+        })
     } else {
         Err(ModelError::InvalidLogits)
     }

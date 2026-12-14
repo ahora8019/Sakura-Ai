@@ -71,8 +71,17 @@ fn runner_rejects_wrong_logit_width_and_non_finite_values() {
         Err(ModelError::InvalidLogits)
     );
 
-    let non_finite = ModelRunner::new(backend(vec![0.0, 0.0, f32::NAN, 0.0, 0.0, 0.0, 0.0, 0.0]))
-        .expect("valid backend");
+    let non_finite = ModelRunner::new(backend(vec![
+        0.0,
+        0.0,
+        f32::NAN,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+    ]))
+    .expect("valid backend");
     assert_eq!(
         non_finite.infer_next(&[1]),
         Err(ModelError::InvalidLogits)

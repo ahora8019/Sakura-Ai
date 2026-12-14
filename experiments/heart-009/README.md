@@ -1,6 +1,6 @@
 # HEART-009 — Reversible Persian/English Tokenizer
 
-**Status:** Initial pure-Rust tokenizer implementation and hybrid encoder are CI-green. Corpus/decode size caps and broader robustness review remain open. This is not a trained natural-language model.
+**Status:** Initial pure-Rust tokenizer implementation and hybrid encoder are CI-green. Training, encode, and decode size limits are implemented; broader robustness review remains open. This is not a trained natural-language model.
 
 ## Goal
 
@@ -54,13 +54,12 @@ Implemented in `src/lib.rs` with no external dependencies:
 - Rank-ordered left-to-right encoding and exact UTF-8 decoding.
 - Hybrid encoder: in-place rank scans for small vocabularies; a rank/position priority queue for larger vocabularies, with a precomputed pair-rank lookup.
 - Versioned binary serialization with bounds and reference validation.
-- Per-token and aggregate vocabulary byte limits.
+- Per-token and aggregate vocabulary byte limits.\n- Training corpus cap of 1 MiB, encode input cap of 4 MiB, and decoded output cap of 4 MiB, with typed errors.
 - Typed errors for invalid configuration, malformed models, unknown IDs, invalid UTF-8, and size limits.
 
-**Verified:** Dedicated GitHub Actions run #29 (commit `d8ef76fe603d6dcac07776860d0e7582907d7bd0`) passed rustfmt, Clippy with warnings denied, all 11 integration tests, and the release benchmark. Root Rust CI run #854 for the same code state passed formatting, Clippy, and the full repository test suite.
+**Verified:** Dedicated GitHub Actions run #35 (commit `9b07c2a82d5a10d24ef33dc2ed780b112a822aba`) passed rustfmt, Clippy with warnings denied, all 14 integration tests, and the release benchmark. Root Rust CI run #861 for the same code state passed formatting, Clippy, and the full repository test suite.
 
-**Benchmark on GitHub runner (diagnostic, not mobile performance):** the 320-token mixed-script fixture measured 24.48 MiB/s encode and 447.19 MiB/s decode. The 775-token synthetic fixture measured 10.20 MiB/s with the priority encoder versus 3.32 MiB/s with the rank-scan reference (3.07x per-call speedup). Training the synthetic fixture took 56.74 ms.
-
+**Benchmark on GitHub runner (diagnostic, not mobile performance):** the 320-token mixed-script fixture measured 28.33 MiB/s encode and 577.22 MiB/s decode. The 775-token synthetic fixture measured 10.54 MiB/s with the priority encoder versus 4.69 MiB/s with the rank-scan reference (2.25x per-call speedup). Training the synthetic fixture took 53.29 ms. Benchmark values vary with runner load.
 ## Required tests (TDD)
 
 1. Byte fallback covers every byte value and no input produces an unknown token.
@@ -84,8 +83,7 @@ Implemented in `src/lib.rs` with no external dependencies:
 
 ## Next implementation sequence
 
-1. Add bounded training-corpus and decode-output sizes with regression tests.
-2. Expand malformed-model and Unicode property coverage.
-3. Profile training complexity and peak memory on larger corpora.
-4. Define the tokenizer/model vocabulary handshake and model-side context limits.
-5. Only after tokenizer acceptance, define a separate corpus-quality and next-token language-model experiment.
+1. Expand malformed-model validation and Unicode property coverage.
+2. Improve BPE training complexity and memory behavior on larger corpora.
+3. Define the tokenizer vocabulary/context handshake and model-side context limits.
+4. Only after tokenizer acceptance, define a separate corpus-quality and next-token language-model experiment.

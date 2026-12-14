@@ -24,7 +24,8 @@ pub use byte_bpe::{
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use corpus_manifest::{
     CorpusApproval, CorpusAuditOptions, CorpusAuditReport, CorpusDeduplication, CorpusManifest,
-    CorpusManifestError, CorpusPartition, CorpusPartitions, CorpusPipeline, CorpusSource,
+    CorpusManifestError, CorpusNearDuplicateAuditOptions, CorpusNearDuplicateAuditReport,
+    CorpusPartition, CorpusPartitions, CorpusPipeline, CorpusSource,
     CorpusSplit, CorpusTextRecord, LanguageDistribution, PrivacyScreening,
     CORPUS_MANIFEST_SCHEMA_VERSION,
 };
@@ -48,8 +49,8 @@ pub use learning::{
 };
 pub use near_duplicate::{
     detect_near_duplicates, NearDuplicateConfig, NearDuplicateError, NearDuplicatePair,
-    NearDuplicateRecord, NearDuplicateReport, ReviewOutcome, NEAR_DUPLICATE_METHOD,
-    NEAR_DUPLICATE_VERSION,
+    NearDuplicateRecord, NearDuplicateReport, NearDuplicateReview, NearDuplicateReviewLedger,
+    ReviewOutcome, NEAR_DUPLICATE_METHOD, NEAR_DUPLICATE_VERSION,
 };
 pub use process_worker::ProcessWorker;
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};

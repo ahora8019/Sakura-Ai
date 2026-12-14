@@ -1,6 +1,6 @@
 # Near-duplicate corpus audit policy (draft)
 
-**Status:** Product Owner approved for implementation. The review-only prototype is implemented and CI-verified (Rust CI #1248, source revision `a29bd965`). The labeled smoke fixture passes, but it is not representative calibration. Corpus-admission integration and representative-corpus evaluation remain pending. No external corpus is approved by this document.
+**Status:** Product Owner approved for implementation. The review-only detector and corpus-bound admission gate are implemented and CI-verified (Rust CI #1368, source revision `27012f5f`). The labeled smoke fixture and 8 admission integration tests pass, but they are not representative calibration. Representative-corpus evaluation remains pending. No external corpus is approved by this document.
 
 ## Goal
 
@@ -85,7 +85,7 @@ Report precision, recall, false-positive rate, and false-negative examples again
 3. [x] Measure candidate-generation recall and exact-verification precision on the first labeled synthetic smoke fixture (CI #1248: precision 1.00, recall 1.00, false-positive rate 0.00; tiny fixture only). Representative calibration remains pending.
 4. [x] Resource limits and fail-closed behavior are covered by tests (CI #1248 passed).
 5. [x] The report format and human-review workflow are implemented as a review-only API (CI #1248 passed).
-6. [x] CI passes Format, Clippy, workspace tests, and dedicated near-duplicate tests (Rust CI #1248).
+6. [x] CI passes Format, Clippy, workspace tests, detector tests, corpus-admission integration tests, and tokenizer evaluation smoke (Rust CI #1368).
 7. Only then may a representative, rights-cleared corpus be evaluated.
 
 Until all gates are satisfied, manifests must continue to record the near-duplicate method as not run or as the already-declared external review method. The prototype report must not be used to claim that any corpus passed near-duplicate screening.

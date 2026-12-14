@@ -335,6 +335,98 @@ pub fn linear_projection_backward(
     }
 }
 
+/// Gradients for the complete final LayerNorm + vocabulary projection head.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OutputHeadGradients {
+    /// Gradient with respect to each pre-final-LayerNorm hidden state.
+    pub hidden_states: Vec<Vec<f64>>,
+    /// Accumulated row-major gradient for the hidden-size × output-size matrix.
+    pub output_weights: Vec<f64>,
+    /// Accumulated gradient for the output bias.
+    pub output_bias: Vec<f64>,
+}
+
+/// Backpropagates a batch/sequence of hidden states through final LayerNorm and
+/// the vocabulary projection. Gradients are summed across sequence positions.
+pub fn output_head_backward(
+    hidden_states: &[Vec<f64>],
+    output_weights: &[f64],
+    logit_gradients: &[Vec<f64>],
+    output_size: usize,
+) -> Result<OutputHeadGradients, ModelError> {
+    if output_size == 0 {
+        return Err(ModelError::InvalidConfiguration);
+    }
+    if hidden_states.is_empty() || logit_gradients.is_empty() {
+        return Err(ModelError::EmptyInput);
+    }
+    if hidden_states.len() != logit_gradients.len() {
+        return Err(ModelError::ShapeMismatch);
+    }
+
+    let hidden_size = hidden_states[0].len();
+    if hidden_size == 0 {
+        return Err(ModelError::EmptyInput);
+    }
+    let expected_weights = hidden_size
+        .checked_mul(output_size)
+        .ok_or(ModelError::ShapeMismatch)?;
+    if output_weights.len() != expected_weights
+        || hidden_states.iter().any(|row| row.len() != hidden_size)
+        || logit_gradients.iter().any(|row| row.len() != output_size)
+    {
+        return Err(ModelError::ShapeMismatch);
+    }
+    if hidden_states
+        .iter()
+        .flatten()
+        .chain(output_weights)
+        .chain(logit_gradients.iter().flatten())
+        .any(|value| !value.is_finite())
+    {
+        return Err(ModelError::InvalidLogits);
+    }
+
+    let mut hidden_gradients = Vec::with_capacity(hidden_states.len());
+    let mut output_weight_gradient = vec![0.0; expected_weights];
+    let mut output_bias_gradient = vec![0.0; output_size];
+
+    for (hidden, upstream) in hidden_states.iter().zip(logit_gradients) {
+        let normalized = layer_norm(hidden);
+        let projection = linear_projection_backward(
+            &normalized,
+            output_weights,
+            upstream,
+            output_size,
+        )?;
+        let hidden_gradient = layer_norm_backward(hidden, &projection.input)?;
+        hidden_gradients.push(hidden_gradient);
+
+        for (total, gradient) in output_weight_gradient.iter_mut().zip(projection.weights) {
+            *total += gradient;
+        }
+        for (total, gradient) in output_bias_gradient.iter_mut().zip(projection.bias) {
+            *total += gradient;
+        }
+    }
+
+    if hidden_gradients
+        .iter()
+        .flatten()
+        .chain(&output_weight_gradient)
+        .chain(&output_bias_gradient)
+        .all(|value| value.is_finite())
+    {
+        Ok(OutputHeadGradients {
+            hidden_states: hidden_gradients,
+            output_weights: output_weight_gradient,
+            output_bias: output_bias_gradient,
+        })
+    } else {
+        Err(ModelError::InvalidLogits)
+    }
+}
+
 /// LayerNorm without learned scale/bias, using epsilon 1e-5.
 pub fn layer_norm(input: &[f64]) -> Vec<f64> {
     let mean = input.iter().sum::<f64>() / input.len() as f64;

@@ -1,8 +1,8 @@
 # Sakura AI — Brain–Embodiment Integration Roadmap
 
 **Owner:** Integration & Runtime Architecture  
-**Status:** Integration in progress; INT-001 contracts and INT-002 tokenizer bridge ported; INT-003 package verification and checkpoint persistence implemented on `integration/int-002-package-runtime`  
-**Implementation base:** `experiments/heart-007-gru`; integration work is isolated on `integration/int-002-package-runtime`  
+**Status:** Integration in progress; INT-001 through INT-004 implementation is isolated on `integration/int-003-current-base`; CI verification is in progress  
+**Implementation base:** latest inspected `experiments/heart-007-gru` snapshot at branch creation; integration work is isolated on `integration/int-003-current-base` and is not merged  
 **Scope:** Connect the model, tokenizer, runtime, memory, specialist/tool system, and an external embodiment through explicit, testable contracts.
 
 This roadmap is milestone-based. A component is integrated only when it is exercised through the real boundary with typed success/failure results and tests. A trait, mock, demo, or documentation entry alone does not count as a production integration.
@@ -12,10 +12,10 @@ This roadmap is milestone-based. A component is integrated only when it is exerc
 | Area | What exists in the reviewed repository | Integration status |
 |---|---|---|
 | Core policy and runtime | Exact-capability policy evaluation, task lifecycle, FIFO scheduler, bounded plans/dependency graph, worker executor, permissioned Tool contract, event sink and append-only file event store | Partial foundation; execution is synchronous and sequential |
-| Model boundary | `ModelBackend`, `ModelDescriptor`, `ModelRunner`; validates token IDs, context length, logits width and finite values | Contract exists on `experiments/heart-007-gru`; no accepted production backend implements it |
+| Model boundary | Core `ModelBackend`, `ModelDescriptor`, `ModelRunner`; HEART-011 adapter returns the final-position 256-way logits and validates numeric conversion | Concrete adapter and integration tests exist on the isolated integration branch; no trained or accepted production backend |
 | Heart/model research | HEART-001/002 tiny linear model and checkpoint proof; HEART-007/008 isolated algorithmic sequence experiments | Research artifacts only; HEART-008 is not accepted/promoted and is not a language model |
-| Tokenizer | HEART-009 deterministic byte-level BPE, reversible UTF-8 behavior, binary serialization, resource limits and a dedicated test crate | Separate experiment crate, not a member of the root Cargo workspace; tokenizer/model adapter is explicitly unimplemented |
-| Vocabulary compatibility | HEART-009 defines tokenizer format, vocabulary size, exact-artifact SHA-256 and preprocessing-profile handshake | Specification only; no model-package loader enforces it yet |
+| Tokenizer | HEART-009 byte-level BPE plus a Core artifact-bound runner and a dedicated adapter crate; byte-only artifact is pinned by exact SHA-256 | Adapter and root-workspace coverage exist on the isolated integration branch; merged BPE remains incompatible with HEART-011's 256-token head |
+| Vocabulary compatibility | Core checks exact tokenizer artifact digest, vocabulary, preprocessing profile and context; model-package verifier binds tokenizer and checkpoint digests | Implemented and tested on the isolated integration branch; artifact acceptance/freeze remains open |
 | Memory | Durable runtime event log and governed learning-data pipeline | No user/session working-memory or retrieval service. Audit events and training datasets are not conversational memory |
 | Embodiment | No embodiment module or observation/action contract is exported by `sakura-core` | Not implemented |
 | Specialist/tool routing | Agent descriptors, bounded AgentPlan/AgentPlanGraph, dependency-aware scheduling, typed tools and subprocess worker adapter | Partial; no typed inter-step output binding, parallel worker pool, complete cancellation propagation, or OS sandbox |
@@ -24,10 +24,10 @@ This roadmap is milestone-based. A component is integrated only when it is exerc
 ### Important branch and evidence notes
 
 - `main` currently does not contain the root Cargo workspace at the paths checked; its README is not an authoritative description of the latest executable implementation.
-- `experiments/heart-007-gru` contains the newer Core contracts and the HEART-009 experiment. `milestones/heart-005` contains an earlier Core snapshot and should not be treated as the latest integration base.
+- `experiments/heart-007-gru` remains the active research baseline. The integration branch was created from its then-current HEAD; because the research branch may continue advancing, compare SHAs before opening or updating a PR. Do not silently rebase or overwrite newer research work.
 - HEART-009's documented 17-test CI result applies to commit `7cabe67b929eff170f7e2ae69e7ef2e33904e8a4`. A later training-scaling benchmark change is recorded as pending fresh CI verification.
 - HEART-008 failed its preregistered validation robustness gate and remains **NOT ACCEPTED / NOT PROMOTED**. It must not be used as Sakura's production brain.
-- The model backend tests currently exercise a fixed test backend. They validate the Core boundary, not a trained model.
+- The HEART-011 adapter tests exercise deterministic fixed-seed logits and checkpoint persistence. They validate wiring and numeric contracts, not trained-model quality or natural-language capability.
 - The remote repository was inspected through GitHub file/branch access. A local checkout, `git status`, and local Rust commands were not available during this audit.
 
 ## 2. Target integration flow
@@ -83,7 +83,7 @@ Deliverables:
 Exit criteria: findings are traceable to repository files and do not overstate implementation status.
 
 ### INT-001 — Canonical cross-component contracts
-**Status: Implemented; CI green on synchronized branch.**
+**Status: Implemented on the isolated integration branch; the latest full-workspace CI result is the acceptance gate.**
 **Priority: First implementation milestone**
 
 Define a small shared set of versioned contracts before adding adapters:

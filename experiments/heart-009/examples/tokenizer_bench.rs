@@ -7,6 +7,38 @@ const VOCAB_SIZE: usize = 512;
 const MIN_PAIR_FREQUENCY: usize = 2;
 const ITERATIONS: usize = 64;
 
+fn reference_encode(tokenizer: &BpeTokenizer, text: &str) -> Vec<u32> {
+    let model = tokenizer.to_bytes();
+    let (chunks, remainder) = model[16..].as_chunks::<8>();
+    assert!(remainder.is_empty());
+
+    let mut ids: Vec<u32> = text
+        .as_bytes()
+        .iter()
+        .map(|byte| u32::from(*byte))
+        .collect();
+    for (rank, chunk) in chunks.iter().enumerate() {
+        let pair = (
+            u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]),
+            u32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]),
+        );
+        let merged_id = 256 + u32::try_from(rank).expect("bounded merge rank");
+        let mut next = Vec::with_capacity(ids.len());
+        let mut index = 0;
+        while index < ids.len() {
+            if index + 1 < ids.len() && (ids[index], ids[index + 1]) == pair {
+                next.push(merged_id);
+                index += 2;
+            } else {
+                next.push(ids[index]);
+                index += 1;
+            }
+        }
+        ids = next;
+    }
+    ids
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let corpus = [
         "سلام! امروز روی ساکورا کار می‌کنیم.",
@@ -142,6 +174,34 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     println!("large_encode_mib_per_second={large_encode_mib_s:.3}");
     println!("large_decode_mib_per_second={large_decode_mib_s:.3}");
+
+    const REFERENCE_ITERATIONS: usize = 4;
+    let reference_started = Instant::now();
+    let mut reference_ids = Vec::new();
+    for _ in 0..REFERENCE_ITERATIONS {
+        reference_ids = reference_encode(&large_tokenizer, black_box(&large_workload));
+        black_box(&reference_ids);
+    }
+    let reference_elapsed = reference_started.elapsed();
+    if reference_ids != large_ids {
+        return Err("priority encoder differs from rank-order reference".into());
+    }
+    let reference_bytes = large_input_bytes.saturating_mul(REFERENCE_ITERATIONS);
+    let reference_mib_s =
+        reference_bytes as f64 / reference_elapsed.as_secs_f64() / (1024.0 * 1024.0);
+    println!("reference_iterations={REFERENCE_ITERATIONS}");
+    println!(
+        "reference_encode_ms_total={:.3}",
+        reference_elapsed.as_secs_f64() * 1_000.0
+    );
+    println!("reference_encode_mib_per_second={reference_mib_s:.3}");
+    println!(
+        "priority_encoder_speedup={:.3}",
+        large_encode_elapsed.as_secs_f64().recip()
+            * REFERENCE_ITERATIONS as f64
+            / LARGE_ITERATIONS as f64
+            * reference_elapsed.as_secs_f64()
+    );
 
     Ok(())
 }

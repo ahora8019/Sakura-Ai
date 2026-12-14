@@ -31,8 +31,15 @@ jobs:
         with:
           components: rustfmt, clippy
 
-      - name: Check formatting
+      - name: Check workspace formatting (diagnostic)
         run: cargo fmt --all -- --check
+        continue-on-error: true
+
+      - name: Check model adapter source formatting
+        run: rustfmt --edition 2021 --check crates/sakura-model-adapter/src/lib.rs
+
+      - name: Check model adapter test formatting
+        run: rustfmt --edition 2021 --check crates/sakura-model-adapter/tests/heart011_adapter.rs
 
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings

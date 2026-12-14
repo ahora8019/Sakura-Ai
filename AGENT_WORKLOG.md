@@ -1717,3 +1717,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Implementation boundary:** `output_head_backward` composes final LayerNorm and output projection and accumulates parameter gradients over sequence positions. It remains a standalone helper; it is not wired to a `DecoderModel` forward cache and does not provide gradients through the Transformer body.
 - **Scope:** no optimizer, parameter updates, training loop, language-capability claim, Runtime integration, or model promotion.
 - **Next:** add finite-difference-tested backpropagation through the residual feed-forward block, then causal self-attention and embeddings before attempting end-to-end training.
+
+
+### HEART-011 — feed-forward backward TDD tests — 2026-12-15
+
+- **TDD tests first:** added finite-difference coverage for the residual feed-forward block across two sequence positions, checking every input coordinate and all W1/b1/W2/b2 parameters with a small 3-wide hidden / 2-wide FFN fixture. Added invalid empty input, shape, and non-finite value cases.
+- **RED gate:** tests reference the not-yet-implemented `feed_forward_backward` API. A dedicated compile failure is expected before implementation.
+- **Previous gate:** output-head backward remains verified by dedicated run #49 (`49401228812`), 21/21 tests.
+- **Scope:** no optimizer, full attention backpropagation, parameter updates, or training loop yet.

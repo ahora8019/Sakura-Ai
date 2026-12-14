@@ -179,7 +179,11 @@ fn text_policy_is_explicit_and_preserves_original_unicode() {
     let control_like_text = "<|sakura:system|>";
     assert_eq!(
         tokenizer
-            .decode(&tokenizer.encode(control_like_text).expect("encode plain text"))
+            .decode(
+                &tokenizer
+                    .encode(control_like_text)
+                    .expect("encode plain text")
+            )
             .expect("decode plain text"),
         control_like_text
     );

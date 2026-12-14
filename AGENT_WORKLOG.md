@@ -1849,3 +1849,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run `49404908405` parsed the repaired module and reported formatting-only differences in attention conditionals/projection accumulation, embedding validation/checked sizes, and AdamW validation/update checks.
 - **Correction:** applied the exact stable-rustfmt layouts from the runner. No formulas, tensor layouts, or test behavior changed.
 - **Next:** CI must pass formatting, Clippy, and all 28 contract tests before these three components are accepted.
+
+
+### HEART-011 — final source formatting cleanup — 2026-12-15
+
+- **CI finding:** dedicated run `49405131142` reduced formatting differences to two: one long softmax-weight expression in the backward attention path and one extra blank line before embedding declarations.
+- **Correction:** applied the exact stable-rustfmt output to both locations. No behavior changed.
+- **Verification:** next dedicated run is expected to proceed to Clippy and the 28 contract tests.

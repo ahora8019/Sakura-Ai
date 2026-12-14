@@ -5,6 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use unicode_normalization::UnicodeNormalization;
 
@@ -47,7 +48,8 @@ impl Default for NearDuplicateConfig {
 }
 
 /// Human review state for a candidate pair.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ReviewOutcome {
     Unresolved,
     ConfirmedRelated,
@@ -127,6 +129,8 @@ pub enum NearDuplicateError {
     IndexLimitExceeded,
     UnknownPair,
     InvalidReviewOutcome,
+    InvalidReview,
+    DuplicateReview,
 }
 
 impl NearDuplicateError {
@@ -142,6 +146,8 @@ impl NearDuplicateError {
             Self::IndexLimitExceeded => "near_duplicate.index_limit_exceeded",
             Self::UnknownPair => "near_duplicate.unknown_pair",
             Self::InvalidReviewOutcome => "near_duplicate.invalid_review_outcome",
+            Self::InvalidReview => "near_duplicate.invalid_review",
+            Self::DuplicateReview => "near_duplicate.duplicate_review",
         }
     }
 }
@@ -338,6 +344,91 @@ fn intersection_count(left: &BTreeSet<Vec<u8>>, right: &BTreeSet<Vec<u8>>) -> us
         .filter(|shingle| larger.contains(*shingle))
         .count()
 }
+
+
+
+/// One human decision for a canonical, ordered candidate pair.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NearDuplicateReview {
+    pub left_id: String,
+    pub right_id: String,
+    pub outcome: ReviewOutcome,
+    pub reviewer: String,
+    pub reviewed_at: String,
+}
+
+/// Version-bound, serializable human-review ledger for one detector method.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NearDuplicateReviewLedger {
+    pub method: String,
+    pub version: String,
+    pub reviews: Vec<NearDuplicateReview>,
+}
+
+impl NearDuplicateReviewLedger {
+    /// Create an empty ledger bound to the current detector implementation.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            method: NEAR_DUPLICATE_METHOD.to_owned(),
+            version: NEAR_DUPLICATE_VERSION.to_owned(),
+            reviews: Vec::new(),
+        }
+    }
+
+    /// Append a human decision. Pair IDs are canonicalized for stable lookup.
+    pub fn record_review(
+        &mut self,
+        first_id: impl Into<String>,
+        second_id: impl Into<String>,
+        outcome: ReviewOutcome,
+        reviewer: impl Into<String>,
+        reviewed_at: impl Into<String>,
+    ) -> Result<(), NearDuplicateError> {
+        let first_id = first_id.into();
+        let second_id = second_id.into();
+        let reviewer = reviewer.into();
+        let reviewed_at = reviewed_at.into();
+        if first_id.trim().is_empty()
+            || second_id.trim().is_empty()
+            || first_id == second_id
+            || reviewer.trim().is_empty()
+            || reviewed_at.trim().is_empty()
+        {
+            return Err(NearDuplicateError::InvalidReview);
+        }
+        let (left_id, right_id) = ordered_ids(&first_id, &second_id);
+        if self
+            .reviews
+            .iter()
+            .any(|review| review.left_id == left_id && review.right_id == right_id)
+        {
+            return Err(NearDuplicateError::DuplicateReview);
+        }
+        self.reviews.push(NearDuplicateReview {
+            left_id,
+            right_id,
+            outcome,
+            reviewer,
+            reviewed_at,
+        });
+        self.reviews.sort_by(|left, right| {
+            left.left_id
+                .cmp(&right.left_id)
+                .then_with(|| left.right_id.cmp(&right.right_id))
+        });
+        Ok(())
+    }
+}
+
+impl Default for NearDuplicateReviewLedger {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 
 fn ordered_ids(first: &str, second: &str) -> (String, String) {
     if first <= second {

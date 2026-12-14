@@ -133,6 +133,6 @@ The tokenizer evaluation harness is implemented in `crates/sakura-core/src/token
 
 The checked-in `data/tokenizer_eval/v0.1/` fixture contains 14 synthetic train samples and 8 held-out samples across Persian, English, and mixed text. Only the train split is used to learn the vocabulary. The held-out split is evaluated separately. Its provenance and restrictive internal-fixture status are documented alongside the data.
 
-The harness emits SHA-256 values for both split files and a short encode-throughput smoke measurement. The timing is environment-dependent; peak memory is not measured. The fixture is deliberately too small and synthetic to support claims about real-world language coverage, linguistic segmentation, or language understanding.
+The harness emits SHA-256 values for both split files and a short encode-throughput smoke measurement. The timing is environment-dependent; peak memory is not measured. The initial CI smoke result is recorded in [RESULTS.md](../data/tokenizer_eval/v0.1/RESULTS.md): 244 BPE tokens versus a 425-byte baseline (42.58% reduction) with 8/8 exact round trips. The fixture is deliberately too small and synthetic to support claims about real-world language coverage, linguistic segmentation, or language understanding.
 
 F3 remains open until a representative, rights-cleared corpus is approved and evaluated, with contamination checks and resource measurements on declared target hardware.

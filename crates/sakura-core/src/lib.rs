@@ -1,5 +1,6 @@
 //! Foundational contracts and runtime primitives for Sakura AI.
 
+pub mod byte_bpe;
 pub mod config;
 pub mod dataset;
 pub mod dataset_import;
@@ -13,6 +14,7 @@ pub mod scheduler;
 pub mod task;
 pub mod tokenizer;
 
+pub use byte_bpe::{ByteBpeConfig, ByteBpeTokenizer};
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use dataset::{
     training_payload_sha256, DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError,

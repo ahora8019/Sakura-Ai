@@ -131,10 +131,10 @@ impl SessionMemory {
         let mut evicted_turns = 0;
 
         while self.turns.len() >= self.config.max_turns
-            || self
-                .total_content_bytes
-                .checked_add(content_bytes)
-                .is_none_or(|total| total > self.config.max_total_bytes)
+            || match self.total_content_bytes.checked_add(content_bytes) {
+                Some(total) => total > self.config.max_total_bytes,
+                None => true,
+            }
         {
             let oldest = self.turns.pop_front().ok_or(MemoryError::InvalidConfiguration)?;
             self.total_content_bytes -= oldest.content.len();

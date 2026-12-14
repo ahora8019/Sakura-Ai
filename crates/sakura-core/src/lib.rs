@@ -754,3 +754,5 @@ pub use session_memory::{
     MemoryError, MemoryMutation, MemoryTurn, SessionMemory, SessionMemoryConfig, SessionSnapshot,
     TurnRole,
 };
+
+pub use integration::Provenance;

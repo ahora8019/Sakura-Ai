@@ -10,6 +10,7 @@ pub mod event_store;
 pub mod executor;
 pub mod heart;
 pub mod learning;
+pub mod model_backend;
 pub mod policy;
 pub mod process_worker;
 pub mod provenance_registry;
@@ -42,6 +43,7 @@ pub use executor::{
     WorkerRequest,
 };
 pub use heart::HeartTrainer;
+pub use model_backend::{ModelBackend, ModelDescriptor, ModelError, ModelOutput, ModelRunner};
 pub use learning::{
     EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, PublishedTrajectory,
     PublishedTrajectoryError, QualityStatus, TrajectoryCandidate,

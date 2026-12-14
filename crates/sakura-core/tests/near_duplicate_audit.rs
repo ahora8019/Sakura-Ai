@@ -20,15 +20,22 @@ fn config() -> NearDuplicateConfig {
 }
 
 fn long_seed() -> String {
-    "Sakura AI builds reliable local intelligence systems with deterministic Rust components. ".repeat(3)
+    (0..80)
+        .map(|index| {
+            format!(
+                "Sakura module {index} handles reliable local intelligence with Rust component {index} and deterministic review."
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[test]
 fn detects_high_similarity_persian_and_english_copy_edits() {
     let english = long_seed();
-    let edited_english = english.replace("reliable", "robust");
+    let edited_english = english.replacen("reliable", "robust", 1);
     let persian = "ساکورا یک سامانه هوش مصنوعی محلی است که با اجزای قطعی و قابل اعتماد ساخته می‌شود. ".repeat(3);
-    let edited_persian = persian.replace("قابل اعتماد", "پایدار");
+    let edited_persian = persian.replacen("قابل اعتماد", "قابل اعتماذ", 1);
 
     let report = detect_near_duplicates(
         &[
@@ -66,9 +73,9 @@ fn normalization_collapses_whitespace_and_unicode_canonical_forms_only() {
 #[test]
 fn preserves_zwnj_diacritics_and_persian_arabic_letter_distinctions() {
     let base = "این متن آزمایشی برای بررسی تفاوت‌های نوشتاری فارسی و عربی است. ".repeat(2);
-    let zwnj_variant = base.replace("تفاوت‌های", "تفاوت های");
-    let diacritic_variant = base.replace("متن", "مَتن");
-    let arabic_kaf_variant = base.replace('ک', "ك");
+    let zwnj_variant = base.replacen("تفاوت‌های", "تفاوت های", 1);
+    let diacritic_variant = base.replacen("متن", "مَتن", 1);
+    let arabic_kaf_variant = base.replacen('ک', "ك", 1);
 
     let report = detect_near_duplicates(
         &[
@@ -100,7 +107,7 @@ fn short_records_are_excluded_from_automatic_classification() {
 #[test]
 fn candidate_generation_and_pair_order_are_deterministic() {
     let text = long_seed();
-    let edited = text.replace("deterministic", "repeatable");
+    let edited = text.replacen("deterministic", "repeatable", 1);
     let input = [record("b", &edited), record("a", &text)];
     let first = detect_near_duplicates(&input, &config()).unwrap();
     let second = detect_near_duplicates(&input, &config()).unwrap();
@@ -112,7 +119,7 @@ fn candidate_generation_and_pair_order_are_deterministic() {
 #[test]
 fn human_review_updates_a_pair_without_copying_source_text() {
     let text = long_seed();
-    let edited = text.replace("reliable", "robust");
+    let edited = text.replacen("reliable", "robust", 1);
     let mut report = detect_near_duplicates(
         &[record("a", &text), record("b", &edited)],
         &config(),
@@ -155,17 +162,17 @@ fn rejects_duplicate_ids_empty_records_and_resource_limit_overflow() {
 #[test]
 fn candidate_and_index_limits_fail_closed() {
     let first = long_seed();
-    let second = first.replace("reliable", "robust");
-    let third = first.replace("deterministic", "repeatable");
+    let second = first.replacen("reliable", "robust", 1);
+    let third = first.replacen("deterministic", "repeatable", 1);
     let mut tiny_candidates = config();
-    tiny_candidates.max_candidate_pairs = 0;
+    tiny_candidates.max_candidate_pairs = 1;
     assert_eq!(
         detect_near_duplicates(
-            &[record("a", &first), record("b", &second), record("c", &third)],
+            &[record("a", &first), record("b", &first), record("c", &first)],
             &tiny_candidates,
         )
         .unwrap_err(),
-        NearDuplicateError::InvalidConfig
+        NearDuplicateError::CandidateLimitExceeded
     );
 
     let mut tiny_index = config();

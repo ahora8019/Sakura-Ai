@@ -884,7 +884,14 @@ fn attention_objective(
     .unwrap();
     output
         .iter()
+        .zip(inputs)
         .zip(upstream)
-        .flat_map(|(row, grad)| row.iter().zip(grad).map(|(value, g)| value * g))
+        .map(|((row, residual), grad)| {
+            row.iter()
+                .zip(grad)
+                .zip(residual)
+                .map(|((value, gradient), input)| (value + input) * gradient)
+                .sum::<f64>()
+        })
         .sum()
 }

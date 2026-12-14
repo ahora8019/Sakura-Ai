@@ -463,6 +463,9 @@ impl CorpusManifest {
             .iter()
             .map(|pair| (pair.left_id.clone(), pair.right_id.clone()))
             .collect::<BTreeSet<_>>();
+        if review_map.keys().any(|key| !detected_pairs.contains(key)) {
+            return Err(CorpusManifestError::NearDuplicateUnknownReview);
+        }
 
         for pair in &mut near_duplicates.pairs {
             let key = (pair.left_id.clone(), pair.right_id.clone());
@@ -478,10 +481,6 @@ impl CorpusManifest {
             {
                 return Err(CorpusManifestError::NearDuplicateGroupMismatch);
             }
-        }
-
-        if review_map.keys().any(|key| !detected_pairs.contains(key)) {
-            return Err(CorpusManifestError::NearDuplicateUnknownReview);
         }
 
         Ok(CorpusNearDuplicateAuditReport {

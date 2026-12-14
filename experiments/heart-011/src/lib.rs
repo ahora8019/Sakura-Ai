@@ -444,6 +444,22 @@ impl DecoderModel {
         self.config
     }
 
+    /// Number of trainable scalar parameters in the current one-block architecture.
+    pub fn parameter_count(&self) -> usize {
+        self.token_embedding.len()
+            + self.position_embedding.len()
+            + self.wq.len()
+            + self.wk.len()
+            + self.wv.len()
+            + self.wo.len()
+            + self.w1.len()
+            + self.b1.len()
+            + self.w2.len()
+            + self.b2.len()
+            + self.output.len()
+            + self.output_bias.len()
+    }
+
     /// Returns next-byte logits for each prefix position. Row i can depend only on tokens 0..=i.
     pub fn forward(&self, tokens: &[u16]) -> Result<Vec<Vec<f64>>, ModelError> {
         self.forward_internal(tokens, false)

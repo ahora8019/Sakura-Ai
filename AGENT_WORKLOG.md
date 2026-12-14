@@ -1543,3 +1543,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Other workflows:** the same commit's root Rust CI passed, and HEART-010 passed; neither result verifies HEART-011 because its crate is isolated from those workflows.
 - **Next action:** apply rustfmt to the entire HEART-011 crate, rerun formatting, Clippy, and contract tests, then add stable next-byte cross-entropy and gradient checks. Do not start full-model training until the gradient implementation is verified against finite differences.
 - **Current scope remains:** forward-only inference prototype; no training or language capability claim.
+
+
+### HEART-011 — rustfmt correction — 2026-12-15
+
+- **CI diagnosis:** dedicated HEART-011 run #3 (run ID `49386300367`) stopped at `cargo fmt -- --check`; Clippy and tests did not execute.
+- **Correction:** reformatted `experiments/heart-011/src/lib.rs` and `experiments/heart-011/tests/decoder_contract.rs` without changing model behavior or test intent.
+- **Commits:** source formatting `99f433aa940e1b86ab7b36b9627c62648c4c0a3d`; test formatting `65e565b1d129a441de7f33c929aaa9eb32f8dfc5`.
+- **Verification:** no workflow run was returned for the test-formatting commit at inspection time. HEART-011 formatting, compilation, Clippy, and contract tests remain **PENDING / NOT VERIFIED** until a fresh dedicated workflow result is available.
+- **Scope:** formatting-only; no loss, gradients, optimizer, training, runtime integration, model promotion, or main-branch changes.
+- **Next:** obtain green dedicated CI, then add stable next-byte cross-entropy and test numerical edge cases before any gradient implementation.

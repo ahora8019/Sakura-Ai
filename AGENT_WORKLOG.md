@@ -2011,3 +2011,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - Current branch head after formatting: ef9597ef5b8e43e173d6d83f3d33f5be534676b8. A follow-up run after the final documentation/worklog updates will verify the exact final head with the read-only workflow.
 - INT-003 package/checkpoint verification and INT-004 bounded greedy generation remain diagnostic infrastructure. HEART-011 is untrained; no language-capability or production-readiness claim is made.
 - No changes to main, no merge/rebase/force-push, and no edits to protected governance/publication/dataset modules.
+
+
+## INT-005 — bounded ephemeral session working memory (2026-12-15)
+
+- Added Core session-memory primitives: SessionMemory, SessionMemoryConfig, MemoryTurn, SessionSnapshot, TurnRole, typed MemoryError, and MemoryMutation.
+- Session memory is explicitly ephemeral and session-scoped. It enforces max turns, max total content bytes, and max per-turn bytes; evicts oldest whole turns; rejects oversized/empty content without partial insertion; preserves monotonic sequence numbers across clear operations.
+- Each turn retains component/model Provenance. Snapshots expose ordered turns and content-byte accounting.
+- Added five contract tests for monotonic sequence/provenance, deterministic count+byte eviction, oversized-turn atomic rejection, clear behavior, session isolation, and invalid configuration.
+- No persistence, semantic retrieval, prompt assembly, cross-session profile, or automatic retention is implemented. These remain separate consent/privacy and prompt-contract tasks.
+- CI run 49411840633 passed on the INT-005 code head: formatting, Clippy with warnings denied, and 302 workspace tests across 42 test binaries.
+- Updated the integration roadmap to mark INT-005's ephemeral working-memory slice complete while leaving durable memory, retrieval, and prompt/context assembly open.

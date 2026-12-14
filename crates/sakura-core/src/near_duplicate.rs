@@ -295,12 +295,16 @@ fn comparison_view(text: &str) -> String {
 fn make_shingles(text: &str, maximum: usize) -> Result<BTreeSet<Vec<u8>>, NearDuplicateError> {
     let characters: Vec<char> = text.chars().collect();
     let mut shingles = BTreeSet::new();
+    let mut window_count = 0_usize;
     for window in characters.windows(SHINGLE_WIDTH) {
-        let shingle = window.iter().collect::<String>().into_bytes();
-        shingles.insert(shingle);
-        if shingles.len() > maximum {
+        window_count = window_count
+            .checked_add(1)
+            .ok_or(NearDuplicateError::ShingleLimitExceeded)?;
+        if window_count > maximum {
             return Err(NearDuplicateError::ShingleLimitExceeded);
         }
+        let shingle = window.iter().collect::<String>().into_bytes();
+        shingles.insert(shingle);
     }
     Ok(shingles)
 }

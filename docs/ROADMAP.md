@@ -166,7 +166,7 @@ The corpus admission gates and reproducible benchmark procedure are documented i
 - [x] Reject duplicate record IDs and exact duplicate text across all partitions.
 - [x] Reject group IDs that cross train/validation/test boundaries.
 - [x] Bound audit index growth with an explicit maximum-record cap.
-- [ ] Add near-duplicate detection with a documented similarity policy and false-positive review.
+- [x] Add near-duplicate detection with a documented similarity policy and false-positive review (implemented in TOKENIZER-009; representative calibration remains open).
 - [ ] Move large-corpus exact/group indexes to a disk-backed implementation if the configured in-memory cap is insufficient.
 - [ ] Verify on a representative, approved corpus; current synthetic test records are fixtures only.
 

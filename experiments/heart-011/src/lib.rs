@@ -24,6 +24,66 @@ pub enum ModelError {
     ContextTooLong,
     TokenOutOfRange,
     InvalidConfiguration,
+    InsufficientSequence,
+    ShapeMismatch,
+    TargetOutOfRange,
+    InvalidLogits,
+}
+
+/// Builds next-byte labels from a byte-token sequence.
+pub fn next_byte_targets(tokens: &[u16]) -> Result<Vec<u16>, ModelError> {
+    if tokens.is_empty() {
+        return Err(ModelError::EmptyInput);
+    }
+    if tokens.len() < 2 {
+        return Err(ModelError::InsufficientSequence);
+    }
+    if tokens.iter().any(|&id| usize::from(id) >= BYTE_VOCAB_SIZE) {
+        return Err(ModelError::TokenOutOfRange);
+    }
+    Ok(tokens[1..].to_vec())
+}
+
+/// Mean stable softmax cross-entropy over one 256-logit row per target byte.
+pub fn next_byte_cross_entropy(
+    logits: &[Vec<f64>],
+    targets: &[u16],
+) -> Result<f64, ModelError> {
+    if targets.is_empty() {
+        return Err(ModelError::EmptyInput);
+    }
+    if logits.len() != targets.len() {
+        return Err(ModelError::ShapeMismatch);
+    }
+
+    let mut total_loss = 0.0;
+    for (row, &target) in logits.iter().zip(targets) {
+        if row.len() != BYTE_VOCAB_SIZE {
+            return Err(ModelError::ShapeMismatch);
+        }
+        let target_index = usize::from(target);
+        if target_index >= BYTE_VOCAB_SIZE {
+            return Err(ModelError::TargetOutOfRange);
+        }
+        if row.iter().any(|value| !value.is_finite()) {
+            return Err(ModelError::InvalidLogits);
+        }
+
+        let max_logit = row.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let exp_sum: f64 = row.iter().map(|value| (value - max_logit).exp()).sum();
+        let row_loss = max_logit - row[target_index] + exp_sum.ln();
+        if !row_loss.is_finite() {
+            return Err(ModelError::InvalidLogits);
+        }
+        total_loss += row_loss;
+    }
+
+    let mean_loss = total_loss / targets.len() as f64;
+    if mean_loss.is_finite() {
+        Ok(mean_loss)
+    } else {
+        Err(ModelError::InvalidLogits)
+    }
 }
 
 #[derive(Debug, Clone)]

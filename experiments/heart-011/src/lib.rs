@@ -83,6 +83,41 @@ pub fn next_byte_cross_entropy(logits: &[Vec<f64>], targets: &[u16]) -> Result<f
     }
 }
 
+/// Gradient of one softmax cross-entropy loss with respect to its 256 logits.
+pub fn softmax_cross_entropy_gradient(
+    logits: &[f64],
+    target: u16,
+) -> Result<Vec<f64>, ModelError> {
+    if logits.len() != BYTE_VOCAB_SIZE {
+        return Err(ModelError::ShapeMismatch);
+    }
+    let target_index = usize::from(target);
+    if target_index >= BYTE_VOCAB_SIZE {
+        return Err(ModelError::TargetOutOfRange);
+    }
+    if logits.iter().any(|value| !value.is_finite()) {
+        return Err(ModelError::InvalidLogits);
+    }
+
+    let max_logit = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let exp_values: Vec<f64> = logits
+        .iter()
+        .map(|value| (value - max_logit).exp())
+        .collect();
+    let exp_sum: f64 = exp_values.iter().sum();
+    let mut gradient: Vec<f64> = exp_values
+        .iter()
+        .map(|value| value / exp_sum)
+        .collect();
+    gradient[target_index] -= 1.0;
+
+    if gradient.iter().all(|value| value.is_finite()) {
+        Ok(gradient)
+    } else {
+        Err(ModelError::InvalidLogits)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct DecoderModel {
     config: DecoderConfig,

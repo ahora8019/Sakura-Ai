@@ -5,11 +5,8 @@ use sakura_core::{
 
 fn tokenizer() -> ByteBpeTokenizer {
     let config = ByteBpeConfig::new(300, 2, 4096, 4096, 2048);
-    ByteBpeTokenizer::train(
-        &["سلام سلام دنیا", "hello hello world", "Sakura AI"],
-        &config,
-    )
-    .expect("train tokenizer")
+    ByteBpeTokenizer::train(&["سلام سلام دنیا", "hello hello world", "Sakura AI"], &config)
+        .expect("train tokenizer")
 }
 
 fn sample(id: &str, language: &str, text: &str) -> TokenizerEvaluationSample {
@@ -73,10 +70,7 @@ fn evaluation_rejects_an_empty_dataset() {
 #[test]
 fn evaluation_rejects_duplicate_ids_and_invalid_sample_metadata() {
     let tokenizer = tokenizer();
-    let duplicate = [
-        sample("same", "fa", "سلام"),
-        sample("same", "en", "hello"),
-    ];
+    let duplicate = [sample("same", "fa", "سلام"), sample("same", "en", "hello")];
     assert_eq!(
         TokenizerEvaluationReport::evaluate(&tokenizer, &duplicate).unwrap_err(),
         TokenizerEvaluationError::DuplicateSampleId {

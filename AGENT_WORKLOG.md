@@ -1654,3 +1654,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI:** implementation commit workflow initially stopped at rustfmt due to test formatting; the test formatting correction triggered dedicated run #38 (run ID `49399320206`). Verification is pending; no gradient test pass is claimed yet.
 - **Documentation:** README records the new linear-projection gradient helper and the next output-head integration step.
 - **Scope:** this is a tested building block, not yet wired to model parameters or the cross-entropy output gradient. No optimizer or training loop exists.
+
+
+### HEART-011 — output projection rustfmt correction — 2026-12-15
+
+- **CI finding:** dedicated run #38 (run ID `49399320206`) stopped at rustfmt with one formatting difference in the row-major projection-backward iterator chain. Clippy and tests did not execute.
+- **Correction:** matched the iterator chain to stable rustfmt output; no computation changed.
+- **Commit:** `bde65209ff092c2199502f5362dc32dc34f6fd81`.
+- **Verification:** a fresh dedicated CI run is required; output projection gradient tests remain unverified.

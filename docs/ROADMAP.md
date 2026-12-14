@@ -171,3 +171,15 @@ The corpus admission gates and reproducible benchmark procedure are documented i
 - [ ] Verify on a representative, approved corpus; current synthetic test records are fixtures only.
 
 **Limitations:** Exact-text SHA-256 deduplication is not semantic or near-duplicate detection. Group isolation depends on trustworthy group IDs being supplied by an authoritative preprocessing/provenance process. The in-memory audit is bounded by the configured entry and record-size limits; exceeding the cap fails closed.
+
+
+## SAKURA-CORE-TOKENIZER-009 — Near-duplicate audit design
+
+- [x] Draft a deterministic, conservative near-duplicate policy for review.
+- [ ] Product Owner approval of the policy and intended use.
+- [ ] Build a labeled Persian/English fixture and measure precision/recall, including false-positive and false-negative examples.
+- [ ] Implement bounded deterministic candidate generation and exact similarity verification.
+- [ ] Add human-review outcomes and fail-closed admission integration.
+- [ ] Verify on a representative, approved rights-cleared corpus.
+
+**Design draft:** [TOKENIZER_NEAR_DUPLICATE_POLICY.md](TOKENIZER_NEAR_DUPLICATE_POLICY.md). The proposed MinHash/LSH and Jaccard settings are provisional and inactive until calibration and approval. No detector code is implemented by this planning milestone.

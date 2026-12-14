@@ -154,7 +154,7 @@ impl BpeTokenizer {
             }
 
             let mut best: Option<((u32, u32), usize)> = None;
-            for (pair, count) in counts {
+            for (&pair, &count) in &counts {
                 if count < config.min_pair_frequency {
                     continue;
                 }

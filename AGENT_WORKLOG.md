@@ -1474,3 +1474,10 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **CI finding:** dedicated run #46 (run ID 49246767935) stopped at rustfmt before Clippy/tests because the newly extended deterministic-training test had two overlong lines and an extra blank line before the adversarial artifact helper.
 - **Action:** apply rustfmt-equivalent line wrapping and whitespace cleanup, then rerun the dedicated tokenizer workflow. No runtime logic issue was reported; test and Clippy outcomes remain unknown until rerun.
+
+
+### HEART-009 — pair-count reuse ownership fix — 2026-12-14
+
+- **CI finding:** run #47 (run ID 49246862998) passed rustfmt but Clippy/build stopped with E0382: iterating over the pair-count HashMap by value moved it, conflicting with reuse on the next merge round.
+- **Fix:** iterate over borrowed map entries (for (&pair, &count) in &counts) so the map remains allocated and reusable after selection.
+- **Verification:** rerun dedicated tokenizer CI after this correction. Tests were skipped in run #47 due to the compile error; no test pass is claimed yet.

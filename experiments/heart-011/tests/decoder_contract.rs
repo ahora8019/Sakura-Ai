@@ -43,12 +43,14 @@ fn rejects_out_of_vocabulary_byte_ids() {
     assert_eq!(model.forward(&[256]), Err(ModelError::TokenOutOfRange));
 }
 
-
 #[test]
 fn next_byte_targets_shift_the_sequence_by_one() {
     use heart011_transformer::next_byte_targets;
 
-    assert_eq!(next_byte_targets(&[10, 20, 30, 40]).unwrap(), vec![20, 30, 40]);
+    assert_eq!(
+        next_byte_targets(&[10, 20, 30, 40]).unwrap(),
+        vec![20, 30, 40]
+    );
 }
 
 #[test]
@@ -56,7 +58,10 @@ fn next_byte_targets_reject_sequences_shorter_than_two_bytes() {
     use heart011_transformer::next_byte_targets;
 
     assert_eq!(next_byte_targets(&[]), Err(ModelError::EmptyInput));
-    assert_eq!(next_byte_targets(&[7]), Err(ModelError::InsufficientSequence));
+    assert_eq!(
+        next_byte_targets(&[7]),
+        Err(ModelError::InsufficientSequence)
+    );
 }
 
 #[test]

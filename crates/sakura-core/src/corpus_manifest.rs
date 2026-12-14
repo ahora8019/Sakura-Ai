@@ -255,7 +255,6 @@ impl CorpusManifest {
         Ok(())
     }
 
-
     /// Stream and audit the actual JSONL contents of all partitions.
     ///
     /// The audit derives record and per-language byte counts from content,

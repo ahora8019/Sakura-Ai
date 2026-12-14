@@ -204,8 +204,12 @@ fn admits_corpus_only_after_confirmed_pair_shares_one_group_id() {
 #[test]
 fn unresolved_candidate_blocks_corpus_admission() {
     let (root, manifest) = fixture("same-source", "same-source");
+    let mut empty_ledger = NearDuplicateReviewLedger::new();
+    empty_ledger
+        .bind_to_corpus_fingerprint(&manifest.near_duplicate_review_fingerprint())
+        .unwrap();
     let error = manifest
-        .audit_partition_near_duplicates(&root, &options(), &NearDuplicateReviewLedger::new())
+        .audit_partition_near_duplicates(&root, &options(), &empty_ledger)
         .unwrap_err();
 
     assert_eq!(
@@ -317,9 +321,9 @@ fn rejects_review_ledger_when_partition_content_changes() {
     let ledger = reviewed_ledger(&manifest, ReviewOutcome::ConfirmedRelated);
     let changed = long_seed().replacen("reliable", "credible", 1);
     let changed_pair = format!(
-        "{}\\n{}\\n",
+        "{}\n{}\n",
         record("near-a", "en", &changed, "same-source"),
-        record("near-b", "en", &changed.replacen("stable", "deterministic", 1), "same-source")
+        record("near-b", "en", &long_seed(), "same-source")
     );
     fs::write(root.join("train.jsonl"), &changed_pair).unwrap();
 

@@ -1794,3 +1794,12 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **CI finding:** dedicated run #60 (run ID `49402449681`) stopped at rustfmt on one wrapped `loss_plus` objective call; the paired `loss_minus` call already matched the formatter. No Clippy/tests ran.
 - **Correction:** matched the formatter's compact assignment layout; no logic changed.
+
+
+### HEART-011 — verified feed-forward backward component — 2026-12-15
+
+- **Verified CI:** dedicated HEART-011 run #? (run ID `49402630314`) passed rustfmt, Clippy (`-D warnings`), and all 23 release contract tests.
+- **Numerical validation:** finite differences passed for every input coordinate and all W1/b1/W2/b2 parameters across a two-position sequence using the exact tanh-approximate GELU used by the forward path. The backward pass includes LayerNorm and the residual identity path.
+- **Implementation:** `feed_forward_backward` uses typed `FeedForwardConfig`; matrix shapes and finite values are validated; gradients accumulate across sequence positions.
+- **Boundary:** standalone FFN component; no attention/embedding gradients, forward-cache integration, optimizer, or training loop. HEART-011 remains an untrained prototype.
+- **Next:** implement causal self-attention backward with finite-difference tests, then embedding gradients and a unified per-layer forward cache before end-to-end optimization.

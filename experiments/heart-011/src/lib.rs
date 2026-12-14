@@ -45,10 +45,7 @@ pub fn next_byte_targets(tokens: &[u16]) -> Result<Vec<u16>, ModelError> {
 }
 
 /// Mean stable softmax cross-entropy over one 256-logit row per target byte.
-pub fn next_byte_cross_entropy(
-    logits: &[Vec<f64>],
-    targets: &[u16],
-) -> Result<f64, ModelError> {
+pub fn next_byte_cross_entropy(logits: &[Vec<f64>], targets: &[u16]) -> Result<f64, ModelError> {
     if targets.is_empty() {
         return Err(ModelError::EmptyInput);
     }

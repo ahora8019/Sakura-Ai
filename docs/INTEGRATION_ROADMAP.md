@@ -131,7 +131,15 @@ Use in-process Rust traits first. Do not introduce a message broker, async frame
 **Acceptance:** package metadata and exact checkpoint/tokenizer digests are validated before deserialization; model/tokenizer descriptors match; malformed or incompatible packages fail closed; checkpoint round-trip preserves fixed-input logits; no production capability is claimed from an untrained prototype.
 
 ### INT-004 — Inference and response pipeline
+**Status: Initial bounded greedy pipeline implemented and test-covered; prompt templates, EOS/stop tokens, sampling, streaming, and trained-model evaluation remain open.**
 **Depends on:** INT-002 and INT-003
+
+- Added Core `GenerationRunner`, composing the verified tokenizer and `ModelRunner` into a bounded next-token loop.
+- The first path is deterministic greedy decoding with explicit output-token budget and context cap. It returns generated token IDs, decoded text, input token count, and a typed stop reason.
+- Empty prompts, zero output budgets, model errors, tokenizer errors, and invalid generated UTF-8 bytes propagate as typed failures.
+- No implicit BOS/EOS token, chat template, lossy UTF-8 replacement, sampling, or streaming behavior is assumed.
+- This is a pipeline diagnostic only until a trained model is accepted.
+
 
 Build the actual path around `ModelRunner`:
 1. Validate request and context budgets.
@@ -233,7 +241,7 @@ The embodiment contract can be designed while the tokenizer/model package is bei
 
 ## 5. Immediate next task
 
-**INT-003 completion gate:** attach explicit training provenance and a reviewed model acceptance record to the versioned package, then run a controlled checkpoint evaluation. In parallel, begin INT-004's bounded greedy decoding pipeline as a diagnostic-only execution path. The current HEART-011 checkpoint format and package verifier do not imply that a trained or accepted model exists.
+**Next: INT-003 provenance/acceptance gate + INT-004 hardening.** Add auditable training provenance and a reviewed model-acceptance record to the package, then evaluate a real trained checkpoint. Extend the diagnostic generation path with explicit stop-token policy, request-level provenance, and controlled resource benchmarks. HEART-011 remains untrained; its checkpoint and generation tests do not imply language capability.
 
 ## 6. Out of scope for this role
 

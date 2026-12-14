@@ -1,0 +1,20 @@
+{
+  "dataset_id": "sakura.tokenizer.eval.synthetic",
+  "version": "0.1.0",
+  "purpose": "tokenizer evaluation harness smoke fixture",
+  "provenance": "newly authored synthetic project text; no third-party source material",
+  "license_status": "internal fixture; no standalone open-data license grant",
+  "train_file": "train.jsonl",
+  "heldout_file": "heldout.jsonl",
+  "languages": ["fa", "en", "mixed"],
+  "train_samples": 14,
+  "heldout_samples": 8,
+  "normalization": "none",
+  "pre_tokenization": "whole_input",
+  "special_tokens": "disabled",
+  "limitations": [
+    "not representative of real-world Persian or English",
+    "not suitable for claims about linguistic quality or language understanding",
+    "not approved for general model training"
+  ]
+}

@@ -99,6 +99,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [ ] Integrate scheduler cancellation with in-flight subprocess termination.
 - [ ] Add parallel worker execution with cancellation-aware coordination.
 - [x] Define typed tool contracts and permission scopes.
+- [x] Add bounded AgentPlan production and atomic FIFO submission of multi-request plans; each submitted request remains independently policy-gated.
 - [ ] Add OS-level sandboxing, process-tree termination, and resource/permission restrictions for untrusted workloads.
 
 **Exit criteria:** a bounded agent completes a safe, deterministic tool task with evidence.

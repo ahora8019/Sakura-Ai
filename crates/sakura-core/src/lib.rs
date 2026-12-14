@@ -18,6 +18,7 @@ pub mod provenance_registry;
 pub mod publication;
 pub mod scheduler;
 pub mod task;
+pub mod tokenizer;
 
 pub use authority_store::{
     AuthorityStoreError, HmacReviewerAuthenticator, ReviewerAuthError, ReviewerDecisionAudit,
@@ -738,3 +739,8 @@ mod agent_contract_tests {
         assert_eq!(descriptor.capabilities.len(), 2);
     }
 }
+
+pub use tokenizer::{
+    sha256_hex, TokenizerBackend, TokenizerDescriptor, TokenizerError, TokenizerManifest,
+    TokenizerRunner,
+};

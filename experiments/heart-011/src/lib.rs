@@ -134,8 +134,8 @@ impl DecoderModel {
         }
 
         // Pre-LN feed-forward residual block with tanh-approximate GELU.
-        for position in 0..length {
-            let norm = layer_norm(&x[position]);
+        for row in &mut x {
+            let norm = layer_norm(row);
             let mut hidden = vec![0.0; FFN];
             for j in 0..FFN {
                 let mut value = self.b1[j];
@@ -144,12 +144,12 @@ impl DecoderModel {
                 }
                 hidden[j] = gelu(value);
             }
-            for d in 0..HIDDEN {
+            for (d, output_value) in row.iter_mut().enumerate() {
                 let mut value = self.b2[d];
                 for j in 0..FFN {
                     value += hidden[j] * self.w2[j * HIDDEN + d];
                 }
-                x[position][d] += value;
+                *output_value += value;
             }
         }
 

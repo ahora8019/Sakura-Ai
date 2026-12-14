@@ -153,7 +153,10 @@ impl<T> RequestEnvelope<T> {
 
     /// Deterministic deadline check; callers supply the current wall-clock time.
     pub fn check_deadline(&self, now_unix_ms: u64) -> Result<(), BoundaryError> {
-        if self.deadline_unix_ms.is_some_and(|deadline| now_unix_ms >= deadline) {
+        if self
+            .deadline_unix_ms
+            .is_some_and(|deadline| now_unix_ms >= deadline)
+        {
             Err(BoundaryError::new(
                 BoundaryErrorCode::DeadlineExceeded,
                 "request deadline has expired",

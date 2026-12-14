@@ -1732,3 +1732,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** test-only run #50 (run ID `49401456631`) stopped at rustfmt on spacing, match-arm layout, long validation calls, and the objective helper. Clippy and compilation/tests were skipped; no behavioral test result exists yet.
 - **Correction:** applied the stable formatter's layout to the new tests only. Test values and finite-difference assertions are unchanged.
 - **Next:** rerun formatting and reach the expected missing-`feed_forward_backward` compile error before implementation.
+
+
+### HEART-011 — feed-forward test spacing follow-up — 2026-12-15
+
+- **CI finding:** dedicated run #51 (run ID `49401556659`) still stopped at rustfmt because three blank lines remained before the feed-forward test; the formatter expects one blank line. No compilation or behavioral test result was produced.
+- **Correction:** reduced that separator to one blank line only.
+- **Next:** rerun the dedicated gate to reach the expected missing-API compile failure before implementing feed-forward gradients.

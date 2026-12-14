@@ -1350,3 +1350,15 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 - **Follow-up test commit:** `3d06ee88a6a809ead85cfb8a1cf43446a64d3c69` adds a unit test proving that a split's minibatch order is reproducible and that different split seeds produce different orders. Fetch-back is pending; executable verification remains blocked on CI availability.
+
+
+### HEART-009 — Persian/English reversible tokenizer specification — 2026-12-14
+
+- **Status:** Design frozen; implementation not started.
+- **Branch:** experiments/heart-007-gru. No main edits, PR, merge, or promotion.
+- **File added:** experiments/heart-009/README.md.
+- **Design:** pure-Rust byte-level BPE with all 256 byte IDs reserved, deterministic merge ranking and tie-breaking, no implicit Unicode normalization, exact preservation of ZWNJ/ZWJ and Arabic/Persian code-point distinctions, UTF-8-validated decoding, and deterministic versioned serialization.
+- **Acceptance tests specified:** byte fallback, multilingual exact round-trip, deterministic training under corpus-order permutation, tie-break stability, vocabulary/config bounds, serialization round-trip and corruption rejection, invalid token handling, and long-input safety.
+- **Scope boundary:** this tokenizer does not establish language understanding. HEART-008 remains NOT ACCEPTED / NOT PROMOTED; its final-test partition remains untouched. The extended 45k training-budget diagnostic is a separate validation-only diagnostic and remains pending CI/artifact inspection.
+- **Verification:** GitHub accepted the specification commit e6e1f103cfe5d83fb9bfac008a8a6dcc2bb95f7a. This is documentation persistence only; no Rust code, tests, formatting, Clippy, or build verification has occurred.
+- **Next:** add the isolated HEART-009 crate and write tests before implementation (TDD); wire a dedicated workflow and inspect its run.

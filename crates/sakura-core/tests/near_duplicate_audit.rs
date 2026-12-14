@@ -292,3 +292,22 @@ fn labeled_persian_english_fixture_measures_precision_and_recall() {
     assert_eq!(recall, 1.0);
     assert_eq!(false_positive_rate, 0.0);
 }
+
+
+#[test]
+fn total_input_and_shingle_work_limits_fail_closed() {
+    let text = long_seed();
+    let mut input_limit = config();
+    input_limit.max_total_input_bytes = 1;
+    assert_eq!(
+        detect_near_duplicates(&[record("input-limit", &text)], &input_limit).unwrap_err(),
+        NearDuplicateError::TotalInputLimitExceeded
+    );
+
+    let mut shingle_limit = config();
+    shingle_limit.max_total_shingles = 4;
+    assert_eq!(
+        detect_near_duplicates(&[record("shingle-limit", &text)], &shingle_limit).unwrap_err(),
+        NearDuplicateError::TotalShingleLimitExceeded
+    );
+}

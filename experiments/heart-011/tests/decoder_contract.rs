@@ -294,6 +294,109 @@ fn output_projection_backward_rejects_invalid_shapes_and_values() {
     );
 }
 
+
+
+#[test]
+fn output_head_backward_matches_finite_differences() {
+    use heart011_transformer::output_head_backward;
+
+    let hidden = vec![vec![-0.4, 0.8], vec![1.3, -0.2]];
+    let weights = vec![0.2, -0.5, 0.7, 0.1, -0.3, 0.9];
+    let upstream = vec![vec![0.6, -1.1, 0.4], vec![-0.2, 0.3, 0.8]];
+    let gradients = output_head_backward(&hidden, &weights, &upstream, 3).unwrap();
+    let epsilon = 1e-5;
+
+    for row in 0..hidden.len() {
+        for column in 0..hidden[row].len() {
+            let mut plus = hidden.clone();
+            plus[row][column] += epsilon;
+            let mut minus = hidden.clone();
+            minus[row][column] -= epsilon;
+            let numerical = (output_head_objective(&plus, &weights, &upstream, 3)
+                - output_head_objective(&minus, &weights, &upstream, 3))
+                / (2.0 * epsilon);
+            assert!(
+                (gradients.hidden_states[row][column] - numerical).abs() < 1e-7,
+                "hidden gradient mismatch at ({row}, {column})"
+            );
+        }
+    }
+
+    for index in 0..weights.len() {
+        let mut plus = weights.clone();
+        plus[index] += epsilon;
+        let mut minus = weights.clone();
+        minus[index] -= epsilon;
+        let numerical = (output_head_objective(&hidden, &plus, &upstream, 3)
+            - output_head_objective(&hidden, &minus, &upstream, 3))
+            / (2.0 * epsilon);
+        assert!(
+            (gradients.output_weights[index] - numerical).abs() < 1e-7,
+            "output weight gradient mismatch at {index}"
+        );
+    }
+
+    for index in 0..3 {
+        let mut plus = vec![0.0; 3];
+        plus[index] += epsilon;
+        let mut minus = vec![0.0; 3];
+        minus[index] -= epsilon;
+        let numerical = (output_head_objective_with_bias(&hidden, &weights, &upstream, &plus, 3)
+            - output_head_objective_with_bias(&hidden, &weights, &upstream, &minus, 3))
+            / (2.0 * epsilon);
+        assert!((gradients.output_bias[index] - numerical).abs() < 1e-7);
+    }
+}
+
+#[test]
+fn output_head_backward_rejects_invalid_shapes_and_values() {
+    use heart011_transformer::output_head_backward;
+
+    assert_eq!(
+        output_head_backward(&[], &[1.0], &[vec![1.0]], 1),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(
+        output_head_backward(&[vec![1.0, 2.0]], &[1.0], &[vec![1.0]], 1),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        output_head_backward(&[vec![1.0, 2.0]], &[1.0, 2.0], &[vec![1.0]], 0),
+        Err(ModelError::InvalidConfiguration)
+    );
+    assert_eq!(
+        output_head_backward(&[vec![f64::NAN, 1.0]], &[1.0, 2.0], &[vec![1.0]], 1),
+        Err(ModelError::InvalidLogits)
+    );
+}
+
+fn output_head_objective(
+    hidden: &[Vec<f64>],
+    weights: &[f64],
+    upstream: &[Vec<f64>],
+    output_size: usize,
+) -> f64 {
+    output_head_objective_with_bias(hidden, weights, upstream, &vec![0.0; output_size], output_size)
+}
+
+fn output_head_objective_with_bias(
+    hidden: &[Vec<f64>],
+    weights: &[f64],
+    upstream: &[Vec<f64>],
+    bias: &[f64],
+    output_size: usize,
+) -> f64 {
+    hidden.iter().zip(upstream).map(|(row, grad)| {
+        let normalized = heart011_transformer::layer_norm(row);
+        (0..output_size).map(|column| {
+            let value: f64 = normalized.iter().enumerate()
+                .map(|(index, item)| item * weights[index * output_size + column])
+                .sum::<f64>() + bias[column];
+            value * grad[column]
+        }).sum::<f64>()
+    }).sum()
+}
+
 fn projection_objective(
     input: &[f64],
     weights: &[f64],

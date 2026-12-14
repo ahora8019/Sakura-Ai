@@ -261,9 +261,9 @@ pub fn causal_attention_backward(
 
     let mut attended = vec![vec![0.0; hidden]; length];
     let mut attention_weights = vec![vec![Vec::<f64>::new(); config.heads]; length];
-    for (position, position_weights) in attention_weights.iter_mut().enumerate() {
-        for (head, weights_slot) in position_weights.iter_mut().enumerate() {
-            let start = head * head_dim;
+    for head in 0..config.heads {
+        let start = head * head_dim;
+        for (position, position_weights) in attention_weights.iter_mut().enumerate() {
             let mut scores = Vec::with_capacity(position + 1);
             for prior_key in k.iter().take(position + 1) {
                 let dot: f64 = (0..head_dim)
@@ -285,6 +285,9 @@ pub fn causal_attention_backward(
                     .map(|(prior, weight)| weight * v[prior][start + dimension])
                     .sum();
             }
+            let weights_slot = position_weights
+                .get_mut(head)
+                .ok_or(ModelError::ShapeMismatch)?;
             *weights_slot = weights;
         }
     }

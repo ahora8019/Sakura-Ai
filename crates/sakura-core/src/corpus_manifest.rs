@@ -489,7 +489,6 @@ impl CorpusManifest {
         })
     }
 
-
     /// Total records across the three disjoint partitions.
     #[must_use]
     pub fn total_partition_records(&self) -> u64 {
@@ -534,7 +533,6 @@ pub struct CorpusAuditReport {
     pub partition_records: [u64; 3],
     pub by_language: BTreeMap<String, LanguageDistribution>,
 }
-
 
 
 /// Limits for the combined exact-content and near-duplicate corpus audit.
@@ -670,9 +668,7 @@ impl CorpusManifestError {
             Self::InvalidNearDuplicateReviewLedger => {
                 "corpus_manifest.invalid_near_duplicate_review_ledger"
             }
-            Self::NearDuplicateReviewRequired => {
-                "corpus_manifest.near_duplicate_review_required"
-            }
+            Self::NearDuplicateReviewRequired => "corpus_manifest.near_duplicate_review_required",
             Self::NearDuplicateUnknownReview => "corpus_manifest.near_duplicate_unknown_review",
             Self::NearDuplicateGroupMismatch => "corpus_manifest.near_duplicate_group_mismatch",
         }

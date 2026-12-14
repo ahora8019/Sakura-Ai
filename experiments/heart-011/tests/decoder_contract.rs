@@ -410,6 +410,119 @@ fn output_head_objective_with_bias(
         .sum()
 }
 
+
+
+#[test]
+fn feed_forward_backward_matches_finite_differences() {
+    use heart011_transformer::feed_forward_backward;
+
+    let inputs = vec![vec![-0.4, 0.8, 1.3], vec![0.2, -0.7, 0.9]];
+    let w1 = vec![0.2, -0.5, 0.7, 0.1, -0.3, 0.9];
+    let b1 = vec![0.05, -0.08];
+    let w2 = vec![0.4, -0.2, 0.3, -0.6, 0.7, 0.1];
+    let b2 = vec![0.02, -0.04, 0.06];
+    let upstream = vec![vec![0.6, -1.1, 0.4], vec![-0.2, 0.3, 0.8]];
+    let gradients =
+        feed_forward_backward(&inputs, &w1, &b1, &w2, &b2, &upstream, 3, 2).unwrap();
+    let epsilon = 1e-5;
+
+    for row in 0..inputs.len() {
+        for column in 0..3 {
+            let mut plus = inputs.clone();
+            plus[row][column] += epsilon;
+            let mut minus = inputs.clone();
+            minus[row][column] -= epsilon;
+            let numerical = (feed_forward_objective(&plus, &w1, &b1, &w2, &b2, &upstream, 3, 2)
+                - feed_forward_objective(&minus, &w1, &b1, &w2, &b2, &upstream, 3, 2))
+                / (2.0 * epsilon);
+            assert!((gradients.inputs[row][column] - numerical).abs() < 2e-6);
+        }
+    }
+
+    for (parameters, analytic, parameter_kind) in [
+        (&w1, &gradients.w1, "w1"),
+        (&b1, &gradients.b1, "b1"),
+        (&w2, &gradients.w2, "w2"),
+        (&b2, &gradients.b2, "b2"),
+    ] {
+        for index in 0..parameters.len() {
+            let mut plus_w1 = w1.clone();
+            let mut minus_w1 = w1.clone();
+            let mut plus_b1 = b1.clone();
+            let mut minus_b1 = b1.clone();
+            let mut plus_w2 = w2.clone();
+            let mut minus_w2 = w2.clone();
+            let mut plus_b2 = b2.clone();
+            let mut minus_b2 = b2.clone();
+            match parameter_kind {
+                "w1" => { plus_w1[index] += epsilon; minus_w1[index] -= epsilon; }
+                "b1" => { plus_b1[index] += epsilon; minus_b1[index] -= epsilon; }
+                "w2" => { plus_w2[index] += epsilon; minus_w2[index] -= epsilon; }
+                "b2" => { plus_b2[index] += epsilon; minus_b2[index] -= epsilon; }
+                _ => unreachable!(),
+            }
+            let loss_plus = feed_forward_objective(
+                &inputs, &plus_w1, &plus_b1, &plus_w2, &plus_b2, &upstream, 3, 2,
+            );
+            let loss_minus = feed_forward_objective(
+                &inputs, &minus_w1, &minus_b1, &minus_w2, &minus_b2, &upstream, 3, 2,
+            );
+            let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+            assert!(
+                (analytic[index] - numerical).abs() < 2e-6,
+                "{parameter_kind} gradient mismatch at {index}: analytic={}, numerical={numerical}",
+                analytic[index]
+            );
+        }
+    }
+}
+
+#[test]
+fn feed_forward_backward_rejects_invalid_shapes_and_values() {
+    use heart011_transformer::feed_forward_backward;
+
+    assert_eq!(
+        feed_forward_backward(&[], &[1.0], &[0.0], &[1.0], &[0.0], &[vec![1.0]], 1, 1),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(
+        feed_forward_backward(&[vec![1.0, 2.0]], &[1.0], &[0.0], &[1.0, 2.0], &[0.0, 0.0], &[vec![1.0, 1.0]], 2, 1),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        feed_forward_backward(&[vec![f64::NAN]], &[1.0], &[0.0], &[1.0], &[0.0], &[vec![1.0]], 1, 1),
+        Err(ModelError::InvalidLogits)
+    );
+}
+
+fn feed_forward_objective(
+    inputs: &[Vec<f64>],
+    w1: &[f64],
+    b1: &[f64],
+    w2: &[f64],
+    b2: &[f64],
+    upstream: &[Vec<f64>],
+    hidden_size: usize,
+    ffn_size: usize,
+) -> f64 {
+    inputs.iter().zip(upstream).map(|(input, grad)| {
+        let normalized = heart011_transformer::layer_norm(input);
+        let activated: Vec<f64> = (0..ffn_size).map(|j| {
+            let value = b1[j] + (0..hidden_size)
+                .map(|i| normalized[i] * w1[i * ffn_size + j])
+                .sum::<f64>();
+            let scaled = 0.797_884_560_8 * (value + 0.044_715 * value.powi(3));
+            0.5 * value * (1.0 + scaled.tanh())
+        }).collect();
+        (0..hidden_size).map(|d| {
+            let residual = input[d] + b2[d] + (0..ffn_size)
+                .map(|j| activated[j] * w2[j * hidden_size + d])
+                .sum::<f64>();
+            residual * grad[d]
+        }).sum::<f64>()
+    }).sum()
+}
+
 fn projection_objective(
     input: &[f64],
     weights: &[f64],

@@ -1372,3 +1372,19 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI:** isolated workflow checks rustfmt, Clippy with warnings denied, and all crate targets. Workflow-run lookup for commit 5a9f992ba64c949f621570c115bc5d1d169413c7 returned no run. The test crate has no implementation yet, so it is expected to fail to compile until the GREEN stage; no passing test or build is claimed.
 - **Commits:** design e6e1f103cfe5d83fb9bfac008a8a6dcc2bb95f7a; worklog/spec sync a58f38e5519ab760d426db8c0f78524ef369b1cc; crate scaffold 58b240c3de931ae5e862991f3c96fee13cbe9ae0; contract tests 20430a516fd345cfa9ceb317781d949abe8a7d6a; workflow 5a9f992ba64c949f621570c115bc5d1d169413c7.
 - **Next:** implement the smallest byte-fallback encode/decode core, then deterministic merge training and serialization; run CI and fetch back the evidence before claiming completion.
+
+
+### HEART-009 — byte-level BPE implementation — 2026-12-14
+
+- **Status:** Initial implementation committed; executable verification pending.
+- **File added:** experiments/heart-009/src/lib.rs.
+- **Implementation:** dependency-free byte-level BPE; fixed 256-byte base vocabulary; deterministic frequency selection with lexicographically stable ties; rank-ordered left-to-right encoding; exact UTF-8 decode validation; versioned binary serialization; loader validation for header/version/length/future references/duplicate merges; token-size and aggregate-vocabulary memory bounds.
+- **Tests:** contract tests now explicitly cover equal-frequency tie-breaking, unsupported format version, truncated payload, future-token references, duplicate merges, invalid UTF-8, unknown IDs, multilingual round-trip, corpus-order determinism, and 20,000-repeat long input.
+- **Commits:** implementation a0e33fedec9f91f08d8d754da49cd3ac5bf53db3; tie-break test 65a43743048392f5b08f9dcb1af3fd60f13afadc; aggregate memory bound 7b31d9dbe80d9f891cdf05bbfc0a0a877e122e2b; malformed-payload tests 5da89c6216c6acf73d0f1c3aeef0075f24fdbafe.
+- **Verification:** Source and tests were fetched back from GitHub. No local cargo/rustc/rustfmt is installed. GitHub workflow-run lookup for the latest test commit returned no runs. Therefore compilation, rustfmt, Clippy, and test results are **NOT VERIFIED**; do not mark HEART-009 complete.
+- **Next:** obtain CI execution or another Rust toolchain, fix any compile/format/lint/test failures, then add stronger tests for tokenizer merge correctness and serialized-model bounds.
+
+### HEART-008 status clarification — 2026-12-14
+
+- The six-initialization × three-split (18-run) **30,000-update robustness study** completed in CI run #83 and failed one predeclared split/task gate: split 77 AlternatingChecksum8 = 33.93% (<35%). HEART-008 remains NOT ACCEPTED / NOT PROMOTED; final-test untouched.
+- The separate **45,000-update training-budget diagnostic** is only preregistered/implemented in this branch's worklog and remains pending a workflow run plus artifact inspection. Do not conflate the completed 18-run robustness study with the unverified extended-budget diagnostic.

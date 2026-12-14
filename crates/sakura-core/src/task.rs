@@ -133,7 +133,7 @@ impl TaskRecord {
                     | TaskStatus::AwaitingConfirmation
                     | TaskStatus::Failed
                     | TaskStatus::Cancelled
-            )
+            ),
             TaskStatus::Running => matches!(
                 next,
                 TaskStatus::AwaitingConfirmation

@@ -1701,3 +1701,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Validation:** the new contract compares every hidden-state coordinate, every output weight, and every bias coordinate against central finite differences across a two-position sequence. Invalid empty input, shape, zero output width, and non-finite hidden values are rejected.
 - **Verification:** pending dedicated HEART-011 CI for rustfmt, Clippy, and all 21 release contract tests. No training or full-model backpropagation is claimed.
 - **Boundary:** this output head is a standalone composition; it is not yet wired into `DecoderModel::forward` caches or parameter updates.
+
+
+### HEART-011 — output-head implementation formatting correction — 2026-12-15
+
+- **CI finding:** dedicated run #48 (run ID `49401163012`) stopped at rustfmt on one wrapped `linear_projection_backward` call in the new output-head composition. Clippy and tests were skipped; no behavioral failure was observed.
+- **Correction:** matched the formatter's single-line call layout. No computation changed.
+- **Next:** rerun the dedicated workflow; inspect Clippy and all 21 finite-difference/contract tests before marking the output-head path verified.

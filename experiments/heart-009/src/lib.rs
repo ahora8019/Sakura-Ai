@@ -1,6 +1,7 @@
 //! Deterministic byte-level BPE tokenizer for lossless UTF-8 round-tripping.
 
-use std::collections::{HashMap, HashSet};
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::fmt;
 
 const MAGIC: &[u8; 8] = b"SKBPE001";
@@ -49,10 +50,19 @@ impl fmt::Display for TokenizerError {
 
 impl std::error::Error for TokenizerError {}
 
+#[derive(Debug, Clone, Copy)]
+struct EncodeNode {
+    token_id: u32,
+    previous: Option<usize>,
+    next: Option<usize>,
+    active: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BpeTokenizer {
     token_bytes: Vec<Vec<u8>>,
     merges: Vec<(u32, u32)>,
+    merge_lookup: HashMap<(u32, u32), (usize, u32)>,
 }
 
 impl BpeTokenizer {
@@ -155,24 +165,83 @@ impl BpeTokenizer {
             token_bytes.push(merged);
         }
 
+        let merge_lookup = build_merge_lookup(&merges);
         Ok(Self {
             token_bytes,
             merges,
+            merge_lookup,
         })
     }
 
     pub fn encode(&self, text: &str) -> Result<Vec<u32>, TokenizerError> {
-        let mut sequence: Vec<u32> = text
-            .as_bytes()
-            .iter()
-            .map(|byte| u32::from(*byte))
-            .collect();
-        for (rank, pair) in self.merges.iter().copied().enumerate() {
-            let new_id =
-                u32::try_from(BASE_VOCAB_SIZE + rank).map_err(|_| TokenizerError::ModelTooLarge)?;
-            sequence = merge_sequence(&sequence, pair, new_id);
+        if text.is_empty() {
+            return Ok(Vec::new());
         }
-        Ok(sequence)
+
+        let bytes = text.as_bytes();
+        let mut nodes = Vec::with_capacity(bytes.len());
+        for (index, byte) in bytes.iter().enumerate() {
+            nodes.push(EncodeNode {
+                token_id: u32::from(*byte),
+                previous: index.checked_sub(1),
+                next: (index + 1 < bytes.len()).then_some(index + 1),
+                active: true,
+            });
+        }
+
+        let mut candidates = BinaryHeap::new();
+        for index in 0..nodes.len().saturating_sub(1) {
+            push_candidate(&mut candidates, &nodes, index, &self.merge_lookup);
+        }
+
+        while let Some(Reverse((rank, left_index, right_index))) = candidates.pop() {
+            if !nodes[left_index].active
+                || !nodes[right_index].active
+                || nodes[left_index].next != Some(right_index)
+            {
+                continue;
+            }
+
+            let pair = (nodes[left_index].token_id, nodes[right_index].token_id);
+            let Some(&(current_rank, merged_id)) = self.merge_lookup.get(&pair) else {
+                continue;
+            };
+            if current_rank != rank {
+                continue;
+            }
+
+            nodes[left_index].token_id = merged_id;
+            nodes[left_index].next = nodes[right_index].next;
+            nodes[right_index].active = false;
+            if let Some(next_index) = nodes[right_index].next {
+                nodes[next_index].previous = Some(left_index);
+            }
+
+            if let Some(previous_index) = nodes[left_index].previous {
+                push_candidate(
+                    &mut candidates,
+                    &nodes,
+                    previous_index,
+                    &self.merge_lookup,
+                );
+            }
+            push_candidate(
+                &mut candidates,
+                &nodes,
+                left_index,
+                &self.merge_lookup,
+            );
+        }
+
+        let mut output = Vec::with_capacity(bytes.len());
+        let mut current = Some(0usize);
+        while let Some(index) = current {
+            if nodes[index].active {
+                output.push(nodes[index].token_id);
+            }
+            current = nodes[index].next;
+        }
+        Ok(output)
     }
 
     pub fn decode(&self, ids: &[u32]) -> Result<String, TokenizerError> {
@@ -279,10 +348,48 @@ impl BpeTokenizer {
             token_bytes.push(merged);
         }
 
+        let merge_lookup = build_merge_lookup(&merges);
         Ok(Self {
             token_bytes,
             merges,
+            merge_lookup,
         })
+    }
+}
+
+fn build_merge_lookup(merges: &[(u32, u32)]) -> HashMap<(u32, u32), (usize, u32)> {
+    merges
+        .iter()
+        .copied()
+        .enumerate()
+        .map(|(rank, pair)| {
+            (
+                pair,
+                (rank, u32::try_from(BASE_VOCAB_SIZE + rank).expect("bounded merge rank")),
+            )
+        })
+        .collect()
+}
+
+fn push_candidate(
+    candidates: &mut BinaryHeap<Reverse<(usize, usize, usize)>>,
+    nodes: &[EncodeNode],
+    left_index: usize,
+    merge_lookup: &HashMap<(u32, u32), (usize, u32)>,
+) {
+    if !nodes[left_index].active {
+        return;
+    }
+    let Some(right_index) = nodes[left_index].next else {
+        return;
+    };
+    if !nodes[right_index].active {
+        return;
+    }
+
+    let pair = (nodes[left_index].token_id, nodes[right_index].token_id);
+    if let Some((rank, _)) = merge_lookup.get(&pair) {
+        candidates.push(Reverse((*rank, left_index, right_index)));
     }
 }
 

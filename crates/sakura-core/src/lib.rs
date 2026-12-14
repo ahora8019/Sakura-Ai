@@ -9,6 +9,7 @@ pub mod dataset_store;
 pub mod event_store;
 pub mod executor;
 pub mod heart;
+pub mod generation;
 pub mod integration;
 pub mod learning;
 pub mod model_backend;
@@ -744,4 +745,8 @@ pub use tokenizer::{
 
 pub use model_package::{
     ModelPackage, ModelPackageError, ModelPackageManifest, ModelPackageStage, VerifiedModelPackage,
+};
+
+pub use generation::{
+    GenerationError, GenerationResult, GenerationRunner, GenerationStopReason,
 };

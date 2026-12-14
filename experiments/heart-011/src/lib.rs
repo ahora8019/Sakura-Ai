@@ -143,7 +143,10 @@ fn validate_attention(
     parameters: AttentionParameters<'_>,
     config: AttentionConfig,
 ) -> Result<(), ModelError> {
-    if config.hidden_size == 0 || config.heads == 0 || !config.hidden_size.is_multiple_of(config.heads) {
+    if config.hidden_size == 0
+        || config.heads == 0
+        || !config.hidden_size.is_multiple_of(config.heads)
+    {
         return Err(ModelError::InvalidConfiguration);
     }
     if inputs.is_empty() {

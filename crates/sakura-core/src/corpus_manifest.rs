@@ -278,6 +278,10 @@ pub enum CorpusManifestError {
     InvalidLanguageDistribution,
     PrivacyScreeningFailed,
     InvalidApproval,
+    InvalidPartitionRoot,
+    PartitionFileMissing,
+    PartitionFileNotRegular,
+    PartitionChecksumMismatch,
 }
 
 impl CorpusManifestError {
@@ -296,7 +300,11 @@ impl CorpusManifestError {
             Self::DuplicatePartitionPath => "corpus_manifest.duplicate_partition_path",
             Self::InvalidLanguageDistribution => "corpus_manifest.invalid_language_distribution",
             Self::PrivacyScreeningFailed => "corpus_manifest.privacy_screening_failed",
-            Self::InvalidApproval => "corpus_manifest.invalid_approval",\n            Self::InvalidPartitionRoot => "corpus_manifest.invalid_partition_root",\n            Self::PartitionFileMissing => "corpus_manifest.partition_file_missing",\n            Self::PartitionFileNotRegular => "corpus_manifest.partition_file_not_regular",\n            Self::PartitionChecksumMismatch => "corpus_manifest.partition_checksum_mismatch",
+            Self::InvalidApproval => "corpus_manifest.invalid_approval",
+            Self::InvalidPartitionRoot => "corpus_manifest.invalid_partition_root",
+            Self::PartitionFileMissing => "corpus_manifest.partition_file_missing",
+            Self::PartitionFileNotRegular => "corpus_manifest.partition_file_not_regular",
+            Self::PartitionChecksumMismatch => "corpus_manifest.partition_checksum_mismatch",
         }
     }
 }
@@ -323,11 +331,56 @@ fn is_safe_relative_path(value: &str) -> bool {
 }
 
 fn looks_like_timestamp(value: &str) -> bool {
-    value.len() >= 20
-        && value.as_bytes().get(4) == Some(&b'-')
-        && value.as_bytes().get(7) == Some(&b'-')
-        && value.as_bytes().get(10) == Some(&b'T')
-        && (value.ends_with('Z')
-            || value.as_bytes().get(19) == Some(&b'+')
-            || value.as_bytes().get(19) == Some(&b'-'))
+    let bytes = value.as_bytes();
+    if bytes.len() < 20
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || bytes[10] != b'T'
+        || bytes[13] != b':'
+        || bytes[16] != b':'
+    {
+        return false;
+    }
+    for range in [0..4, 5..7, 8..10, 11..13, 14..16, 17..19] {
+        if !bytes[range].iter().all(u8::is_ascii_digit) {
+            return false;
+        }
+    }
+    if bytes.len() == 20 {
+        return bytes[19] == b'Z';
+    }
+    bytes.len() == 25
+        && (bytes[19] == b'+' || bytes[19] == b'-')
+        && bytes[22] == b':'
+        && bytes[20..22].iter().all(u8::is_ascii_digit)
+        && bytes[23..25].iter().all(u8::is_ascii_digit)
+}
+
+fn checked_partition_path(root: &Path, relative: &str) -> Result<PathBuf, CorpusManifestError> {
+    if !is_safe_relative_path(relative) {
+        return Err(CorpusManifestError::InvalidPartitionPath);
+    }
+    let mut current = root.to_path_buf();
+    let components: Vec<&str> = relative.split('/').collect();
+    for (index, component) in components.iter().enumerate() {
+        current.push(component);
+        let metadata = std::fs::symlink_metadata(&current)
+            .map_err(|_| CorpusManifestError::PartitionFileMissing)?;
+        if metadata.file_type().is_symlink() {
+            return Err(CorpusManifestError::PartitionFileNotRegular);
+        }
+        let is_last = index + 1 == components.len();
+        if (is_last && !metadata.file_type().is_file())
+            || (!is_last && !metadata.file_type().is_dir())
+        {
+            return Err(CorpusManifestError::PartitionFileNotRegular);
+        }
+    }
+    let canonical = current
+        .canonicalize()
+        .map_err(|_| CorpusManifestError::PartitionFileMissing)?;
+    if !canonical.starts_with(root) {
+        return Err(CorpusManifestError::InvalidPartitionPath);
+    }
+    Ok(canonical)
 }

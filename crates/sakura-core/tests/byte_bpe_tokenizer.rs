@@ -164,6 +164,25 @@ fn text_policy_is_explicit_and_preserves_original_unicode() {
         policy.special_tokens,
         sakura_core::SpecialTokenPolicy::Disabled
     );
+    assert_ne!(
+        tokenizer.encode("ي").expect("Arabic Yeh"),
+        tokenizer.encode("ی").expect("Persian Yeh")
+    );
+    assert_ne!(
+        tokenizer.encode("ك").expect("Arabic Kaf"),
+        tokenizer.encode("ک").expect("Persian Kaf")
+    );
+    assert_ne!(
+        tokenizer.encode("می‌روم").expect("ZWNJ"),
+        tokenizer.encode("می روم").expect("space")
+    );
+    let control_like_text = "<|sakura:system|>";
+    assert_eq!(
+        tokenizer
+            .decode(&tokenizer.encode(control_like_text).expect("encode plain text"))
+            .expect("decode plain text"),
+        control_like_text
+    );
 
     for input in [
         "ي ك",         // Arabic Yeh/Kaf are not silently mapped to Persian forms.

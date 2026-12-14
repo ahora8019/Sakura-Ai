@@ -31,11 +31,15 @@ pub enum TokenizerError {
 impl fmt::Display for TokenizerError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidConfiguration(message) => {\n                write!(formatter, "invalid configuration: {message}")\n            },
+            Self::InvalidConfiguration(message) => {
+                write!(formatter, "invalid configuration: {message}")
+            },
             Self::EmptyCorpus => write!(formatter, "training corpus must not be empty"),
             Self::PairCountOverflow => write!(formatter, "BPE pair frequency overflow"),
             Self::InvalidModel(message) => write!(formatter, "invalid tokenizer model: {message}"),
-            Self::UnsupportedVersion(version) => {\n                write!(formatter, "unsupported tokenizer format version: {version}")\n            },
+            Self::UnsupportedVersion(version) => {
+                write!(formatter, "unsupported tokenizer format version: {version}")
+            },
             Self::UnknownTokenId(id) => write!(formatter, "unknown token ID: {id}"),
             Self::InvalidUtf8 => write!(formatter, "decoded token bytes are not valid UTF-8"),
             Self::ModelTooLarge => write!(formatter, "tokenizer model exceeds safety limits"),
@@ -74,7 +78,12 @@ impl BpeTokenizer {
 
         let mut sequences: Vec<Vec<u32>> = corpus
             .iter()
-            .map(|text| {\n                text.as_bytes()\n                    .iter()\n                    .map(|byte| u32::from(*byte))\n                    .collect()\n            })
+            .map(|text| {
+                text.as_bytes()
+                    .iter()
+                    .map(|byte| u32::from(*byte))
+                    .collect()
+            })
             .collect();
         let mut token_bytes: Vec<Vec<u8>> = (0u16..=255).map(|byte| vec![byte as u8]).collect();
         let mut merges = Vec::new();
@@ -85,7 +94,9 @@ impl BpeTokenizer {
             for sequence in &sequences {
                 for pair in sequence.windows(2) {
                     let count = counts.entry((pair[0], pair[1])).or_default();
-                    *count = count\n                        .checked_add(1)\n                        .ok_or(TokenizerError::PairCountOverflow)?;
+                    *count = count
+                        .checked_add(1)
+                        .ok_or(TokenizerError::PairCountOverflow)?;
                 }
             }
 
@@ -110,10 +121,14 @@ impl BpeTokenizer {
             };
             let left = token_bytes
                 .get(pair.0 as usize)
-                .ok_or(TokenizerError::InvalidModel(\n                    "merge references missing left token",\n                ))?;
+                .ok_or(TokenizerError::InvalidModel(
+                    "merge references missing left token",
+                ))?;
             let right = token_bytes
                 .get(pair.1 as usize)
-                .ok_or(TokenizerError::InvalidModel(\n                    "merge references missing right token",\n                ))?;
+                .ok_or(TokenizerError::InvalidModel(
+                    "merge references missing right token",
+                ))?;
             let merged_len = left
                 .len()
                 .checked_add(right.len())
@@ -140,11 +155,18 @@ impl BpeTokenizer {
             token_bytes.push(merged);
         }
 
-        Ok(Self {\n            token_bytes,\n            merges,\n        })
+        Ok(Self {
+            token_bytes,
+            merges,
+        })
     }
 
     pub fn encode(&self, text: &str) -> Result<Vec<u32>, TokenizerError> {
-        let mut sequence: Vec<u32> = text\n            .as_bytes()\n            .iter()\n            .map(|byte| u32::from(*byte))\n            .collect();
+        let mut sequence: Vec<u32> = text
+            .as_bytes()
+            .iter()
+            .map(|byte| u32::from(*byte))
+            .collect();
         for (rank, pair) in self.merges.iter().copied().enumerate() {
             let new_id = u32::try_from(BASE_VOCAB_SIZE + rank)
                 .map_err(|_| TokenizerError::ModelTooLarge)?;
@@ -196,17 +218,25 @@ impl BpeTokenizer {
         }
         let base_size = u16::from_le_bytes([bytes[10], bytes[11]]) as usize;
         if base_size != BASE_VOCAB_SIZE {
-            return Err(TokenizerError::InvalidModel(\n                "unexpected base vocabulary size",\n            ));
+            return Err(TokenizerError::InvalidModel(
+                "unexpected base vocabulary size",
+            ));
         }
         let merge_count = u32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]) as usize;
         if merge_count > MAX_MERGES {
             return Err(TokenizerError::ModelTooLarge);
         }
         let expected_len = 16usize
-            .checked_add(\n                merge_count\n                    .checked_mul(8)\n                    .ok_or(TokenizerError::ModelTooLarge)?,\n            )
+            .checked_add(
+                merge_count
+                    .checked_mul(8)
+                    .ok_or(TokenizerError::ModelTooLarge)?,
+            )
             .ok_or(TokenizerError::ModelTooLarge)?;
         if bytes.len() != expected_len {
-            return Err(TokenizerError::InvalidModel(\n                "incorrect serialized length",\n            ));
+            return Err(TokenizerError::InvalidModel(
+                "incorrect serialized length",
+            ));
         }
 
         let mut token_bytes: Vec<Vec<u8>> = (0u16..=255).map(|byte| vec![byte as u8]).collect();
@@ -218,7 +248,9 @@ impl BpeTokenizer {
             let right = u32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]);
             let current_size = token_bytes.len() as u32;
             if left >= current_size || right >= current_size {
-                return Err(TokenizerError::InvalidModel(\n                    "merge references a future token",\n                ));
+                return Err(TokenizerError::InvalidModel(
+                    "merge references a future token",
+                ));
             }
             if !seen.insert((left, right)) {
                 return Err(TokenizerError::InvalidModel("duplicate merge pair"));

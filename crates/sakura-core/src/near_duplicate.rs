@@ -362,6 +362,7 @@ pub struct NearDuplicateReview {
 pub struct NearDuplicateReviewLedger {
     pub method: String,
     pub version: String,
+    pub corpus_fingerprint: String,
     pub reviews: Vec<NearDuplicateReview>,
 }
 
@@ -372,8 +373,26 @@ impl NearDuplicateReviewLedger {
         Self {
             method: NEAR_DUPLICATE_METHOD.to_owned(),
             version: NEAR_DUPLICATE_VERSION.to_owned(),
+            corpus_fingerprint: String::new(),
             reviews: Vec::new(),
         }
+    }
+
+    /// Bind decisions to the exact immutable corpus partition fingerprint.
+    pub fn bind_to_corpus_fingerprint(
+        &mut self,
+        fingerprint: impl Into<String>,
+    ) -> Result<(), NearDuplicateError> {
+        let fingerprint = fingerprint.into();
+        if fingerprint.len() != 64
+            || !fingerprint
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        {
+            return Err(NearDuplicateError::InvalidReview);
+        }
+        self.corpus_fingerprint = fingerprint;
+        Ok(())
     }
 
     /// Append a human decision. Pair IDs are canonicalized for stable lookup.

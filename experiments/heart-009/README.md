@@ -1,6 +1,6 @@
 # HEART-009 — Reversible Persian/English Tokenizer
 
-**Status:** Design frozen for implementation; no tokenizer code or language-model capability is claimed yet.
+**Status:** Initial pure-Rust tokenizer implementation is complete and its isolated CI contract is green. Benchmark execution and broader robustness review remain in progress. This is not a trained natural-language model.
 
 ## Goal
 
@@ -44,6 +44,21 @@ The first implementation should expose a small pure-Rust API with no external de
 - vocab_size() and a stable format-version accessor.
 
 Do not add stochastic dropout, normalization, special-token semantics, truncation, padding, sampling, or model training in this milestone.
+
+## Current implementation and verification
+
+Implemented in `src/lib.rs` with no external dependencies:
+
+- Fixed 256-byte fallback vocabulary and deterministic BPE merge training.
+- Frequency-first merge selection with lexicographic token-ID tie-breaking.
+- Rank-ordered left-to-right encoding and exact UTF-8 decoding.
+- Versioned binary serialization with bounds and reference validation.
+- Per-token and aggregate vocabulary byte limits.
+- Typed errors for invalid configuration, malformed models, unknown IDs, invalid UTF-8, and size limits.
+
+**Verified:** Dedicated GitHub Actions run #11 (commit `a7e619057eae51b4c539527fa0354627460b6c2f`) passed rustfmt, Clippy with warnings denied, and all 10 integration tests. Root Rust CI for that same code state also passed formatting, Clippy, and the full repository test suite.
+
+**Benchmark:** `examples/tokenizer_bench.rs` reports train/encode/decode time and throughput on a fixed Persian/English mixed-script fixture. Its CI execution is pending; results are diagnostic and are not mobile-device performance claims.
 
 ## Required tests (TDD)
 

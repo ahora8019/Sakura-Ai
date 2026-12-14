@@ -25,7 +25,7 @@ The smoke fixture asserts precision 1.0, recall 1.0, and false-positive rate 0.0
 - Character 5-gram sets for records with at least 40 Unicode scalar values.
 - 64 deterministic MinHash components, 16 bands x 4 rows.
 - Exact Jaccard verification at the approved provisional threshold `J >= 0.90`.
-- Bounded record bytes, total shingle windows, candidate pairs, and index entries.
+- Bounded per-record and aggregate input bytes, per-record and aggregate shingle windows, candidate pairs, and index entries.
 - All resource-limit violations fail closed.
 
 ## Required next evaluation gates

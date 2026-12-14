@@ -86,7 +86,11 @@ fn rejects_malformed_sha256_fingerprints() {
 
 #[test]
 fn rejects_absolute_and_parent_traversal_partition_paths() {
-    for path in ["/tmp/train.jsonl", "../outside.jsonl", "nested/../../outside.jsonl"] {
+    for path in [
+        "/tmp/train.jsonl",
+        "../outside.jsonl",
+        "nested/../../outside.jsonl",
+    ] {
         let mut value = valid_manifest();
         value["partitions"]["train"]["path"] = serde_json::json!(path);
         let error = CorpusManifest::parse_and_validate(&value.to_string()).unwrap_err();

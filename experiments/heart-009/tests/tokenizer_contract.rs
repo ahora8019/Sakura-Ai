@@ -48,6 +48,19 @@ fn training_is_deterministic_and_independent_of_corpus_order() {
 }
 
 #[test]
+fn merge_ranks_are_applied_in_training_order() {
+    let tokenizer = BpeTokenizer::train(&["abababab"], config(258)).expect("train");
+    assert_eq!(tokenizer.vocab_size(), 258);
+    assert_eq!(tokenizer.encode("ababab").expect("encode"), vec![257, 256]);
+}
+
+#[test]
+fn empty_corpus_and_excessive_vocabulary_are_rejected() {
+    assert!(BpeTokenizer::train(&[], config(256)).is_err());
+    assert!(BpeTokenizer::train(&["text"], config(65_537)).is_err());
+}
+
+#[test]
 fn vocabulary_respects_the_configured_limit_and_byte_floor() {
     let tokenizer = BpeTokenizer::train(&["abababab"], config(260)).expect("train");
     assert!((256..=260).contains(&tokenizer.vocab_size()));

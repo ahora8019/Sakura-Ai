@@ -340,7 +340,13 @@ impl CorpusManifest {
                     group_splits.insert(group_digest, split_index);
                 }
 
-                let language = report.by_language.entry(record.language).or_default();
+                let language = report
+                    .by_language
+                    .entry(record.language)
+                    .or_insert(LanguageDistribution {
+                        records: 0,
+                        utf8_bytes: 0,
+                    });
                 language.records = language
                     .records
                     .checked_add(1)

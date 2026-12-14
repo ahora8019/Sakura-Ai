@@ -96,6 +96,7 @@ impl std::error::Error for TokenizerError {}
 pub struct TokenizerRunner<B> {
     backend: B,
     descriptor: TokenizerDescriptor,
+    artifact_sha256: String,
 }
 
 impl<B: TokenizerBackend> TokenizerRunner<B> {
@@ -132,15 +133,23 @@ impl<B: TokenizerBackend> TokenizerRunner<B> {
             return Err(TokenizerError::DescriptorMismatch);
         }
 
+        let artifact_sha256 = sha256_hex(backend.artifact_bytes());
         Ok(Self {
             backend,
             descriptor,
+            artifact_sha256,
         })
     }
 
     #[must_use]
     pub fn descriptor(&self) -> &TokenizerDescriptor {
         &self.descriptor
+    }
+
+    /// SHA-256 of the exact artifact bytes validated during construction.
+    #[must_use]
+    pub fn artifact_sha256(&self) -> &str {
+        &self.artifact_sha256
     }
 
     /// Ensure token IDs and encoded context fit the selected model backend.

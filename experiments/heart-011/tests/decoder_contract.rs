@@ -609,7 +609,6 @@ fn projection_objective(
         .sum()
 }
 
-
 #[test]
 fn causal_attention_backward_matches_finite_differences() {
     use heart011_transformer::{

@@ -1812,3 +1812,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added deterministic AdamW update/state tests and malformed-gradient rejection tests.
 - **RED gate:** these tests reference not-yet-implemented APIs. The expected compile failure is the proof gate before implementation.
 - **Scope:** no claims of integrated model training; all new APIs are isolated components until a unified forward cache and trainer are implemented.
+
+
+### HEART-011 — causal attention backprop, embedding scatter, and AdamW components — 2026-12-15
+
+- **Attention implementation:** extracted the model's existing causal multi-head attention forward operation into `causal_attention_forward` and made `DecoderModel::forward` use the shared function. Added `causal_attention_backward` for Q/K/V and output projections, softmax score gradients, causal-only key/value accumulation, pre-LayerNorm propagation, and the residual identity path.
+- **Attention validation:** a 3-position, hidden-width-4, 2-head finite-difference fixture checks all input coordinates and every element of Wq/Wk/Wv/Wo. Invalid dimensions, shapes, and non-finite values are rejected.
+- **Embedding implementation:** added `embedding_backward` to scatter-add repeated token gradients and positional gradients into dense tables, with vocabulary/context/shape validation.
+- **Optimizer implementation:** added transactional AdamW state/update with bias correction, decoupled weight decay, config validation, finite-value checks, and deterministic state tests.
+- **Verification:** pending dedicated CI for formatting, Clippy, and all 29 contract tests. These are isolated gradient/optimizer components, not yet connected to a full model training loop.
+- **Next integration batch:** create a per-layer forward cache and compose output-head → FFN → attention → embedding gradients; then add a small deterministic trainer and prove tiny-corpus overfit before larger benchmarks.

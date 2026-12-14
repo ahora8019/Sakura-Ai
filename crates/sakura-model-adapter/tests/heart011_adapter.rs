@@ -68,7 +68,6 @@ fn core_runner_rejects_token_ids_outside_byte_vocabulary() {
     assert!(runner.infer_next(&[256]).is_err());
 }
 
-
 #[test]
 fn verified_package_checkpoint_loads_identical_transformer_parameters() {
     let original = Heart011ModelAdapter::new(2026, DecoderConfig::default()).unwrap();

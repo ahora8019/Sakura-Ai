@@ -27,7 +27,11 @@ impl TokenizerBackend for ByteTokenizer {
     }
 
     fn encode(&self, text: &str) -> Result<Vec<u32>, String> {
-        Ok(text.as_bytes().iter().map(|byte| u32::from(*byte)).collect())
+        Ok(text
+            .as_bytes()
+            .iter()
+            .map(|byte| u32::from(*byte))
+            .collect())
     }
 
     fn decode(&self, ids: &[u32]) -> Result<String, String> {
@@ -53,8 +57,13 @@ fn manifest(artifact: &[u8]) -> TokenizerManifest {
 
 fn runner() -> TokenizerRunner<ByteTokenizer> {
     let artifact = b"stable test artifact".to_vec();
-    TokenizerRunner::new(ByteTokenizer { artifact: artifact.clone() }, manifest(&artifact))
-        .expect("valid tokenizer")
+    TokenizerRunner::new(
+        ByteTokenizer {
+            artifact: artifact.clone(),
+        },
+        manifest(&artifact),
+    )
+    .expect("valid tokenizer")
 }
 
 #[test]
@@ -63,11 +72,7 @@ fn runner_verifies_artifact_digest_and_descriptor() {
     let mut invalid = manifest(&artifact);
     invalid.artifact_sha256 = "0".repeat(64);
     assert_eq!(
-        TokenizerRunner::new(
-            ByteTokenizer { artifact },
-            invalid
-        )
-        .unwrap_err(),
+        TokenizerRunner::new(ByteTokenizer { artifact }, invalid).unwrap_err(),
         TokenizerError::ArtifactDigestMismatch
     );
 }
@@ -85,7 +90,10 @@ fn runner_enforces_input_context_and_vocabulary_limits() {
     let tokenizer = runner();
     assert_eq!(
         tokenizer.encode(&"x".repeat(65)).unwrap_err(),
-        TokenizerError::InputTooLarge { limit: 64, actual: 65 }
+        TokenizerError::InputTooLarge {
+            limit: 64,
+            actual: 65
+        }
     );
     let invalid_ids = vec![256];
     assert_eq!(
@@ -107,5 +115,8 @@ fn manifest_must_match_preprocessing_and_vocabulary_contract() {
 
 #[test]
 fn sha256_helper_is_stable() {
-    assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    assert_eq!(
+        sha256_hex(b"abc"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
 }

@@ -168,3 +168,29 @@ fn failed_prerequisite_blocks_dependent_step() {
         sakura_core::TaskStatus::Failed
     );
 }
+
+#[test]
+fn failure_propagates_through_the_entire_dependent_chain() {
+    let mut scheduler = scheduler();
+    AgentExecutor::new()
+        .plan_and_submit(
+            &GraphAgent {
+                dependencies: vec![
+                    AgentDependency::new("step-b", "step-a"),
+                    AgentDependency::new("step-c", "step-b"),
+                ],
+            },
+            &AgentTask {
+                capability: "graph.run".to_owned(),
+            },
+            &mut scheduler,
+        )
+        .unwrap();
+
+    assert_eq!(scheduler.dispatch_ready(), vec!["step-a"]);
+    scheduler.fail("step-a", "simulated failure").unwrap();
+    assert_eq!(
+        scheduler.fail_blocked_dependencies(),
+        vec!["step-b", "step-c"]
+    );
+}

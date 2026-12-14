@@ -58,15 +58,23 @@ impl Scheduler {
         items: Vec<(TaskRecord, WorkerRequest)>,
         dependencies: BTreeMap<String, Vec<String>>,
     ) -> Result<(), SchedulerError> {
-        let batch_ids: BTreeSet<String> = items.iter().map(|(task, _)| task.id().to_owned()).collect();
+        let batch_ids: BTreeSet<String> =
+            items.iter().map(|(task, _)| task.id().to_owned()).collect();
         for (task_id, prerequisites) in &dependencies {
             if !batch_ids.contains(task_id) {
-                return Err(SchedulerError::InvalidDependency { task_id: task_id.clone() });
+                return Err(SchedulerError::InvalidDependency {
+                    task_id: task_id.clone(),
+                });
             }
             let mut seen = BTreeSet::new();
             for prerequisite in prerequisites {
-                if !batch_ids.contains(prerequisite) || prerequisite == task_id || !seen.insert(prerequisite) {
-                    return Err(SchedulerError::InvalidDependency { task_id: task_id.clone() });
+                if !batch_ids.contains(prerequisite)
+                    || prerequisite == task_id
+                    || !seen.insert(prerequisite)
+                {
+                    return Err(SchedulerError::InvalidDependency {
+                        task_id: task_id.clone(),
+                    });
                 }
             }
         }
@@ -152,9 +160,9 @@ impl Scheduler {
             };
             let ready = self.dependencies.get(&id).is_none_or(|prerequisites| {
                 prerequisites.iter().all(|prerequisite| {
-                    self.tasks.get(prerequisite).is_some_and(|task| {
-                        task.status() == crate::TaskStatus::Completed
-                    })
+                    self.tasks
+                        .get(prerequisite)
+                        .is_some_and(|task| task.status() == crate::TaskStatus::Completed)
                 })
             });
             if !ready {
@@ -164,7 +172,10 @@ impl Scheduler {
             let Some(task) = self.tasks.get_mut(&id) else {
                 continue;
             };
-            if task.start("all dependencies completed; dispatched by scheduler").is_ok() {
+            if task
+                .start("all dependencies completed; dispatched by scheduler")
+                .is_ok()
+            {
                 self.active.insert(id.clone());
                 dispatched.push(id);
             }
@@ -175,16 +186,23 @@ impl Scheduler {
     /// Fail queued tasks whose prerequisite has failed or been cancelled.
     /// Returned IDs should be emitted as TaskFailed audit events by the executor.
     pub fn fail_blocked_dependencies(&mut self) -> Vec<String> {
-        let blocked: Vec<String> = self.queue.iter().filter_map(|id| {
-            let failed = self.dependencies.get(id).is_some_and(|prerequisites| {
-                prerequisites.iter().any(|prerequisite| {
-                    self.tasks.get(prerequisite).is_some_and(|task| {
-                        matches!(task.status(), crate::TaskStatus::Failed | crate::TaskStatus::Cancelled)
+        let blocked: Vec<String> = self
+            .queue
+            .iter()
+            .filter_map(|id| {
+                let failed = self.dependencies.get(id).is_some_and(|prerequisites| {
+                    prerequisites.iter().any(|prerequisite| {
+                        self.tasks.get(prerequisite).is_some_and(|task| {
+                            matches!(
+                                task.status(),
+                                crate::TaskStatus::Failed | crate::TaskStatus::Cancelled
+                            )
+                        })
                     })
-                })
-            });
-            failed.then(|| id.clone())
-        }).collect();
+                });
+                failed.then(|| id.clone())
+            })
+            .collect();
 
         for id in &blocked {
             let _ = self.fail_queued(id, "dependency failed or was cancelled");
@@ -195,15 +213,19 @@ impl Scheduler {
     /// Return only queued tasks whose prerequisites have all completed.
     #[must_use]
     pub fn ready_queued_task_ids(&self) -> Vec<String> {
-        self.queue.iter().filter(|id| {
-            self.dependencies.get(*id).is_none_or(|prerequisites| {
-                prerequisites.iter().all(|prerequisite| {
-                    self.tasks.get(prerequisite).is_some_and(|task| {
-                        task.status() == crate::TaskStatus::Completed
+        self.queue
+            .iter()
+            .filter(|id| {
+                self.dependencies.get(*id).is_none_or(|prerequisites| {
+                    prerequisites.iter().all(|prerequisite| {
+                        self.tasks
+                            .get(prerequisite)
+                            .is_some_and(|task| task.status() == crate::TaskStatus::Completed)
                     })
                 })
             })
-        }).cloned().collect()
+            .cloned()
+            .collect()
     }
 
     /// Return queued task IDs in FIFO order without leasing them.

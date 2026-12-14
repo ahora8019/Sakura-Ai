@@ -241,7 +241,11 @@ impl BpeTokenizer {
         let mut merges = Vec::with_capacity(merge_count);
         let mut seen = HashSet::with_capacity(merge_count);
         let mut total_bytes = BASE_VOCAB_SIZE;
-        for chunk in bytes[16..].chunks_exact(8) {
+        let (merge_chunks, remainder) = bytes[16..].as_chunks::<8>();
+        if !remainder.is_empty() {
+            return Err(TokenizerError::InvalidModel("incorrect serialized length"));
+        }
+        for chunk in merge_chunks {
             let left = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
             let right = u32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]);
             let current_size = token_bytes.len() as u32;

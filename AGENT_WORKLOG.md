@@ -1762,3 +1762,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run #54 (run ID `49401977662`) passed source formatting but stopped at rustfmt on three new `FeedForwardConfig` test literals and the chained unwrap layout. Clippy and tests were skipped.
 - **Correction:** matched stable rustfmt output in the test call sites; no assertions or logic changed.
 - **Next:** rerun the dedicated gate to validate Clippy and the full 23-test suite.
+
+
+### HEART-011 — feed-forward config call-site correction — 2026-12-15
+
+- **CI finding:** dedicated run #56 (run ID `49402100977`) passed rustfmt but Clippy compilation found the invalid-input test still used the old two-dimension arguments and omitted the `FeedForwardConfig` import. The main finite-difference test used the new API correctly.
+- **Correction:** updated the invalid-input test to import and pass the typed config; the validation expectations are unchanged.
+- **Verification:** rerun dedicated CI; no FFN gradient correctness claim until all tests pass.

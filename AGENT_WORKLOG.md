@@ -415,7 +415,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 
 ### SAKURA-CORE-TOKENIZER-008 — Content-derived partition audit
-- **Status:** Implemented in source/tests; CI verification pending.
+- **Status:** Implemented and CI-verified on the latest branch head.
 - **Branch:** `foundation/architecture-v0.1`; no Research branch, `main`, or protected learning-governance paths modified.
 - **Live branch head before implementation:** `9024fd781e1d23c3c5ecacf8ef2a288ede8f45cf`.
 - **Files added:** `crates/sakura-core/tests/corpus_content_audit.rs`.
@@ -424,13 +424,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Checks:** Revalidates the manifest and partition checksums; parses strict JSONL records with `id`, `language`, `text`, and `group_id`; derives counts/UTF-8 byte totals; rejects blank/invalid records, duplicate IDs, exact duplicate text, group IDs crossing splits, manifest count/distribution mismatches, oversized records, and index-cap exhaustion.
 - **TDD note:** A focused regression suite was authored before implementation, but an independent failing RED run was not observed because the connected GitHub Actions query returned no run for the test-only commits. Do not claim a verified RED result.
 - **Tests authored:** 7 integration tests covering valid content, duplicate text, group leakage, record-count mismatch, language mismatch, malformed JSONL/duplicate IDs, and resource limits.
-- **Verification:** GitHub Actions run has not yet been observed for the implementation commits. No local Cargo toolchain is available in this environment. CI remains pending; do not mark the milestone CI-verified.
+- **Verification:** GitHub Actions Rust CI run #1171 (`49403420598`) passed Format, Clippy, full workspace tests, and tokenizer evaluation smoke harness on final branch head `7ea68289af1479711a9fcf1479817de650653277`. The focused content-audit tests passed as part of the workspace suite. No local Cargo toolchain was available; all build/test evidence is from CI.
 - **Limitations:** Exact duplicate detection is not near-duplicate/semantic similarity detection. Group isolation is only as trustworthy as the supplied group IDs. The audit uses bounded in-memory indexes and fails closed at the configured cap; a disk-backed index remains future work.
-- **Next:** Obtain a green full Rust CI run, fix any compiler/lint/test failures, then add a documented near-duplicate audit policy and evaluate only a Product-Owner-approved rights-cleared corpus. F3 remains OPEN.
+- **TDD qualification:** The focused tests were authored before implementation, but an independent failing RED execution was not observed; the later full CI run is GREEN. Do not claim a verified RED run.
+- **Next:** Define a documented near-duplicate policy and false-positive review before implementing that feature. Evaluate only a Product-Owner-approved rights-cleared corpus. F3 remains OPEN.
 
 
 - **Implementation follow-up:** Identifier and group keys are stored as fixed-size SHA-256 digests rather than retaining unbounded source strings; language labels and identifier/group lengths are capped. This tightens the configured in-memory index bound.
-- **Latest source/test revision:** `ad7f9b007436bf7b3324d278f12874c1313a4f54` (followed by documentation updates); connected GitHub Actions lookup still returns no workflow run for the new commits. The source and test files were fetched back from the branch. This is persistence verification only, not a successful build/test result.
+- **Latest implementation/test revision:** source formatting/fix commit `4c7ff10fe50c0530b0330b6a76d0168e9ba31716`; test fixture correction commit `49c7e104ad6b527af634eada492792f30f8c324d`; final branch head `7ea68289af1479711a9fcf1479817de650653277`.
 
 
 ### TOKENIZER-008 CI failure diagnosis and formatting correction
@@ -466,3 +467,9 @@ This file preserves concise, factual project continuity across agents and sessio
 ### TOKENIZER-008 test fixture compile correction
 - CI run #1163 passed formatting and progressed through Clippy compilation, then found the malformed-JSON fixture assigning a recomputed partition checksum through an immutable manifest binding.
 - Updated that fixture binding to `mut`; the mutation is required by the test's deliberate checksum refresh before asserting the invalid-record error. Production behavior is unchanged.
+
+### TOKENIZER-008 final CI verification
+- Final branch head: `7ea68289af1479711a9fcf1479817de650653277`.
+- GitHub Actions run #1171 (`49403420598`) completed successfully: Format, Clippy, full workspace tests, and tokenizer evaluation smoke harness all passed.
+- The tokenizer evaluation remains only a synthetic smoke fixture (14 train / 8 held-out; exact round trips 8/8; no peak-memory measurement); it does not establish real-world Persian/English quality or target-device performance.
+- TOKENIZER-008 implementation is complete and CI-verified. Near-duplicate detection, representative approved corpus evaluation, disk-backed indexing, and F3 remain open.

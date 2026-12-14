@@ -1624,3 +1624,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Correction:** matched both expressions to stable rustfmt output without changing calculations.
 - **Commit:** `8feb1d9e5f02dbd04e1ff7a7dd442493c971b4b5`.
 - **Verification:** formatting, Clippy, and 14 contract tests remain pending on the corrected source.
+
+
+### HEART-011 — verified softmax output gradient — 2026-12-15
+
+- **Verified CI:** dedicated HEART-011 run #16 (run ID `49392609531`) on implementation commit `8feb1d9e5f02dbd04e1ff7a7dd442493c971b4b5` passed rustfmt, Clippy with warnings denied, and all 14 release contract tests.
+- **Gradient validation:** central finite differences (epsilon 1e-5) matched the analytical derivative at vocabulary indices 0, 5, 17, and 255 within 1e-7. The test also checks finite values and near-zero gradient sum; invalid width, out-of-range target, and infinite logits are rejected.
+- **Documentation:** HEART-011 README now records the verified output-logit gradient and the next backpropagation gates.
+- **Scope:** only the softmax-cross-entropy derivative with respect to logits is implemented. No derivative through final LayerNorm/output projection, Transformer body, optimizer, or parameter update exists yet. The model remains untrained and not language-capable.
+- **Next:** derive and finite-difference-test the final LayerNorm backward pass, then connect it to output-projection gradients before expanding to the feed-forward and attention blocks.

@@ -1871,3 +1871,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Latest CI run at this worklog update: `49407170377` is running on the current branch head; formatting passed and Clippy is still executing. Do not treat the full suite as green until this run completes successfully.
 - Qualification: HEART-011 is still an untrained research prototype. Checkpoint integrity and deterministic reload prove persistence fidelity only; they do not prove training, language capability, or production acceptance. The package stage field is descriptive and is not an approval mechanism.
 - PR #3 remains a separate stale Draft from the earlier integration line; no merge/rebase was performed. `main` and protected governance/publication/dataset modules were not modified by this work.
+
+
+### INT-003 / INT-004 — CI diagnosis and integration test alignment — 2026-12-15
+
+- **CI diagnosis:** inspected failing GitHub Actions job 152076265437. The current failure was not a compiler or adapter failure: causal_attention_backward_matches_finite_differences compared the pre-LayerNorm + residual backward contract against a test objective that omitted both LayerNorm and the residual identity path.
+- **Test correction:** updated the finite-difference objective to normalize each input row, call the documented attention forward operation, and include the residual branch. This aligns the numerical oracle with the actual pre-LN residual computation without weakening the tolerance or changing production gradients.
+- **Package fixture correction:** changed the generic package test fixture's checkpoint format identifier to the actual HEART-011 magic/version identifier, SKH01101, matching the adapter's fail-closed loader.
+- **Integration coverage already present:** confirmed Heart011ModelAdapter implements ModelBackend; tests exercise the Core ModelRunner, byte-only HEART-009 tokenizer compatibility, 256 finite logits, deterministic fixed-input outputs, checkpoint digest verification, checkpoint reload equivalence, and rejection of tampered checkpoint bytes.
+- **Verification state:** CI rerun is required after these corrections. No local Rust build was run. Do not mark INT-003/INT-004 accepted until the current head passes format, Clippy, and full workspace tests.
+- **Scope:** no edits to main, no merge, no force push, no edits to protected governance/publication/dataset modules. HEART-011 remains untrained and not promoted.

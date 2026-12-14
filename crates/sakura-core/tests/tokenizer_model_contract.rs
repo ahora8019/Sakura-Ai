@@ -54,7 +54,9 @@ fn matching_contract_round_trips_utf8_text() {
 
 #[test]
 fn contract_rejects_vocabulary_or_context_mismatch() {
-    let backend = ByteTokenizer { descriptor: tokenizer_descriptor() };
+    let backend = ByteTokenizer {
+        descriptor: tokenizer_descriptor(),
+    };
     let wrong_vocab = ModelTokenContract::new(128, 64, binding());
     assert_eq!(
         TokenizerRunner::new(backend, &wrong_vocab).err(),
@@ -65,7 +67,10 @@ fn contract_rejects_vocabulary_or_context_mismatch() {
     let short_context = ModelTokenContract::new(256, 32, binding());
     assert_eq!(
         TokenizerRunner::new(backend, &short_context).err(),
-        Some(TokenizerError::ContextMismatch { tokenizer_limit: 64, model_limit: 32 })
+        Some(TokenizerError::ContextMismatch {
+            tokenizer_limit: 64,
+            model_limit: 32,
+        })
     );
 }
 
@@ -86,22 +91,29 @@ fn encode_and_decode_enforce_declared_resource_limits() {
     descriptor.max_input_bytes = 4;
     descriptor.max_output_bytes = 3;
     descriptor.max_tokens = 4;
-    let runner = TokenizerRunner::new(
-        ByteTokenizer { descriptor },
-        &model_contract(),
-    ).expect("matching contract");
+    let runner = TokenizerRunner::new(ByteTokenizer { descriptor }, &model_contract())
+        .expect("matching contract");
 
     assert_eq!(
         runner.encode("hello"),
-        Err(TokenizerError::InputTooLarge { limit: 4, actual: 5 })
+        Err(TokenizerError::InputTooLarge {
+            limit: 4,
+            actual: 5,
+        })
     );
     assert_eq!(
         runner.decode(&[65, 66, 67, 68, 69]),
-        Err(TokenizerError::TokenLimitExceeded { limit: 4, actual: 5 })
+        Err(TokenizerError::TokenLimitExceeded {
+            limit: 4,
+            actual: 5,
+        })
     );
     assert_eq!(
         runner.decode(&[65, 66, 67, 68]),
-        Err(TokenizerError::OutputTooLarge { limit: 3, actual: 4 })
+        Err(TokenizerError::OutputTooLarge {
+            limit: 3,
+            actual: 4,
+        })
     );
 }
 

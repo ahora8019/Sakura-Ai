@@ -135,9 +135,13 @@ fn scheduler_dispatches_each_step_only_after_its_prerequisites_complete() {
         .unwrap();
 
     assert_eq!(scheduler.dispatch_ready(), vec!["step-a"]);
-    scheduler.complete("step-a", "test prerequisite complete").unwrap();
+    scheduler
+        .complete("step-a", "test prerequisite complete")
+        .unwrap();
     assert_eq!(scheduler.dispatch_ready(), vec!["step-b"]);
-    scheduler.complete("step-b", "test prerequisite complete").unwrap();
+    scheduler
+        .complete("step-b", "test prerequisite complete")
+        .unwrap();
     assert_eq!(scheduler.dispatch_ready(), vec!["step-c"]);
 }
 

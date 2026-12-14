@@ -60,9 +60,9 @@ Implemented in `src/lib.rs` with no external dependencies:
 - Typed errors for invalid configuration, malformed models, unknown IDs, invalid UTF-8, and size limits.
 - Loader regression coverage for per-token and aggregate vocabulary byte caps, excessive merge counts, invalid base vocabulary size, and trailing serialized bytes.
 
-**Last verified baseline:** Dedicated GitHub Actions run #38 (run ID `49198889133`, commit `c7b6c0bead8d232dbca58b6e64195be5898c8773`) passed rustfmt, Clippy with warnings denied, 14 integration tests, and the release benchmark. Root Rust CI run #865 (run ID `49198889075`) passed formatting, Clippy, and the full repository test suite. Three additional adversarial loader tests and a larger deterministic-training regression have since been added; the current 17-test state is awaiting CI and is not yet verified.
+**Latest verified CI:** Dedicated GitHub Actions run #48 (run ID `49246964418`, commit `7cabe67b929eff170f7e2ae69e7ef2e33904e8a4`) passed rustfmt, Clippy with warnings denied, all 17 integration tests, and the release benchmark. Root Rust CI run #891 (run ID `49246964492`) passed formatting, Clippy, and the full repository test suite. The 17-test suite includes adversarial serialized-artifact limits and a larger deterministic-training regression.
 
-**Benchmark on GitHub runner (diagnostic, not mobile performance):** the 320-token mixed-script fixture measured 28.33 MiB/s encode and 577.22 MiB/s decode. The 775-token synthetic fixture measured 10.54 MiB/s with the priority encoder versus 4.69 MiB/s with the rank-scan reference (2.25x per-call speedup). Training the synthetic fixture took 53.29 ms. Benchmark values vary with runner load.
+**Latest release benchmark on GitHub runner (diagnostic, not mobile performance):** the 320-token mixed-script fixture measured 25.071 MiB/s encode and 362.209 MiB/s decode. The 775-token synthetic fixture measured 8.689 MiB/s with the priority encoder versus 2.482 MiB/s with the rank-scan reference (3.501x speedup). Training that synthetic fixture took 33.794 ms. The scaling benchmark added after this run is pending CI and is not yet verified. Values vary with runner load.
 
 ## Required tests (TDD)
 
@@ -95,6 +95,6 @@ The compatibility contract is specified in [VOCABULARY_HANDSHAKE.md](VOCABULARY_
 ## Next implementation sequence
 
 1. Expand malformed-model validation and Unicode property coverage.
-2. Improve BPE training complexity and memory behavior on larger corpora.
+2. Measure BPE training scaling at fixed vocabulary budgets, then profile and improve training complexity and memory behavior on larger corpora.
 3. Implement a separate model-package loader that validates the tokenizer fingerprint before inference.
 4. Only after tokenizer acceptance, define a separate corpus-quality and next-token language-model experiment.

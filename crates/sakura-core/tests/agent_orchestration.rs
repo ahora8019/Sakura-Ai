@@ -1,7 +1,7 @@
 use sakura_core::{
-    Agent, AgentDescriptor, AgentError, AgentExecutor, AgentPlan, AgentStep, AgentTask,
-    CapabilityPolicy, DecisionOutcome, InMemoryEventSink, RuntimeConfig, Scheduler, TaskRecord,
-    TaskStatus, Worker, WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
+    Agent, AgentDescriptor, AgentExecutor, AgentPlan, AgentStep, AgentTask, CapabilityPolicy,
+    InMemoryEventSink, RuntimeConfig, Scheduler, TaskStatus, Worker, WorkerDescriptor,
+    WorkerExecutor, WorkerFailure, WorkerRequest,
 };
 
 struct TwoStepAgent;
@@ -45,9 +45,13 @@ fn agent_plan_is_submitted_as_a_complete_fifo_batch() {
     let agent = AgentExecutor::new();
 
     let plan = agent
-        .plan_and_submit(&TwoStepAgent, &AgentTask {
-            capability: "pipeline.run".to_owned(),
-        }, &mut scheduler)
+        .plan_and_submit(
+            &TwoStepAgent,
+            &AgentTask {
+                capability: "pipeline.run".to_owned(),
+            },
+            &mut scheduler,
+        )
         .unwrap();
 
     assert_eq!(plan.steps.len(), 2);
@@ -57,11 +61,17 @@ fn agent_plan_is_submitted_as_a_complete_fifo_batch() {
         vec!["pipeline.run-prepare", "pipeline.run-publish"]
     );
     assert_eq!(
-        scheduler.work_request("pipeline.run-prepare").unwrap().capability,
+        scheduler
+            .work_request("pipeline.run-prepare")
+            .unwrap()
+            .capability,
         "text.prepare"
     );
     assert_eq!(
-        scheduler.work_request("pipeline.run-publish").unwrap().input,
+        scheduler
+            .work_request("pipeline.run-publish")
+            .unwrap()
+            .input,
         "prepared"
     );
 }
@@ -72,9 +82,13 @@ fn agent_plan_submission_is_atomic_when_queue_capacity_is_insufficient() {
     let agent = AgentExecutor::new();
 
     let error = agent
-        .plan_and_submit(&TwoStepAgent, &AgentTask {
-            capability: "pipeline.run".to_owned(),
-        }, &mut scheduler)
+        .plan_and_submit(
+            &TwoStepAgent,
+            &AgentTask {
+                capability: "pipeline.run".to_owned(),
+            },
+            &mut scheduler,
+        )
         .unwrap_err();
 
     assert_eq!(error.code(), "agent.scheduler_queue_full");

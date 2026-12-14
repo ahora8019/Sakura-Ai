@@ -450,3 +450,9 @@ This file preserves concise, factual project continuity across agents and sessio
 
 ### TOKENIZER-008 formatter verification note
 - One extra blank line remained at the end of the `CorpusManifest` impl; CI run #1087 isolated it as the sole remaining `cargo fmt --check` difference. Removed that exact blank line. No source behavior changed.
+
+### TOKENIZER-008 Clippy-stage compile fix
+- CI run #1089 passed `cargo fmt --all -- --check` and then failed compilation during `cargo clippy --workspace --all-targets -- -D warnings`.
+- Compiler diagnostic: `LanguageDistribution` does not implement `Default`, so `HashMap::Entry::or_default()` was invalid at the content-derived language counter update.
+- Fix: initialize the map entry explicitly with `LanguageDistribution { records: 0, utf8_bytes: 0 }` using `or_insert`; this avoids adding an unnecessary public `Default` contract.
+- Existing integration coverage `accepts_disjoint_records_and_returns_content_derived_counts` asserts the initialized counters and accumulation behavior. CI must now verify the fix and full suite.

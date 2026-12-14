@@ -60,9 +60,9 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Define explicit Unicode policy: no normalization, whole-input segmentation, and disabled special tokens.
 - [x] Persist and reload a bounded versioned tokenizer artifact with integrity checks.
 - [x] Add deterministic evaluation metrics and a train/held-out smoke harness.
-- [ ] Review and approve a representative, rights-cleared Persian/English corpus.
-- [ ] Evaluate vocabulary quality and compression on a representative corpus with contamination checks.
-- [ ] Measure peak memory and repeatable throughput on declared target hardware.
+- [ ] Review and approve a representative, rights-cleared Persian/English corpus (see `docs/TOKENIZER_CORPUS_GOVERNANCE.md`; no external corpus is approved yet).
+- [ ] Evaluate vocabulary quality and compression on a representative corpus with exact/near-duplicate review and group-aware split isolation.
+- [ ] Measure peak RSS and repeatable train/encode/decode throughput on declared target hardware (see `docs/TOKENIZER_BENCHMARK_PROTOCOL.md`).
 
 **Exit criteria:** reproducible tokenizer artifacts and held-out evaluation on a governed representative corpus, with resource measurements and documented limitations. The current synthetic fixture validates only the harness; it does not complete F3 or establish production tokenizer quality.
 
@@ -136,3 +136,8 @@ The checked-in `data/tokenizer_eval/v0.1/` fixture contains 14 synthetic train s
 The harness emits SHA-256 values for both split files and a short encode-throughput smoke measurement. The timing is environment-dependent; peak memory is not measured. The initial CI smoke result is recorded in [RESULTS.md](../data/tokenizer_eval/v0.1/RESULTS.md): 244 BPE tokens versus a 425-byte baseline (42.58% reduction) with 8/8 exact round trips. The fixture is deliberately too small and synthetic to support claims about real-world language coverage, linguistic segmentation, or language understanding.
 
 F3 remains open until a representative, rights-cleared corpus is approved and evaluated, with contamination checks and resource measurements on declared target hardware.
+
+
+## SAKURA-CORE-TOKENIZER-006 — Governance and benchmark groundwork
+
+The corpus admission gates and reproducible benchmark procedure are documented in `docs/TOKENIZER_CORPUS_GOVERNANCE.md` and `docs/TOKENIZER_BENCHMARK_PROTOCOL.md`. These documents do not approve any external dataset and do not claim target-device performance. The next implementation step is a machine-readable manifest validator and an exact/near-duplicate split audit, followed by a benchmark runner that records peak RSS and repeated measurements on a confirmed target device.

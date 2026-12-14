@@ -1506,3 +1506,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** source files were persisted through GitHub. No workflow result or benchmark numbers have been verified yet. Numerical parity must be checked from the same run's checksums/probe probability before comparing speed. Local Python/Rust execution has not yet been performed in this environment.
 - **Scope:** benchmark-only; does not alter HEART-008 model implementation, training data, acceptance status, or final_test. HEART-008 remains NOT ACCEPTED / NOT PROMOTED. Hosted-runner results must not be presented as Redmi 13C/mobile performance.
 - **Next:** obtain green CI, inspect Rust/Python output parity, fix any numerical or test discrepancy, then report inference throughput and training updates/sec with same-run speed ratios.
+
+
+### HEART-010 — CI formatting gate correction — 2026-12-14
+
+- **CI finding:** HEART-010 workflow run #6 (run ID `49381390553`) failed at the newly added Rust formatting gate before Clippy, Rust execution, Python tests, or benchmarks ran.
+- **Root cause:** `experiments/heart-010/src/main.rs` had not been formatted with rustfmt. This was a formatting-only failure; it provides no evidence yet about compilation, model parity, tests, or performance.
+- **Fix:** applied rustfmt-equivalent formatting to the Rust comparator in commit `9d7d2e1d23a8ab8dec090cfd545b540752a10234`.
+- **Verification:** a fresh HEART-010 push workflow is required. All execution, numerical parity, and benchmark results remain pending.

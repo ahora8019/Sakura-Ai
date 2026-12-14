@@ -96,6 +96,52 @@ impl Scheduler {
         dispatched
     }
 
+    /// Return queued task IDs in FIFO order without leasing them.
+    #[must_use]
+    pub fn queued_task_ids(&self) -> Vec<String> {
+        self.queue.iter().cloned().collect()
+    }
+
+    /// Return the number of execution slots currently available.
+    #[must_use]
+    pub fn available_slots(&self) -> usize {
+        self.config
+            .max_concurrent_tasks
+            .saturating_sub(self.active.len())
+    }
+
+    /// Fail a queued task before it is ever leased to a worker.
+    pub fn fail_queued(
+        &mut self,
+        id: &str,
+        reason: impl Into<String>,
+    ) -> Result<(), SchedulerError> {
+        self.ensure_queued(id)?;
+        self.tasks
+            .get_mut(id)
+            .ok_or_else(|| SchedulerError::UnknownTask { id: id.to_owned() })?
+            .fail(reason)
+            .map_err(SchedulerError::Task)?;
+        self.queue.retain(|queued_id| queued_id != id);
+        Ok(())
+    }
+
+    /// Pause a queued task for confirmation without acquiring an execution slot.
+    pub fn request_confirmation_queued(
+        &mut self,
+        id: &str,
+        reason: impl Into<String>,
+    ) -> Result<(), SchedulerError> {
+        self.ensure_queued(id)?;
+        self.tasks
+            .get_mut(id)
+            .ok_or_else(|| SchedulerError::UnknownTask { id: id.to_owned() })?
+            .request_confirmation(reason)
+            .map_err(SchedulerError::Task)?;
+        self.queue.retain(|queued_id| queued_id != id);
+        Ok(())
+    }
+
     /// Consume one execution step for an active task.
     pub fn consume_step(&mut self, id: &str) -> Result<(), SchedulerError> {
         self.ensure_active(id)?;
@@ -198,6 +244,16 @@ impl Scheduler {
         self.max_queued_tasks
     }
 
+    fn ensure_queued(&self, id: &str) -> Result<(), SchedulerError> {
+        if !self.tasks.contains_key(id) {
+            return Err(SchedulerError::UnknownTask { id: id.to_owned() });
+        }
+        if !self.queue.iter().any(|queued_id| queued_id == id) {
+            return Err(SchedulerError::TaskNotQueued { id: id.to_owned() });
+        }
+        Ok(())
+    }
+
     fn ensure_active(&self, id: &str) -> Result<(), SchedulerError> {
         if !self.tasks.contains_key(id) {
             return Err(SchedulerError::UnknownTask { id: id.to_owned() });
@@ -228,6 +284,9 @@ pub enum SchedulerError {
     TaskNotActive {
         id: String,
     },
+    TaskNotQueued {
+        id: String,
+    },
     Task(TaskError),
 }
 
@@ -242,6 +301,7 @@ impl SchedulerError {
             Self::CapacityFull => "scheduler.capacity_full",
             Self::UnknownTask { .. } => "scheduler.unknown_task",
             Self::TaskNotActive { .. } => "scheduler.task_not_active",
+            Self::TaskNotQueued { .. } => "scheduler.task_not_queued",
             Self::Task(error) => error.code(),
         }
     }

@@ -1,6 +1,9 @@
 //! Strict, fail-closed admission validation for governed tokenizer corpora.
 
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use std::io::Read;
+use std::path::{Path, PathBuf};
 
 /// Current supported corpus manifest schema.
 pub const CORPUS_MANIFEST_SCHEMA_VERSION: u32 = 1;
@@ -143,6 +146,7 @@ impl CorpusManifest {
             ]
             .iter()
             .any(|value| value.trim().is_empty())
+                || !looks_like_timestamp(&source.retrieved_at)
                 || !is_sha256(&source.license_text_sha256)
                 || source.permitted_uses.is_empty()
                 || source
@@ -211,6 +215,42 @@ impl CorpusManifest {
         Ok(())
     }
 
+    /// Verify all partition files against their declared SHA-256 values.
+    ///
+    /// The root and each path component are checked for symlinks, and files
+    /// are hashed incrementally so large corpora are not loaded into memory.
+    pub fn verify_partition_files(&self, root: impl AsRef<Path>) -> Result<(), CorpusManifestError> {
+        let root = root
+            .as_ref()
+            .canonicalize()
+            .map_err(|_| CorpusManifestError::InvalidPartitionRoot)?;
+        for partition in [
+            &self.partitions.train,
+            &self.partitions.validation,
+            &self.partitions.test,
+        ] {
+            let path = checked_partition_path(&root, &partition.path)?;
+            let mut file = std::fs::File::open(path)
+                .map_err(|_| CorpusManifestError::PartitionFileMissing)?;
+            let mut hasher = Sha256::new();
+            let mut buffer = [0_u8; 64 * 1024];
+            loop {
+                let read = file
+                    .read(&mut buffer)
+                    .map_err(|_| CorpusManifestError::PartitionFileMissing)?;
+                if read == 0 {
+                    break;
+                }
+                hasher.update(&buffer[..read]);
+            }
+            let actual = format!("{:x}", hasher.finalize());
+            if actual != partition.sha256 {
+                return Err(CorpusManifestError::PartitionChecksumMismatch);
+            }
+        }
+        Ok(())
+    }
+
     /// Total records across the three disjoint partitions.
     #[must_use]
     pub fn total_partition_records(&self) -> u64 {
@@ -256,7 +296,7 @@ impl CorpusManifestError {
             Self::DuplicatePartitionPath => "corpus_manifest.duplicate_partition_path",
             Self::InvalidLanguageDistribution => "corpus_manifest.invalid_language_distribution",
             Self::PrivacyScreeningFailed => "corpus_manifest.privacy_screening_failed",
-            Self::InvalidApproval => "corpus_manifest.invalid_approval",
+            Self::InvalidApproval => "corpus_manifest.invalid_approval",\n            Self::InvalidPartitionRoot => "corpus_manifest.invalid_partition_root",\n            Self::PartitionFileMissing => "corpus_manifest.partition_file_missing",\n            Self::PartitionFileNotRegular => "corpus_manifest.partition_file_not_regular",\n            Self::PartitionChecksumMismatch => "corpus_manifest.partition_checksum_mismatch",
         }
     }
 }

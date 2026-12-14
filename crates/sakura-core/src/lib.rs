@@ -14,7 +14,10 @@ pub mod scheduler;
 pub mod task;
 pub mod tokenizer;
 
-pub use byte_bpe::{ByteBpeConfig, ByteBpeTokenizer};
+pub use byte_bpe::{
+    ByteBpeConfig, ByteBpeTextPolicy, ByteBpeTokenizer, PreTokenization,
+    SpecialTokenPolicy, UnicodeNormalization,
+};
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use dataset::{
     training_payload_sha256, DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError,

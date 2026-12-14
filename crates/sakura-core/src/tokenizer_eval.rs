@@ -89,7 +89,10 @@ impl TokenizerEvaluationReport {
             let token_count = token_ids.len();
             add_sample(&mut report.overall, input_bytes, token_count)?;
             add_sample(
-                report.by_language.entry(sample.language.clone()).or_default(),
+                report
+                    .by_language
+                    .entry(sample.language.clone())
+                    .or_default(),
                 input_bytes,
                 token_count,
             )?;
@@ -146,7 +149,7 @@ fn finalize_metrics(
         .checked_mul(10_000)
         .ok_or(TokenizerEvaluationError::MetricOverflow)?
         / baseline;
-    metrics.token_reduction_basis_points = i64::try_from(reduction)
-        .map_err(|_| TokenizerEvaluationError::MetricOverflow)?;
+    metrics.token_reduction_basis_points =
+        i64::try_from(reduction).map_err(|_| TokenizerEvaluationError::MetricOverflow)?;
     Ok(())
 }

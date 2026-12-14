@@ -116,7 +116,7 @@ Use in-process Rust traits first. Do not introduce a message broker, async frame
 **Acceptance:** the same tokenizer artifact produces identical IDs after save/load; a same-size but different tokenizer is rejected; all limits are enforced; Core integration tests use the exact artifact hash; the selected tokenizer vocabulary and context are compatible with the selected model descriptor. The deterministic byte-only adapter and its manifest now have CI coverage; review/freeze of the artifact remains pending.
 
 ### INT-003 — Model package and backend adapter
-**Status: In progress — package integrity checks, checkpoint persistence, and the concrete HEART-011 Core adapter are implemented; CI is being repaired after bringing the research crate into the root workspace. Formal model acceptance remains open.**
+**Status: Implemented and full-workspace CI-verified on integration/int-003-current-base-v2; formal model acceptance remains open.**
 **Depends on:** INT-001 and INT-002
 
 - Added `crates/sakura-model-adapter`, a separate adapter crate depending on Core and the isolated HEART-011 prototype. Core remains independent of research experiments.
@@ -131,7 +131,7 @@ Use in-process Rust traits first. Do not introduce a message broker, async frame
 **Acceptance:** package metadata and exact checkpoint/tokenizer digests are validated before deserialization; model/tokenizer descriptors match; malformed or incompatible packages fail closed; checkpoint round-trip preserves fixed-input logits; no production capability is claimed from an untrained prototype.
 
 ### INT-004 — Inference and response pipeline
-**Status: Initial bounded greedy pipeline implemented; tokenizer-to-model adapter smoke tests and Core generation contracts exist. Prompt templates, EOS/stop tokens, sampling, streaming, and trained-model evaluation remain open.**
+**Status: Initial bounded greedy pipeline implemented and full-workspace CI-verified; tokenizer-to-model adapter smoke tests and Core generation contracts pass. Prompt templates, EOS/stop tokens, sampling, streaming, and trained-model evaluation remain open.**
 **Depends on:** INT-002 and INT-003
 
 - Added Core `GenerationRunner`, composing the verified tokenizer and `ModelRunner` into a bounded next-token loop.

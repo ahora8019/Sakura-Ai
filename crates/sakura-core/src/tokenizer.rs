@@ -89,6 +89,7 @@ impl std::fmt::Display for TokenizerError {
 impl std::error::Error for TokenizerError {}
 
 /// Validates the artifact once, then enforces the declared limits on each call.
+#[derive(Debug)]
 pub struct TokenizerRunner<B> {
     backend: B,
     descriptor: TokenizerDescriptor,

@@ -1803,3 +1803,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Implementation:** `feed_forward_backward` uses typed `FeedForwardConfig`; matrix shapes and finite values are validated; gradients accumulate across sequence positions.
 - **Boundary:** standalone FFN component; no attention/embedding gradients, forward-cache integration, optimizer, or training loop. HEART-011 remains an untrained prototype.
 - **Next:** implement causal self-attention backward with finite-difference tests, then embedding gradients and a unified per-layer forward cache before end-to-end optimization.
+
+
+### HEART-011 — attention, embedding and optimizer TDD contracts — 2026-12-15
+
+- **Tests-first batch:** added finite-difference tests for causal multi-head attention input and Wq/Wk/Wv/Wo gradients on a 3-token, 4-wide, 2-head fixture, plus invalid-shape/config/non-finite cases.
+- Added embedding-gradient scatter-add tests for repeated token IDs, positional rows, invalid IDs/shapes, and non-finite upstream gradients.
+- Added deterministic AdamW update/state tests and malformed-gradient rejection tests.
+- **RED gate:** these tests reference not-yet-implemented APIs. The expected compile failure is the proof gate before implementation.
+- **Scope:** no claims of integrated model training; all new APIs are isolated components until a unified forward cache and trainer are implemented.

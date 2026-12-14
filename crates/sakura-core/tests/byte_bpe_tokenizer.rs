@@ -170,7 +170,7 @@ fn text_policy_is_explicit_and_preserves_original_unicode() {
         "ی ک",         // Persian Yeh/Kaf remain distinct.
         "می‌روم",       // ZWNJ is preserved.
         "می روم",      // Space remains distinct from ZWNJ.
-        "سلامَ",        // Combining/Arabic diacritics are preserved.
+        "سلامَ",         // Combining/Arabic diacritics are preserved.
         "Hello WORLD", // Case is preserved.
         "ＡＢＣ",      // Compatibility characters are not folded.
     ] {

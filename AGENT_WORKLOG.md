@@ -1633,3 +1633,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Documentation:** HEART-011 README now records the verified output-logit gradient and the next backpropagation gates.
 - **Scope:** only the softmax-cross-entropy derivative with respect to logits is implemented. No derivative through final LayerNorm/output projection, Transformer body, optimizer, or parameter update exists yet. The model remains untrained and not language-capable.
 - **Next:** derive and finite-difference-test the final LayerNorm backward pass, then connect it to output-projection gradients before expanding to the feed-forward and attention blocks.
+
+
+### HEART-011 — LayerNorm backward foundation — 2026-12-15
+
+- **TDD tests first:** added central finite-difference tests for every input dimension of a non-affine LayerNorm vector, plus constant-input stability and invalid shape/NaN/infinity rejection.
+- **RED-stage evidence:** test-only commit `77c72522e857557e5690c10831facf82188ae1c7` first hit a rustfmt-only failure. After formatting, CI on `a29a95f3236e4f9557d928db147fce8cbf42ff51` passed rustfmt and then failed compilation as expected because `layer_norm_backward` was not yet implemented/exported and the reference `layer_norm` was private. This confirmed the new tests exposed the missing API.
+- **Implementation:** made the current non-affine `layer_norm` helper public for contract testing and added `layer_norm_backward` using the closed-form input derivative for normalized vectors with epsilon 1e-5. It rejects empty/mismatched/non-finite inputs and non-finite gradients.
+- **Formatting correction:** dedicated CI on implementation commit `e66a353b05aed138b9c14ffdcb879978ad2e8669` reported three rustfmt layout differences; applied the exact formatter layout in commit `b2a4c3e6af8c75bf8d3cd45fcd630b142b6d27f4`.
+- **Documentation:** README records the new gradient foundation and finite-difference validation plan.
+- **Verification:** the corrected implementation still requires a fresh dedicated CI run. Do not claim LayerNorm gradient correctness until all tests pass.
+- **Scope:** no output projection gradients, Transformer-body backpropagation, optimizer, parameter updates, or training loop yet.

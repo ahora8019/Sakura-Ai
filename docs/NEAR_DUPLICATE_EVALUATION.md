@@ -17,11 +17,11 @@ The test computes:
 - Recall = TP / (TP + FN)
 - False-positive rate = FP / known negative pairs
 
-The smoke fixture asserts precision 1.0, recall 1.0, and false-positive rate 0.0. These are assertions over a tiny, deliberately constructed fixture; they must not be reported as estimates of real-world detector performance.
+The smoke fixture asserts precision 1.0, recall 1.0, and false-positive rate 0.0. These are assertions over a tiny, deliberately constructed fixture. Rust CI #1248 passed all 10 dedicated detector tests, along with Format, Clippy, workspace tests, and tokenizer evaluation smoke. The observed smoke-fixture values must not be reported as estimates of real-world detector performance.
 
 ## Current algorithm
 
-- Comparison-only NFC normalization, Unicode lowercase mapping, and whitespace-run collapse.
+- Comparison-only NFC normalization (using the exact `unicode-normalization` crate version `0.1.26`), Unicode lowercase mapping, and whitespace-run collapse.
 - Character 5-gram sets for records with at least 40 Unicode scalar values.
 - 64 deterministic MinHash components, 16 bands x 4 rows.
 - Exact Jaccard verification at the approved provisional threshold `J >= 0.90`.

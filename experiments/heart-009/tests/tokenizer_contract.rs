@@ -9,7 +9,7 @@ fn config(max_vocab_size: usize) -> BpeConfig {
 
 #[test]
 fn multilingual_round_trip_preserves_unicode_exactly() {
-    let corpus = ["سلام دنیا", "hello world", "می‌روم", "سلام hello 🌸", "ك ي ک ی"];
+    let corpus = [\n        "سلام دنیا",\n        "hello world",\n        "می‌روم",\n        "سلام hello 🌸",\n        "ك ي ک ی",\n    ];
     let tokenizer = BpeTokenizer::train(&corpus, config(320)).expect("train tokenizer");
     let samples = [
         "",

@@ -1875,3 +1875,9 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Code review finding:** the attention backward function includes its pre-LayerNorm step, while the public attention forward helper intentionally accepts already-normalized inputs. The finite-difference objective initially passed raw inputs to the forward helper, so it did not yet represent the same composition as the backward function.
 - **Correction:** the test objective now applies the exact same LayerNorm before calling the shared attention forward helper. Added an explicit invariant that changing a future input row leaves earlier attention outputs unchanged.
 - **Verification:** this test correction must be included in the final 28-test CI pass; no gradient acceptance is claimed until then.
+
+
+### HEART-011 — attention configuration formatting follow-up — 2026-12-15
+
+- **CI finding:** run `49405461306` reached formatting and reported one final wrapping difference for the combined attention-dimension validity condition. The new `is_multiple_of` API itself is retained for Clippy.
+- **Correction:** expanded the condition to the exact rustfmt multiline form.

@@ -337,4 +337,4 @@ This file preserves concise, factual project continuity across agents and sessio
 - **TDD:** Three persistence regression tests were committed before implementation (b8643f69c548f13e4ec5a307defd1dd34f825c0e).
 - **Resource guard:** Training now caps vocabulary at 65,536 and skips merges whose expanded token would exceed max_output_bytes, ensuring a tokenizer cannot produce an artifact rejected by its own loader.
 - **Verification:** Rust CI run 49197268497 passed Format, Clippy, and the full workspace suite. The BPE integration suite passed 10/10 tests, including reload round-trip, modified-payload rejection, unknown-schema rejection, and trailing-data rejection.
-- **Next:** Verify current branch CI; then move to normalization/pre-tokenization/special-token policy and corpus evaluation. Do not mark F3 complete.
+- **Next:** Define and test Unicode normalization, pre-tokenization, and reserved/special-token policy; then train/evaluate on a governed Persian/English corpus. Do not mark F3 complete.

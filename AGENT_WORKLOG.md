@@ -354,3 +354,5 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **Follow-up tests:** Added a fail-closed regression for unsupported normalization policy values in schema-v2 artifacts. Latest test commit: `1b89b296442913da99ce475cf21e3248936fcc7f`.
 - **CI status update:** Queried GitHub Actions for the latest test commit using the push event; no workflow run is currently returned. The latest commit has no reported status checks. Do not interpret this as a pass; execution remains unverified because this environment has no local Rust toolchain and the repository connector exposes no workflow-dispatch action.
+
+- **CI attempt:** Rust CI run `49246821064` (run #885) checked out the latest branch commit and failed only at `cargo fmt --all -- --check`; Clippy and tests were skipped by the workflow's fail-fast sequence. The formatter diff was limited to the public export wrapping and the three new policy tests. Applied those exact rustfmt changes in commits `a57b3cd1f260972cef09832b15996e5d7401a660` and `676c7d2f8be95686870f3c09511df4c8d3e7c311`. A fresh full CI run is required; no pass is claimed yet.

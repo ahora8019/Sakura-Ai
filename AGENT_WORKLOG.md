@@ -1557,3 +1557,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Compatibility:** No existing model backend, tokenizer experiment, worker request, training code, or governance module was changed. No new dependency was added.
 - **Verification caveat:** No local Rust toolchain execution is available through the GitHub connector. Wait for the newly enabled GitHub Actions run; do not mark INT-001 accepted until formatting, Clippy, tests, and review pass.
 - **Next:** Resolve CI findings, then add deterministic deadline admission/cancellation checks and a minimal adapter conformance test before INT-001 acceptance.
+
+
+### INT-001 — CI verification and acceptance evidence — 2026-12-14
+
+- **Status:** Initial shared contract implementation passes the repository's full Rust CI. This closes the implementation/test gate for the INT-001 contract primitives, but does not mean end-to-end adapters are connected.
+- **Verified commit:** `7e65b5016ca803b640b7fde3535f08bba34bdad7`.
+- **GitHub Actions:** Run `49386959593` completed successfully. `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace` all passed.
+- **New contract suite:** 9 tests passed, 0 failed. Coverage includes version compatibility/rejection, malformed identity, deterministic deadline expiry, six-dimensional child-budget containment, parent/child correlation, response serialization/provenance, typed error serialization, shared cancellation, and request/action-bound confirmation.
+- **Important scope limit:** These tests validate contract primitives and deterministic in-process semantics. They do not prove tokenizer/model/embodiment end-to-end integration, OS-level resource enforcement, rollback of side effects, or language quality.
+- **CI correction:** The workflow now explicitly covers pushes to `integration/**` and pull requests targeting `experiments/heart-007-gru`. The first workflow runs exposed formatting-only failures; these were corrected before the successful run.
+- **Protected scope:** No governance modules, model-training code, or HEART-008 acceptance status changed.
+- **Next:** INT-001 adapter conformance and real Core↔Tokenizer connection (INT-002) are the next implementation steps. Keep PR #2 draft until the base/head divergence and review are resolved.

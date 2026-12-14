@@ -11,7 +11,7 @@ const MAX_MERGES: usize = 65_280;
 const MAX_TOKEN_BYTES: usize = 1 << 20;
 const MAX_TOTAL_TOKEN_BYTES: usize = 64 << 20;
 pub const MAX_TRAINING_CORPUS_BYTES: usize = 1 << 20;
-pub const MAX_ENCODE_BYTES: usize = 4 << 20;
+pub const MAX_ENCODE_BYTES: usize = 1 << 20;
 pub const MAX_DECODE_BYTES: usize = 4 << 20;
 const PRIORITY_QUEUE_MIN_MERGES: usize = 128;
 

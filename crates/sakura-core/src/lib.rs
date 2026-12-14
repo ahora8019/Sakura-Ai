@@ -11,6 +11,7 @@ pub mod process_worker;
 pub mod provenance_registry;
 pub mod scheduler;
 pub mod task;
+pub mod tokenizer;
 
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use dataset::{
@@ -35,6 +36,10 @@ pub use process_worker::ProcessWorker;
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};
 pub use scheduler::{Scheduler, SchedulerError};
 pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
+pub use tokenizer::{
+    ModelTokenContract, TokenizerBackend, TokenizerBinding, TokenizerDescriptor, TokenizerError,
+    TokenizerRunner,
+};
 
 /// The action the runtime should take after policy evaluation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

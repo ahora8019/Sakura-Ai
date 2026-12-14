@@ -146,8 +146,8 @@ impl BpeTokenizer {
             let mut merged = Vec::with_capacity(merged_len);
             merged.extend_from_slice(left);
             merged.extend_from_slice(right);
-            let new_id = u32::try_from(token_bytes.len())
-                .map_err(|_| TokenizerError::ModelTooLarge)?;
+            let new_id =
+                u32::try_from(token_bytes.len()).map_err(|_| TokenizerError::ModelTooLarge)?;
             for sequence in &mut sequences {
                 *sequence = merge_sequence(sequence, pair, new_id);
             }
@@ -168,8 +168,8 @@ impl BpeTokenizer {
             .map(|byte| u32::from(*byte))
             .collect();
         for (rank, pair) in self.merges.iter().copied().enumerate() {
-            let new_id = u32::try_from(BASE_VOCAB_SIZE + rank)
-                .map_err(|_| TokenizerError::ModelTooLarge)?;
+            let new_id =
+                u32::try_from(BASE_VOCAB_SIZE + rank).map_err(|_| TokenizerError::ModelTooLarge)?;
             sequence = merge_sequence(&sequence, pair, new_id);
         }
         Ok(sequence)
@@ -277,7 +277,10 @@ impl BpeTokenizer {
             token_bytes.push(merged);
         }
 
-        Ok(Self { token_bytes, merges })
+        Ok(Self {
+            token_bytes,
+            merges,
+        })
     }
 }
 

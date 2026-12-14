@@ -122,7 +122,7 @@ fn cross_entropy_rejects_bad_rows_and_targets() {
 
 #[test]
 fn softmax_gradient_matches_finite_differences() {
-    use heart011_transformer::softmax_cross_entropy_gradient;
+    use heart011_transformer::{next_byte_cross_entropy, softmax_cross_entropy_gradient};
 
     let mut logits = vec![0.0; BYTE_VOCAB_SIZE];
     logits[0] = -0.7;

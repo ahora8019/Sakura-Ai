@@ -447,3 +447,6 @@ This file preserves concise, factual project continuity across agents and sessio
 ### TOKENIZER-008 final formatting cleanup
 - The latest formatter pass identified two remaining extra blank lines in `corpus_manifest.rs`; both have been removed. The prior source and test layout differences are also corrected.
 - This remains a formatting-only cleanup. Awaiting CI on the latest combined branch revision.
+
+### TOKENIZER-008 formatter verification note
+- One extra blank line remained at the end of the `CorpusManifest` impl; CI run #1087 isolated it as the sole remaining `cargo fmt --check` difference. Removed that exact blank line. No source behavior changed.

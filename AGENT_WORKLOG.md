@@ -1553,3 +1553,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** no workflow run was returned for the test-formatting commit at inspection time. HEART-011 formatting, compilation, Clippy, and contract tests remain **PENDING / NOT VERIFIED** until a fresh dedicated workflow result is available.
 - **Scope:** formatting-only; no loss, gradients, optimizer, training, runtime integration, model promotion, or main-branch changes.
 - **Next:** obtain green dedicated CI, then add stable next-byte cross-entropy and test numerical edge cases before any gradient implementation.
+
+
+### HEART-011 — second rustfmt correction — 2026-12-15
+
+- **CI finding:** dedicated run #4 (run ID `49391451534`) still failed only at rustfmt. The log identified three exact formatting differences in `src/lib.rs`: closure collection wrapping, a compact token-range predicate, and LayerNorm variance expression wrapping. The test file had no reported formatting diff.
+- **Correction:** matched those three expressions to the stable rustfmt output; no logic or test behavior changed.
+- **Commit:** `e615f97e7d56149f6c8f41b5c378377aba343ea9`.
+- **Verification:** a fresh dedicated HEART-011 workflow is required. Clippy, compilation, and contract tests remain unverified until that run completes.
+- **Next:** obtain a green formatting/Clippy/test run before adding the loss function.

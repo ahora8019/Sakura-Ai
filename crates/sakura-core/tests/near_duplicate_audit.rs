@@ -208,11 +208,8 @@ fn candidate_and_index_limits_fail_closed() {
 fn rejects_invalid_review_targets_and_keeps_distinct_outcome_explicit() {
     let text = long_seed();
     let edited = text.replacen("reliable", "robust", 1);
-    let mut report = detect_near_duplicates(
-        &[record("a", &text), record("b", &edited)],
-        &config(),
-    )
-    .unwrap();
+    let mut report =
+        detect_near_duplicates(&[record("a", &text), record("b", &edited)], &config()).unwrap();
 
     assert_eq!(
         report

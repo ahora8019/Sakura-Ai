@@ -1337,3 +1337,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **TDD/verification:** example includes tests for budget ordering, finite/improving checkpoint selection, and the 18-run seed matrix. The dedicated GitHub Actions workflow runs rustfmt, Clippy, all-target tests, and the release diagnostic with an artifact. No local Rust toolchain is available in this environment. GitHub workflow-run lookup for the latest workflow commit returned no runs; therefore formatting, compilation, tests, and the training diagnostic are **PENDING / NOT VERIFIED**. Do not mark this work complete until CI and the artifact are inspected.
 - **Commits:** protocol `f88883b34e4446fc36e0fccdf9571c9dfa9a619f`; experiment `9b7ca4a7974da47d6bf7132752b2bccffce99825`; workflow `ac1fe067eaef1b77dc5f91c7535f631870e3165c`; workflow lint step `97abc29bc08dd8cc57dea6deb37528f5df15647e`; README update follows.
 - **Next action:** obtain a workflow run for the latest branch commit, fix any format/lint/test issues, then inspect the uploaded report and evaluate all existing per-task split/initialization gates. Keep HEART-008 **NOT ACCEPTED / NOT PROMOTED** and final-test untouched.
+
+
+### HEART-008 training-budget diagnostic — aggregate reporting refinement — 2026-12-14
+
+- **Branch:** `experiments/heart-007-gru`; no main edits, merge, PR, promotion, or final-test access.
+- **Updated:** `experiments/heart-008/examples/training_budget_study.rs` now emits task means grouped by split (six initialization runs) and by initialization seed (three data splits), separately for the 30k and 45k checkpoint selections. Added unit tests for arithmetic aggregation and seed-index mapping.
+- **Protocol sync:** `TRAINING_BUDGET_STUDY.md` now names the summary record types emitted by the executable.
+- **Latest implementation commit:** `bc9a90e45ef20430447aab2c32f9014cd4281217`; protocol sync commit follows.
+- **Verification:** GitHub fetch-back confirms the source and protocol are persisted. This environment has no `cargo` or `rustfmt`; GitHub Actions run lookup for the implementation commit returned no workflow runs and commit status returned no checks. Therefore formatting, compilation, tests, and the 18-run experiment remain **PENDING / NOT VERIFIED**. Do not claim CI success or interpret model metrics until the workflow artifact exists.
+- **Next:** obtain CI execution for the branch workflow, fix any compiler/lint/test errors, inspect the complete artifact, and preserve HEART-008 **NOT ACCEPTED / NOT PROMOTED** unless every preregistered gate passes. Final-test stays untouched.

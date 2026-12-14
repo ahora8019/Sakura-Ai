@@ -465,8 +465,15 @@ impl CorpusManifest {
                         return Err(CorpusManifestError::PartitionFileMissing);
                     }
                 }
+                partition_hasher.update(&line);
                 let record: CorpusTextRecord = serde_json::from_slice(&line)
                     .map_err(|_| CorpusManifestError::InvalidRecord)?;
+                total_text_bytes = total_text_bytes
+                    .checked_add(record.text.len())
+                    .ok_or(CorpusManifestError::NearDuplicateAuditLimitExceeded)?;
+                if total_text_bytes > options.max_total_text_bytes {
+                    return Err(CorpusManifestError::NearDuplicateAuditLimitExceeded);
+                }
                 group_ids.insert(record.id.clone(), record.group_id);
                 records.push(NearDuplicateRecord {
                     id: record.id,

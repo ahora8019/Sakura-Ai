@@ -493,3 +493,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **TDD note:** The dedicated test file was committed before the implementation module. No local Cargo toolchain is available in this environment, so RED/GREEN execution and runtime behavior are not independently observed here; GitHub Actions is the required verification gate.
 - **Safety boundary:** This detector is not wired into manifest admission, does not assign group IDs, does not delete records, and does not approve any corpus. F3 remains open pending CI, held-out calibration, fail-closed admission integration, and a representative rights-cleared corpus.
 - **CI:** Awaiting the first full Rust CI run for the combined implementation and test revision. Do not mark TOKENIZER-009 complete until the workflow is green and the remaining governance gates are met.
+
+
+### TOKENIZER-009 initial implementation verification
+- **Final tested source revision:** `a29bd965ef23ae9d05f9129d19a0773ea1fad7ab`.
+- **CI:** Rust CI run #1248 (`49406715151`) passed Format, Clippy, full workspace tests, and tokenizer evaluation smoke.
+- **Dedicated detector suite:** 10/10 passed. The labeled synthetic fixture asserts precision 1.00, recall 1.00, and false-positive rate 0.00. This is only a tiny constructed smoke fixture, not a representative performance estimate or calibration result.
+- **Test-driven corrections:** Earlier CI exposed one formatting-only failure, then a test assertion that assumed the wrong lexical pair order for `arabic-kaf`. The test now checks the deterministic sorted ID order and uses a longer varied Persian fixture; the final run passed.
+- **Unicode implementation pin:** The exact `unicode-normalization` dependency version observed in CI (`0.1.26`) is now pinned in `crates/sakura-core/Cargo.toml` to stabilize the comparison normalization implementation.
+- **Post-verification docs:** `docs/TOKENIZER_NEAR_DUPLICATE_POLICY.md`, `docs/NEAR_DUPLICATE_EVALUATION.md`, and `docs/ROADMAP.md` record the smoke evidence and remaining gates. Later documentation/dependency-pin commits are not yet covered by a new CI run; the code revision tested above is unchanged except for the exact dependency pin.
+- **Still open:** representative human-labeled development/held-out fixtures, robust false-negative analysis, target-scale performance and peak-memory benchmarks, persisted review workflow, fail-closed admission integration, and evaluation on a representative rights-cleared corpus. No corpus has been admitted or approved by this detector.

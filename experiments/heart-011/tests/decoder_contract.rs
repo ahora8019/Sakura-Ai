@@ -940,7 +940,6 @@ fn decoder_trainer_rejects_invalid_sequences_without_advancing_optimizer() {
     assert_eq!(trainer.step(), 0);
 }
 
-
 #[test]
 fn decoder_model_exposes_exact_trainable_parameter_count() {
     let model = DecoderModel::new(1, DecoderConfig::default()).unwrap();

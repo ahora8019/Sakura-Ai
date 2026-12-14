@@ -1544,3 +1544,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Reason:** The original documentation branch is behind the active GRU line and its PR also changes the shared worklog. The roadmap is now carried on a branch based on the active GRU head, avoiding a stale-history merge.
 - **Verification:** Roadmap fetched from the new branch after commit. No source code or runtime behavior changed.
 - **Next:** Keep PR #2 as the single review surface for the roadmap and ADR-0004; close the superseded documentation-only PR #1.
+
+
+### INT-001 — First shared contract implementation — 2026-12-14
+
+- **Status:** Initial implementation committed; CI verification pending.
+- **Files added:** `crates/sakura-core/src/integration.rs` and `crates/sakura-core/tests/integration_contract.rs`.
+- **Core exports:** Added `integration` module and public re-exports from `sakura-core`.
+- **Contracts implemented:** Contract version range checks; validated component IDs; request/response envelopes; request/session/trace correlation; parent-child request propagation; bounded typed error categories; six-dimensional resource budgets; cooperative cancellation token; action-bound confirmation; optional execution provenance.
+- **Budget invariant:** Child budgets are rejected if any dimension exceeds the parent. Missing limits are not represented as unlimited; every request must carry all six explicit limits.
+- **TDD sequence:** Added the contract integration test suite before the implementation commit. The repository workflow did not run on this branch because its branch filters excluded integration branches and PRs targeting the active GRU line. Updated CI filters to run on `integration/**` pushes and PRs targeting `experiments/heart-007-gru`.
+- **Compatibility:** No existing model backend, tokenizer experiment, worker request, training code, or governance module was changed. No new dependency was added.
+- **Verification caveat:** No local Rust toolchain execution is available through the GitHub connector. Wait for the newly enabled GitHub Actions run; do not mark INT-001 accepted until formatting, Clippy, tests, and review pass.
+- **Next:** Resolve CI findings, then add deterministic deadline admission/cancellation checks and a minimal adapter conformance test before INT-001 acceptance.

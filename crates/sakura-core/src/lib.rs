@@ -324,13 +324,28 @@ pub enum AgentError {
     InvalidAgentIdentity,
     AgentIdentityMismatch,
     EmptyPlan,
-    PlanTooLarge { limit: usize, actual: usize },
+    PlanTooLarge {
+        limit: usize,
+        actual: usize,
+    },
     EmptyTaskId,
-    DuplicateTaskId { id: String },
-    ZeroStepBudget { id: String },
-    MissingDependency { task_id: String, dependency_id: String },
-    SelfDependency { id: String },
-    DuplicateDependency { task_id: String, dependency_id: String },
+    DuplicateTaskId {
+        id: String,
+    },
+    ZeroStepBudget {
+        id: String,
+    },
+    MissingDependency {
+        task_id: String,
+        dependency_id: String,
+    },
+    SelfDependency {
+        id: String,
+    },
+    DuplicateDependency {
+        task_id: String,
+        dependency_id: String,
+    },
     DependencyCycle,
     Scheduler(SchedulerError),
 }
@@ -445,10 +460,13 @@ impl AgentExecutor {
     ) -> Result<(), AgentError> {
         use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-        let step_ids: BTreeSet<&str> = plan.steps.iter().map(|step| step.task_id.as_str()).collect();
+        let step_ids: BTreeSet<&str> = plan
+            .steps
+            .iter()
+            .map(|step| step.task_id.as_str())
+            .collect();
         let mut edges = BTreeSet::new();
-        let mut indegree: BTreeMap<&str, usize> =
-            step_ids.iter().map(|id| (*id, 0)).collect();
+        let mut indegree: BTreeMap<&str, usize> = step_ids.iter().map(|id| (*id, 0)).collect();
         let mut outgoing: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
 
         for edge in dependencies {
@@ -475,7 +493,9 @@ impl AgentExecutor {
                     dependency_id: edge.depends_on.clone(),
                 });
             }
-            *indegree.get_mut(edge.step_id.as_str()).expect("validated step") += 1;
+            *indegree
+                .get_mut(edge.step_id.as_str())
+                .expect("validated step") += 1;
             outgoing
                 .entry(edge.depends_on.as_str())
                 .or_default()

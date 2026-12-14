@@ -480,3 +480,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - Proposed detector: character 5-gram sets, deterministic 64-component MinHash/16x4 LSH candidate generation, exact Jaccard verification at a provisional 0.90 threshold, and mandatory human review.
 - Short records under 40 Unicode scalar values are excluded from automatic classification. Resource caps fail closed; unresolved pairs block admission. No automatic deletion or transitive clustering.
 - Product Owner approval, labeled-fixture calibration, false-positive/false-negative evaluation, implementation, and CI remain pending. The draft must not be treated as an active corpus gate.
+
+### TOKENIZER-009 implementation — review-only near-duplicate detector
+- **Product Owner decision:** The near-duplicate policy and intended review-only use were approved in this conversation.
+- **Branch:** `foundation/architecture-v0.1`; `main`, Research branches, and protected paths were not modified.
+- **Implementation added:** `crates/sakura-core/src/near_duplicate.rs`; exported the API from `sakura-core`; added `unicode-normalization = "0.1"` to the core crate.
+- **Algorithm:** Comparison-only NFC normalization, Unicode lowercase mapping, whitespace-run collapse, unique character 5-gram sets, deterministic SHA-256-based 64-component MinHash with fixed seed/domain, 16 bands x 4 rows, deterministic candidate deduplication, and exact Jaccard verification at >= 0.90.
+- **Preservation policy:** Source text is never rewritten. Punctuation, diacritics, ZWNJ, and Arabic/Persian Yeh/Kaf distinctions are not stripped or transliterated. Records under 40 Unicode scalar values are excluded from automatic classification.
+- **Resource safety:** Explicit per-record byte, per-record shingle, candidate-pair, and index-entry limits; all overflows fail closed with stable typed error codes. Candidate pairs and report ordering are deterministic.
+- **Human review:** Each returned pair starts as `Unresolved`; API supports `ConfirmedRelated` and `Distinct` decisions. The report stores record IDs, exact Jaccard numerator/denominator, method/version, and review state only; it does not retain or log source text.
+- **Tests authored:** bilingual positive copy edits; canonical Unicode/whitespace equivalence; ZWNJ/diacritic/Arabic-Kaf contrasts; short-record exclusion; deterministic ordering; review state; duplicate/invalid inputs; record/shingle/candidate/index limits; labeled Persian/English precision/recall fixture with unrelated shared-template negatives.
+- **TDD note:** The dedicated test file was committed before the implementation module. No local Cargo toolchain is available in this environment, so RED/GREEN execution and runtime behavior are not independently observed here; GitHub Actions is the required verification gate.
+- **Safety boundary:** This detector is not wired into manifest admission, does not assign group IDs, does not delete records, and does not approve any corpus. F3 remains open pending CI, held-out calibration, fail-closed admission integration, and a representative rights-cleared corpus.
+- **CI:** Awaiting the first full Rust CI run for the combined implementation and test revision. Do not mark TOKENIZER-009 complete until the workflow is green and the remaining governance gates are met.

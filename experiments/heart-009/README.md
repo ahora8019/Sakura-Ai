@@ -60,7 +60,7 @@ Implemented in `src/lib.rs` with no external dependencies:
 - Typed errors for invalid configuration, malformed models, unknown IDs, invalid UTF-8, and size limits.
 - Loader regression coverage for per-token and aggregate vocabulary byte caps, excessive merge counts, invalid base vocabulary size, and trailing serialized bytes.
 
-**Verified:** Dedicated GitHub Actions run #35 (commit `9b07c2a82d5a10d24ef33dc2ed780b112a822aba`) passed rustfmt, Clippy with warnings denied, all 18 integration tests, and the release benchmark. Root Rust CI run #861 for the same code state passed formatting, Clippy, and the full repository test suite.
+**Last verified baseline:** Dedicated GitHub Actions run #38 (run ID `49198889133`, commit `c7b6c0bead8d232dbca58b6e64195be5898c8773`) passed rustfmt, Clippy with warnings denied, 14 integration tests, and the release benchmark. Root Rust CI run #865 (run ID `49198889075`) passed formatting, Clippy, and the full repository test suite. Three additional adversarial loader tests and a larger deterministic-training regression have since been added; the current 17-test state is awaiting CI and is not yet verified.
 
 **Benchmark on GitHub runner (diagnostic, not mobile performance):** the 320-token mixed-script fixture measured 28.33 MiB/s encode and 577.22 MiB/s decode. The 775-token synthetic fixture measured 10.54 MiB/s with the priority encoder versus 4.69 MiB/s with the rank-scan reference (2.25x per-call speedup). Training the synthetic fixture took 53.29 ms. Benchmark values vary with runner load.
 

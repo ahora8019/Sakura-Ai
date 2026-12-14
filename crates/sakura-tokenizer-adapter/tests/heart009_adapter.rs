@@ -50,7 +50,7 @@ fn merged_bpe_artifact_is_not_compatible_with_heart011_byte_vocabulary() {
 #[test]
 fn adapter_rejects_corrupted_artifact_bytes() {
     let (input, context, output) = limits();
-    let mut adapter = Heart009TokenizerAdapter::byte_only(input, context, output)
+    let adapter = Heart009TokenizerAdapter::byte_only(input, context, output
         .expect("create byte-only tokenizer");
     let mut corrupt = adapter.artifact_bytes().to_vec();
     corrupt[0] ^= 0xff;

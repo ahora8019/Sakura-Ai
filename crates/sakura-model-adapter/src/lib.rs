@@ -7,7 +7,9 @@ use heart011_transformer::DecoderConfig;
 use heart011_transformer::DecoderModel;
 use heart011_transformer::ModelError as Heart011Error;
 use heart011_transformer::BYTE_VOCAB_SIZE;
+use sakura_core::sha256_hex;
 use sakura_core::ModelBackend;
+use sakura_core::VerifiedModelPackage;
 use sakura_core::ModelDescriptor;
 use sakura_core::ModelError;
 
@@ -47,6 +49,29 @@ impl Heart011ModelAdapter {
     /// Serialize the current parameters in the versioned HEART-011 checkpoint format.
     pub fn checkpoint_bytes(&self) -> Result<Vec<u8>, Heart011Error> {
         self.model.to_checkpoint_bytes()
+    }
+
+    /// Load only bytes matching a Core-verified package and this adapter's format.
+    pub fn from_verified_checkpoint_bytes(
+        bytes: &[u8],
+        package: &VerifiedModelPackage,
+    ) -> Result<Self, Heart011Error> {
+        let manifest = package.manifest();
+        if sha256_hex(bytes) != package.checkpoint_sha256()
+            || manifest.checkpoint_format != "SKH01101"
+            || manifest.model_id != "heart011.transformer"
+            || manifest.model_version != "0.1.0"
+            || manifest.vocabulary_size != BYTE_VOCAB_SIZE as u32
+        {
+            return Err(Heart011Error::InvalidCheckpoint);
+        }
+
+        let adapter = Self::from_checkpoint_bytes(bytes)?;
+        let descriptor = adapter.descriptor();
+        if descriptor.max_context_tokens != manifest.max_context_tokens {
+            return Err(Heart011Error::InvalidCheckpoint);
+        }
+        Ok(adapter)
     }
 }
 

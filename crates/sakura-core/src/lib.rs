@@ -42,13 +42,13 @@ pub use process_worker::ProcessWorker;
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};
 pub use scheduler::{Scheduler, SchedulerError};
 pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
-pub use tokenizer_eval::{
-    TokenizerEvaluationError, TokenizerEvaluationMetrics, TokenizerEvaluationReport,
-    TokenizerEvaluationSample,
-};
 pub use tokenizer::{
     ModelTokenContract, TokenizerBackend, TokenizerBinding, TokenizerDescriptor, TokenizerError,
     TokenizerRunner,
+};
+pub use tokenizer_eval::{
+    TokenizerEvaluationError, TokenizerEvaluationMetrics, TokenizerEvaluationReport,
+    TokenizerEvaluationSample,
 };
 
 /// The action the runtime should take after policy evaluation.

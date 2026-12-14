@@ -382,7 +382,6 @@ impl CorpusManifest {
     }
 }
 
-
 /// Resource limits for content-level corpus auditing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CorpusAuditOptions {

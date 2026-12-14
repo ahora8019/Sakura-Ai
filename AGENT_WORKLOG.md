@@ -1942,3 +1942,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Code review finding:** a parallel implementation added a second `DecoderForwardCache` and a second `DecoderTrainer` using flattened parameter vectors, while the active implementation already had an optional cache and per-parameter-group AdamW states. Keeping both created duplicate type/function definitions.
 - **Correction:** removed the duplicate flattened-vector cache/trainer block and retained one implementation: the shared `DecoderModel::forward_internal` cache plus per-parameter-group AdamW trainer with cloned-state transactional commit. The public trainer API remains compatible with the new contract tests.
 - **Next:** format, Clippy, and run all 30 HEART-011 contract tests; the tiny-corpus loss-reduction test is the critical acceptance gate.
+
+
+### HEART-011 — trainer integration CI formatting follow-up — 2026-12-15
+
+- **CI finding:** the latest trainer implementation (`759fae5`) reached rustfmt but failed on formatting-only differences in `forward_internal`, cache/optimizer section separators, and AdamW update wrapping. Clippy and tests were skipped.
+- **Correction:** matched stable rustfmt output in the current forward-cache/per-parameter optimizer implementation; also removed the extra test separator.
+- **Architecture note:** the current trainer uses one AdamW state per parameter group and applies updates transactionally by updating cloned model/optimizer state before committing both.
+- **Verification:** rerun dedicated CI; 30 contract tests, including tiny-corpus loss reduction, remain the acceptance gate.

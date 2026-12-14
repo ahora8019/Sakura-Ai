@@ -32,7 +32,7 @@ fn evaluation_reports_byte_baseline_bpe_reduction_and_language_groups() {
     assert_eq!(report.overall.sample_count, 3);
     assert_eq!(
         report.overall.input_bytes,
-        samples.iter().map(|sample| sample.text.len()).sum()
+        samples.iter().map(|sample| sample.text.len()).sum::<usize>()
     );
     assert_eq!(
         report.overall.byte_baseline_tokens,

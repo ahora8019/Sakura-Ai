@@ -185,4 +185,4 @@ The corpus admission gates and reproducible benchmark procedure are documented i
 - [ ] Add fail-closed corpus-admission integration; detector output alone must never admit a dataset.
 - [ ] Verify on a representative, approved rights-cleared corpus.
 
-**Implementation:** [TOKENIZER_NEAR_DUPLICATE_POLICY.md](TOKENIZER_NEAR_DUPLICATE_POLICY.md). The current implementation is a review-only prototype. Synthetic fixtures are not a representative corpus, and no dataset is approved by detector output. CI verification is pending.
+**Implementation:** [TOKENIZER_NEAR_DUPLICATE_POLICY.md](TOKENIZER_NEAR_DUPLICATE_POLICY.md). Evaluation gates: [NEAR_DUPLICATE_EVALUATION.md](NEAR_DUPLICATE_EVALUATION.md). The current implementation is a review-only prototype. Synthetic fixtures are not a representative corpus, and no dataset is approved by detector output. CI verification is pending.

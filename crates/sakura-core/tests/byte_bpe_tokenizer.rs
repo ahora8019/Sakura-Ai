@@ -191,7 +191,7 @@ fn vocabulary_artifact_rejects_unsupported_text_policy() {
         .expect("JSON artifact")
         .replace("\"normalization\":\"none\"", "\"normalization\":\"nfc\"");
 
-    assert!(modified.contains("\\"normalization\\":\\"nfc\\""));
+    assert!(modified.contains(r#""normalization":"nfc""#));
     assert!(matches!(
         ByteBpeTokenizer::from_artifact_bytes(modified.as_bytes()),
         Err(TokenizerError::InvalidArtifact)

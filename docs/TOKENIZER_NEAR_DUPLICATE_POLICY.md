@@ -1,6 +1,6 @@
 # Near-duplicate corpus audit policy (draft)
 
-**Status:** Design proposal only. Not implemented, not calibrated, and not an admission result. No external corpus is approved by this document.
+**Status:** Product Owner approved for implementation. The detector is implemented as a review-only prototype; calibration, CI verification, corpus-admission integration, and representative-corpus evaluation remain pending. No external corpus is approved by this document.
 
 ## Goal
 
@@ -80,12 +80,12 @@ Report precision, recall, false-positive rate, and false-negative examples again
 
 ## Acceptance gates before implementation is enabled
 
-1. Product Owner approves this policy and the exact intended use.
-2. A deterministic, versioned normalization and shingle implementation is specified.
-3. Candidate-generation recall and verification precision are measured on a reviewed fixture.
-4. Resource limits and fail-closed behavior are covered by tests.
-5. The report format and human-review workflow are implemented.
+1. [x] Product Owner approves this policy and the exact intended use.
+2. [x] A deterministic, versioned normalization and shingle implementation is specified.
+3. Candidate-generation recall and verification precision are measured on a reviewed fixture. (Fixture authored; CI measurement pending.)
+4. Resource limits and fail-closed behavior are covered by tests. (Tests authored; CI verification pending.)
+5. The report format and human-review workflow are implemented. (Prototype API implemented; CI verification pending.)
 6. CI passes Format, Clippy, workspace tests, and dedicated near-duplicate tests.
 7. Only then may a representative, rights-cleared corpus be evaluated.
 
-Until all gates are satisfied, manifests must continue to record the near-duplicate method as not run or as the already-declared external review method. This draft must not be used to claim that any corpus passed near-duplicate screening.
+Until all gates are satisfied, manifests must continue to record the near-duplicate method as not run or as the already-declared external review method. The prototype report must not be used to claim that any corpus passed near-duplicate screening.

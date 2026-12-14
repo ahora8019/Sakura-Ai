@@ -160,7 +160,7 @@ impl BpeTokenizer {
             let new_id =
                 u32::try_from(token_bytes.len()).map_err(|_| TokenizerError::ModelTooLarge)?;
             for sequence in &mut sequences {
-                *sequence = merge_sequence(sequence, pair, new_id);
+                merge_sequence_in_place(sequence, pair, new_id);
             }
             merges.push(pair);
             token_bytes.push(merged);
@@ -188,7 +188,7 @@ impl BpeTokenizer {
             for (rank, pair) in self.merges.iter().copied().enumerate() {
                 let merged_id = u32::try_from(BASE_VOCAB_SIZE + rank)
                     .map_err(|_| TokenizerError::ModelTooLarge)?;
-                sequence = merge_sequence(&sequence, pair, merged_id);
+                merge_sequence_in_place(&mut sequence, pair, merged_id);
             }
             return Ok(sequence);
         }
@@ -401,17 +401,22 @@ fn push_candidate(
     }
 }
 
-fn merge_sequence(sequence: &[u32], pair: (u32, u32), merged_id: u32) -> Vec<u32> {
-    let mut output = Vec::with_capacity(sequence.len());
-    let mut index = 0;
-    while index < sequence.len() {
-        if index + 1 < sequence.len() && (sequence[index], sequence[index + 1]) == pair {
-            output.push(merged_id);
-            index += 2;
+fn merge_sequence_in_place(sequence: &mut Vec<u32>, pair: (u32, u32), merged_id: u32) {
+    let mut read = 0usize;
+    let mut write = 0usize;
+    let original_len = sequence.len();
+
+    while read < original_len {
+        if read + 1 < original_len && (sequence[read], sequence[read + 1]) == pair {
+            sequence[write] = merged_id;
+            read += 2;
         } else {
-            output.push(sequence[index]);
-            index += 1;
+            let token_id = sequence[read];
+            sequence[write] = token_id;
+            read += 1;
         }
+        write += 1;
     }
-    output
+
+    sequence.truncate(write);
 }

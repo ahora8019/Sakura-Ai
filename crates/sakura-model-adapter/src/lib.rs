@@ -10,8 +10,8 @@ use heart011_transformer::BYTE_VOCAB_SIZE;
 use sakura_core::sha256_hex;
 use sakura_core::ModelBackend;
 use sakura_core::ModelDescriptor;
-use sakura_core::VerifiedModelPackage;
 use sakura_core::ModelError;
+use sakura_core::VerifiedModelPackage;
 
 /// Adapter around the isolated HEART-011 decoder-only Transformer prototype.
 pub struct Heart011ModelAdapter {

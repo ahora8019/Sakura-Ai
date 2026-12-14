@@ -500,10 +500,18 @@ fn feed_forward_backward_matches_finite_differences() {
 
 #[test]
 fn feed_forward_backward_rejects_invalid_shapes_and_values() {
-    use heart011_transformer::feed_forward_backward;
+    use heart011_transformer::{feed_forward_backward, FeedForwardConfig};
 
     assert_eq!(
-        feed_forward_backward(&[], &[1.0], &[0.0], &[1.0], &[0.0], &[vec![1.0]], 1, 1),
+        feed_forward_backward(
+            &[],
+            &[1.0],
+            &[0.0],
+            &[1.0],
+            &[0.0],
+            &[vec![1.0]],
+            FeedForwardConfig { hidden_size: 1, ffn_size: 1 }
+        ),
         Err(ModelError::EmptyInput)
     );
     assert_eq!(

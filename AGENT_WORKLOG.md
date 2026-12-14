@@ -325,3 +325,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Prior milestone verification:** Tokenizer/Core contract and ProcessWorker correction passed CI run 49196374303 (Rust CI, conclusion success) on 9fbaba8ac513c3d009e3b37cdb0aed63ce76f0f4. The new BPE commits have not yet received a confirmed green CI run.
 - **Latest code commit:** 087bc4910fd4469ea884518657498cc051de0bfb.
 - **Next:** Add stable vocabulary artifact serialization and reload tests before considering corpus training.
+
+### SAKURA-CORE-TOKENIZER-003 — Versioned BPE artifact persistence
+- **Status:** Implemented; final CI verification pending.
+- **Branch:** foundation/architecture-v0.1.
+- **Files updated:** crates/sakura-core/src/byte_bpe.rs, crates/sakura-core/src/tokenizer.rs, crates/sakura-core/tests/byte_bpe_tokenizer.rs, docs/ARCHITECTURE.md, docs/ROADMAP.md.
+- **Artifact API:** to_artifact_bytes() writes a schema-v1 JSON envelope; from_artifact_bytes() validates and reconstructs the tokenizer.
+- **Integrity/validation:** SHA-256 over the serialized payload; strict unknown-field rejection; schema/id/version checks; 16 MiB artifact limit; 65,536 vocabulary limit; positive resource limits; ordered merge-reference validation; checked expansion lengths bounded by max_output_bytes.
+- **Stability:** Persisted merge order and vocabulary fingerprint reconstruct the same token IDs and model binding after reload. Tests cover round-trip multilingual encode/decode, modified payload, unknown schema, and trailing data.
+- **Security note:** SHA-256 checksum detects accidental corruption, not malicious tampering by an actor able to rewrite both payload and checksum; no publisher signature/authentication is claimed.
+- **TDD:** Three persistence regression tests were committed before implementation (b8643f69c548f13e4ec5a307defd1dd34f825c0e).
+- **Resource guard:** Training now caps vocabulary at 65,536 and skips merges whose expanded token would exceed max_output_bytes, ensuring a tokenizer cannot produce an artifact rejected by its own loader.
+- **Prior CI:** BPE prototype CI run 49196827636 passed Format, Clippy, and all workspace tests (7 BPE tests). Persistence changes require a fresh CI pass.
+- **Next:** Verify current branch CI; then move to normalization/pre-tokenization/special-token policy and corpus evaluation. Do not mark F3 complete.

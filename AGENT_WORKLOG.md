@@ -1788,3 +1788,9 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **Code review finding:** after simplifying the test objective helper, two multiline parameter-gradient calls still passed the removed hidden/FFN width arguments. Updated those call sites to the helper's six-argument signature; numerical fixture unchanged.
 - **Verification:** dedicated CI is required to confirm formatting, Clippy, and all 23 tests.
+
+
+### HEART-011 — feed-forward finite-difference formatting follow-up — 2026-12-15
+
+- **CI finding:** dedicated run #60 (run ID `49402449681`) stopped at rustfmt on one wrapped `loss_plus` objective call; the paired `loss_minus` call already matched the formatter. No Clippy/tests ran.
+- **Correction:** matched the formatter's compact assignment layout; no logic changed.

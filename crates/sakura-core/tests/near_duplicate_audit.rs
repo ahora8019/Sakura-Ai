@@ -1,0 +1,199 @@
+use sakura_core::{
+    detect_near_duplicates, NearDuplicateConfig, NearDuplicateError, NearDuplicateRecord,
+    ReviewOutcome,
+};
+
+fn record(id: &str, text: &str) -> NearDuplicateRecord {
+    NearDuplicateRecord {
+        id: id.to_owned(),
+        text: text.to_owned(),
+    }
+}
+
+fn config() -> NearDuplicateConfig {
+    NearDuplicateConfig {
+        max_record_bytes: 4096,
+        max_shingles_per_record: 4096,
+        max_candidate_pairs: 128,
+        max_index_entries: 4096,
+    }
+}
+
+fn long_seed() -> String {
+    "Sakura AI builds reliable local intelligence systems with deterministic Rust components. ".repeat(3)
+}
+
+#[test]
+fn detects_high_similarity_persian_and_english_copy_edits() {
+    let english = long_seed();
+    let edited_english = english.replace("reliable", "robust");
+    let persian = "ساکورا یک سامانه هوش مصنوعی محلی است که با اجزای قطعی و قابل اعتماد ساخته می‌شود. ".repeat(3);
+    let edited_persian = persian.replace("قابل اعتماد", "پایدار");
+
+    let report = detect_near_duplicates(
+        &[
+            record("en-a", &english),
+            record("en-b", &edited_english),
+            record("fa-a", &persian),
+            record("fa-b", &edited_persian),
+        ],
+        &config(),
+    )
+    .unwrap();
+
+    assert!(report.pairs.iter().any(|pair| {
+        pair.left_id == "en-a" && pair.right_id == "en-b" && pair.similarity() >= 0.90
+    }));
+    assert!(report.pairs.iter().any(|pair| {
+        pair.left_id == "fa-a" && pair.right_id == "fa-b" && pair.similarity() >= 0.90
+    }));
+    assert!(report.pairs.iter().all(|pair| pair.review == ReviewOutcome::Unresolved));
+}
+
+#[test]
+fn normalization_collapses_whitespace_and_unicode_canonical_forms_only() {
+    let composed = format!("{}{}", "é".repeat(45), " shared wording");
+    let decomposed = format!("{}{}", "e\u{301}".repeat(45), "   shared   wording");
+    let report = detect_near_duplicates(
+        &[record("a", &composed), record("b", &decomposed)],
+        &config(),
+    )
+    .unwrap();
+    assert_eq!(report.pairs.len(), 1);
+    assert_eq!(report.pairs[0].similarity(), 1.0);
+}
+
+#[test]
+fn preserves_zwnj_diacritics_and_persian_arabic_letter_distinctions() {
+    let base = "این متن آزمایشی برای بررسی تفاوت‌های نوشتاری فارسی و عربی است. ".repeat(2);
+    let zwnj_variant = base.replace("تفاوت‌های", "تفاوت های");
+    let diacritic_variant = base.replace("متن", "مَتن");
+    let arabic_kaf_variant = base.replace('ک', "ك");
+
+    let report = detect_near_duplicates(
+        &[
+            record("base", &base),
+            record("zwnj", &zwnj_variant),
+            record("diacritic", &diacritic_variant),
+            record("arabic-kaf", &arabic_kaf_variant),
+        ],
+        &config(),
+    )
+    .unwrap();
+
+    assert!(report.pairs.iter().any(|pair| pair.left_id == "base" && pair.right_id == "zwnj"));
+    assert!(report.pairs.iter().any(|pair| pair.left_id == "base" && pair.right_id == "diacritic"));
+    assert!(report.pairs.iter().any(|pair| pair.left_id == "base" && pair.right_id == "arabic-kaf"));
+}
+
+#[test]
+fn short_records_are_excluded_from_automatic_classification() {
+    let report = detect_near_duplicates(
+        &[record("short-a", "سلام دنیا"), record("short-b", "سلام دنیا!")],
+        &config(),
+    )
+    .unwrap();
+    assert!(report.pairs.is_empty());
+    assert_eq!(report.excluded_short_records, vec!["short-a", "short-b"]);
+}
+
+#[test]
+fn candidate_generation_and_pair_order_are_deterministic() {
+    let text = long_seed();
+    let edited = text.replace("deterministic", "repeatable");
+    let input = [record("b", &edited), record("a", &text)];
+    let first = detect_near_duplicates(&input, &config()).unwrap();
+    let second = detect_near_duplicates(&input, &config()).unwrap();
+    assert_eq!(first, second);
+    assert_eq!(first.pairs[0].left_id, "a");
+    assert_eq!(first.pairs[0].right_id, "b");
+}
+
+#[test]
+fn human_review_updates_a_pair_without_copying_source_text() {
+    let text = long_seed();
+    let edited = text.replace("reliable", "robust");
+    let mut report = detect_near_duplicates(
+        &[record("a", &text), record("b", &edited)],
+        &config(),
+    )
+    .unwrap();
+
+    assert!(report.has_unresolved_reviews());
+    report
+        .set_review("a", "b", ReviewOutcome::ConfirmedRelated)
+        .unwrap();
+    assert!(!report.has_unresolved_reviews());
+    assert_eq!(report.pairs[0].review, ReviewOutcome::ConfirmedRelated);
+    assert!(!format!("{report:?}").contains("Sakura AI"));
+}
+
+#[test]
+fn rejects_duplicate_ids_empty_records_and_resource_limit_overflow() {
+    assert_eq!(
+        detect_near_duplicates(&[record("same", &long_seed()), record("same", &long_seed())], &config())
+            .unwrap_err(),
+        NearDuplicateError::DuplicateRecordId
+    );
+    assert_eq!(
+        detect_near_duplicates(&[record(" ", &long_seed())], &config()).unwrap_err(),
+        NearDuplicateError::InvalidRecord
+    );
+    assert_eq!(
+        detect_near_duplicates(&[record("large", &"x".repeat(5000))], &config()).unwrap_err(),
+        NearDuplicateError::RecordTooLarge
+    );
+
+    let mut tiny = config();
+    tiny.max_shingles_per_record = 4;
+    assert_eq!(
+        detect_near_duplicates(&[record("many-shingles", &long_seed())], &tiny).unwrap_err(),
+        NearDuplicateError::ShingleLimitExceeded
+    );
+}
+
+#[test]
+fn candidate_and_index_limits_fail_closed() {
+    let first = long_seed();
+    let second = first.replace("reliable", "robust");
+    let third = first.replace("deterministic", "repeatable");
+    let mut tiny_candidates = config();
+    tiny_candidates.max_candidate_pairs = 0;
+    assert_eq!(
+        detect_near_duplicates(
+            &[record("a", &first), record("b", &second), record("c", &third)],
+            &tiny_candidates,
+        )
+        .unwrap_err(),
+        NearDuplicateError::InvalidConfig
+    );
+
+    let mut tiny_index = config();
+    tiny_index.max_index_entries = 1;
+    assert_eq!(
+        detect_near_duplicates(&[record("a", &first)], &tiny_index).unwrap_err(),
+        NearDuplicateError::IndexLimitExceeded
+    );
+}
+
+#[test]
+fn rejects_invalid_review_targets_and_keeps_distinct_outcome_explicit() {
+    let text = long_seed();
+    let edited = text.replace("reliable", "robust");
+    let mut report = detect_near_duplicates(
+        &[record("a", &text), record("b", &edited)],
+        &config(),
+    )
+    .unwrap();
+
+    assert_eq!(
+        report
+            .set_review("missing", "b", ReviewOutcome::Distinct)
+            .unwrap_err(),
+        NearDuplicateError::UnknownPair
+    );
+    report
+        .set_review("a", "b", ReviewOutcome::Distinct)
+        .unwrap();
+    assert_eq!(report.pairs[0].review, ReviewOutcome::Distinct);
+}

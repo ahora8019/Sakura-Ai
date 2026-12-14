@@ -153,3 +153,18 @@ The corpus admission gates and reproducible benchmark procedure are documented i
 - [ ] Add signature/authenticity verification for approvals if the governance process adopts a trusted signing mechanism.
 
 **Evidence:** Rust CI run #960 passed Format, Clippy, workspace tests, and tokenizer evaluation smoke harness. The new `corpus_manifest_validation` suite passed 13/13 tests. This is structural and integrity validation, not legal verification or a near-duplicate audit.
+
+
+## SAKURA-CORE-TOKENIZER-008 — Content-derived corpus audit
+
+- [x] Stream strict JSONL records with configurable per-record byte limits.
+- [x] Derive per-partition record counts and per-language record/UTF-8 byte totals from actual content.
+- [x] Verify manifest and partition checksums before content inspection.
+- [x] Reject duplicate record IDs and exact duplicate text across all partitions.
+- [x] Reject group IDs that cross train/validation/test boundaries.
+- [x] Bound audit index growth with an explicit maximum-record cap.
+- [ ] Add near-duplicate detection with a documented similarity policy and false-positive review.
+- [ ] Move large-corpus exact/group indexes to a disk-backed implementation if the configured in-memory cap is insufficient.
+- [ ] Verify on a representative, approved corpus; current synthetic test records are fixtures only.
+
+**Limitations:** Exact-text SHA-256 deduplication is not semantic or near-duplicate detection. Group isolation depends on trustworthy group IDs being supplied by an authoritative preprocessing/provenance process. The in-memory audit is bounded by the configured entry and record-size limits; exceeding the cap fails closed.

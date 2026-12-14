@@ -269,7 +269,8 @@ pub fn causal_attention_backward(
                 scores.push(dot / (head_dim as f64).sqrt());
             }
             let maximum = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-            let mut weights: Vec<f64> = scores.iter().map(|score| (score - maximum).exp()).collect();
+            let mut weights: Vec<f64> =
+                scores.iter().map(|score| (score - maximum).exp()).collect();
             let denominator: f64 = weights.iter().sum();
             for weight in &mut weights {
                 *weight /= denominator;
@@ -828,7 +829,6 @@ pub fn output_head_backward(
         Err(ModelError::InvalidLogits)
     }
 }
-
 
 /// Dimensions for token and positional embedding tables.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

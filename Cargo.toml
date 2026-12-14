@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/sakura-core"]
+members = ["crates/sakura-core", "crates/sakura-tokenizer-adapter"]
 resolver = "2"
 
 [workspace.package]

@@ -1755,3 +1755,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run #53 (run ID `49401811548`) passed rustfmt, then Clippy rejected `feed_forward_backward` for eight parameters (`too_many_arguments`). Contract tests were skipped.
 - **Correction:** grouped the hidden and FFN dimensions in a typed `FeedForwardConfig`, reducing the function's argument count without suppressing the lint. Updated call sites.
 - **Verification:** a fresh dedicated CI run must pass Clippy and all 23 release tests before FFN gradients are considered verified.
+
+
+### HEART-011 — feed-forward config test formatting correction — 2026-12-15
+
+- **CI finding:** dedicated run #54 (run ID `49401977662`) passed source formatting but stopped at rustfmt on three new `FeedForwardConfig` test literals and the chained unwrap layout. Clippy and tests were skipped.
+- **Correction:** matched stable rustfmt output in the test call sites; no assertions or logic changed.
+- **Next:** rerun the dedicated gate to validate Clippy and the full 23-test suite.

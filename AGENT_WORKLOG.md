@@ -462,3 +462,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 ### TOKENIZER-008 rustfmt chain layout
 - CI run #1161 confirmed the exact expected formatting for the chained map-entry initializer: line-break after `let language =`, then each chained call on its own indented line. Applied the formatter's precise diff.
+
+### TOKENIZER-008 test fixture compile correction
+- CI run #1163 passed formatting and progressed through Clippy compilation, then found the malformed-JSON fixture assigning a recomputed partition checksum through an immutable manifest binding.
+- Updated that fixture binding to `mut`; the mutation is required by the test's deliberate checksum refresh before asserting the invalid-record error. Production behavior is unchanged.

@@ -34,3 +34,6 @@ jobs:
 
       - name: Run tests
         run: cargo test --workspace
+
+      - name: Run tokenizer evaluation smoke harness
+        run: cargo run -p sakura-core --example tokenizer_eval

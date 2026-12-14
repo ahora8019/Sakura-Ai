@@ -13,13 +13,19 @@ impl TokenizerBackend for ByteTokenizer {
     }
 
     fn encode(&self, text: &str) -> Result<Vec<u32>, TokenizerError> {
-        Ok(text.as_bytes().iter().map(|byte| u32::from(*byte)).collect())
+        Ok(text
+            .as_bytes()
+            .iter()
+            .map(|byte| u32::from(*byte))
+            .collect())
     }
 
     fn decode(&self, token_ids: &[u32]) -> Result<String, TokenizerError> {
         let bytes = token_ids
             .iter()
-            .map(|id| u8::try_from(*id).map_err(|_| TokenizerError::InvalidTokenId { token_id: *id }))
+            .map(|id| {
+                u8::try_from(*id).map_err(|_| TokenizerError::InvalidTokenId { token_id: *id })
+            })
             .collect::<Result<Vec<_>, _>>()?;
         String::from_utf8(bytes).map_err(|_| TokenizerError::InvalidEncodedText)
     }
@@ -30,7 +36,7 @@ fn binding() -> TokenizerBinding {
 }
 
 fn tokenizer_descriptor() -> TokenizerDescriptor {
-    TokenizerDescriptor::new("test.byte", "1.0", 256, 64, 64, binding())
+    TokenizerDescriptor::new("test.byte", "1.0", 256, 64, 64, 64, binding())
 }
 
 fn model_contract() -> ModelTokenContract {
@@ -39,9 +45,12 @@ fn model_contract() -> ModelTokenContract {
 
 fn tokenizer() -> TokenizerRunner<ByteTokenizer> {
     TokenizerRunner::new(
-        ByteTokenizer { descriptor: tokenizer_descriptor() },
+        ByteTokenizer {
+            descriptor: tokenizer_descriptor(),
+        },
         &model_contract(),
-    ).expect("matching tokenizer and model")
+    )
+    .expect("matching tokenizer and model")
 }
 
 #[test]
@@ -63,7 +72,9 @@ fn contract_rejects_vocabulary_or_context_mismatch() {
         Some(TokenizerError::VocabularyMismatch)
     );
 
-    let backend = ByteTokenizer { descriptor: tokenizer_descriptor() };
+    let backend = ByteTokenizer {
+        descriptor: tokenizer_descriptor(),
+    };
     let short_context = ModelTokenContract::new(256, 32, binding());
     assert_eq!(
         TokenizerRunner::new(backend, &short_context).err(),
@@ -76,7 +87,9 @@ fn contract_rejects_vocabulary_or_context_mismatch() {
 
 #[test]
 fn contract_rejects_missing_or_different_tokenizer_identity() {
-    let backend = ByteTokenizer { descriptor: tokenizer_descriptor() };
+    let backend = ByteTokenizer {
+        descriptor: tokenizer_descriptor(),
+    };
     let other = TokenizerBinding::new("test.other", "2.0", "sha256:other");
     let model = ModelTokenContract::new(256, 64, other);
     assert_eq!(

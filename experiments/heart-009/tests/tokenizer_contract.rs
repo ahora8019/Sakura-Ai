@@ -48,6 +48,11 @@ fn training_is_deterministic_and_independent_of_corpus_order() {
 
     assert_eq!(first.to_bytes(), second.to_bytes());
     assert_eq!(first.to_bytes(), reordered.to_bytes());
+
+    let synthetic = "abc123xyz ".repeat(512);
+    let larger_first = BpeTokenizer::train(&[synthetic.as_str()], config(512)).expect("larger train");
+    let larger_second = BpeTokenizer::train(&[synthetic.as_str()], config(512)).expect("repeat larger train");
+    assert_eq!(larger_first.to_bytes(), larger_second.to_bytes());
 }
 
 #[test]

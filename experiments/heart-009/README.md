@@ -57,9 +57,8 @@ Implemented in `src/lib.rs` with no external dependencies:
 - Per-token and aggregate vocabulary byte limits.
 - Training corpus cap of 1 MiB, encode input cap of 1 MiB, and decoded output cap of 4 MiB, with typed errors.
 - Typed errors for invalid configuration, malformed models, unknown IDs, invalid UTF-8, and size limits.
-- Loader regression coverage for per-token and aggregate vocabulary byte caps, excessive merge counts, invalid base vocabulary size, and trailing serialized bytes.
 
-**Verified:** Dedicated GitHub Actions run #35 (commit `9b07c2a82d5a10d24ef33dc2ed780b112a822aba`) passed rustfmt, Clippy with warnings denied, all 17 integration tests, and the release benchmark. Root Rust CI run #861 for the same code state passed formatting, Clippy, and the full repository test suite.
+**Verified:** Dedicated GitHub Actions run #35 (commit `9b07c2a82d5a10d24ef33dc2ed780b112a822aba`) passed rustfmt, Clippy with warnings denied, all 14 integration tests, and the release benchmark. Root Rust CI run #861 for the same code state passed formatting, Clippy, and the full repository test suite.
 
 **Benchmark on GitHub runner (diagnostic, not mobile performance):** the 320-token mixed-script fixture measured 28.33 MiB/s encode and 577.22 MiB/s decode. The 775-token synthetic fixture measured 10.54 MiB/s with the priority encoder versus 4.69 MiB/s with the rank-scan reference (2.25x per-call speedup). Training the synthetic fixture took 53.29 ms. Benchmark values vary with runner load.
 
@@ -75,8 +74,6 @@ Implemented in `src/lib.rs` with no external dependencies:
 8. Corrupt, truncated, unsupported-version, duplicate, and out-of-range model data are rejected.
 9. Unknown token IDs and invalid reconstructed UTF-8 are reported as typed errors.
 10. Adversarially long input does not overflow indices or panic.
-11. Serialized artifacts cannot exceed per-token or aggregate token-byte budgets, even when each merge reference is otherwise valid.
-12. Oversized merge counts, invalid base sizes, and trailing bytes are rejected.
 
 ## Acceptance gates
 

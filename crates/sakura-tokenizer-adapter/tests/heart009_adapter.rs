@@ -14,6 +14,14 @@ fn byte_only_artifact_is_compatible_with_current_heart011_vocabulary() {
     let manifest = adapter.manifest();
     assert_eq!(manifest.vocabulary_size, 256);
     assert_eq!(manifest.preprocessing_profile, HEART009_BYTE_PROFILE);
+    assert_eq!(
+        manifest.artifact_sha256,
+        "c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c"
+    );
+    assert_eq!(
+        adapter.artifact_bytes(),
+        &[0x53, 0x4b, 0x42, 0x50, 0x45, 0x30, 0x30, 0x31, 1, 0, 0, 1, 0, 0, 0, 0]
+    );
 
     let runner = adapter.into_runner().expect("validate artifact");
     runner

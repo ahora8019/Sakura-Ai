@@ -3,7 +3,9 @@
 //! This adapter exposes the final sequence position as next-token logits. It
 //! does not add training, sampling, text generation, or language capability.
 
-use heart011_transformer::{DecoderConfig, DecoderModel, ModelError as Heart011Error, BYTE_VOCAB_SIZE};
+use heart011_transformer::{
+    DecoderConfig, DecoderModel, ModelError as Heart011Error, BYTE_VOCAB_SIZE,
+};
 use sakura_core::{ModelBackend, ModelDescriptor, ModelError};
 
 /// Adapter around the isolated HEART-011 decoder-only Transformer prototype.
@@ -48,7 +50,9 @@ impl ModelBackend for Heart011ModelAdapter {
             if token_id >= BYTE_VOCAB_SIZE as u32 {
                 return Err(ModelError::TokenOutOfVocabulary { token_id });
             }
-            byte_ids.push(token_id as u16);
+            byte_ids.push(
+                u16::try_from(token_id).map_err(|_| ModelError::TokenOutOfVocabulary { token_id })?,
+            );
         }
 
         let positions = self.model.forward(&byte_ids).map_err(map_model_error)?;
@@ -78,11 +82,12 @@ impl ModelBackend for Heart011ModelAdapter {
 fn map_model_error(error: Heart011Error) -> ModelError {
     match error {
         Heart011Error::EmptyInput => ModelError::EmptyInput,
-        Heart011Error::ContextTooLong => ModelError::ContextTooLong {
-            limit: 0,
-            actual: 0,
+        Heart011Error::ContextTooLong => ModelError::BackendFailure {
+            code: "heart011.context_validation_failed".into(),
         },
-        Heart011Error::TokenOutOfRange => ModelError::TokenOutOfVocabulary { token_id: 256 },
+        Heart011Error::TokenOutOfRange => ModelError::BackendFailure {
+            code: "heart011.token_validation_failed".into(),
+        },
         Heart011Error::InvalidConfiguration => ModelError::BackendFailure {
             code: "heart011.invalid_configuration".into(),
         },

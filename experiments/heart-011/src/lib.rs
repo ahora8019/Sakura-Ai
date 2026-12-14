@@ -144,10 +144,7 @@ fn validate_attention(
     parameters: AttentionParameters<'_>,
     config: AttentionConfig,
 ) -> Result<(), ModelError> {
-    if config.hidden_size == 0
-        || config.heads == 0
-        || config.hidden_size % config.heads != 0
-    {
+    if config.hidden_size == 0 || config.heads == 0 || config.hidden_size % config.heads != 0 {
         return Err(ModelError::InvalidConfiguration);
     }
     if inputs.is_empty() {
@@ -205,7 +202,8 @@ pub fn causal_attention_forward(
                 scores.push(dot / (head_dim as f64).sqrt());
             }
             let maximum = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-            let mut weights: Vec<f64> = scores.iter().map(|score| (score - maximum).exp()).collect();
+            let mut weights: Vec<f64> =
+                scores.iter().map(|score| (score - maximum).exp()).collect();
             let denominator: f64 = weights.iter().sum();
             for weight in &mut weights {
                 *weight /= denominator;
@@ -243,7 +241,11 @@ pub fn causal_attention_backward(
     {
         return Err(ModelError::ShapeMismatch);
     }
-    if upstream_gradients.iter().flatten().any(|value| !value.is_finite()) {
+    if upstream_gradients
+        .iter()
+        .flatten()
+        .any(|value| !value.is_finite())
+    {
         return Err(ModelError::InvalidLogits);
     }
 
@@ -288,11 +290,12 @@ pub fn causal_attention_backward(
     for position in 0..length {
         for input_dimension in 0..hidden {
             for output_dimension in 0..hidden {
-                attended_gradient[position][input_dimension] +=
-                    parameters.wo[input_dimension * hidden + output_dimension]
-                        * upstream_gradients[position][output_dimension];
-                wo_gradient[input_dimension * hidden + output_dimension] +=
-                    attended[position][input_dimension] * upstream_gradients[position][output_dimension];
+                attended_gradient[position][input_dimension] += parameters.wo
+                    [input_dimension * hidden + output_dimension]
+                    * upstream_gradients[position][output_dimension];
+                wo_gradient[input_dimension * hidden + output_dimension] += attended[position]
+                    [input_dimension]
+                    * upstream_gradients[position][output_dimension];
             }
         }
     }
@@ -309,8 +312,7 @@ pub fn causal_attention_backward(
             for prior in 0..=position {
                 weight_gradient[prior] = (0..head_dim)
                     .map(|dimension| {
-                        attended_gradient[position][start + dimension]
-                            * v[prior][start + dimension]
+                        attended_gradient[position][start + dimension] * v[prior][start + dimension]
                     })
                     .sum();
                 for dimension in 0..head_dim {
@@ -343,13 +345,16 @@ pub fn causal_attention_backward(
         for input_dimension in 0..hidden {
             for output_dimension in 0..hidden {
                 let offset = input_dimension * hidden + output_dimension;
-                wq_gradient[offset] += normalized[position][input_dimension] * q_gradient[position][output_dimension];
-                wk_gradient[offset] += normalized[position][input_dimension] * k_gradient[position][output_dimension];
-                wv_gradient[offset] += normalized[position][input_dimension] * v_gradient[position][output_dimension];
-                normalized_gradient[position][input_dimension] +=
-                    parameters.wq[offset] * q_gradient[position][output_dimension]
-                        + parameters.wk[offset] * k_gradient[position][output_dimension]
-                        + parameters.wv[offset] * v_gradient[position][output_dimension];
+                wq_gradient[offset] +=
+                    normalized[position][input_dimension] * q_gradient[position][output_dimension];
+                wk_gradient[offset] +=
+                    normalized[position][input_dimension] * k_gradient[position][output_dimension];
+                wv_gradient[offset] +=
+                    normalized[position][input_dimension] * v_gradient[position][output_dimension];
+                normalized_gradient[position][input_dimension] += parameters.wq[offset]
+                    * q_gradient[position][output_dimension]
+                    + parameters.wk[offset] * k_gradient[position][output_dimension]
+                    + parameters.wv[offset] * v_gradient[position][output_dimension];
             }
         }
     }
@@ -366,8 +371,13 @@ pub fn causal_attention_backward(
         );
     }
 
-    if input_gradients.iter().flatten()
-        .chain(&wq_gradient).chain(&wk_gradient).chain(&wv_gradient).chain(&wo_gradient)
+    if input_gradients
+        .iter()
+        .flatten()
+        .chain(&wq_gradient)
+        .chain(&wk_gradient)
+        .chain(&wv_gradient)
+        .chain(&wo_gradient)
         .all(|value| value.is_finite())
     {
         Ok(AttentionGradients {
@@ -850,17 +860,33 @@ pub fn embedding_backward(
     if tokens.len() != input_gradients.len() || tokens.len() > config.context_length {
         return Err(ModelError::ShapeMismatch);
     }
-    if tokens.iter().any(|token| usize::from(*token) >= config.vocab_size) {
+    if tokens
+        .iter()
+        .any(|token| usize::from(*token) >= config.vocab_size)
+    {
         return Err(ModelError::TokenOutOfRange);
     }
-    if input_gradients.iter().any(|row| row.len() != config.hidden_size) {
+    if input_gradients
+        .iter()
+        .any(|row| row.len() != config.hidden_size)
+    {
         return Err(ModelError::ShapeMismatch);
     }
-    if input_gradients.iter().flatten().any(|value| !value.is_finite()) {
+    if input_gradients
+        .iter()
+        .flatten()
+        .any(|value| !value.is_finite())
+    {
         return Err(ModelError::InvalidLogits);
     }
-    let token_count = config.vocab_size.checked_mul(config.hidden_size).ok_or(ModelError::ShapeMismatch)?;
-    let position_count = config.context_length.checked_mul(config.hidden_size).ok_or(ModelError::ShapeMismatch)?;
+    let token_count = config
+        .vocab_size
+        .checked_mul(config.hidden_size)
+        .ok_or(ModelError::ShapeMismatch)?;
+    let position_count = config
+        .context_length
+        .checked_mul(config.hidden_size)
+        .ok_or(ModelError::ShapeMismatch)?;
     let mut token_embeddings = vec![0.0; token_count];
     let mut position_embeddings = vec![0.0; position_count];
     for (position, (&token, gradient)) in tokens.iter().zip(input_gradients).enumerate() {
@@ -871,7 +897,10 @@ pub fn embedding_backward(
             position_embeddings[position_start + dimension] += gradient[dimension];
         }
     }
-    Ok(EmbeddingGradients { token_embeddings, position_embeddings })
+    Ok(EmbeddingGradients {
+        token_embeddings,
+        position_embeddings,
+    })
 }
 
 /// AdamW hyperparameters.
@@ -942,10 +971,17 @@ impl AdamState {
         {
             return Err(ModelError::InvalidConfiguration);
         }
-        if parameters.iter().chain(gradients).any(|value| !value.is_finite()) {
+        if parameters
+            .iter()
+            .chain(gradients)
+            .any(|value| !value.is_finite())
+        {
             return Err(ModelError::InvalidLogits);
         }
-        let next_step = self.step.checked_add(1).ok_or(ModelError::InvalidConfiguration)?;
+        let next_step = self
+            .step
+            .checked_add(1)
+            .ok_or(ModelError::InvalidConfiguration)?;
         let correction1 = 1.0 - config.beta1.powf(next_step as f64);
         let correction2 = 1.0 - config.beta2.powf(next_step as f64);
         let mut next_first = self.first_moment.clone();
@@ -963,7 +999,12 @@ impl AdamState {
             next_parameters[index] -=
                 config.learning_rate * (adaptive + config.weight_decay * parameters[index]);
         }
-        if next_first.iter().chain(&next_second).chain(&next_parameters).all(|value| value.is_finite()) {
+        if next_first
+            .iter()
+            .chain(&next_second)
+            .chain(&next_parameters)
+            .all(|value| value.is_finite())
+        {
             self.first_moment = next_first;
             self.second_moment = next_second;
             self.step = next_step;

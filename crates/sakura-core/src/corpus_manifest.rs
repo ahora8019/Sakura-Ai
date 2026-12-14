@@ -292,8 +292,6 @@ impl CorpusManifest {
             let mut reader = std::io::BufReader::new(file);
             let mut line = Vec::new();
             let mut split_records = 0_u64;
-            let mut line_number = 0_u64;
-
             loop {
                 match read_bounded_line(&mut reader, &mut line, options.max_record_bytes) {
                     Ok(false) => break,
@@ -305,7 +303,6 @@ impl CorpusManifest {
                         return Err(CorpusManifestError::PartitionFileMissing);
                     }
                 }
-                line_number = line_number.saturating_add(1);
                 if line.iter().all(u8::is_ascii_whitespace) {
                     return Err(CorpusManifestError::InvalidRecord);
                 }

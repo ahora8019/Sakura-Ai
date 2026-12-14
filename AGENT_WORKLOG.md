@@ -443,3 +443,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - CI run #1078 caught additional rustfmt-only layout differences in the audit implementation and five remaining test assertions; these were applied from the exact formatter diff.
 - The newline byte-literal parse error is corrected. No behavior changes were made in this formatting follow-up.
 - Await the latest CI run for the final combined revision before marking TOKENIZER-008 verified.
+
+### TOKENIZER-008 final formatting cleanup
+- The latest formatter pass identified two remaining extra blank lines in `corpus_manifest.rs`; both have been removed. The prior source and test layout differences are also corrected.
+- This remains a formatting-only cleanup. Awaiting CI on the latest combined branch revision.

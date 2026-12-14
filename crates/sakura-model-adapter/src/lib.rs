@@ -113,5 +113,8 @@ fn map_model_error(error: Heart011Error) -> ModelError {
         Heart011Error::InvalidConfiguration => ModelError::BackendFailure {
             code: "heart011.invalid_configuration".into(),
         },
+        _ => ModelError::BackendFailure {
+            code: "heart011.invalid_model_state".into(),
+        },
     }
 }

@@ -431,3 +431,10 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **Implementation follow-up:** Identifier and group keys are stored as fixed-size SHA-256 digests rather than retaining unbounded source strings; language labels and identifier/group lengths are capped. This tightens the configured in-memory index bound.
 - **Latest source/test revision:** `ad7f9b007436bf7b3324d278f12874c1313a4f54` (followed by documentation updates); connected GitHub Actions lookup still returns no workflow run for the new commits. The source and test files were fetched back from the branch. This is persistence verification only, not a successful build/test result.
+
+
+### TOKENIZER-008 CI failure diagnosis and formatting correction
+- **Observed failure:** GitHub Actions run #996 (`49387228194`) checked out branch head `13c759de810631b194495505dd1cbe9be0eded96` and failed at `cargo fmt --all -- --check`; Clippy and tests were skipped.
+- **Root cause:** `read_bounded_line` contained byte literals `b'\\n'` (two backslashes), which are invalid Rust character literals. They must be `b'\n'` (newline byte). The same run also reported rustfmt-only differences in `corpus_content_audit.rs`.
+- **Correction:** Fixed both newline byte comparisons and applied the exact rustfmt layout reported by CI. No audit behavior or acceptance criteria were changed.
+- **Verification:** A fresh push CI run is required; until it passes Format, Clippy, workspace tests, and tokenizer evaluation smoke, TOKENIZER-008 remains unverified.

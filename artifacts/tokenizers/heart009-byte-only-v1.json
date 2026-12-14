@@ -1,0 +1,27 @@
+{
+  "artifact_id": "heart009.byte-only.v1",
+  "format_version": 1,
+  "artifact_bytes_hex": "534b4250453030310100000100000000",
+  "artifact_sha256": "c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c",
+  "vocabulary_size": 256,
+  "merge_count": 0,
+  "preprocessing_profile": "utf8-byte-bpe-v1",
+  "special_tokens": [],
+  "limits": {
+    "max_input_bytes": 1048576,
+    "max_context_tokens": 64,
+    "max_decode_bytes": 4194304
+  },
+  "compatible_model_contract": {
+    "vocabulary_size": 256,
+    "max_context_tokens": 64
+  },
+  "status": "deterministic-bootstrap-artifact",
+  "notes": [
+    "Raw UTF-8 bytes are tokenized without Unicode normalization.",
+    "Token IDs 0 through 255 map directly to byte values.",
+    "No BPE merges or special tokens are present.",
+    "This artifact is compatible with the current HEART-011 256-logit output contract.",
+    "This is a tokenizer artifact, not evidence of trained language capability."
+  ]
+}

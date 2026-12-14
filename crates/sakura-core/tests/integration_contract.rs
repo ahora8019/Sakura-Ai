@@ -105,7 +105,6 @@ fn typed_boundary_errors_have_stable_codes() {
     assert_eq!(decoded, error);
 }
 
-
 #[test]
 fn request_rejects_unsupported_versions_and_expired_deadlines() {
     let req = request();
@@ -168,7 +167,10 @@ fn cancellation_is_shared_and_returns_a_typed_error() {
     assert_eq!(observer.check(), Ok(()));
     token.cancel();
     assert!(observer.is_cancelled());
-    assert_eq!(observer.check().unwrap_err().code, BoundaryErrorCode::Cancelled);
+    assert_eq!(
+        observer.check().unwrap_err().code,
+        BoundaryErrorCode::Cancelled
+    );
 }
 
 #[test]

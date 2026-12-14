@@ -10,6 +10,9 @@ const BASE_VOCAB_SIZE: usize = 256;
 const MAX_MERGES: usize = 65_280;
 const MAX_TOKEN_BYTES: usize = 1 << 20;
 const MAX_TOTAL_TOKEN_BYTES: usize = 64 << 20;
+pub const MAX_TRAINING_CORPUS_BYTES: usize = 1 << 20;
+pub const MAX_ENCODE_BYTES: usize = 4 << 20;
+pub const MAX_DECODE_BYTES: usize = 4 << 20;
 const PRIORITY_QUEUE_MIN_MERGES: usize = 128;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,6 +25,9 @@ pub struct BpeConfig {
 pub enum TokenizerError {
     InvalidConfiguration(&'static str),
     EmptyCorpus,
+    TrainingCorpusTooLarge { limit: usize, actual: usize },
+    InputTooLarge { limit: usize, actual: usize },
+    DecodedOutputTooLarge { limit: usize, actual: usize },
     PairCountOverflow,
     InvalidModel(&'static str),
     UnsupportedVersion(u16),
@@ -37,6 +43,15 @@ impl fmt::Display for TokenizerError {
                 write!(formatter, "invalid configuration: {message}")
             }
             Self::EmptyCorpus => write!(formatter, "training corpus must not be empty"),
+            Self::TrainingCorpusTooLarge { limit, actual } => {
+                write!(formatter, "training corpus is too large: {actual} bytes (limit {limit})")
+            }
+            Self::InputTooLarge { limit, actual } => {
+                write!(formatter, "input text is too large: {actual} bytes (limit {limit})")
+            }
+            Self::DecodedOutputTooLarge { limit, actual } => {
+                write!(formatter, "decoded output is too large: {actual} bytes (limit {limit})")
+            }
             Self::PairCountOverflow => write!(formatter, "BPE pair frequency overflow"),
             Self::InvalidModel(message) => write!(formatter, "invalid tokenizer model: {message}"),
             Self::UnsupportedVersion(version) => {
@@ -85,6 +100,22 @@ impl BpeTokenizer {
         }
         if corpus.is_empty() {
             return Err(TokenizerError::EmptyCorpus);
+        }
+
+        let mut corpus_bytes = 0usize;
+        for text in corpus {
+            corpus_bytes = corpus_bytes.checked_add(text.len()).ok_or(
+                TokenizerError::TrainingCorpusTooLarge {
+                    limit: MAX_TRAINING_CORPUS_BYTES,
+                    actual: usize::MAX,
+                },
+            )?;
+            if corpus_bytes > MAX_TRAINING_CORPUS_BYTES {
+                return Err(TokenizerError::TrainingCorpusTooLarge {
+                    limit: MAX_TRAINING_CORPUS_BYTES,
+                    actual: corpus_bytes,
+                });
+            }
         }
 
         let mut sequences: Vec<Vec<u32>> = corpus
@@ -175,6 +206,12 @@ impl BpeTokenizer {
     }
 
     pub fn encode(&self, text: &str) -> Result<Vec<u32>, TokenizerError> {
+        if text.len() > MAX_ENCODE_BYTES {
+            return Err(TokenizerError::InputTooLarge {
+                limit: MAX_ENCODE_BYTES,
+                actual: text.len(),
+            });
+        }
         if text.is_empty() {
             return Ok(Vec::new());
         }
@@ -256,6 +293,18 @@ impl BpeTokenizer {
                 .token_bytes
                 .get(id as usize)
                 .ok_or(TokenizerError::UnknownTokenId(id))?;
+            let next_len = bytes.len().checked_add(token.len()).ok_or(
+                TokenizerError::DecodedOutputTooLarge {
+                    limit: MAX_DECODE_BYTES,
+                    actual: usize::MAX,
+                },
+            )?;
+            if next_len > MAX_DECODE_BYTES {
+                return Err(TokenizerError::DecodedOutputTooLarge {
+                    limit: MAX_DECODE_BYTES,
+                    actual: next_len,
+                });
+            }
             bytes.extend_from_slice(token);
         }
         String::from_utf8(bytes).map_err(|_| TokenizerError::InvalidUtf8)

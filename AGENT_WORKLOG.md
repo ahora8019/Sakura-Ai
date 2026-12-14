@@ -1856,3 +1856,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run `49405131142` reduced formatting differences to two: one long softmax-weight expression in the backward attention path and one extra blank line before embedding declarations.
 - **Correction:** applied the exact stable-rustfmt output to both locations. No behavior changed.
 - **Verification:** next dedicated run is expected to proceed to Clippy and the 28 contract tests.
+
+
+### HEART-011 — Clippy corrections for attention gradient implementation — 2026-12-15
+
+- **CI finding:** dedicated run `49405241239` passed rustfmt and reported four Clippy issues: an unused fixed-head-dimension constant, manual divisibility checking, and two head-index range loops over attention-weight storage.
+- **Correction:** removed the unused constant, used the standard integer divisibility API, and rewrote attention cache construction/consumption to iterate directly over each position's per-head weight rows. Mathematical operations and tensor ordering are unchanged.
+- **Verification:** rerun dedicated CI; no attention/embedding/AdamW acceptance until all contract tests pass.

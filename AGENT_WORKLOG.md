@@ -1571,3 +1571,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Critical compatibility finding:** HEART-011 currently accepts only byte IDs 0..=255, while HEART-009 BPE merges create IDs above 255. Initial Transformer integration must use a 256-entry byte-only tokenizer artifact (no merges) or wait until the Transformer vocabulary/output head is expanded and trained. No token ID remapping/truncation is permitted.
 - **Tests:** 5 initial tokenizer contract tests passed on CI run `49388155752`; additional model-compatibility tests are in the latest CI run.
 - **Next:** Verify the latest expanded CI, then implement a separate adapter crate around HEART-009 so Core does not depend directly on an experiment implementation. Freeze artifact digest and exact 256-vocabulary profile only after HEART-009's own CI/evaluation is verified.
+
+
+### INT-002 — Core tokenizer artifact contract verification — 2026-12-14
+
+- **Status:** Core-side artifact contract and model compatibility checks pass full CI. Concrete HEART-009 adapter/artifact packaging remains pending.
+- **Verified CI:** Run `49388646158` passed rustfmt, Clippy (`-D warnings`), and the full workspace test suite.
+- **Focused tests:** 6/6 tokenizer contract tests passed; 9/9 INT-001 integration contract tests passed.
+- **Compatibility result:** The generic tokenizer runner rejects vocabulary/context mismatches against `ModelDescriptor`. The current HEART-011 256-byte vocabulary is compatible only with a tokenizer artifact whose vocabulary size is exactly 256; BPE merge artifacts with larger vocabularies are not compatible yet.
+- **No false promotion:** This does not mark HEART-009 as frozen/accepted, and does not connect a tokenizer artifact to a trained model.
+- **Next:** Implement a separate adapter crate around the HEART-009 package, then produce and verify a deterministic byte-only (256-token) artifact for the current HEART-011 interface. Keep the experiment crate independent from Core.

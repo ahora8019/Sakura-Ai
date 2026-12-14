@@ -93,7 +93,6 @@ fn policy_configuration_rejects_duplicates_and_conflicting_rules() {
     assert_eq!(conflict.code(), "policy.conflicting_rules");
 }
 
-
 #[test]
 fn execute_ready_preflights_fifo_policy_before_leasing_tasks() {
     let policy = CapabilityPolicy::new(

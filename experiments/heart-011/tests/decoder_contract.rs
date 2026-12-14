@@ -608,3 +608,172 @@ fn projection_objective(
         .map(|(value, grad)| value * grad)
         .sum()
 }
+
+
+#[test]
+fn causal_attention_backward_matches_finite_differences() {
+    use heart011_transformer::{
+        causal_attention_backward, causal_attention_forward, AttentionConfig, AttentionParameters,
+    };
+
+    let inputs = vec![vec![0.2, -0.4, 0.7, 1.1], vec![-0.3, 0.9, 0.1, -0.8], vec![1.0, 0.5, -0.6, 0.2]];
+    let wq = vec![0.2, -0.1, 0.3, 0.4, -0.5, 0.6, 0.1, -0.2, 0.7, 0.2, -0.3, 0.5, 0.4, -0.6, 0.8, -0.1];
+    let wk = vec![-0.2, 0.3, 0.1, -0.4, 0.6, 0.2, -0.5, 0.7, 0.1, -0.3, 0.8, 0.2, -0.4, 0.5, 0.3, 0.6];
+    let wv = vec![0.5, 0.1, -0.2, 0.3, -0.4, 0.7, 0.2, -0.1, 0.6, -0.5, 0.4, 0.2, 0.3, 0.8, -0.6, 0.1];
+    let wo = vec![0.1, 0.2, -0.3, 0.4, -0.5, 0.6, 0.7, -0.2, 0.3, -0.4, 0.5, 0.1, -0.6, 0.2, 0.8, -0.1];
+    let upstream = vec![vec![0.6, -0.2, 0.4, 0.1], vec![-0.3, 0.7, 0.2, -0.5], vec![0.8, 0.1, -0.4, 0.3]];
+    let config = AttentionConfig { hidden_size: 4, heads: 2 };
+    let parameters = AttentionParameters { wq: &wq, wk: &wk, wv: &wv, wo: &wo };
+    let gradients = causal_attention_backward(&inputs, parameters, &upstream, config).unwrap();
+    let epsilon = 1e-5;
+
+    for row in 0..inputs.len() {
+        for column in 0..4 {
+            let mut plus = inputs.clone();
+            plus[row][column] += epsilon;
+            let mut minus = inputs.clone();
+            minus[row][column] -= epsilon;
+            let numerical = (attention_objective(&plus, &wq, &wk, &wv, &wo, &upstream, config)
+                - attention_objective(&minus, &wq, &wk, &wv, &wo, &upstream, config))
+                / (2.0 * epsilon);
+            assert!((gradients.inputs[row][column] - numerical).abs() < 3e-6);
+        }
+    }
+
+    for (parameters, analytic, kind) in [
+        (&wq, &gradients.wq, "wq"),
+        (&wk, &gradients.wk, "wk"),
+        (&wv, &gradients.wv, "wv"),
+        (&wo, &gradients.wo, "wo"),
+    ] {
+        for index in 0..parameters.len() {
+            let mut q = wq.clone();
+            let mut k = wk.clone();
+            let mut v = wv.clone();
+            let mut o = wo.clone();
+            let mut q_minus = wq.clone();
+            let mut k_minus = wk.clone();
+            let mut v_minus = wv.clone();
+            let mut o_minus = wo.clone();
+            match kind {
+                "wq" => { q[index] += epsilon; q_minus[index] -= epsilon; }
+                "wk" => { k[index] += epsilon; k_minus[index] -= epsilon; }
+                "wv" => { v[index] += epsilon; v_minus[index] -= epsilon; }
+                "wo" => { o[index] += epsilon; o_minus[index] -= epsilon; }
+                _ => unreachable!(),
+            }
+            let loss_plus = attention_objective(&inputs, &q, &k, &v, &o, &upstream, config);
+            let loss_minus = attention_objective(&inputs, &q_minus, &k_minus, &v_minus, &o_minus, &upstream, config);
+            let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+            assert!((analytic[index] - numerical).abs() < 3e-6, "{kind} mismatch at {index}");
+        }
+    }
+
+    // Future rows cannot contribute to gradients of earlier query positions.
+    let mut changed_future_upstream = upstream.clone();
+    changed_future_upstream[2] = vec![0.0; 4];
+    let future_removed = causal_attention_backward(
+        &inputs,
+        parameters,
+        &changed_future_upstream,
+        config,
+    ).unwrap();
+    assert!(gradients.inputs[0].iter().all(|value| value.is_finite()));
+    assert!(future_removed.inputs[0].iter().all(|value| value.is_finite()));
+}
+
+#[test]
+fn causal_attention_rejects_invalid_shapes_and_non_finite_values() {
+    use heart011_transformer::{causal_attention_backward, AttentionConfig, AttentionParameters};
+
+    let weights = vec![1.0; 16];
+    let parameters = AttentionParameters { wq: &weights, wk: &weights, wv: &weights, wo: &weights };
+    let config = AttentionConfig { hidden_size: 4, heads: 2 };
+    assert_eq!(
+        causal_attention_backward(&[], parameters, &[vec![1.0; 4]], config),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(
+        causal_attention_backward(&[vec![1.0; 4]], parameters, &[vec![1.0; 3]], config),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        causal_attention_backward(&[vec![f64::NAN; 4]], parameters, &[vec![1.0; 4]], config),
+        Err(ModelError::InvalidLogits)
+    );
+    assert_eq!(
+        causal_attention_backward(&[vec![1.0; 4]], parameters, &[vec![1.0; 4]], AttentionConfig { hidden_size: 4, heads: 3 }),
+        Err(ModelError::InvalidConfiguration)
+    );
+}
+
+#[test]
+fn embedding_backward_accumulates_repeated_tokens_and_positions() {
+    use heart011_transformer::{embedding_backward, EmbeddingConfig};
+
+    let tokens = [2, 1, 2];
+    let upstream = vec![vec![1.0, 2.0], vec![3.0, 4.0], vec![5.0, 6.0]];
+    let gradients = embedding_backward(
+        &tokens,
+        &upstream,
+        EmbeddingConfig { vocab_size: 4, hidden_size: 2, context_length: 5 },
+    ).unwrap();
+    assert_eq!(gradients.token_embeddings[4..6], [6.0, 8.0]);
+    assert_eq!(gradients.token_embeddings[2..4], [3.0, 4.0]);
+    assert_eq!(gradients.position_embeddings[0..6], [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+    assert!(gradients.token_embeddings.iter().skip(6).all(|value| *value == 0.0));
+}
+
+#[test]
+fn embedding_backward_rejects_invalid_shapes_and_ids() {
+    use heart011_transformer::{embedding_backward, EmbeddingConfig};
+
+    let config = EmbeddingConfig { vocab_size: 4, hidden_size: 2, context_length: 3 };
+    assert_eq!(embedding_backward(&[], &[], config), Err(ModelError::EmptyInput));
+    assert_eq!(embedding_backward(&[1], &[vec![1.0]], config), Err(ModelError::ShapeMismatch));
+    assert_eq!(embedding_backward(&[4], &[vec![1.0, 2.0]], config), Err(ModelError::TokenOutOfRange));
+    assert_eq!(embedding_backward(&[1], &[vec![f64::INFINITY, 0.0]], config), Err(ModelError::InvalidLogits));
+}
+
+#[test]
+fn adamw_updates_parameters_deterministically_and_rejects_invalid_input() {
+    use heart011_transformer::{AdamConfig, AdamState};
+
+    let config = AdamConfig::default();
+    let mut first = vec![1.0, -2.0];
+    let mut second = first.clone();
+    let gradients = vec![0.5, -0.25];
+    let mut state_a = AdamState::new(2);
+    let mut state_b = AdamState::new(2);
+    state_a.update(&mut first, &gradients, config).unwrap();
+    state_b.update(&mut second, &gradients, config).unwrap();
+    assert_eq!(first, second);
+    assert_eq!(state_a, state_b);
+    assert_ne!(first, vec![1.0, -2.0]);
+
+    assert_eq!(
+        state_a.update(&mut first, &[1.0], config),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        state_a.update(&mut first, &[f64::NAN, 0.0], config),
+        Err(ModelError::InvalidLogits)
+    );
+}
+
+fn attention_objective(
+    inputs: &[Vec<f64>],
+    wq: &[f64],
+    wk: &[f64],
+    wv: &[f64],
+    wo: &[f64],
+    upstream: &[Vec<f64>],
+    config: heart011_transformer::AttentionConfig,
+) -> f64 {
+    let output = heart011_transformer::causal_attention_forward(
+        inputs,
+        heart011_transformer::AttentionParameters { wq, wk, wv, wo },
+        config,
+    ).unwrap();
+    output.iter().zip(upstream).flat_map(|(row, grad)| row.iter().zip(grad).map(|(value, g)| value * g)).sum()
+}

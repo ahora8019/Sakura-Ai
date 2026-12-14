@@ -1562,3 +1562,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Commit:** `e615f97e7d56149f6c8f41b5c378377aba343ea9`.
 - **Verification:** a fresh dedicated HEART-011 workflow is required. Clippy, compilation, and contract tests remain unverified until that run completes.
 - **Next:** obtain a green formatting/Clippy/test run before adding the loss function.
+
+
+### HEART-011 — Clippy iterator fixes — 2026-12-15
+
+- **CI finding:** dedicated run #5 (run ID `49391574234`) passed rustfmt, then Clippy rejected two index-only loops (`prior` over the causal key prefix and `position` over feed-forward residual rows). Contract tests were skipped after the Clippy failure.
+- **Fix:** iterate directly over the causal key prefix and mutable hidden-state rows. This preserves causal attention ordering and the feed-forward residual calculation while satisfying Clippy's iterator guidance.
+- **Commit:** `9f6d758aa7991a20942759ecab28d571a387c873`.
+- **Verification:** a fresh dedicated HEART-011 run is pending; no Clippy or test pass is claimed yet.
+- **Next:** inspect the next dedicated CI result; only after format, Clippy, and contract tests pass will the loss-function work begin.

@@ -52,6 +52,11 @@ impl ComponentId {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        !self.0.trim().is_empty() && self.0.len() <= 128
+    }
 }
 
 /// Explicit upper bounds for one operation. Zero means no capacity is granted.
@@ -98,6 +103,8 @@ impl<T> RequestEnvelope<T> {
     /// Validate required identity fields before dispatching the payload.
     pub fn validate(&self) -> Result<(), BoundaryError> {
         if self.contract_version.major == 0
+            || !self.source_component.is_valid()
+            || !self.target_component.is_valid()
             || self.request_id.trim().is_empty()
             || self.session_id.trim().is_empty()
             || self.trace_id.trim().is_empty()
@@ -125,6 +132,36 @@ impl<T> RequestEnvelope<T> {
             ));
         }
         Ok(())
+    }
+
+    /// Reject a request unless its version falls in the target component's declared range.
+    pub fn validate_version(
+        &self,
+        minimum: ContractVersion,
+        maximum: ContractVersion,
+    ) -> Result<(), BoundaryError> {
+        if self.contract_version.is_compatible_with(minimum, maximum) {
+            Ok(())
+        } else {
+            Err(BoundaryError::new(
+                BoundaryErrorCode::UnsupportedVersion,
+                "request contract version is not supported",
+                false,
+            ))
+        }
+    }
+
+    /// Deterministic deadline check; callers supply the current wall-clock time.
+    pub fn check_deadline(&self, now_unix_ms: u64) -> Result<(), BoundaryError> {
+        if self.deadline_unix_ms.is_some_and(|deadline| now_unix_ms >= deadline) {
+            Err(BoundaryError::new(
+                BoundaryErrorCode::DeadlineExceeded,
+                "request deadline has expired",
+                false,
+            ))
+        } else {
+            Ok(())
+        }
     }
 
     /// Build a child request while preserving session/trace correlation.

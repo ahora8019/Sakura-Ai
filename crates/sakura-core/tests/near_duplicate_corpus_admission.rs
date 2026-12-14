@@ -167,7 +167,7 @@ fn fixture(group_a: &str, group_b: &str) -> (PathBuf, CorpusManifest) {
 fn reviewed_ledger(manifest: &CorpusManifest, outcome: ReviewOutcome) -> NearDuplicateReviewLedger {
     let mut ledger = NearDuplicateReviewLedger::new();
     ledger
-        .bind_to_corpus_fingerprint(&manifest.near_duplicate_review_fingerprint())
+        .bind_to_corpus_fingerprint(manifest.near_duplicate_review_fingerprint())
         .unwrap();
     ledger
         .record_review(
@@ -206,7 +206,7 @@ fn unresolved_candidate_blocks_corpus_admission() {
     let (root, manifest) = fixture("same-source", "same-source");
     let mut empty_ledger = NearDuplicateReviewLedger::new();
     empty_ledger
-        .bind_to_corpus_fingerprint(&manifest.near_duplicate_review_fingerprint())
+        .bind_to_corpus_fingerprint(manifest.near_duplicate_review_fingerprint())
         .unwrap();
     let error = manifest
         .audit_partition_near_duplicates(&root, &options(), &empty_ledger)
@@ -260,7 +260,7 @@ fn rejects_stale_review_pairs_and_incompatible_ledger_versions() {
     let (root, manifest) = fixture("same-source", "same-source");
     let mut stale = NearDuplicateReviewLedger::new();
     stale
-        .bind_to_corpus_fingerprint(&manifest.near_duplicate_review_fingerprint())
+        .bind_to_corpus_fingerprint(manifest.near_duplicate_review_fingerprint())
         .unwrap();
     stale
         .record_review(
@@ -346,7 +346,7 @@ fn aggregate_text_limit_fails_closed_before_detector_allocation() {
     bounded.max_total_text_bytes = 16;
     let mut ledger = NearDuplicateReviewLedger::new();
     ledger
-        .bind_to_corpus_fingerprint(&manifest.near_duplicate_review_fingerprint())
+        .bind_to_corpus_fingerprint(manifest.near_duplicate_review_fingerprint())
         .unwrap();
 
     let error = manifest

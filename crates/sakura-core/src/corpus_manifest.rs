@@ -116,7 +116,12 @@ impl CorpusManifest {
         if self.schema_version != CORPUS_MANIFEST_SCHEMA_VERSION {
             return Err(CorpusManifestError::UnsupportedSchema);
         }
-        for value in [&self.dataset_id, &self.version, &self.purpose, &self.retention_policy] {
+        for value in [
+            &self.dataset_id,
+            &self.version,
+            &self.purpose,
+            &self.retention_policy,
+        ] {
             if value.trim().is_empty() {
                 return Err(CorpusManifestError::MissingRequiredField);
             }
@@ -140,9 +145,10 @@ impl CorpusManifest {
             .any(|value| value.trim().is_empty())
                 || !is_sha256(&source.license_text_sha256)
                 || source.permitted_uses.is_empty()
-                || source.permitted_uses.iter().any(|usage| {
-                    usage != "tokenizer_training" && usage != "tokenizer_evaluation"
-                })
+                || source
+                    .permitted_uses
+                    .iter()
+                    .any(|usage| usage != "tokenizer_training" && usage != "tokenizer_evaluation")
             {
                 return Err(CorpusManifestError::InvalidSourceRights);
             }
@@ -281,5 +287,7 @@ fn looks_like_timestamp(value: &str) -> bool {
         && value.as_bytes().get(4) == Some(&b'-')
         && value.as_bytes().get(7) == Some(&b'-')
         && value.as_bytes().get(10) == Some(&b'T')
-        && (value.ends_with('Z') || value.as_bytes().get(19) == Some(&b'+') || value[19..].starts_with('-'))
+        && (value.ends_with('Z')
+            || value.as_bytes().get(19) == Some(&b'+')
+            || value.as_bytes().get(19) == Some(&b'-'))
 }

@@ -39,7 +39,7 @@ Latest hosted-runner sample (release build, 32-byte inference input, 33-byte tra
 
 A separate NumPy implementation lives at `oracle/transformer_reference.py`. It independently reproduces the documented SplitMix64 parameter stream and the complete 64-wide, four-head decoder forward path for a fixed 32-byte input. The Python oracle checks golden output checksums; the Rust contract test checks the same values with a 1e-5 tolerance. CI runs both checks.
 
-**Scope:** this establishes independent full-model forward parity for the fixed seeded fixture. It does not yet establish full-model gradient parity. Attention/FFN/output-head gradients still have finite-difference coverage, but independent Python gradient comparison remains open. Do not treat HEART-011 as fully parity-accepted until that is complete.
+**Scope:** independent full-model forward parity is covered for the fixed seeded fixture. A second NumPy oracle independently checks the causal-attention input and Q/K/V/O gradient checksums on a small two-head fixture, and verifies that the oracle's masked upper triangle is exactly zero. The Rust contract test also checks that a future key/value row receives no gradient when its own query loss is disabled. Full composed-model gradient parity (including FFN, output head, and embedding groups) remains open. Do not treat HEART-011-PARITY as fully accepted until the remaining groups are independently compared and CI passes.
 
 ## Next milestones
 

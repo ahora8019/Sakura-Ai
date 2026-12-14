@@ -1863,3 +1863,8 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run `49405241239` passed rustfmt and reported four Clippy issues: an unused fixed-head-dimension constant, manual divisibility checking, and two head-index range loops over attention-weight storage.
 - **Correction:** removed the unused constant, used the standard integer divisibility API, and rewrote attention cache construction/consumption to iterate directly over each position's per-head weight rows. Mathematical operations and tensor ordering are unchanged.
 - **Verification:** rerun dedicated CI; no attention/embedding/AdamW acceptance until all contract tests pass.
+
+
+### HEART-011 — simplify attention head iteration — 2026-12-15
+
+- **Code review correction:** simplified the forward head loop to a direct range iteration; it does not index a collection and does not need `enumerate()`. This avoids introducing a needless-enumerate Clippy warning while preserving the previous head ordering.

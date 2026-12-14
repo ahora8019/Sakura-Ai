@@ -1893,3 +1893,10 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **CI finding:** rustfmt and Clippy passed in run `49405811334`; 27/28 tests passed. The attention finite-difference test exposed an input-gradient mismatch, so attention backpropagation is not accepted yet.
 - **Diagnostic step:** enriched the failing input-coordinate assertion with analytic and numerical values to identify the incorrect gradient path. No tolerance was relaxed.
+
+
+### HEART-011 — attention finite-difference objective correction — 2026-12-15
+
+- **CI finding:** run `49405824071` passed rustfmt and Clippy; 27/28 tests passed. The attention finite-difference input-gradient test failed because its scalar test objective omitted the attention block's residual identity contribution, while `causal_attention_backward` correctly includes that path.
+- **Correction:** updated the independent scalar objective to evaluate `input + attention(LayerNorm(input))`, matching the pre-LN residual block contract. This changes only the test objective, not production gradients.
+- **Verification:** rerun the full dedicated suite; no attention-backprop acceptance until finite differences pass.

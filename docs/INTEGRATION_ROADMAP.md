@@ -116,17 +116,20 @@ Use in-process Rust traits first. Do not introduce a message broker, async frame
 **Acceptance:** the same tokenizer artifact produces identical IDs after save/load; a same-size but different tokenizer is rejected; all limits are enforced; Core integration tests use the exact artifact hash; the selected tokenizer vocabulary and context are compatible with the selected model descriptor. The deterministic byte-only adapter and its manifest now have CI coverage; review/freeze of the artifact remains pending.
 
 ### INT-003 — Model package and backend adapter
+**Status: In progress — HEART-011 diagnostic adapter implemented and CI-verified; model-package/checkpoint loading and model acceptance remain open.**
 **Depends on:** INT-001 and INT-002
 
-- Define a versioned model-package manifest and checkpoint-loading boundary.
-- Implement a test-only backend first, then an adapter for the first model that is explicitly accepted by the Brain/Research owner.
-- Ensure the adapter implements `ModelBackend` and reports the exact vocabulary/context contract.
-- Verify checkpoint integrity, finite parameters/logits, model identity and tokenizer compatibility.
-- Expose inference without leaking framework-specific types into Core.
+- Added `crates/sakura-model-adapter`, a separate adapter crate depending on Core and the isolated HEART-011 prototype. Core remains independent of research experiments.
+- `Heart011ModelAdapter` implements `ModelBackend` and reports the exact current contract: vocabulary 256 and context length from `DecoderConfig` (64 by default).
+- The adapter validates non-empty/context-bounded byte token IDs, runs the Transformer forward pass, selects only the final position's next-byte logits, and checks finiteness/range before narrowing `f64` logits to `f32`.
+- Integration tests exercise the real byte-only HEART-009 artifact through `TokenizerRunner`, compatibility validation, and Core's `ModelRunner`. They cover finite 256-wide logits, fixed-seed determinism, context overflow, and out-of-vocabulary rejection.
+- HEART-011 is now a root workspace member; its own causal-mask, deterministic-seed, shape, and input-validation tests run with workspace CI.
+- Two HEART-011 indexed loops were rewritten as equivalent iterator-based loops to satisfy workspace Clippy without changing the model computation.
+- Still required: a versioned model-package manifest, checkpoint loading/integrity checks, parameter validation, and an explicit Brain/Research acceptance decision before this adapter can be treated as an accepted model backend.
 
-Do not promote HEART-008 as a backend. The old linear HeartModel may be wrapped only as a clearly labelled diagnostic/smoke backend if its interface is useful; it must not be represented as a conversational model.
+HEART-011 remains an **untrained forward-pass prototype**. Its logits are diagnostic outputs, not evidence of language understanding or conversational generation. Do not promote HEART-008 or claim production language capability.
 
-**Acceptance:** valid packages load deterministically; corrupt, incompatible or unaccepted packages fail closed; repeated fixed-input inference is reproducible; no production capability is claimed from mock logits.
+**Acceptance:** valid model packages load deterministically; corrupt, incompatible or unaccepted packages fail closed; tokenizer/model metadata and checkpoint integrity are bound; repeated fixed-input inference is reproducible; no production capability is claimed from an untrained prototype.
 
 ### INT-004 — Inference and response pipeline
 **Depends on:** INT-002 and INT-003
@@ -231,7 +234,7 @@ The embodiment contract can be designed while the tokenizer/model package is bei
 
 ## 5. Immediate next task
 
-**INT-001 — Contract Design** is the next task. Its first deliverable should be a short ADR specifying request/response envelopes, correlation IDs, versioning, typed errors, budgets, cancellation and provenance. No neural or embodiment code should be modified until those contracts are reviewed against existing Core types.
+**INT-003 completion gate:** define and implement the versioned model-package manifest and checkpoint-loading boundary, then bind it to the existing tokenizer manifest and HEART-011 descriptor. Keep the adapter diagnostic-only until the Brain/Research owner explicitly accepts a model revision. After that gate, proceed to INT-004's bounded next-token inference and decoding pipeline.
 
 ## 6. Out of scope for this role
 

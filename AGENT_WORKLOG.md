@@ -2028,3 +2028,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - The branch is a clean fast-forward candidate relative to experiments/heart-007-gru at the checked base SHA; it is 28 commits ahead and 0 behind before this documentation-only verification entry.
 - Draft PR #7 is the active review target. PR #5 was closed as superseded and was not merged. Neither branch was force-pushed or rebased.
 - No merge or model promotion occurred. INT-003/INT-004 are implementation-verified, not model-quality accepted; HEART-011 remains research-stage pending independent training/evaluation and approval.
+
+
+### INT-005 — Bounded volatile session context — 2026-12-15
+
+- **TDD RED:** added nine contract tests before implementation. The first workspace Clippy run failed as expected because sakura_core::session_context did not yet exist; formatting passed.
+- **Implementation:** added Core SessionContext, SessionTurn, TurnRole, TokenizedTurn, and TokenizedSessionContext. Each context has a stable session ID, monotonic sequence numbers, bounded turn count/content bytes, deterministic oldest-turn eviction, and explicit clear behavior.
+- **Tokenizer bridge:** tokenize_recent selects newest complete turns within a caller-supplied token budget. It rejects zero budgets and budgets above the tokenizer context, and returns structured per-turn token IDs without inventing role markers or a prompt template.
+- **Safety:** session context is volatile and bounded; no durable memory, semantic retrieval, user-profile memory, or EventStore reuse is claimed. Byte accounting avoids usize overflow; clearing does not reuse sequence numbers.
+- **Verification:** GitHub Actions run 49412038867 passed rustfmt, Clippy with warnings denied, and the full workspace tests. The new session_context_contract suite passed 9/9.
+- **Next:** add an explicit prompt-formatting contract before flattening role-separated turns into a model input; design durable user-approved memory separately with retention, deletion, provenance, and privacy rules.

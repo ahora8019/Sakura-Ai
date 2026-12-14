@@ -292,10 +292,7 @@ fn comparison_view(text: &str) -> String {
     output
 }
 
-fn make_shingles(
-    text: &str,
-    maximum: usize,
-) -> Result<BTreeSet<Vec<u8>>, NearDuplicateError> {
+fn make_shingles(text: &str, maximum: usize) -> Result<BTreeSet<Vec<u8>>, NearDuplicateError> {
     let characters: Vec<char> = text.chars().collect();
     let mut shingles = BTreeSet::new();
     for window in characters.windows(SHINGLE_WIDTH) {
@@ -332,7 +329,10 @@ fn intersection_count(left: &BTreeSet<Vec<u8>>, right: &BTreeSet<Vec<u8>>) -> us
     } else {
         (right, left)
     };
-    smaller.iter().filter(|shingle| larger.contains(*shingle)).count()
+    smaller
+        .iter()
+        .filter(|shingle| larger.contains(*shingle))
+        .count()
 }
 
 fn ordered_ids(first: &str, second: &str) -> (String, String) {

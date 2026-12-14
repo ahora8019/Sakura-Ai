@@ -1739,3 +1739,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run #51 (run ID `49401556659`) still stopped at rustfmt because three blank lines remained before the feed-forward test; the formatter expects one blank line. No compilation or behavioral test result was produced.
 - **Correction:** reduced that separator to one blank line only.
 - **Next:** rerun the dedicated gate to reach the expected missing-API compile failure before implementing feed-forward gradients.
+
+
+### HEART-011 — feed-forward backward implementation — 2026-12-15
+
+- **RED evidence:** test-only commit `ec12327773c645a0db18cf3021bd6b7ae3e67e7a` passed rustfmt and failed Clippy compilation exactly because `feed_forward_backward` did not exist.
+- **Implementation:** added `FeedForwardGradients` and generic `feed_forward_backward` for pre-LayerNorm → W1/b1 → tanh-approximate GELU → W2/b2 plus residual. Includes the analytical derivative of the exact GELU approximation used by the forward path, LayerNorm input backpropagation, residual identity gradient, and sequence-accumulated parameter gradients.
+- **Validation:** tests compare every input coordinate and every W1/b1/W2/b2 parameter against central finite differences on a two-position, 3-hidden × 2-FFN fixture. Invalid shapes, empty input, and non-finite inputs are covered.
+- **Verification:** pending dedicated CI for formatting, Clippy, and all 23 release contract tests.
+- **Boundary:** standalone FFN component only; no attention/embedding gradients, forward-cache integration, optimizer, or training loop yet.

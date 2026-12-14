@@ -315,7 +315,7 @@ fn review_ledger_is_serializable_and_rejects_duplicate_pair_decisions() {
 fn rejects_review_ledger_when_partition_content_changes() {
     let (root, manifest) = fixture("same-source", "same-source");
     let ledger = reviewed_ledger(&manifest, ReviewOutcome::ConfirmedRelated);
-    let changed = long_seed().replacen("reliable", "robust", 1);
+    let changed = long_seed().replacen("reliable", "credible", 1);
     let changed_pair = format!(
         "{}\\n{}\\n",
         record("near-a", "en", &changed, "same-source"),
@@ -323,7 +323,9 @@ fn rejects_review_ledger_when_partition_content_changes() {
     );
     fs::write(root.join("train.jsonl"), &changed_pair).unwrap();
 
-    let error = manifest
+    let mut changed_manifest = manifest.clone();
+    changed_manifest.partitions.train.sha256 = sha256(changed_pair.as_bytes());
+    let error = changed_manifest
         .audit_partition_near_duplicates(&root, &options(), &ledger)
         .unwrap_err();
     assert_eq!(

@@ -1347,3 +1347,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Latest implementation commit:** `bc9a90e45ef20430447aab2c32f9014cd4281217`; protocol sync commit follows.
 - **Verification:** GitHub fetch-back confirms the source and protocol are persisted. This environment has no `cargo` or `rustfmt`; GitHub Actions run lookup for the implementation commit returned no workflow runs and commit status returned no checks. Therefore formatting, compilation, tests, and the 18-run experiment remain **PENDING / NOT VERIFIED**. Do not claim CI success or interpret model metrics until the workflow artifact exists.
 - **Next:** obtain CI execution for the branch workflow, fix any compiler/lint/test errors, inspect the complete artifact, and preserve HEART-008 **NOT ACCEPTED / NOT PROMOTED** unless every preregistered gate passes. Final-test stays untouched.
+
+
+- **Follow-up test commit:** `3d06ee88a6a809ead85cfb8a1cf43446a64d3c69` adds a unit test proving that a split's minibatch order is reproducible and that different split seeds produce different orders. Fetch-back is pending; executable verification remains blocked on CI availability.

@@ -5,6 +5,7 @@ pub const BYTE_VOCAB_SIZE: usize = 256;
 const HIDDEN: usize = 64;
 const HEADS: usize = 4;
 const FFN: usize = 128;
+const CHECKPOINT_MAGIC: &[u8; 8] = b"SKH01101";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DecoderConfig {
@@ -27,6 +28,7 @@ pub enum ModelError {
     ShapeMismatch,
     TargetOutOfRange,
     InvalidLogits,
+    InvalidCheckpoint,
 }
 
 /// Builds next-byte labels from a byte-token sequence.
@@ -440,6 +442,106 @@ impl DecoderModel {
         })
     }
 
+    /// Serialize every model parameter using the versioned HEART-011 binary format.
+    pub fn to_checkpoint_bytes(&self) -> Result<Vec<u8>, ModelError> {
+        let parameter_groups = [
+            &self.token_embedding,
+            &self.position_embedding,
+            &self.wq,
+            &self.wk,
+            &self.wv,
+            &self.wo,
+            &self.w1,
+            &self.b1,
+            &self.w2,
+            &self.b2,
+            &self.output,
+            &self.output_bias,
+        ];
+        if parameter_groups
+            .iter()
+            .flat_map(|group| group.iter())
+            .any(|value| !value.is_finite())
+        {
+            return Err(ModelError::InvalidCheckpoint);
+        }
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(CHECKPOINT_MAGIC);
+        let context_length =
+            u32::try_from(self.config.context_length).map_err(|_| ModelError::InvalidCheckpoint)?;
+        bytes.extend_from_slice(&context_length.to_le_bytes());
+        for group in parameter_groups {
+            for value in group {
+                bytes.extend_from_slice(&value.to_le_bytes());
+            }
+        }
+        Ok(bytes)
+    }
+
+    /// Load a checkpoint only when its format, exact length, and all parameters validate.
+    pub fn from_checkpoint_bytes(bytes: &[u8]) -> Result<Self, ModelError> {
+        if bytes.len() < 12 || &bytes[..8] != CHECKPOINT_MAGIC {
+            return Err(ModelError::InvalidCheckpoint);
+        }
+        let context_length = u32::from_le_bytes(
+            bytes[8..12]
+                .try_into()
+                .map_err(|_| ModelError::InvalidCheckpoint)?,
+        ) as usize;
+        if context_length == 0 || context_length > 4096 {
+            return Err(ModelError::InvalidCheckpoint);
+        }
+        let parameter_count = BYTE_VOCAB_SIZE * HIDDEN
+            + context_length * HIDDEN
+            + 4 * HIDDEN * HIDDEN
+            + HIDDEN * FFN
+            + FFN
+            + FFN * HIDDEN
+            + HIDDEN
+            + HIDDEN * BYTE_VOCAB_SIZE
+            + BYTE_VOCAB_SIZE;
+        let expected_length = parameter_count
+            .checked_mul(std::mem::size_of::<f64>())
+            .and_then(|length| length.checked_add(12))
+            .ok_or(ModelError::InvalidCheckpoint)?;
+        if bytes.len() != expected_length {
+            return Err(ModelError::InvalidCheckpoint);
+        }
+
+        let mut cursor = 12;
+        let token_embedding = read_checkpoint_values(bytes, &mut cursor, BYTE_VOCAB_SIZE * HIDDEN)?;
+        let position_embedding =
+            read_checkpoint_values(bytes, &mut cursor, context_length * HIDDEN)?;
+        let wq = read_checkpoint_values(bytes, &mut cursor, HIDDEN * HIDDEN)?;
+        let wk = read_checkpoint_values(bytes, &mut cursor, HIDDEN * HIDDEN)?;
+        let wv = read_checkpoint_values(bytes, &mut cursor, HIDDEN * HIDDEN)?;
+        let wo = read_checkpoint_values(bytes, &mut cursor, HIDDEN * HIDDEN)?;
+        let w1 = read_checkpoint_values(bytes, &mut cursor, HIDDEN * FFN)?;
+        let b1 = read_checkpoint_values(bytes, &mut cursor, FFN)?;
+        let w2 = read_checkpoint_values(bytes, &mut cursor, FFN * HIDDEN)?;
+        let b2 = read_checkpoint_values(bytes, &mut cursor, HIDDEN)?;
+        let output = read_checkpoint_values(bytes, &mut cursor, HIDDEN * BYTE_VOCAB_SIZE)?;
+        let output_bias = read_checkpoint_values(bytes, &mut cursor, BYTE_VOCAB_SIZE)?;
+        if cursor != bytes.len() {
+            return Err(ModelError::InvalidCheckpoint);
+        }
+        Ok(Self {
+            config: DecoderConfig { context_length },
+            token_embedding,
+            position_embedding,
+            wq,
+            wk,
+            wv,
+            wo,
+            w1,
+            b1,
+            w2,
+            b2,
+            output,
+            output_bias,
+        })
+    }
+
     pub const fn config(&self) -> DecoderConfig {
         self.config
     }
@@ -578,6 +680,38 @@ struct DecoderForwardCache {
     embedding_states: Vec<Vec<f64>>,
     attention_states: Vec<Vec<f64>>,
     final_hidden_states: Vec<Vec<f64>>,
+}
+
+// Keep this parser compatible with the crate's declared Rust 1.75 MSRV.
+#[allow(clippy::chunks_exact_to_as_chunks)]
+fn read_checkpoint_values(
+    bytes: &[u8],
+    cursor: &mut usize,
+    count: usize,
+) -> Result<Vec<f64>, ModelError> {
+    let byte_count = count
+        .checked_mul(std::mem::size_of::<f64>())
+        .ok_or(ModelError::InvalidCheckpoint)?;
+    let end = cursor
+        .checked_add(byte_count)
+        .ok_or(ModelError::InvalidCheckpoint)?;
+    let chunk = bytes
+        .get(*cursor..end)
+        .ok_or(ModelError::InvalidCheckpoint)?;
+    let values = chunk
+        .chunks_exact(8)
+        .map(|value| {
+            let bytes: [u8; 8] = value
+                .try_into()
+                .map_err(|_| ModelError::InvalidCheckpoint)?;
+            Ok(f64::from_le_bytes(bytes))
+        })
+        .collect::<Result<Vec<_>, ModelError>>()?;
+    if values.iter().any(|value| !value.is_finite()) {
+        return Err(ModelError::InvalidCheckpoint);
+    }
+    *cursor = end;
+    Ok(values)
 }
 
 fn project(rows: &[Vec<f64>], weights: &[f64], input: usize, output: usize) -> Vec<Vec<f64>> {

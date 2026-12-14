@@ -2000,3 +2000,25 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Additional independent gradient fixture:** added `experiments/heart-011/oracle/attention_reference.py`, which computes causal attention and its input/Q/K/V/O gradients independently in NumPy. Rust contract assertions compare squared norms and selected endpoint values at 1e-5 tolerance. The Python oracle also constructs a full causal probability matrix and asserts that every upper-triangle masked entry is exactly `0.0`.
 - **Masked-gradient isolation:** strengthened the Rust attention contract so that, with the final query's upstream loss set to zero, its input row receives zero gradient; earlier causal queries cannot use that row as a key/value.
 - **Remaining work:** Verify CI; extend independent gradient parity through the composed FFN, output head, and embedding path. Current parity is substantial but partial. Do not start HEART-012 before parity review.
+
+
+## Integration review-line synchronization (2026-12-15)
+
+- Created branch integration/int-004-merge-ready directly from the latest observed experiments/heart-007-gru head, avoiding the earlier 4-commit divergence and its conflicts in the HEART-011 test/worklog files.
+- Re-applied the Core contracts, tokenizer and model adapters, package verifier, checkpoint format, and bounded greedy generation pipeline on top of the current research branch. The current HEART-011 source and tests were preserved, then extended with checkpoint persistence tests.
+- Root workspace now includes Core, both adapters, HEART-009, and HEART-011. Core has no dependency on either experiment crate.
+- CI run 49410688298 passed: workspace formatting, Clippy with warnings denied, and all 297 tests across 41 test binaries. The temporary rustfmt automation was used only to normalize upstream test formatting; it has now been removed and the workflow restored to read-only checks.
+- Current branch head after formatting: ef9597ef5b8e43e173d6d83f3d33f5be534676b8. A follow-up run after the final documentation/worklog updates will verify the exact final head with the read-only workflow.
+- INT-003 package/checkpoint verification and INT-004 bounded greedy generation remain diagnostic infrastructure. HEART-011 is untrained; no language-capability or production-readiness claim is made.
+- No changes to main, no merge/rebase/force-push, and no edits to protected governance/publication/dataset modules.
+
+
+## INT-005 — bounded ephemeral session working memory (2026-12-15)
+
+- Added Core session-memory primitives: SessionMemory, SessionMemoryConfig, MemoryTurn, SessionSnapshot, TurnRole, typed MemoryError, and MemoryMutation.
+- Session memory is explicitly ephemeral and session-scoped. It enforces max turns, max total content bytes, and max per-turn bytes; evicts oldest whole turns; rejects oversized/empty content without partial insertion; preserves monotonic sequence numbers across clear operations.
+- Each turn retains component/model Provenance. Snapshots expose ordered turns and content-byte accounting.
+- Added five contract tests for monotonic sequence/provenance, deterministic count+byte eviction, oversized-turn atomic rejection, clear behavior, session isolation, and invalid configuration.
+- No persistence, semantic retrieval, prompt assembly, cross-session profile, or automatic retention is implemented. These remain separate consent/privacy and prompt-contract tasks.
+- CI run 49411840633 passed on the INT-005 code head: formatting, Clippy with warnings denied, and 302 workspace tests across 42 test binaries.
+- Updated the integration roadmap to mark INT-005's ephemeral working-memory slice complete while leaving durable memory, retrieval, and prompt/context assembly open.

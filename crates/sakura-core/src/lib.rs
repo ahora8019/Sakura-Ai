@@ -8,15 +8,20 @@ pub mod dataset_quality;
 pub mod dataset_store;
 pub mod event_store;
 pub mod executor;
+pub mod generation;
 pub mod heart;
+pub mod integration;
 pub mod learning;
 pub mod model_backend;
+pub mod model_package;
 pub mod policy;
 pub mod process_worker;
 pub mod provenance_registry;
 pub mod publication;
 pub mod scheduler;
+pub mod session_memory;
 pub mod task;
+pub mod tokenizer;
 
 pub use authority_store::{
     AuthorityStoreError, HmacReviewerAuthenticator, ReviewerAuthError, ReviewerDecisionAudit,
@@ -733,3 +738,21 @@ mod agent_contract_tests {
         assert_eq!(descriptor.capabilities.len(), 2);
     }
 }
+
+pub use tokenizer::{
+    sha256_hex, TokenizerBackend, TokenizerDescriptor, TokenizerError, TokenizerManifest,
+    TokenizerRunner,
+};
+
+pub use model_package::{
+    ModelPackage, ModelPackageError, ModelPackageManifest, ModelPackageStage, VerifiedModelPackage,
+};
+
+pub use generation::{GenerationError, GenerationResult, GenerationRunner, GenerationStopReason};
+
+pub use session_memory::{
+    MemoryError, MemoryMutation, MemoryTurn, SessionMemory, SessionMemoryConfig, SessionSnapshot,
+    TurnRole,
+};
+
+pub use integration::Provenance;

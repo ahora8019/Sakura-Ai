@@ -2,7 +2,7 @@
 
 ## Status
 
-Forward-pass prototype with tested next-byte loss, output-head backward, and residual feed-forward backward components. **Not trained, not language-capable, not integrated into Sakura Runtime, and not a replacement/promoted model.** GRU-24 remains intact as a historical baseline.
+Decoder-only Transformer prototype with a verified forward path, next-byte loss, and standalone backward/optimizer components. **Not trained, not language-capable, not integrated into Sakura Runtime, and not a replacement/promoted model.** GRU-24 remains intact as a historical baseline.
 
 ## Architecture contract
 
@@ -35,14 +35,18 @@ The prototype uses learned token and position embeddings, Q/K/V projections, cau
 - `linear_projection_backward` computes named input, row-major weight, and bias gradients for a single linear projection via a `ProjectionGradients` result; tests compare input and weight gradients against central finite differences.
 - `output_head_backward` composes final non-affine LayerNorm and vocabulary-projection backpropagation across sequence positions, accumulating projection weight/bias gradients and returning per-position hidden-state gradients. The full composition is checked against central finite differences.
 - `feed_forward_backward` accepts an explicit `FeedForwardConfig` and backpropagates through the pre-LayerNorm residual FFN (W1 → tanh-approximate GELU → W2), including the residual identity path and sequence-accumulated W1/b1/W2/b2 gradients. Its complete small-fixture gradient is checked against central finite differences.
+- `causal_attention_forward` is now the shared multi-head attention implementation used by `DecoderModel::forward`; `causal_attention_backward` computes gradients for inputs and Wq/Wk/Wv/Wo, including causal softmax, pre-LayerNorm, and residual paths. All input and projection coordinates are checked against central finite differences on a multi-token fixture, and future-token perturbations are verified not to affect earlier outputs.
+- `embedding_backward` scatter-adds repeated-token gradients and accumulates position-table gradients, with ID/shape/context validation.
+- `AdamState` implements deterministic, transactional AdamW updates with bias correction and decoupled weight decay. It is not yet attached to the model's parameter groups.
 
 ## Next milestones
 
 1. ~~Connect output projection and final LayerNorm gradients into a single output-head backward path.~~ Implemented as a standalone, finite-difference-tested composition; it is not yet wired to `DecoderModel` parameter caches.
 2. ~~Implement feed-forward backward.~~ Implemented as a standalone, finite-difference-tested component; still needs integration with a `DecoderModel` forward cache. Next: causal attention and embedding gradients.
-3. Add Adam only after the full gradient path is validated.
-4. Train on a tiny deterministic byte corpus and demonstrate overfit on held-out examples.
-5. Benchmark inference/training latency and peak memory against GRU-24 on identical hardware.
-6. Only then consider tokenizer artifact binding and runtime adapter integration.
+3. ~~Add a standalone AdamW optimizer.~~ Implemented and contract-tested; still needs model parameter-group integration.
+4. Build a unified forward cache and compose output-head → FFN → attention → embedding gradients end-to-end.
+5. Add a deterministic trainer and demonstrate tiny-corpus overfit before claiming training capability.
+6. Benchmark inference/training latency and peak memory against GRU-24 on identical hardware.
+7. Only then consider tokenizer artifact binding and runtime adapter integration.
 
 No claim of natural-language understanding or generation is made at this stage. A forward pass returning logits is not a trained language model.

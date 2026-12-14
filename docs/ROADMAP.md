@@ -120,3 +120,14 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [ ] Freeze a reproducible vocabulary artifact and add serialization/round-trip compatibility tests.
 
 This completes an interface contract only; F3 tokenizer prototype remains open.
+
+## F3 — Tokenizer prototype progress
+
+- [x] Select a deterministic byte-fallback BPE baseline with a 256-byte fallback alphabet.
+- [x] Implement deterministic vocabulary learning, encode/decode, and SHA-256 vocabulary binding.
+- [x] Add Persian/English and unseen-Unicode round-trip tests, deterministic-training tests, merge-compression tests, and bounded-corpus tests.
+- [ ] Define Unicode normalization, pre-tokenization, special-token/reserved-token behavior, and compatibility/versioning policy.
+- [ ] Persist and reload a versioned vocabulary artifact with integrity checks.
+- [ ] Train/evaluate on a governed multilingual corpus and report token compression, memory, and throughput.
+
+F3 remains open until artifact persistence and the documented language-policy/evaluation requirements are complete. The current implementation is a bounded research prototype, not an accepted production tokenizer.

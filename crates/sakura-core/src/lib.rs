@@ -743,6 +743,5 @@ pub use tokenizer::{
 };
 
 pub use model_package::{
-    ModelPackage, ModelPackageError, ModelPackageManifest, ModelPackageStage,
-    VerifiedModelPackage,
+    ModelPackage, ModelPackageError, ModelPackageManifest, ModelPackageStage, VerifiedModelPackage,
 };

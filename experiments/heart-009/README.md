@@ -55,7 +55,7 @@ Implemented in `src/lib.rs` with no external dependencies:
 - Hybrid encoder: in-place rank scans for small vocabularies; a rank/position priority queue for larger vocabularies, with a precomputed pair-rank lookup.
 - Versioned binary serialization with bounds and reference validation.
 - Per-token and aggregate vocabulary byte limits.
-- Training corpus cap of 1 MiB, encode input cap of 4 MiB, and decoded output cap of 4 MiB, with typed errors.
+- Training corpus cap of 1 MiB, encode input cap of 1 MiB, and decoded output cap of 4 MiB, with typed errors.
 - Typed errors for invalid configuration, malformed models, unknown IDs, invalid UTF-8, and size limits.
 
 **Verified:** Dedicated GitHub Actions run #35 (commit `9b07c2a82d5a10d24ef33dc2ed780b112a822aba`) passed rustfmt, Clippy with warnings denied, all 14 integration tests, and the release benchmark. Root Rust CI run #861 for the same code state passed formatting, Clippy, and the full repository test suite.

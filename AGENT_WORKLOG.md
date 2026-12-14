@@ -1599,3 +1599,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Documentation:** HEART-011 README updated to reflect completed loss foundation and revised gradient-first next steps.
 - **Scope:** no weights updated, no optimizer, no model training, no Runtime integration, no promotion, and no main-branch changes. The model remains untrained and not language-capable.
 - **Next:** add analytical softmax gradient and finite-difference checks; then proceed component-by-component through full Transformer backpropagation.
+
+
+### HEART-011 — softmax output-gradient foundation — 2026-12-15
+
+- **TDD tests added:** central finite-difference comparison at four selected vocabulary indices; gradient finiteness and zero-sum invariant; invalid row width, target ID, and infinite-logit rejection.
+- **Implementation:** added `softmax_cross_entropy_gradient`, computing the derivative of one softmax cross-entropy row as `softmax(logits) - one_hot(target)` with max-subtracted exponentials.
+- **Commits:** tests `a3689a1b48a25562e3392e66e43fa2b45d24519b` and import correction `f85ef95c3afd262555193c93078400af8e070dac`; implementation `049376492dd668bc1aae14ecc9d4989521e0d156`.
+- **Verification:** the 14-test dedicated HEART-011 workflow is pending. No successful gradient verification is claimed until finite-difference tests pass in CI.
+- **Scope:** output-logit gradient only. No gradient propagation through the Transformer body, optimizer, or parameter updates yet.

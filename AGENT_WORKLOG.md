@@ -1362,3 +1362,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Scope boundary:** this tokenizer does not establish language understanding. HEART-008 remains NOT ACCEPTED / NOT PROMOTED; its final-test partition remains untouched. The extended 45k training-budget diagnostic is a separate validation-only diagnostic and remains pending CI/artifact inspection.
 - **Verification:** GitHub accepted the specification commit e6e1f103cfe5d83fb9bfac008a8a6dcc2bb95f7a. This is documentation persistence only; no Rust code, tests, formatting, Clippy, or build verification has occurred.
 - **Next:** add the isolated HEART-009 crate and write tests before implementation (TDD); wire a dedicated workflow and inspect its run.
+
+
+### HEART-009 — tokenizer contract tests and isolated CI scaffold — 2026-12-14
+
+- **Status:** TDD RED stage prepared; implementation intentionally absent.
+- **Files added:** experiments/heart-009/Cargo.toml; experiments/heart-009/tests/tokenizer_contract.rs; .github/workflows/heart-009-tokenizer.yml.
+- **Tests specify:** exact Persian/English/Unicode round-trip (including ZWNJ/ZWJ, combining marks, emoji, Arabic/Persian letter distinctions, CRLF and tabs), deterministic training under corpus-order permutation, vocabulary bounds, invalid configuration, deterministic serialization/load, malformed model rejection, unknown IDs/invalid UTF-8 rejection, and long-input safety.
+- **CI:** isolated workflow checks rustfmt, Clippy with warnings denied, and all crate targets. Workflow-run lookup for commit 5a9f992ba64c949f621570c115bc5d1d169413c7 returned no run. The test crate has no implementation yet, so it is expected to fail to compile until the GREEN stage; no passing test or build is claimed.
+- **Commits:** design e6e1f103cfe5d83fb9bfac008a8a6dcc2bb95f7a; worklog/spec sync a58f38e5519ab760d426db8c0f78524ef369b1cc; crate scaffold 58b240c3de931ae5e862991f3c96fee13cbe9ae0; contract tests 20430a516fd345cfa9ceb317781d949abe8a7d6a; workflow 5a9f992ba64c949f621570c115bc5d1d169413c7.
+- **Next:** implement the smallest byte-fallback encode/decode core, then deterministic merge training and serialization; run CI and fetch back the evidence before claiming completion.

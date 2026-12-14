@@ -1,5 +1,5 @@
 use heart011_transformer::DecoderConfig;
-use sakura_core::{ModelBackend, ModelRunner, tokenizer::TokenizerBackend};
+use sakura_core::{ModelBackend, ModelRunner};
 use sakura_model_adapter::Heart011ModelAdapter;
 use sakura_tokenizer_adapter::Heart009TokenizerAdapter;
 

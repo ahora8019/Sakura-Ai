@@ -340,3 +340,24 @@ fn rejects_review_ledger_when_partition_content_changes() {
     );
     fs::remove_dir_all(root).unwrap();
 }
+
+
+#[test]
+fn aggregate_text_limit_fails_closed_before_detector_allocation() {
+    let (root, manifest) = fixture("same-source", "same-source");
+    let mut bounded = options();
+    bounded.max_total_text_bytes = 16;
+    let mut ledger = NearDuplicateReviewLedger::new();
+    ledger
+        .bind_to_corpus_fingerprint(&manifest.near_duplicate_review_fingerprint())
+        .unwrap();
+
+    let error = manifest
+        .audit_partition_near_duplicates(&root, &bounded, &ledger)
+        .unwrap_err();
+    assert_eq!(
+        error.code(),
+        "corpus_manifest.near_duplicate_audit_limit_exceeded"
+    );
+    fs::remove_dir_all(root).unwrap();
+}

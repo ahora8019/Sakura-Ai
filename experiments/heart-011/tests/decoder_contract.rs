@@ -412,7 +412,7 @@ fn output_head_objective_with_bias(
 
 #[test]
 fn feed_forward_backward_matches_finite_differences() {
-    use heart011_transformer::feed_forward_backward;
+    use heart011_transformer::{feed_forward_backward, FeedForwardConfig};
 
     let inputs = vec![vec![-0.4, 0.8, 1.3], vec![0.2, -0.7, 0.9]];
     let w1 = vec![0.2, -0.5, 0.7, 0.1, -0.3, 0.9];
@@ -420,7 +420,15 @@ fn feed_forward_backward_matches_finite_differences() {
     let w2 = vec![0.4, -0.2, 0.3, -0.6, 0.7, 0.1];
     let b2 = vec![0.02, -0.04, 0.06];
     let upstream = vec![vec![0.6, -1.1, 0.4], vec![-0.2, 0.3, 0.8]];
-    let gradients = feed_forward_backward(&inputs, &w1, &b1, &w2, &b2, &upstream, 3, 2).unwrap();
+    let gradients = feed_forward_backward(
+        &inputs,
+        &w1,
+        &b1,
+        &w2,
+        &b2,
+        &upstream,
+        FeedForwardConfig { hidden_size: 3, ffn_size: 2 },
+    ).unwrap();
     let epsilon = 1e-5;
 
     for row in 0..inputs.len() {
@@ -502,8 +510,7 @@ fn feed_forward_backward_rejects_invalid_shapes_and_values() {
             &[1.0, 2.0],
             &[0.0, 0.0],
             &[vec![1.0, 1.0]],
-            2,
-            1
+            FeedForwardConfig { hidden_size: 2, ffn_size: 1 }
         ),
         Err(ModelError::ShapeMismatch)
     );
@@ -515,8 +522,7 @@ fn feed_forward_backward_rejects_invalid_shapes_and_values() {
             &[1.0],
             &[0.0],
             &[vec![1.0]],
-            1,
-            1
+            FeedForwardConfig { hidden_size: 1, ffn_size: 1 }
         ),
         Err(ModelError::InvalidLogits)
     );

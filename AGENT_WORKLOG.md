@@ -438,3 +438,8 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Root cause:** `read_bounded_line` contained byte literals `b'\\n'` (two backslashes), which are invalid Rust character literals. They must be `b'\n'` (newline byte). The same run also reported rustfmt-only differences in `corpus_content_audit.rs`.
 - **Correction:** Fixed both newline byte comparisons and applied the exact rustfmt layout reported by CI. No audit behavior or acceptance criteria were changed.
 - **Verification:** A fresh push CI run is required; until it passes Format, Clippy, workspace tests, and tokenizer evaluation smoke, TOKENIZER-008 remains unverified.
+
+### TOKENIZER-008 formatting follow-up
+- CI run #1078 caught additional rustfmt-only layout differences in the audit implementation and five remaining test assertions; these were applied from the exact formatter diff.
+- The newline byte-literal parse error is corrected. No behavior changes were made in this formatting follow-up.
+- Await the latest CI run for the final combined revision before marking TOKENIZER-008 verified.

@@ -1685,3 +1685,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** test-only run #46 (run ID `49400810615`) stopped at rustfmt due to three formatting differences in the new output-head finite-difference tests. Clippy and compilation/tests were skipped; the intended missing-API RED result was therefore not reached.
 - **Correction:** applied the exact stable rustfmt layout to the test helpers; no assertions or test semantics changed.
 - **Next:** rerun the dedicated workflow to reach the expected missing-`output_head_backward` compile error, then implement the composed gradient path.
+
+
+### HEART-011 — output-head test whitespace follow-up — 2026-12-15
+
+- **CI finding:** dedicated run #47 (run ID `49400935594`) passed through toolchain setup but rustfmt still found one extra blank line before the new output-head test. Clippy and compilation/tests remained skipped.
+- **Correction:** removed the single extra blank line only. Test logic is unchanged.
+- **Next:** obtain a run that reaches Clippy and contract tests; the missing output-head API is still expected until implementation.

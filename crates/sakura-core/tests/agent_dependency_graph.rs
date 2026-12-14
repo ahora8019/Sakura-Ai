@@ -115,3 +115,52 @@ fn rejects_duplicate_dependency_edges() {
         "agent.duplicate_dependency"
     );
 }
+
+#[test]
+fn scheduler_dispatches_each_step_only_after_its_prerequisites_complete() {
+    let mut scheduler = scheduler();
+    AgentExecutor::new()
+        .plan_and_submit(
+            &GraphAgent {
+                dependencies: vec![
+                    AgentDependency::new("step-b", "step-a"),
+                    AgentDependency::new("step-c", "step-b"),
+                ],
+            },
+            &AgentTask {
+                capability: "graph.run".to_owned(),
+            },
+            &mut scheduler,
+        )
+        .unwrap();
+
+    assert_eq!(scheduler.dispatch_ready(), vec!["step-a"]);
+    scheduler.complete("step-a", "test prerequisite complete").unwrap();
+    assert_eq!(scheduler.dispatch_ready(), vec!["step-b"]);
+    scheduler.complete("step-b", "test prerequisite complete").unwrap();
+    assert_eq!(scheduler.dispatch_ready(), vec!["step-c"]);
+}
+
+#[test]
+fn failed_prerequisite_blocks_dependent_step() {
+    let mut scheduler = scheduler();
+    AgentExecutor::new()
+        .plan_and_submit(
+            &GraphAgent {
+                dependencies: vec![AgentDependency::new("step-b", "step-a")],
+            },
+            &AgentTask {
+                capability: "graph.run".to_owned(),
+            },
+            &mut scheduler,
+        )
+        .unwrap();
+
+    assert_eq!(scheduler.dispatch_ready(), vec!["step-a"]);
+    scheduler.fail("step-a", "simulated failure").unwrap();
+    assert_eq!(scheduler.fail_blocked_dependencies(), vec!["step-b"]);
+    assert_eq!(
+        scheduler.task("step-b").unwrap().status(),
+        sakura_core::TaskStatus::Failed
+    );
+}

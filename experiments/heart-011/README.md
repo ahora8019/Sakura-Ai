@@ -2,7 +2,7 @@
 
 ## Status
 
-Initial forward-pass prototype. **Not trained, not language-capable, not integrated into Sakura Runtime, and not a replacement/promoted model.** GRU-24 remains intact as a historical baseline.
+Forward-pass prototype with a tested next-byte loss foundation. **Not trained, not language-capable, not integrated into Sakura Runtime, and not a replacement/promoted model.** GRU-24 remains intact as a historical baseline.
 
 ## Architecture contract
 
@@ -24,11 +24,18 @@ The prototype uses learned token and position embeddings, Q/K/V projections, cau
 - Changing future tokens cannot change earlier-position logits (causal-mask invariant).
 - Empty, over-context, and out-of-vocabulary inputs are rejected.
 
+## Loss foundation
+
+- `next_byte_targets` shifts a byte-token sequence by one position to construct next-byte labels.
+- `next_byte_cross_entropy` computes mean softmax cross-entropy using max-subtracted log-sum-exp for numerical stability.
+- Invalid shapes, empty targets, out-of-range target IDs, non-finite logits, and unrepresentable loss values are rejected.
+- The loss contract is covered by tests for uniform logits, extreme finite logits, target shifting, malformed batches, and NaN input.
+
 ## Next milestones
 
-1. Green CI and review numerical/causal invariants.
-2. Add stable softmax cross-entropy and next-byte target construction.
-3. Implement analytical backpropagation and Adam; verify gradients against finite differences.
+1. Implement analytical softmax/output gradients and verify them against finite differences.
+2. Implement and verify backpropagation through the feed-forward block, attention, embeddings, and LayerNorm.
+3. Add Adam only after the full gradient path is validated.
 4. Train on a tiny deterministic byte corpus and demonstrate overfit on held-out examples.
 5. Benchmark inference/training latency and peak memory against GRU-24 on identical hardware.
 6. Only then consider tokenizer artifact binding and runtime adapter integration.

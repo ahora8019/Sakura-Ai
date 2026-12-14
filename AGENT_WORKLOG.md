@@ -367,4 +367,16 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **Unicode assertion CI formatting:** Run `49247099972` (run #894) stopped at one rustfmt-only line wrap in the control-looking text round-trip assertion. Corrected in `9fa43e4f55f93add355d82aa843590125ffe278d`; no Clippy/test result was produced by run #894. Awaiting the rerun for the corrected test commit.
 
-- **Latest CI state:** Rust CI run `49247163712` (run #896) is running against corrected source/test commit `9fa43e4f55f93add355d82aa843590125ffe278d`. Formatting has passed; Clippy is still in progress and the full test step has not started. The previous run #890 already passed all three gates with 13/13 BPE tests before the additional direct-distinction assertions were added. Keep the latest assertion hardening unverified until run #896 completes.
+- **Latest CI state:** Rust CI run `49247163712` (run #896) completed successfully against corrected source/test commit `9fa43e4f55f93add355d82aa843590125ffe278d`: Format, Clippy, and full workspace tests passed. The BPE tokenizer integration suite passed 13/13, including direct Arabic/Persian Yeh and Kaf distinctions, ZWNJ/space distinctions, and control-looking text round trips.
+
+
+### SAKURA-CORE-TOKENIZER-005 — Evaluation harness and synthetic corpus protocol
+- **Status:** Implementation committed; full CI verification pending.
+- **Branch:** `foundation/architecture-v0.1`; no changes to `main`, protected learning-governance paths, or Research & ML experiment branches.
+- **TDD:** Added evaluation API tests before implementation in `crates/sakura-core/tests/tokenizer_evaluation.rs` (commit `5aff14e52bf758f91c4e9f23a09df5cb3e600404`). The first CI attempt stopped at rustfmt before compiling the tests; it did not provide a RED compile result. The API was then implemented and tests remain awaiting a green full CI run.
+- **API:** `TokenizerEvaluationReport::evaluate` checks unique IDs, non-empty sample metadata, exact encode/decode round trips, byte-baseline token count, BPE token count, signed token reduction in basis points, and per-language aggregates. Errors fail closed on invalid samples, duplicate IDs, tokenizer errors, round-trip mismatch, or metric overflow.
+- **Fixture:** Added 14 synthetic train samples and 8 disjoint held-out samples across Persian, English, and mixed text under `data/tokenizer_eval/v0.1/`. The README and manifest record provenance, no third-party source use, split protocol, and internal-only rights status. The fixture is not representative and is not approved as a general model-training corpus.
+- **Harness:** Added `cargo run -p sakura-core --example tokenizer_eval`, which trains only on train.jsonl, evaluates only heldout.jsonl, emits both corpus SHA-256 values, per-language metrics, and an environment-dependent encode-throughput smoke measurement. Peak memory is explicitly not measured.
+- **Tests:** Added `tokenizer_corpus_eval.rs` to validate sample counts, global ID uniqueness, disjoint splits, language counts, and exact held-out round trips.
+- **Known CI issue:** The first CI run after adding the harness stopped at rustfmt-only differences in import order and assertion wrapping. Those exact changes were applied; a fresh CI run must verify Format, Clippy, tests, and ideally execute the example.
+- **Next:** Verify compile/test; then run the harness in CI and document actual smoke results. Do not mark F3 complete until a representative, rights-cleared corpus and target-hardware memory/throughput measurements are available.

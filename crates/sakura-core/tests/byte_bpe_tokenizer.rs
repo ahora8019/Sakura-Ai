@@ -92,3 +92,53 @@ fn tokenizer_bounds_total_training_corpus_bytes() {
         })
     );
 }
+
+#[test]
+fn vocabulary_artifact_round_trips_across_reload() {
+    let tokenizer = ByteBpeTokenizer::train(
+        &["سلام Sakura", "hello hello", "متن آزمایشی"],
+        &config(),
+    )
+    .expect("train tokenizer");
+    let artifact = tokenizer.to_artifact_bytes().expect("serialize artifact");
+    let loaded = ByteBpeTokenizer::from_artifact_bytes(&artifact).expect("reload artifact");
+
+    assert_eq!(loaded.descriptor(), tokenizer.descriptor());
+    assert_eq!(loaded.merge_count(), tokenizer.merge_count());
+    for input in ["سلام دنیا", "Sakura AI", "ქართული 🚀"] {
+        assert_eq!(
+            loaded.decode(&loaded.encode(input).expect("encode")).expect("decode"),
+            input
+        );
+    }
+}
+
+#[test]
+fn vocabulary_artifact_rejects_modified_payload() {
+    let tokenizer = ByteBpeTokenizer::train(&["hello hello"], &config()).expect("train");
+    let mut artifact = tokenizer.to_artifact_bytes().expect("serialize");
+    let position = artifact.iter().position(|byte| *byte == b'h').expect("payload byte");
+    artifact[position] ^= 1;
+    assert!(matches!(
+        ByteBpeTokenizer::from_artifact_bytes(&artifact),
+        Err(TokenizerError::InvalidArtifact)
+    ));
+}
+
+#[test]
+fn vocabulary_artifact_rejects_unknown_schema_and_trailing_data() {
+    let tokenizer = ByteBpeTokenizer::train(&["hello world"], &config()).expect("train");
+    let artifact = tokenizer.to_artifact_bytes().expect("serialize");
+    let mut trailing = artifact.clone();
+    trailing.extend_from_slice(b"garbage");
+    assert!(matches!(
+        ByteBpeTokenizer::from_artifact_bytes(&trailing),
+        Err(TokenizerError::InvalidArtifact)
+    ));
+
+    let unknown_schema = br#"{"schema_version":999}"#;
+    assert!(matches!(
+        ByteBpeTokenizer::from_artifact_bytes(unknown_schema),
+        Err(TokenizerError::InvalidArtifact)
+    ));
+}

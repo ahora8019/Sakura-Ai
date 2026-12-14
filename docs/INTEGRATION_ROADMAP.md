@@ -116,7 +116,7 @@ Use in-process Rust traits first. Do not introduce a message broker, async frame
 **Acceptance:** the same tokenizer artifact produces identical IDs after save/load; a same-size but different tokenizer is rejected; all limits are enforced; Core integration tests use the exact artifact hash; the selected tokenizer vocabulary and context are compatible with the selected model descriptor. The deterministic byte-only adapter and its manifest now have CI coverage; review/freeze of the artifact remains pending.
 
 ### INT-003 — Model package and backend adapter
-**Status: In progress — HEART-011 checkpoint serialization/loading and package verification implemented; package loading is now test-covered, but formal model acceptance remains open.**
+**Status: In progress — package integrity checks, checkpoint persistence, and the concrete HEART-011 Core adapter are implemented; CI is being repaired after bringing the research crate into the root workspace. Formal model acceptance remains open.**
 **Depends on:** INT-001 and INT-002
 
 - Added `crates/sakura-model-adapter`, a separate adapter crate depending on Core and the isolated HEART-011 prototype. Core remains independent of research experiments.
@@ -124,14 +124,14 @@ Use in-process Rust traits first. Do not introduce a message broker, async frame
 - Added a HEART-011 checkpoint format with magic/version bytes, context length, fixed parameter ordering, little-endian f64 payloads, exact-length validation, and rejection of invalid context sizes, truncation, trailing bytes, and non-finite parameters.
 - Added Core's `ModelPackageManifest` and `ModelPackage::verify`: validates schema version, required metadata, safe relative checkpoint path, exact checkpoint SHA-256, exact tokenizer-artifact SHA-256, model ID/version/vocabulary/context, and tokenizer ID/version/vocabulary/context.
 - Added `TokenizerRunner::artifact_sha256()` so model packages bind to the exact tokenizer bytes that were already verified at runner construction.
-- Integration tests now cover actual checkpoint save/load equivalence, package-to-tokenizer/model binding, corrupted and truncated checkpoint rejection, unknown schema, unsafe paths, descriptor mismatch, and deterministic fixed-input logits.
+- Integration tests cover actual checkpoint save/load equivalence, package-to-tokenizer/model binding, corrupted and truncated checkpoint rejection, unknown schema, unsafe paths, descriptor mismatch, and deterministic fixed-input logits. The package-format test fixture is pinned to the adapter's actual `SKH01101` checkpoint identifier.
 - HEART-011 remains an untrained research prototype. Checkpoint integrity proves byte identity and safe structural parsing; it does not prove training quality, provenance of weights, or language capability. `ModelPackageStage` is descriptive metadata, not a promotion/authorization mechanism.
 - Remaining before INT-003 closure: add provenance/training metadata and a reviewed acceptance/approval mechanism; decide whether the first checkpoint should be trained and accepted. No model is promoted by this integration role.
 
 **Acceptance:** package metadata and exact checkpoint/tokenizer digests are validated before deserialization; model/tokenizer descriptors match; malformed or incompatible packages fail closed; checkpoint round-trip preserves fixed-input logits; no production capability is claimed from an untrained prototype.
 
 ### INT-004 — Inference and response pipeline
-**Status: Initial bounded greedy pipeline implemented and test-covered; prompt templates, EOS/stop tokens, sampling, streaming, and trained-model evaluation remain open.**
+**Status: Initial bounded greedy pipeline implemented; tokenizer-to-model adapter smoke tests and Core generation contracts exist. Prompt templates, EOS/stop tokens, sampling, streaming, and trained-model evaluation remain open.**
 **Depends on:** INT-002 and INT-003
 
 - Added Core `GenerationRunner`, composing the verified tokenizer and `ModelRunner` into a bounded next-token loop.

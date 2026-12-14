@@ -93,6 +93,80 @@ fn policy_configuration_rejects_duplicates_and_conflicting_rules() {
     assert_eq!(conflict.code(), "policy.conflicting_rules");
 }
 
+
+#[test]
+fn execute_ready_preflights_fifo_policy_before_leasing_tasks() {
+    let policy = CapabilityPolicy::new(
+        "policy-v1",
+        vec!["text.transform".to_owned()],
+        vec!["file.publish".to_owned()],
+        vec!["system.erase".to_owned()],
+    )
+    .unwrap();
+    let mut scheduler = Scheduler::new(
+        RuntimeConfig {
+            max_concurrent_tasks: 1,
+            ..RuntimeConfig::default()
+        },
+        8,
+    )
+    .unwrap();
+    let mut executor = WorkerExecutor::new();
+    let mut events = InMemoryEventSink::default();
+    let invocations = Arc::new(AtomicU32::new(0));
+    executor
+        .register(Box::new(CountingWorker(Arc::clone(&invocations))))
+        .unwrap();
+
+    for (id, capability) in [
+        ("denied-first", "system.erase"),
+        ("confirmation-second", "file.publish"),
+        ("allowed-third", "text.transform"),
+    ] {
+        scheduler
+            .submit_work(
+                TaskRecord::new(id, 2).unwrap(),
+                WorkerRequest::new(capability, "payload"),
+            )
+            .unwrap();
+    }
+
+    let results = executor.execute_ready(&mut scheduler, &mut events, &policy);
+
+    assert_eq!(results.len(), 3);
+    assert_eq!(
+        scheduler.task("denied-first").unwrap().status(),
+        TaskStatus::Failed
+    );
+    assert_eq!(
+        scheduler.task("confirmation-second").unwrap().status(),
+        TaskStatus::AwaitingConfirmation
+    );
+    assert_eq!(
+        scheduler.task("allowed-third").unwrap().status(),
+        TaskStatus::Completed
+    );
+    for id in ["denied-first", "confirmation-second"] {
+        let transitions: Vec<_> = scheduler.task(id).unwrap().events()
+            .iter()
+            .map(|event| event.to)
+            .collect();
+        assert!(!transitions.contains(&TaskStatus::Running));
+    }
+    assert_eq!(invocations.load(Ordering::SeqCst), 1);
+
+    let event_kinds: Vec<_> = events.events().iter()
+        .map(|event| (event.task_id.as_str(), event.kind))
+        .collect();
+    let allowed_policy = event_kinds.iter()
+        .position(|event| *event == ("allowed-third", sakura_core::RuntimeEventKind::PolicyEvaluated))
+        .unwrap();
+    let allowed_start = event_kinds.iter()
+        .position(|event| *event == ("allowed-third", sakura_core::RuntimeEventKind::WorkerStarted))
+        .unwrap();
+    assert!(allowed_policy < allowed_start);
+}
+
 struct CountingWorker(Arc<AtomicU32>);
 
 impl Worker for CountingWorker {

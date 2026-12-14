@@ -70,7 +70,8 @@ impl ByteBpeConfig {
     }
 
     fn validate(&self) -> Result<(), TokenizerError> {
-        if self.vocabulary_size < 256 || self.vocabulary_size > MAX_ARTIFACT_VOCABULARY
+        if self.vocabulary_size < 256
+            || self.vocabulary_size > MAX_ARTIFACT_VOCABULARY
             || self.min_pair_frequency == 0
             || self.max_input_bytes == 0
             || self.max_output_bytes == 0
@@ -229,8 +230,8 @@ impl ByteBpeTokenizer {
         }
         let envelope: ByteBpeArtifactEnvelope =
             serde_json::from_slice(bytes).map_err(|_| TokenizerError::InvalidArtifact)?;
-        let payload_bytes = serde_json::to_vec(&envelope.payload)
-            .map_err(|_| TokenizerError::InvalidArtifact)?;
+        let payload_bytes =
+            serde_json::to_vec(&envelope.payload).map_err(|_| TokenizerError::InvalidArtifact)?;
         if sha256_hex(&payload_bytes) != envelope.checksum_sha256 {
             return Err(TokenizerError::InvalidArtifact);
         }

@@ -895,3 +895,48 @@ fn attention_objective(
         })
         .sum()
 }
+
+
+#[test]
+fn decoder_trainer_reduces_loss_on_a_tiny_repeated_byte_corpus() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let mut model = DecoderModel::new(123, DecoderConfig { context_length: 8 }).unwrap();
+    let mut trainer = DecoderTrainer::new(
+        &model,
+        AdamConfig {
+            learning_rate: 1e-3,
+            weight_decay: 0.0,
+            ..AdamConfig::default()
+        },
+    );
+    let corpus = [97, 98, 97, 98, 97, 98, 97, 98];
+    let initial = trainer.loss(&model, &corpus).unwrap();
+    for _ in 0..12 {
+        trainer.train_step(&mut model, &corpus).unwrap();
+    }
+    let final_loss = trainer.loss(&model, &corpus).unwrap();
+    assert!(final_loss.is_finite());
+    assert!(
+        final_loss < initial,
+        "tiny-corpus loss did not fall: initial={initial}, final={final_loss}"
+    );
+    assert_eq!(trainer.step(), 12);
+}
+
+#[test]
+fn decoder_trainer_rejects_invalid_sequences_without_advancing_optimizer() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let mut model = DecoderModel::new(7, DecoderConfig { context_length: 4 }).unwrap();
+    let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
+    assert_eq!(
+        trainer.train_step(&mut model, &[42]),
+        Err(ModelError::InsufficientSequence)
+    );
+    assert_eq!(
+        trainer.train_step(&mut model, &[42, 256]),
+        Err(ModelError::TokenOutOfRange)
+    );
+    assert_eq!(trainer.step(), 0);
+}

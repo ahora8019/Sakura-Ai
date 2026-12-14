@@ -468,30 +468,6 @@ impl DecoderModel {
             },
         )?;
         for position in 0..length {
-                let mut scores = Vec::with_capacity(position + 1);
-                for prior_key in k.iter().take(position + 1) {
-                    let dot: f64 = (0..HEAD_DIM)
-                        .map(|d| q[position][start + d] * prior_key[start + d])
-                        .sum();
-                    scores.push(dot / (HEAD_DIM as f64).sqrt());
-                }
-                let max = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-                let mut weights: Vec<f64> = scores.iter().map(|s| (s - max).exp()).collect();
-                let sum: f64 = weights.iter().sum();
-                for weight in &mut weights {
-                    *weight /= sum;
-                }
-                for d in 0..HEAD_DIM {
-                    attended[position][start + d] = weights
-                        .iter()
-                        .enumerate()
-                        .map(|(prior, weight)| weight * v[prior][start + d])
-                        .sum();
-                }
-            }
-        }
-        let attention_output = project(&attended, &self.wo, HIDDEN, HIDDEN);
-        for position in 0..length {
             for d in 0..HIDDEN {
                 x[position][d] += attention_output[position][d];
             }

@@ -308,6 +308,15 @@ mod tests {
     }
 
     #[test]
+    fn minibatch_order_is_deterministic_for_a_split_and_changes_between_splits() {
+        let first = batch_order(77, 512);
+        let repeated = batch_order(77, 512);
+        let other_split = batch_order(2027, 512);
+        assert_eq!(first, repeated);
+        assert_ne!(first, other_split);
+    }
+
+    #[test]
     fn score_aggregate_reports_the_arithmetic_mean_over_runs() {
         let mut aggregate = ScoreAggregate::default();
         aggregate.add(Score { loss: 0.8, accuracy: 0.5 });

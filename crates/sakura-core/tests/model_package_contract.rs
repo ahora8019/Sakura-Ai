@@ -53,7 +53,10 @@ fn rejects_checkpoint_bytes_with_wrong_digest() {
     let tokenizer = tokenizer();
     let result = ModelPackage::verify(manifest(), b"tampered-checkpoint", &model(), &tokenizer);
 
-    assert_eq!(result.unwrap_err(), ModelPackageError::CheckpointDigestMismatch);
+    assert_eq!(
+        result.unwrap_err(),
+        ModelPackageError::CheckpointDigestMismatch
+    );
 }
 
 #[test]
@@ -64,7 +67,10 @@ fn rejects_manifest_bound_to_another_tokenizer_artifact() {
 
     let result = ModelPackage::verify(package, CHECKPOINT, &model(), &tokenizer);
 
-    assert_eq!(result.unwrap_err(), ModelPackageError::TokenizerDigestMismatch);
+    assert_eq!(
+        result.unwrap_err(),
+        ModelPackageError::TokenizerDigestMismatch
+    );
 }
 
 #[test]
@@ -74,7 +80,10 @@ fn rejects_model_descriptor_mismatch() {
 
     let result = ModelPackage::verify(manifest(), CHECKPOINT, &wrong_model, &tokenizer);
 
-    assert_eq!(result.unwrap_err(), ModelPackageError::ModelDescriptorMismatch);
+    assert_eq!(
+        result.unwrap_err(),
+        ModelPackageError::ModelDescriptorMismatch
+    );
 }
 
 #[test]

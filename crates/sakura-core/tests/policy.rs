@@ -147,7 +147,10 @@ fn execute_ready_preflights_fifo_policy_before_leasing_tasks() {
         TaskStatus::Completed
     );
     for id in ["denied-first", "confirmation-second"] {
-        let transitions: Vec<_> = scheduler.task(id).unwrap().events()
+        let transitions: Vec<_> = scheduler
+            .task(id)
+            .unwrap()
+            .events()
             .iter()
             .map(|event| event.to)
             .collect();
@@ -155,14 +158,30 @@ fn execute_ready_preflights_fifo_policy_before_leasing_tasks() {
     }
     assert_eq!(invocations.load(Ordering::SeqCst), 1);
 
-    let event_kinds: Vec<_> = events.events().iter()
+    let event_kinds: Vec<_> = events
+        .events()
+        .iter()
         .map(|event| (event.task_id.as_str(), event.kind))
         .collect();
-    let allowed_policy = event_kinds.iter()
-        .position(|event| *event == ("allowed-third", sakura_core::RuntimeEventKind::PolicyEvaluated))
+    let allowed_policy = event_kinds
+        .iter()
+        .position(|event| {
+            *event
+                == (
+                    "allowed-third",
+                    sakura_core::RuntimeEventKind::PolicyEvaluated,
+                )
+        })
         .unwrap();
-    let allowed_start = event_kinds.iter()
-        .position(|event| *event == ("allowed-third", sakura_core::RuntimeEventKind::WorkerStarted))
+    let allowed_start = event_kinds
+        .iter()
+        .position(|event| {
+            *event
+                == (
+                    "allowed-third",
+                    sakura_core::RuntimeEventKind::WorkerStarted,
+                )
+        })
         .unwrap();
     assert!(allowed_policy < allowed_start);
 }

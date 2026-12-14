@@ -311,9 +311,12 @@ impl CorpusManifest {
                 let record: CorpusTextRecord = serde_json::from_slice(&line)
                     .map_err(|_| CorpusManifestError::InvalidRecord)?;
                 if record.id.trim().is_empty()
+                    || record.id.len() > 256
                     || record.language.trim().is_empty()
+                    || record.language.len() > 64
                     || record.text.is_empty()
                     || record.group_id.trim().is_empty()
+                    || record.group_id.len() > 256
                 {
                     return Err(CorpusManifestError::InvalidRecord);
                 }
@@ -321,19 +324,22 @@ impl CorpusManifest {
                     return Err(CorpusManifestError::IndexLimitExceeded);
                 }
                 indexed_records += 1;
-                if !ids.insert(record.id.clone()) {
+                let id_digest: [u8; 32] = Sha256::digest(record.id.as_bytes()).into();
+                if !ids.insert(id_digest) {
                     return Err(CorpusManifestError::DuplicateRecordId);
                 }
                 let digest: [u8; 32] = Sha256::digest(record.text.as_bytes()).into();
                 if !content_hashes.insert(digest) {
                     return Err(CorpusManifestError::DuplicateContent);
                 }
-                if let Some(previous_split) = group_splits.get(&record.group_id) {
+                let group_digest: [u8; 32] =
+                    Sha256::digest(record.group_id.as_bytes()).into();
+                if let Some(previous_split) = group_splits.get(&group_digest) {
                     if *previous_split != split_index {
                         return Err(CorpusManifestError::GroupLeakage);
                     }
                 } else {
-                    group_splits.insert(record.group_id.clone(), split_index);
+                    group_splits.insert(group_digest, split_index);
                 }
 
                 let language = report.by_language.entry(record.language).or_default();

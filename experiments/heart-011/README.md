@@ -32,7 +32,7 @@ The prototype uses learned token and position embeddings, Q/K/V projections, cau
 - The loss contract is covered by tests for uniform logits, extreme finite logits, target shifting, malformed batches, and NaN input.
 - `softmax_cross_entropy_gradient` computes the derivative with respect to the output logits; central finite-difference tests verify selected vocabulary dimensions.
 - `layer_norm_backward` computes the input gradient for the current non-affine LayerNorm (epsilon 1e-5); tests compare every input dimension against central finite differences and cover constant inputs and invalid values.
-- `linear_projection_backward` computes input, row-major weight, and bias gradients for a single linear projection; tests compare input and weight gradients against central finite differences.
+- `linear_projection_backward` computes named input, row-major weight, and bias gradients for a single linear projection via a `ProjectionGradients` result; tests compare input and weight gradients against central finite differences.
 
 ## Next milestones
 

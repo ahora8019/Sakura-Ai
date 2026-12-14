@@ -108,9 +108,23 @@ The tokenizer adapter exposes a versioned identity, vocabulary size, vocabulary 
 
 ## Byte-fallback BPE tokenizer
 
-The sakura-core crate includes a deterministic byte-fallback BPE prototype. Token IDs 0–255 represent raw UTF-8 bytes; learned merge IDs are assigned in deterministic merge order. The fixed byte fallback preserves round-trip coverage for Persian, English, unseen scripts, and emoji without an unknown-token path. Pair-frequency ties use a stable lexical ordering, and the resulting merge table is SHA-256-bound into the tokenizer/model contract. Training rejects empty corpora, invalid configuration, and corpora exceeding the configured training-byte budget; encode/decode enforce their declared byte and token limits.
+The sakura-core crate includes a deterministic byte-fallback BPE prototype. Token IDs 0–255 represent raw UTF-8 bytes; learned merge IDs are assigned in deterministic merge order. The fixed byte fallback preserves round-trip coverage for Persian, English, unseen scripts, and emoji without an unknown-token path. Pair-frequency ties use a stable lexical ordering, and the resulting merge table is SHA-256-bound into the tokenizer/model contract.
 
-This is a research baseline, not a production tokenizer: it has no Unicode normalization, linguistic pre-tokenization, special-token policy, reserved control tokens, persisted vocabulary artifact, streaming trainer, or large-corpus performance claim. The current trainer repeatedly scans the in-memory corpus for merge counts, so it is intended only for bounded prototype corpora. A production vocabulary must be trained on a governed, representative Persian/English corpus, versioned and serialized, then evaluated for compression and downstream model quality.
+The current text policy is explicit and version-bound:
+- Unicode normalization: none. Input code points and byte sequences are preserved exactly; Arabic/Persian Yeh and Kaf variants, ZWNJ versus spaces, diacritics, compatibility forms, and English casing are not silently rewritten.
+- Pre-tokenization: whole-input. BPE runs over the complete UTF-8 byte stream; there are no word-boundary or whitespace segmentation rules.
+- Special/reserved tokens: disabled. No token IDs are reserved for control markers, and user text cannot accidentally activate a special token.
+- Unknown tokens: none; all valid UTF-8 input is representable through the byte fallback.
+
+The policy is exposed through `ByteBpeTextPolicy` and included in the vocabulary fingerprint. The tokenizer identity is version `0.2.0`; artifact schema v2 persists the policy and rejects unsupported policy values. A future normalization or segmentation change must be an explicit versioned policy change and produce a different vocabulary fingerprint. If normalization is later introduced, the system must preserve original input separately whenever exact reconstruction is required.
+
+This remains a research baseline, not a production tokenizer. The trainer repeatedly scans in-memory sequences for merge counts and is intended only for bounded prototype corpora. The vocabulary has not been trained/evaluated on a governed representative Persian/English corpus; no production compression, memory, throughput, or downstream language-quality claim is made.
+
+## Byte-fallback BPE artifact format
+
+The tokenizer is serialized as a bounded JSON envelope with schema version 2. Its payload stores tokenizer identity/version, runtime limits, explicit text policy, ordered merge pairs, and the vocabulary fingerprint; the envelope carries SHA-256 over the serialized payload. Loading rejects malformed/unknown-schema data, checksum mismatch, unknown fields, oversized artifacts/vocabularies, unsupported policy values, invalid merge references, and merge expansions exceeding the configured output limit. The loaded tokenizer reconstructs its expansion table and binding, preserving token IDs and model compatibility across process restarts.
+
+The checksum detects accidental corruption; it is not a signature and does not authenticate the artifact's publisher. Artifacts must still come from a trusted source. The format is a prototype versioned data format, not a finalized cross-language interchange standard.
 
 ## Byte-fallback BPE artifact format
 

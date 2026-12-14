@@ -1856,3 +1856,18 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run `49405131142` reduced formatting differences to two: one long softmax-weight expression in the backward attention path and one extra blank line before embedding declarations.
 - **Correction:** applied the exact stable-rustfmt output to both locations. No behavior changed.
 - **Verification:** next dedicated run is expected to proceed to Clippy and the 28 contract tests.
+
+
+## Integration INT-001–INT-003 continuation (2026-12-15)
+
+- Created isolated branch `integration/int-002-package-runtime` from the then-current `experiments/heart-007-gru` head; did not rewrite or force-push either research branch or `main`.
+- Ported the Core cross-component contracts, tokenizer runner, HEART-009 adapter, deterministic byte-only tokenizer artifact, HEART-011 model adapter, and their tests into the new branch. Added HEART-009 and HEART-011 to the root Cargo workspace so workspace CI exercises the actual packages.
+- Added `TokenizerRunner::artifact_sha256()`, exposing the digest calculated from the exact artifact bytes validated during construction.
+- Added Core `ModelPackageManifest` / `ModelPackage::verify` with schema/version validation, safe relative-path checks, exact checkpoint and tokenizer SHA-256 checks, and model/tokenizer identity, vocabulary, and context compatibility validation.
+- Added HEART-011 checkpoint format `SKH01101`: versioned magic, context length, deterministic parameter ordering, little-endian f64 payloads, exact byte-length checks, and rejection of truncated, trailing, malformed, or non-finite parameter data.
+- Added adapter checkpoint import/export and integration coverage proving that a verified checkpoint reload preserves fixed-input logits. Added package-contract tests for digest mismatch, descriptor mismatch, unsafe paths, empty checkpoint, unsupported schema, and JSON round-trip.
+- Updated `docs/INTEGRATION_ROADMAP.md` and added `docs/MODEL_PACKAGE_V1.md` describing the manifest, binary layout, validation order, and trust boundary.
+- Workspace CI exposed pre-existing HEART-011 lint/format issues when the experiment was first brought into the root workspace. Fixed the iterator lints and removed an unused test import; preserved the declared Rust 1.75 MSRV with narrowly scoped Clippy allowances rather than adopting newer standard-library APIs.
+- Latest CI run at this worklog update: `49407170377` is running on the current branch head; formatting passed and Clippy is still executing. Do not treat the full suite as green until this run completes successfully.
+- Qualification: HEART-011 is still an untrained research prototype. Checkpoint integrity and deterministic reload prove persistence fidelity only; they do not prove training, language capability, or production acceptance. The package stage field is descriptive and is not an approval mechanism.
+- PR #3 remains a separate stale Draft from the earlier integration line; no merge/rebase was performed. `main` and protected governance/publication/dataset modules were not modified by this work.

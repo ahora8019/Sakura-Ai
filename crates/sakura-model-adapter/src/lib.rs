@@ -3,10 +3,13 @@
 //! This adapter exposes the final sequence position as next-token logits. It
 //! does not add training, sampling, text generation, or language capability.
 
-use heart011_transformer::{
-    DecoderConfig, DecoderModel, ModelError as Heart011Error, BYTE_VOCAB_SIZE,
-};
-use sakura_core::{ModelBackend, ModelDescriptor, ModelError};
+use heart011_transformer::BYTE_VOCAB_SIZE;
+use heart011_transformer::DecoderConfig;
+use heart011_transformer::DecoderModel;
+use heart011_transformer::ModelError as Heart011Error;
+use sakura_core::ModelBackend;
+use sakura_core::ModelDescriptor;
+use sakura_core::ModelError;
 
 /// Adapter around the isolated HEART-011 decoder-only Transformer prototype.
 pub struct Heart011ModelAdapter {

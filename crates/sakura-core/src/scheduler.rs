@@ -39,6 +39,42 @@ impl Scheduler {
         self.submit_inner(task, None)
     }
 
+    /// Atomically accept a complete batch of tasks and their worker requests.
+    ///
+    /// The scheduler is unchanged if capacity, identity, or lifecycle validation
+    /// rejects any member of the batch.
+    pub fn submit_work_batch(
+        &mut self,
+        items: Vec<(TaskRecord, WorkerRequest)>,
+    ) -> Result<(), SchedulerError> {
+        let available = self.max_queued_tasks.saturating_sub(self.queue.len());
+        if items.len() > available {
+            return Err(SchedulerError::BatchQueueFull {
+                requested: items.len(),
+                available,
+            });
+        }
+
+        let mut seen = BTreeSet::new();
+        let mut staged = Vec::with_capacity(items.len());
+        for (mut task, request) in items {
+            let id = task.id().to_owned();
+            if self.tasks.contains_key(&id) || !seen.insert(id.clone()) {
+                return Err(SchedulerError::DuplicateTaskId { id });
+            }
+            task.queue("accepted as part of an agent plan")
+                .map_err(SchedulerError::Task)?;
+            staged.push((id, task, request));
+        }
+
+        for (id, task, request) in staged {
+            self.queue.push_back(id.clone());
+            self.tasks.insert(id.clone(), task);
+            self.work_requests.insert(id, request);
+        }
+        Ok(())
+    }
+
     /// Accept a task together with the capability and input required by a worker.
     pub fn submit_work(
         &mut self,
@@ -274,6 +310,10 @@ pub enum SchedulerError {
         task: TaskRecord,
         request: Option<WorkerRequest>,
     },
+    BatchQueueFull {
+        requested: usize,
+        available: usize,
+    },
     DuplicateTaskId {
         id: String,
     },
@@ -297,6 +337,7 @@ impl SchedulerError {
             Self::InvalidConfig(error) => error.code(),
             Self::ZeroQueueCapacity => "scheduler.zero_queue_capacity",
             Self::QueueFull { .. } => "scheduler.queue_full",
+            Self::BatchQueueFull { .. } => "scheduler.batch_queue_full",
             Self::DuplicateTaskId { .. } => "scheduler.duplicate_task_id",
             Self::CapacityFull => "scheduler.capacity_full",
             Self::UnknownTask { .. } => "scheduler.unknown_task",

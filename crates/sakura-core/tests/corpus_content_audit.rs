@@ -60,7 +60,10 @@ fn setup(partitions: [&str; 3]) -> (PathBuf, CorpusManifest) {
     let languages: serde_json::Map<String, serde_json::Value> = language_counts
         .into_iter()
         .map(|(language, (records, utf8_bytes))| {
-            (language, serde_json::json!({"records": records, "utf8_bytes": utf8_bytes}))
+            (
+                language,
+                serde_json::json!({"records": records, "utf8_bytes": utf8_bytes}),
+            )
         })
         .collect();
     let manifest = serde_json::json!({
@@ -119,7 +122,9 @@ fn accepts_disjoint_records_and_returns_content_derived_counts() {
         &format!("{}\n", record("b", "fa", "hello", "g2")),
         &format!("{}\n", record("c", "fa", "world", "g3")),
     ]);
-    let report = manifest.audit_partition_contents(&root, &options()).unwrap();
+    let report = manifest
+        .audit_partition_contents(&root, &options())
+        .unwrap();
     assert_eq!(report.total_records, 3);
     assert_eq!(report.by_language["fa"].records, 3);
     assert_eq!(report.by_language["fa"].utf8_bytes, "سلام".len() as u64 + 10);
@@ -134,7 +139,9 @@ fn rejects_exact_text_duplicates_even_when_record_ids_differ() {
         &format!("{}\n", record("b", "fa", "same text", "g2")),
         &format!("{}\n", record("c", "fa", "other", "g3")),
     ]);
-    let error = manifest.audit_partition_contents(&root, &options()).unwrap_err();
+    let error = manifest
+        .audit_partition_contents(&root, &options())
+        .unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.duplicate_content");
     fs::remove_dir_all(root).unwrap();
 }
@@ -173,7 +180,10 @@ fn rejects_language_distribution_mismatch() {
     ]);
     manifest.languages.get_mut("fa").unwrap().records = 3;
     let error = manifest.audit_partition_contents(&root, &options()).unwrap_err();
-    assert_eq!(error.code(), "corpus_manifest.language_distribution_mismatch");
+    assert_eq!(
+        error.code(),
+        "corpus_manifest.language_distribution_mismatch"
+    );
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -208,8 +218,13 @@ fn enforces_record_and_index_limits() {
         &format!("{}\n", record("b", "fa", "two", "g2")),
         &format!("{}\n", record("c", "fa", "three", "g3")),
     ]);
-    let small_record_limit = CorpusAuditOptions { max_record_bytes: 64, max_index_entries: 100 };
-    let error = manifest.audit_partition_contents(&root, &small_record_limit).unwrap_err();
+    let small_record_limit = CorpusAuditOptions {
+        max_record_bytes: 64,
+        max_index_entries: 100,
+    };
+    let error = manifest
+        .audit_partition_contents(&root, &small_record_limit)
+        .unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.record_too_large");
     fs::remove_dir_all(root).unwrap();
 
@@ -218,8 +233,13 @@ fn enforces_record_and_index_limits() {
         &format!("{}\n", record("b", "fa", "two", "g2")),
         &format!("{}\n", record("c", "fa", "three", "g3")),
     ]);
-    let small_index = CorpusAuditOptions { max_record_bytes: 4096, max_index_entries: 2 };
-    let error = manifest.audit_partition_contents(&root, &small_index).unwrap_err();
+    let small_index = CorpusAuditOptions {
+        max_record_bytes: 4096,
+        max_index_entries: 2,
+    };
+    let error = manifest
+        .audit_partition_contents(&root, &small_index)
+        .unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.index_limit_exceeded");
     fs::remove_dir_all(root).unwrap();
 }

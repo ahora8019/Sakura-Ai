@@ -18,7 +18,7 @@ The accepted 18-run validation study used a 30,000-update cap. Most selected che
 - No architecture, feature, optimizer, data, or threshold tuning during this diagnostic.
 - Train each of the 18 split/initialization combinations once to the full 45,000-update cap. Do not early-stop this diagnostic; otherwise the extended budget would not be tested consistently.
 - Preserve the best validation-CE checkpoint at or before update 30,000 and the best checkpoint over the full 45,000 updates. Report both checkpoints' CE and accuracy, selected update count, and per-task/per-length metrics.
-- Report per-split and per-initialization task means for both checkpoint selections.
+- Report per-split and per-initialization task means for both checkpoint selections; the executable emits these as `split_task_summary` and `init_task_summary` records.
 - The `final_test` field must never be read. Every report line must explicitly state `final_test_accessed=false`.
 
 ## Interpretation and decision rules

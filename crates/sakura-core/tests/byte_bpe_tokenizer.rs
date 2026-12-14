@@ -1,0 +1,85 @@
+use sakura_core::{
+    ByteBpeConfig, ByteBpeTokenizer, TokenizerBackend, TokenizerError, TokenizerRunner,
+};
+
+fn config() -> ByteBpeConfig {
+    ByteBpeConfig::new(280, 2, 4096, 4096, 1024)
+}
+
+#[test]
+fn trained_tokenizer_round_trips_persian_and_english() {
+    let corpus = [
+        "سلام دنیا",
+        "سلام ساکورا",
+        "Sakura understands Persian and English",
+        "سلام Sakura",
+    ];
+    let tokenizer = ByteBpeTokenizer::train(&corpus, &config()).expect("train tokenizer");
+    let model_contract = tokenizer.model_contract(1024);
+    let runner = TokenizerRunner::new(tokenizer, &model_contract).expect("compatible model");
+
+    for input in ["سلام دنیا", "Sakura AI", "درود 🌸", "Hello، دنیا!"] {
+        let ids = runner.encode(input).expect("encode multilingual input");
+        assert_eq!(runner.decode(&ids).expect("decode"), input);
+    }
+}
+
+#[test]
+fn training_is_deterministic_and_fingerprint_tracks_vocabulary() {
+    let corpus = ["سلام دنیا", "سلام ساکورا", "Sakura AI"];
+    let first = ByteBpeTokenizer::train(&corpus, &config()).expect("first training");
+    let second = ByteBpeTokenizer::train(&corpus, &config()).expect("second training");
+    assert_eq!(first.descriptor(), second.descriptor());
+
+    let changed = ByteBpeTokenizer::train(
+        &["different corpus", "متن متفاوت"],
+        &config(),
+    )
+    .expect("changed training");
+    assert_ne!(
+        first.descriptor().binding.vocabulary_fingerprint,
+        changed.descriptor().binding.vocabulary_fingerprint
+    );
+}
+
+#[test]
+fn learned_merges_reduce_token_count_for_repeated_text() {
+    let corpus = ["hello hello hello", "hello there hello", "hello hello"];
+    let tokenizer = ByteBpeTokenizer::train(&corpus, &config()).expect("train tokenizer");
+    let baseline_bytes = "hello hello".len();
+    let encoded = tokenizer.encode("hello hello").expect("encode");
+    assert!(encoded.len() < baseline_bytes);
+}
+
+#[test]
+fn tokenizer_respects_vocabulary_and_resource_limits() {
+    let small = ByteBpeConfig::new(260, 2, 8, 8, 4);
+    let tokenizer = ByteBpeTokenizer::train(&["سلام سلام"], &small).expect("train");
+    assert!(tokenizer.descriptor().vocabulary_size <= 260);
+
+    let model = tokenizer.model_contract(4);
+    let runner = TokenizerRunner::new(tokenizer, &model).expect("compatible");
+    assert!(matches!(
+        runner.encode("this input is too long"),
+        Err(TokenizerError::InputTooLarge { .. })
+    ));
+}
+
+#[test]
+fn tokenizer_rejects_empty_corpus_and_invalid_training_configuration() {
+    assert!(ByteBpeTokenizer::train(&[], &config()).is_err());
+    assert!(ByteBpeTokenizer::train(&[""], &config()).is_err());
+    assert!(ByteBpeTokenizer::train(
+        &["hello"],
+        &ByteBpeConfig::new(255, 1, 10, 10, 10)
+    )
+    .is_err());
+}
+
+#[test]
+fn byte_fallback_round_trips_characters_absent_from_training_corpus() {
+    let tokenizer = ByteBpeTokenizer::train(&["hello world"], &config()).expect("train");
+    let input = "ქართული 日本語 فارسی 🚀";
+    let ids = tokenizer.encode(input).expect("encode unseen unicode");
+    assert_eq!(tokenizer.decode(&ids).expect("decode unseen unicode"), input);
+}

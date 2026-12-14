@@ -1,0 +1,101 @@
+use heart009_tokenizer::{BpeConfig, BpeTokenizer};
+
+fn config(max_vocab_size: usize) -> BpeConfig {
+    BpeConfig {
+        max_vocab_size,
+        min_pair_frequency: 1,
+    }
+}
+
+#[test]
+fn multilingual_round_trip_preserves_unicode_exactly() {
+    let corpus = ["سلام دنیا", "hello world", "می‌روم", "سلام hello 🌸", "ك ي ک ی"];
+    let tokenizer = BpeTokenizer::train(&corpus, config(320)).expect("train tokenizer");
+    let samples = [
+        "",
+        "سلام دنیا",
+        "hello world",
+        "می‌روم",
+        "سلام hello 🌸",
+        "ك ي ک ی",
+        "é",
+        "line one\r\nline two\t!",
+        "👩‍💻",
+    ];
+
+    for sample in samples {
+        let ids = tokenizer.encode(sample).expect("encode");
+        assert_eq!(tokenizer.decode(&ids).expect("decode"), sample);
+    }
+}
+
+#[test]
+fn training_is_deterministic_and_independent_of_corpus_order() {
+    let a = ["سلام دنیا", "hello world", "می‌روم"];
+    let b = ["می‌روم", "سلام دنیا", "hello world"];
+    let first = BpeTokenizer::train(&a, config(300)).expect("first model");
+    let second = BpeTokenizer::train(&a, config(300)).expect("second model");
+    let reordered = BpeTokenizer::train(&b, config(300)).expect("reordered model");
+
+    assert_eq!(first.to_bytes(), second.to_bytes());
+    assert_eq!(first.to_bytes(), reordered.to_bytes());
+}
+
+#[test]
+fn vocabulary_respects_the_configured_limit_and_byte_floor() {
+    let tokenizer = BpeTokenizer::train(&["abababab"], config(260)).expect("train");
+    assert!((256..=260).contains(&tokenizer.vocab_size()));
+}
+
+#[test]
+fn invalid_configuration_is_rejected() {
+    assert!(BpeTokenizer::train(&["text"], config(255)).is_err());
+    assert!(BpeTokenizer::train(
+        &["text"],
+        BpeConfig {
+            max_vocab_size: 300,
+            min_pair_frequency: 0,
+        },
+    )
+    .is_err());
+}
+
+#[test]
+fn serialization_is_deterministic_and_preserves_encoding() {
+    let corpus = ["سلام دنیا", "hello world", "می‌روم"];
+    let tokenizer = BpeTokenizer::train(&corpus, config(300)).expect("train");
+    let bytes = tokenizer.to_bytes();
+    let loaded = BpeTokenizer::from_bytes(&bytes).expect("load");
+    assert_eq!(loaded.to_bytes(), bytes);
+
+    for sample in corpus {
+        assert_eq!(
+            loaded.encode(sample).expect("loaded encode"),
+            tokenizer.encode(sample).expect("original encode")
+        );
+    }
+}
+
+#[test]
+fn malformed_model_data_is_rejected() {
+    assert!(BpeTokenizer::from_bytes(&[]).is_err());
+    let tokenizer = BpeTokenizer::train(&["hello hello"], config(270)).expect("train");
+    let mut bytes = tokenizer.to_bytes();
+    bytes[0] ^= 0xff;
+    assert!(BpeTokenizer::from_bytes(&bytes).is_err());
+}
+
+#[test]
+fn unknown_ids_and_invalid_utf8_are_rejected() {
+    let tokenizer = BpeTokenizer::train(&["hello"], config(256)).expect("train");
+    assert!(tokenizer.decode(&[u32::MAX]).is_err());
+    assert!(tokenizer.decode(&[0xc3]).is_err());
+}
+
+#[test]
+fn long_input_round_trips_without_panicking() {
+    let tokenizer = BpeTokenizer::train(&["abc abc"], config(260)).expect("train");
+    let sample = "سلام🙂abc ".repeat(20_000);
+    let ids = tokenizer.encode(&sample).expect("encode long input");
+    assert_eq!(tokenizer.decode(&ids).expect("decode long input"), sample);
+}

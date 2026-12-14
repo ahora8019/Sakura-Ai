@@ -300,8 +300,10 @@ pub fn linear_projection_backward(
 
     let mut input_gradient = vec![0.0; input.len()];
     let mut weight_gradient = vec![0.0; weights.len()];
-    for (row_index, (input_value, weight_row)) in
-        input.iter().zip(weights.chunks_exact(output_size)).enumerate()
+    for (row_index, (input_value, weight_row)) in input
+        .iter()
+        .zip(weights.chunks_exact(output_size))
+        .enumerate()
     {
         let gradient_row =
             &mut weight_gradient[row_index * output_size..(row_index + 1) * output_size];

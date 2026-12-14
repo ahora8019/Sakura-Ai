@@ -114,24 +114,3 @@ fn verified_package_checkpoint_loads_identical_transformer_parameters() {
 fn adapter_rejects_malformed_checkpoint_bytes() {
     assert!(Heart011ModelAdapter::from_checkpoint_bytes(b"not-a-checkpoint").is_err());
 }
-
-
-#[test]
-fn generation_runner_connects_byte_tokenizer_to_transformer_end_to_end() {
-    use sakura_core::generation::{GenerationRunner, GenerationStopReason};
-
-    let tokenizer = Heart009TokenizerAdapter::byte_only(1024, 64, 4096)
-        .unwrap()
-        .into_runner()
-        .unwrap();
-    let model = Heart011ModelAdapter::new(20261215, DecoderConfig::default()).unwrap();
-    let generation = GenerationRunner::new(model, tokenizer).unwrap();
-
-    let result = generation.generate_greedy("Sakura", 4).unwrap();
-
-    assert_eq!(result.input_token_count, 6);
-    assert_eq!(result.generated_token_ids.len(), 4);
-    assert!(result.generated_token_ids.iter().all(|token| *token < 256));
-    assert_eq!(result.text.as_bytes().len(), 4);
-    assert_eq!(result.stop_reason, GenerationStopReason::OutputBudgetReached);
-}

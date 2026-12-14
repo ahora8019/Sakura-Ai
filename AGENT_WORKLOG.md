@@ -1782,3 +1782,9 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run #58 (run ID `49402289923`) passed source and test formatting, then Clippy rejected the test-only `feed_forward_objective` helper for eight parameters. Production API was already reduced to seven parameters via `FeedForwardConfig`.
 - **Correction:** derive hidden width from the test input and FFN width from the first bias vector, removing redundant helper arguments. Finite-difference calculations and fixtures remain unchanged.
 - **Verification:** rerun dedicated CI; no FFN correctness claim until all tests pass.
+
+
+### HEART-011 — feed-forward objective call-site follow-up — 2026-12-15
+
+- **Code review finding:** after simplifying the test objective helper, two multiline parameter-gradient calls still passed the removed hidden/FFN width arguments. Updated those call sites to the helper's six-argument signature; numerical fixture unchanged.
+- **Verification:** dedicated CI is required to confirm formatting, Clippy, and all 23 tests.

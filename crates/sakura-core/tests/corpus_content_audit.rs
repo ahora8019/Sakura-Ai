@@ -180,10 +180,11 @@ fn rejects_language_distribution_mismatch() {
 #[test]
 fn rejects_invalid_jsonl_record_and_duplicate_record_ids() {
     let (root, manifest) = setup([
-        "not-json\n",
-        &format!("{}\n", record("b", "fa", "two", "g2")),
-        &format!("{}\n", record("c", "fa", "three", "g3")),
+        &format!("{}\\n", record("a", "fa", "one", "g1")),
+        &format!("{}\\n", record("b", "fa", "two", "g2")),
+        &format!("{}\\n", record("c", "fa", "three", "g3")),
     ]);
+    fs::write(root.join("train.jsonl"), "not-json\\n").unwrap();
     let error = manifest.audit_partition_contents(&root, &options()).unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.invalid_record");
     fs::remove_dir_all(root).unwrap();

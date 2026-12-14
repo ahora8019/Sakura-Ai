@@ -1581,3 +1581,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Compatibility result:** The generic tokenizer runner rejects vocabulary/context mismatches against `ModelDescriptor`. The current HEART-011 256-byte vocabulary is compatible only with a tokenizer artifact whose vocabulary size is exactly 256; BPE merge artifacts with larger vocabularies are not compatible yet.
 - **No false promotion:** This does not mark HEART-009 as frozen/accepted, and does not connect a tokenizer artifact to a trained model.
 - **Next:** Implement a separate adapter crate around the HEART-009 package, then produce and verify a deterministic byte-only (256-token) artifact for the current HEART-011 interface. Keep the experiment crate independent from Core.
+
+
+### INT-002 — HEART-009 adapter and deterministic byte-only artifact — 2026-12-14
+
+- **Status:** Initial adapter path and byte-only artifact manifest implemented; CI green. Full BPE artifact freeze/evaluation remains separate.
+- **Workspace:** Added `crates/sakura-tokenizer-adapter` as a separate crate depending on Core and HEART-009. HEART-009's nested workspace marker was removed and the package was added as a root workspace member, so its original tests now run in the unified workspace CI. Core does not depend on the experiment crate.
+- **Adapter:** `Heart009TokenizerAdapter` loads serialized HEART-009 bytes, derives the vocabulary/format descriptor, exposes exact artifact bytes and manifest, and implements the Core `TokenizerBackend` trait. A deterministic byte-only constructor emits zero BPE merges for the current HEART-011 vocabulary.
+- **Pinned artifact:** `artifacts/tokenizers/heart009-byte-only-v1.json` records the exact 16-byte artifact, SHA-256 `c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c`, 256-token vocabulary, no special tokens, exact UTF-8 byte profile, and explicit limits.
+- **Compatibility tests:** 3 adapter tests passed: byte-only artifact matches HEART-011; merged BPE vocabulary is correctly rejected against the 256-logit model; corrupted artifact bytes are rejected. The test also pins exact artifact bytes and digest.
+- **Verification:** GitHub Actions run `49389684544` passed formatting, Clippy (`-D warnings`), and the complete workspace test suite. HEART-009's 17 tests, Core tokenizer's 6 tests, INT-001's 9 tests, and adapter's 3 tests passed.
+- **Scope limit:** This is a deterministic byte-only tokenizer bridge, not a trained language model. The manifest is a reproducible bootstrap artifact, not a claim that the broader HEART-009 BPE training artifact has been frozen or accepted.
+- **Next:** Connect the adapter output to `ModelRunner` with an end-to-end fixed-input smoke test using HEART-011's current 256-token interface. Do not claim language generation quality; HEART-011 remains an untrained forward-pass prototype.

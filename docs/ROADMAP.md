@@ -110,3 +110,13 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - Require tests and review before merging.
 - Do not mark a milestone complete based on code presence alone.
 - Record deviations and decisions in `docs/decisions/`.
+
+## Tokenizer/Core contract status
+
+- [x] Define a backend-neutral tokenizer encode/decode interface.
+- [x] Define a versioned tokenizer identity and vocabulary fingerprint handshake with model vocabulary/context requirements.
+- [x] Enforce bounded input/output bytes, token counts, and token ID ranges at the Core boundary.
+- [ ] Select and implement a concrete multilingual tokenizer (Persian and English coverage, normalization, special tokens, unknown-token behavior).
+- [ ] Freeze a reproducible vocabulary artifact and add serialization/round-trip compatibility tests.
+
+This completes an interface contract only; F3 tokenizer prototype remains open.

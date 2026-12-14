@@ -199,11 +199,7 @@ fn admits_corpus_only_after_confirmed_pair_shares_one_group_id() {
 fn unresolved_candidate_blocks_corpus_admission() {
     let (root, manifest) = fixture("same-source", "same-source");
     let error = manifest
-        .audit_partition_near_duplicates(
-            &root,
-            &options(),
-            &NearDuplicateReviewLedger::new(),
-        )
+        .audit_partition_near_duplicates(&root, &options(), &NearDuplicateReviewLedger::new())
         .unwrap_err();
 
     assert_eq!(

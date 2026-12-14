@@ -250,17 +250,20 @@ fn capability_policy_controls_real_worker_dispatch_end_to_end() {
     let results = executor.execute_ready(&mut scheduler, &mut events, &policy);
     assert_eq!(results.len(), 3);
 
-    let denied = results.iter().find(|result| result.task_id == "denied").unwrap();
+    let denied = results
+        .iter()
+        .find(|result| result.task_id == "denied")
+        .unwrap();
     let confirmation = results
         .iter()
         .find(|result| result.task_id == "confirmation")
         .unwrap();
-    let allowed = results.iter().find(|result| result.task_id == "allowed").unwrap();
+    let allowed = results
+        .iter()
+        .find(|result| result.task_id == "allowed")
+        .unwrap();
 
-    assert_eq!(
-        denied.result.as_ref().unwrap_err().code(),
-        "policy.denied"
-    );
+    assert_eq!(denied.result.as_ref().unwrap_err().code(), "policy.denied");
     assert_eq!(
         scheduler.task("denied").unwrap().status(),
         TaskStatus::Failed

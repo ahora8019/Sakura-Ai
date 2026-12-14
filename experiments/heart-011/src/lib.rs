@@ -624,6 +624,8 @@ impl DecoderModel {
     }
 }
 
+// Keep this parsing path compatible with the crate's declared Rust 1.75 MSRV.
+#[allow(clippy::chunks_exact_to_as_chunks)]
 fn read_checkpoint_values(
     bytes: &[u8],
     cursor: &mut usize,

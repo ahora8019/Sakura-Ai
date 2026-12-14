@@ -6,7 +6,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - Repository: `ahora8019/Sakura-Ai` (private).
 - Default branch: `main`; latest inspected HEAD: `d11e1dae577dfaa3c54c054316654069244c96da`. No changes made to `main`.
-- Active experiment branch: `experiments/heart-007-gru`; current code commit: `ddbd537ee465b5d0ee4762cfea3e392d333c5aef` (bounded AgentPlan orchestration, CI run `49191841991` passed); subsequent documentation commits are tracked in the latest task log entry.
+- Active experiment branch: `experiments/heart-007-gru`; current branch HEAD: `54b9124e2428baacfd1d29b17b3454fc6249a78c`. Bounded AgentPlan code commit `ddbd537ee465b5d0ee4762cfea3e392d333c5aef` passed CI run `49191841991`; latest docs/worklog HEAD passed CI run `49191980914`.
 - Product direction: Rust-first, Linux primary, Windows secondary; local-first execution is the long-term goal. No mobile/GPU/SSD-as-VRAM performance qualification has been established.
 - Completed foundation milestones: HEART-001 through HEART-004 are recorded as completed in their milestone history. HEART-003 deferred Burn Flex from production based on its tiny fixed-workload comparison; pure Rust remains provisional.
 - Open milestone: HEART-005 remains **OPEN / NOT COMPLETE** because the stricter per-pattern held-out generalization gate failed. Its isolated experiments do not supersede that result.
@@ -1295,6 +1295,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Policy boundary:** Agent planning does not authorize work. Every submitted WorkerRequest still goes through the regular policy preflight, event persistence, and exact worker-capability match. The integration test proves one allowed step executes while a second denied step fails without worker invocation.
 - **Tests:** complete-plan FIFO submission and payload preservation; insufficient queue capacity leaves zero plan tasks registered; duplicate plan IDs rejected without partial mutation; per-step policy gating. Existing CodingAgent contract fixture now supplies a minimal deterministic plan.
 - **Verification:** CI run `49191841991` passed Format, Clippy, and all workspace tests on code commit `ddbd537ee465b5d0ee4762cfea3e392d333c5aef`.
-- **Documentation:** `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, and `README.md` updated in commits `f8505dde2d31069405e16471cbab7f32768efaaa`, `ae88d8fbf4d78ad6ec31abe859e7c6712da5ba56`, and `bf9a3301950f741308fee0c9feea075876122b9d`. Their CI verification is pending.
+- **Documentation:** `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, and `README.md` updated in commits `f8505dde2d31069405e16471cbab7f32768efaaa`, `ae88d8fbf4d78ad6ec31abe859e7c6712da5ba56`, and `bf9a3301950f741308fee0c9feea075876122b9d`. The documentation commits and worklog all passed Format, Clippy, and workspace tests; final worklog-head verification is CI run `49191980914`.
 - **Known limitation:** AgentPlan is currently a bounded FIFO batch, not a dependency graph. It does not declare predecessor relationships, bind prior outputs into later inputs, branch, retry, or coordinate parallel execution. Do not describe it as a complete multi-stage autonomous workflow engine.
 - **Project boundaries:** L0 remains incomplete; protected learning paths untouched; HEART-008 remains not accepted/not promoted and final-test untouched.

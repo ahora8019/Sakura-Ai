@@ -158,6 +158,8 @@ The corpus admission gates and reproducible benchmark procedure are documented i
 
 ## SAKURA-CORE-TOKENIZER-008 — Content-derived corpus audit
 
+**Status:** Implemented and CI-verified. GitHub Actions run [#1171](https://github.com/ahora8019/Sakura-Ai/actions/runs/49403420598) passed Format, Clippy, workspace tests, and tokenizer evaluation smoke harness on branch head `7ea68289af1479711a9fcf1479817de650653277`.
+
 - [x] Stream strict JSONL records with configurable per-record byte limits.
 - [x] Derive per-partition record counts and per-language record/UTF-8 byte totals from actual content.
 - [x] Verify manifest and partition checksums before content inspection.

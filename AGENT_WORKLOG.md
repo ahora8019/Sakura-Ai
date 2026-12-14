@@ -300,14 +300,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Next action:** Build the trusted publication adapter that verifies authoritative event-store contents and governance evidence before it calls `register_published`; keep signatures/revocation as separately reviewed security work.
 
 ### SAKURA-CORE-TOKENIZER-001 — Tokenizer/model compatibility contract
-- **Status:** Implemented; automated CI verification pending at the time of this log update.
+- **Status:** Implemented and CI-verified (Rust CI run 49196374303 passed Format, Clippy, and full workspace tests).
 - **Branch:** `foundation/architecture-v0.1`; kept separate from concurrent HEART research commits on `experiments/heart-007-gru`.
 - **Files added:** `crates/sakura-core/src/tokenizer.rs`, `crates/sakura-core/tests/tokenizer_model_contract.rs`.
 - **Files updated:** `crates/sakura-core/src/lib.rs`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`.
 - **Contract:** Added `TokenizerBackend`, `TokenizerDescriptor`, `TokenizerBinding`, `ModelTokenContract`, `TokenizerRunner`, and stable `TokenizerError` codes. Initialization fails closed on vocabulary-size, context-limit, tokenizer ID/version, or vocabulary-fingerprint mismatch. Encode/decode enforce byte, token-count, and vocabulary bounds.
 - **TDD:** Added integration tests before implementation. Coverage includes UTF-8 round trip, vocab/context mismatch, tokenizer identity/fingerprint mismatch, byte/token limits, out-of-range token IDs, and invalid UTF-8 output.
 - **Scope boundary:** No concrete Persian/English tokenizer, normalization policy, vocabulary artifact, special-token scheme, or training-time tokenizer has been selected or implemented. F3 remains open. This branch is intentionally separate because the experiment branch received concurrent HEART-008 commits during this task; no cherry-pick or merge was performed.
-- **Verification:** CI run `49196182457` first identified formatting differences in the new integration test; corrected them. CI run `49196285527` then passed Format and Clippy but exposed two existing `ProcessWorker` regressions: stdin pipe closure masked a non-zero child exit and a valid remote error response. Fixed error precedence in `process_worker.rs` (code commit `9fbaba8ac513c3d009e3b37cdb0aed63ce76f0f4`) using the already-established process protocol: non-zero exit takes precedence, otherwise decode the worker's protocol response before reporting a stdin write failure. A full CI run for this fix is pending.
+- **Verification:** CI run `49196182457` identified formatting differences; CI run `49196285527` passed Format/Clippy but exposed two ProcessWorker regressions. Fixed error precedence in `process_worker.rs`; final CI run `49196374303` passed Format, Clippy, and the full workspace test suite.
 - **Latest code commit:** `9fbaba8ac513c3d009e3b37cdb0aed63ce76f0f4`.
 - **Next:** Obtain green CI evidence, then select a multilingual tokenizer design and define normalization/special-token policy with the Research & ML owner before implementing vocabulary training or persistence.
 
@@ -324,4 +324,4 @@ This file preserves concise, factual project continuity across agents and sessio
 - **TDD sequence:** Contract tests were committed before implementation (6ebfc3941bf5f835865b88a5f3b4f2184a092ef5); implementation and exports followed. Additional corpus-budget regression test preceded its implementation.
 - **Prior milestone verification:** Tokenizer/Core contract and ProcessWorker correction passed CI run 49196374303 (Rust CI, conclusion success) on 9fbaba8ac513c3d009e3b37cdb0aed63ce76f0f4. The new BPE commits have not yet received a confirmed green CI run.
 - **Latest code commit:** 087bc4910fd4469ea884518657498cc051de0bfb.
-- **Next:** Verify formatting/Clippy/full workspace tests, then add stable vocabulary artifact serialization and reload tests before considering corpus training.
+- **Next:** Complete CI verification, then add stable vocabulary artifact serialization and reload tests before considering corpus training.

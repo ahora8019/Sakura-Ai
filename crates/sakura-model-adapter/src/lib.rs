@@ -30,6 +30,24 @@ impl Heart011ModelAdapter {
 
         Ok(Self { model, descriptor })
     }
+
+    /// Load a model from a previously verified HEART-011 checkpoint byte stream.
+    pub fn from_checkpoint_bytes(bytes: &[u8]) -> Result<Self, Heart011Error> {
+        let model = DecoderModel::from_checkpoint_bytes(bytes)?;
+        let config = model.config();
+        let descriptor = ModelDescriptor::new(
+            "heart011.transformer",
+            "0.1.0",
+            BYTE_VOCAB_SIZE as u32,
+            config.context_length,
+        );
+        Ok(Self { model, descriptor })
+    }
+
+    /// Serialize the current parameters in the versioned HEART-011 checkpoint format.
+    pub fn checkpoint_bytes(&self) -> Result<Vec<u8>, Heart011Error> {
+        self.model.to_checkpoint_bytes()
+    }
 }
 
 impl ModelBackend for Heart011ModelAdapter {
@@ -88,6 +106,9 @@ fn map_model_error(error: Heart011Error) -> ModelError {
         },
         Heart011Error::TokenOutOfRange => ModelError::BackendFailure {
             code: "heart011.token_validation_failed".into(),
+        },
+        Heart011Error::InvalidCheckpoint => ModelError::BackendFailure {
+            code: "heart011.invalid_checkpoint".into(),
         },
         Heart011Error::InvalidConfiguration => ModelError::BackendFailure {
             code: "heart011.invalid_configuration".into(),

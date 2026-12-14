@@ -9,6 +9,7 @@ pub mod dataset_store;
 pub mod event_store;
 pub mod executor;
 pub mod learning;
+pub mod near_duplicate;
 pub mod process_worker;
 pub mod provenance_registry;
 pub mod scheduler;
@@ -44,6 +45,11 @@ pub use executor::{
 pub use learning::{
     EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, PublishedTrajectory,
     PublishedTrajectoryError, QualityStatus, TrajectoryCandidate,
+};
+pub use near_duplicate::{
+    detect_near_duplicates, NearDuplicateConfig, NearDuplicateError, NearDuplicatePair,
+    NearDuplicateRecord, NearDuplicateReport, ReviewOutcome, NEAR_DUPLICATE_METHOD,
+    NEAR_DUPLICATE_VERSION,
 };
 pub use process_worker::ProcessWorker;
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};

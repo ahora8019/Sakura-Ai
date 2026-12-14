@@ -410,8 +410,6 @@ fn output_head_objective_with_bias(
         .sum()
 }
 
-
-
 #[test]
 fn feed_forward_backward_matches_finite_differences() {
     use heart011_transformer::feed_forward_backward;

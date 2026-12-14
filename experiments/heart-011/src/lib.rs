@@ -1024,7 +1024,6 @@ impl AdamState {
 }
 
 
-
 /// Cached activations required to backpropagate through the complete decoder block.
 struct DecoderForwardCache {
     embeddings: Vec<Vec<f64>>,
@@ -1043,7 +1042,10 @@ fn forward_training_cache(
     if tokens.len() > model.config.context_length {
         return Err(ModelError::ContextTooLong);
     }
-    if tokens.iter().any(|token| usize::from(*token) >= BYTE_VOCAB_SIZE) {
+    if tokens
+        .iter()
+        .any(|token| usize::from(*token) >= BYTE_VOCAB_SIZE)
+    {
         return Err(ModelError::TokenOutOfRange);
     }
 
@@ -1086,14 +1088,18 @@ fn forward_training_cache(
         for hidden_index in 0..FFN {
             let value = model.b1[hidden_index]
                 + (0..HIDDEN)
-                    .map(|input_index| normalized[input_index] * model.w1[input_index * FFN + hidden_index])
+                    .map(|input_index| {
+                        normalized[input_index] * model.w1[input_index * FFN + hidden_index]
+                    })
                     .sum::<f64>();
             activation[hidden_index] = gelu(value);
         }
         for output_index in 0..HIDDEN {
             let projected = model.b2[output_index]
                 + (0..FFN)
-                    .map(|hidden_index| activation[hidden_index] * model.w2[hidden_index * HIDDEN + output_index])
+                    .map(|hidden_index| {
+                        activation[hidden_index] * model.w2[hidden_index * HIDDEN + output_index]
+                    })
                     .sum::<f64>();
             row[output_index] += projected;
         }
@@ -1105,7 +1111,9 @@ fn forward_training_cache(
         for token in 0..BYTE_VOCAB_SIZE {
             logits[position][token] = model.output_bias[token]
                 + (0..HIDDEN)
-                    .map(|dimension| normalized[dimension] * model.output[dimension * BYTE_VOCAB_SIZE + token])
+                    .map(|dimension| {
+                        normalized[dimension] * model.output[dimension * BYTE_VOCAB_SIZE + token]
+                    })
                     .sum::<f64>();
         }
     }
@@ -1126,9 +1134,16 @@ impl DecoderModel {
         let mut values = Vec::with_capacity(
             self.token_embedding.len()
                 + self.position_embedding.len()
-                + self.wq.len() + self.wk.len() + self.wv.len() + self.wo.len()
-                + self.w1.len() + self.b1.len() + self.w2.len() + self.b2.len()
-                + self.output.len() + self.output_bias.len(),
+                + self.wq.len()
+                + self.wk.len()
+                + self.wv.len()
+                + self.wo.len()
+                + self.w1.len()
+                + self.b1.len()
+                + self.w2.len()
+                + self.b2.len()
+                + self.output.len()
+                + self.output_bias.len(),
         );
         values.extend_from_slice(&self.token_embedding);
         values.extend_from_slice(&self.position_embedding);
@@ -1277,7 +1292,8 @@ impl DecoderTrainer {
         gradients.extend(output_gradients.output_bias);
 
         let mut parameters = model.parameter_vector();
-        self.optimizer.update(&mut parameters, &gradients, self.config)?;
+        self.optimizer
+            .update(&mut parameters, &gradients, self.config)?;
         model.set_parameter_vector(&parameters)?;
         Ok(loss)
     }

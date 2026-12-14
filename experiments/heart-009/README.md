@@ -1,6 +1,6 @@
 # HEART-009 — Reversible Persian/English Tokenizer
 
-**Status:** Initial pure-Rust tokenizer implementation is complete and its isolated CI contract is green. Benchmark execution and broader robustness review remain in progress. This is not a trained natural-language model.
+**Status:** Initial pure-Rust tokenizer implementation and hybrid encoder are CI-green. Corpus/decode size caps and broader robustness review remain open. This is not a trained natural-language model.
 
 ## Goal
 
@@ -51,7 +51,7 @@ Implemented in `src/lib.rs` with no external dependencies:
 
 - Fixed 256-byte fallback vocabulary and deterministic BPE merge training.
 - Frequency-first merge selection with lexicographic token-ID tie-breaking.
-- Rank-ordered left-to-right encoding and exact UTF-8 decoding.
+- Rank-ordered left-to-right encoding and exact UTF-8 decoding.\n- Hybrid encoder: in-place rank scans for small vocabularies; a rank/position priority queue for larger vocabularies, with a precomputed pair-rank lookup.
 - Versioned binary serialization with bounds and reference validation.
 - Per-token and aggregate vocabulary byte limits.
 - Typed errors for invalid configuration, malformed models, unknown IDs, invalid UTF-8, and size limits.

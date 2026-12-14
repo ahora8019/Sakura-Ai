@@ -1410,3 +1410,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Workload:** fixed Persian/English mixed-script fixture with ZWNJ, punctuation, Arabic/Persian letter variants, and emoji; reports vocabulary size, input bytes, encoded token count, training time, aggregate encode/decode time, and MiB/s. It checks exact round-trip before reporting.
 - **Methodology:** diagnostic only; no timing threshold or natural-language quality claim. Results depend on GitHub runner hardware and are not mobile-device performance estimates.
 - **Next:** inspect CI benchmark output, then add explicit corpus/input size limits and a benchmark on larger synthetic text to identify training complexity before model integration.
+
+
+### HEART-009 — hybrid BPE encoder optimization and benchmark comparison — 2026-12-14
+
+- **Status:** Hybrid encoder implemented; isolated CI and root Rust CI green.
+- **Implementation:** vocabularies with at most 128 merges use in-place rank-ordered scans (avoids heap overhead and repeated allocations); larger vocabularies use a binary min-heap ordered by merge rank and original byte position, with linked-node adjacency updates. A precomputed pair-to-rank lookup is built on training/load and is not serialized.
+- **Correctness:** Added an 8 KiB deterministic synthetic corpus that trains beyond 384 vocabulary entries and compares priority-queue token IDs against an independent rank-order reference encoder over ASCII, Persian, English, repeated/overlapping patterns, and the generated corpus.
+- **Verified CI:** HEART-009 run #29 (run ID 49198381411), commit d8ef76fe603d6dcac07776860d0e7582907d7bd0 — rustfmt PASS, Clippy PASS, all tokenizer tests PASS, release microbenchmark PASS. Root Rust CI run #854 (run ID 49198381381) also passed formatting, Clippy, and full repository tests.
+- **Benchmark results on the same GitHub runner:** small mixed-script fixture, vocabulary 320, 64.5 KiB input: encode 24.48 MiB/s, decode 447.19 MiB/s, training 0.919 ms. Larger synthetic fixture, vocabulary 775, 32 KiB input: priority encoder 10.20 MiB/s; rank-scan reference 3.32 MiB/s; measured per-call speedup 3.07x. Larger fixture training 56.74 ms and decode 719.92 MiB/s.
+- **Interpretation:** priority queue is materially faster for the larger vocabulary workload; small-vocabulary scan avoids heap overhead. These are CI-host diagnostics, not mobile performance claims.
+- **Commits:** reference test ae971ea18857a22c938b226edfc54ed5c5590746; hybrid small-vocabulary path 685669c2dca5a4bba00432468550164a8998b29c; benchmark/reference comparison d81e9a4ac93740355b13cbd632e0313388fc9d89; in-place merge optimization d8ef76fe603d6dcac07776860d0e7582907d7bd0.
+- **Next:** add bounded training-corpus and decode-output sizes with tests, then inspect tokenizer/model vocabulary handshake and resource limits before integration.

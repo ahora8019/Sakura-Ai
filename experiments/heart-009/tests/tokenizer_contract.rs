@@ -1,4 +1,4 @@
-use heart009_tokenizer::{BpeConfig, BpeTokenizer};
+use heart009_tokenizer::{\n    BpeConfig, BpeTokenizer, TokenizerError, MAX_DECODE_BYTES, MAX_ENCODE_BYTES,\n    MAX_TRAINING_CORPUS_BYTES,\n};
 
 fn config(max_vocab_size: usize) -> BpeConfig {
     BpeConfig {
@@ -221,6 +221,44 @@ fn priority_encoder_matches_the_rank_order_reference() {
             "encoding mismatch for {sample:?}"
         );
     }
+}
+
+#[test]
+fn training_rejects_corpus_over_the_resource_limit() {
+    let oversized = "x".repeat(MAX_TRAINING_CORPUS_BYTES + 1);
+    assert_eq!(
+        BpeTokenizer::train(&[oversized.as_str()], config(256)),
+        Err(TokenizerError::TrainingCorpusTooLarge {
+            limit: MAX_TRAINING_CORPUS_BYTES,
+            actual: MAX_TRAINING_CORPUS_BYTES + 1,
+        })
+    );
+}
+
+#[test]
+fn encode_rejects_text_over_the_resource_limit() {
+    let tokenizer = BpeTokenizer::train(&["small fixture"], config(256)).expect("train");
+    let oversized = "x".repeat(MAX_ENCODE_BYTES + 1);
+    assert_eq!(
+        tokenizer.encode(&oversized),
+        Err(TokenizerError::InputTooLarge {
+            limit: MAX_ENCODE_BYTES,
+            actual: MAX_ENCODE_BYTES + 1,
+        })
+    );
+}
+
+#[test]
+fn decode_rejects_output_over_the_resource_limit() {
+    let tokenizer = BpeTokenizer::train(&["small fixture"], config(256)).expect("train");
+    let ids = vec![u32::from(b'a'); MAX_DECODE_BYTES + 1];
+    assert_eq!(
+        tokenizer.decode(&ids),
+        Err(TokenizerError::DecodedOutputTooLarge {
+            limit: MAX_DECODE_BYTES,
+            actual: MAX_DECODE_BYTES + 1,
+        })
+    );
 }
 
 #[test]

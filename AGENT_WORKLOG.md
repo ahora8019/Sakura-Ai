@@ -1769,3 +1769,9 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run #56 (run ID `49402100977`) passed rustfmt but Clippy compilation found the invalid-input test still used the old two-dimension arguments and omitted the `FeedForwardConfig` import. The main finite-difference test used the new API correctly.
 - **Correction:** updated the invalid-input test to import and pass the typed config; the validation expectations are unchanged.
 - **Verification:** rerun dedicated CI; no FFN gradient correctness claim until all tests pass.
+
+
+### HEART-011 — feed-forward invalid-case formatting correction — 2026-12-15
+
+- **CI finding:** dedicated run #57 (run ID `49402210713`) stopped at rustfmt on the compact `FeedForwardConfig` literal in the final non-finite-input test. No Clippy or test result was produced.
+- **Correction:** expanded that literal to the formatter's required multi-line form; test behavior is unchanged.

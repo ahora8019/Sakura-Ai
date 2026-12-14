@@ -12,6 +12,7 @@ pub mod heart;
 pub mod integration;
 pub mod learning;
 pub mod model_backend;
+pub mod model_package;
 pub mod policy;
 pub mod process_worker;
 pub mod provenance_registry;
@@ -739,4 +740,9 @@ mod agent_contract_tests {
 pub use tokenizer::{
     sha256_hex, TokenizerBackend, TokenizerDescriptor, TokenizerError, TokenizerManifest,
     TokenizerRunner,
+};
+
+pub use model_package::{
+    ModelPackage, ModelPackageError, ModelPackageManifest, ModelPackageStage,
+    VerifiedModelPackage,
 };

@@ -54,11 +54,17 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 **Exit criteria:** a reproducible, persisted dataset version can be built from synthetic published trajectories, with unresolved or mismatched provenance rejected, group leakage prevented, checksums and payload bindings verified, and transformations recorded. The original DatasetBuilder remains in-memory; DatasetImporter supplies a separate streaming path. No model training is required to complete L0.
 
 ## F3 — Tokenizer prototype
-- [ ] Select a tokenizer approach based on language coverage and implementation constraints.
-- [ ] Implement deterministic encode/decode behavior.
-- [ ] Test Unicode, whitespace, empty input, unknown input, and serialization.
 
-**Exit criteria:** repeatable tests and documented vocabulary/training format.
+- [x] Select a deterministic byte-fallback BPE baseline with a 256-byte fallback alphabet.
+- [x] Implement deterministic vocabulary learning, encode/decode, and SHA-256 vocabulary binding.
+- [x] Define explicit Unicode policy: no normalization, whole-input segmentation, and disabled special tokens.
+- [x] Persist and reload a bounded versioned tokenizer artifact with integrity checks.
+- [x] Add deterministic evaluation metrics and a train/held-out smoke harness.
+- [ ] Review and approve a representative, rights-cleared Persian/English corpus.
+- [ ] Evaluate vocabulary quality and compression on a representative corpus with contamination checks.
+- [ ] Measure peak memory and repeatable throughput on declared target hardware.
+
+**Exit criteria:** reproducible tokenizer artifacts and held-out evaluation on a governed representative corpus, with resource measurements and documented limitations. The current synthetic fixture validates only the harness; it does not complete F3 or establish production tokenizer quality.
 
 ## F4 — Neural prototype
 - [ ] Implement or integrate a tiny neural-network experiment in Rust.
@@ -121,25 +127,12 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 
 This completes an interface contract only; F3 tokenizer prototype remains open.
 
-## F3 — Tokenizer prototype progress
+## F3 — Evaluation protocol and current evidence
 
-- [x] Select a deterministic byte-fallback BPE baseline with a 256-byte fallback alphabet.
-- [x] Implement deterministic vocabulary learning, encode/decode, and SHA-256 vocabulary binding.
-- [x] Add Persian/English and unseen-Unicode round-trip tests, deterministic-training tests, merge-compression tests, and bounded-corpus tests.
-- [ ] Define Unicode normalization, pre-tokenization, special-token/reserved-token behavior, and compatibility/versioning policy.
-- [ ] Persist and reload a versioned vocabulary artifact with integrity checks.
-- [ ] Train/evaluate on a governed multilingual corpus and report token compression, memory, and throughput.
+The tokenizer evaluation harness is implemented in `crates/sakura-core/src/tokenizer_eval.rs` and `crates/sakura-core/examples/tokenizer_eval.rs`. It reports UTF-8 byte-baseline token counts, BPE token counts, signed token-count reduction in basis points, exact round-trip counts, and per-language aggregates. It validates sample IDs and metadata and fails on tokenizer errors or non-exact round trips.
 
-F3 remains open until artifact persistence and the documented language-policy/evaluation requirements are complete. The current implementation is a bounded research prototype, not an accepted production tokenizer.
+The checked-in `data/tokenizer_eval/v0.1/` fixture contains 14 synthetic train samples and 8 held-out samples across Persian, English, and mixed text. Only the train split is used to learn the vocabulary. The held-out split is evaluated separately. Its provenance and restrictive internal-fixture status are documented alongside the data.
 
-## F3 — Tokenizer artifact persistence progress
+The harness emits SHA-256 values for both split files and a short encode-throughput smoke measurement. The timing is environment-dependent; peak memory is not measured. The fixture is deliberately too small and synthetic to support claims about real-world language coverage, linguistic segmentation, or language understanding.
 
-- [x] Deterministic byte-fallback BPE prototype and multilingual round-trip tests.
-- [x] Versioned JSON artifact serialization and reload.
-- [x] SHA-256 payload-integrity check and schema-version validation.
-- [x] Reject malformed, oversized, unknown-field, invalid-merge, and over-expansion artifacts.
-- [x] Define explicit Unicode normalization (none), whole-input pre-tokenization, disabled special tokens, and byte-fallback unknown-token behavior.
-- [x] Bind text policy into vocabulary fingerprint and version tokenizer/artifact as 0.2.0/schema v2.
-- [ ] Train/evaluate on a governed multilingual corpus; report compression, memory, and throughput.
-
-F3 remains open pending representative governed-corpus evaluation and measured resource/performance results.
+F3 remains open until a representative, rights-cleared corpus is approved and evaluated, with contamination checks and resource measurements on declared target hardware.

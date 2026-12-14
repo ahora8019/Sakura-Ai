@@ -295,7 +295,6 @@ fn labeled_persian_english_fixture_measures_precision_and_recall() {
     assert_eq!(false_positive_rate, 0.0);
 }
 
-
 #[test]
 fn total_input_and_shingle_work_limits_fail_closed() {
     let text = long_seed();

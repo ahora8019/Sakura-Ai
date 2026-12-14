@@ -4,7 +4,6 @@
 pub const BYTE_VOCAB_SIZE: usize = 256;
 const HIDDEN: usize = 64;
 const HEADS: usize = 4;
-const HEAD_DIM: usize = HIDDEN / HEADS;
 const FFN: usize = 128;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,6 +138,8 @@ pub struct AttentionGradients {
     pub wo: Vec<f64>,
 }
 
+// Keep the modulo check compatible with the crate's declared Rust 1.75 MSRV.
+#[allow(clippy::manual_is_multiple_of)]
 fn validate_attention(
     inputs: &[Vec<f64>],
     parameters: AttentionParameters<'_>,
@@ -258,9 +259,9 @@ pub fn causal_attention_backward(
 
     let mut attended = vec![vec![0.0; hidden]; length];
     let mut attention_weights = vec![vec![Vec::<f64>::new(); config.heads]; length];
-    for head in 0..config.heads {
-        let start = head * head_dim;
-        for position in 0..length {
+    for (position, position_weights) in attention_weights.iter_mut().enumerate() {
+        for (head, weights_slot) in position_weights.iter_mut().enumerate() {
+            let start = head * head_dim;
             let mut scores = Vec::with_capacity(position + 1);
             for prior_key in k.iter().take(position + 1) {
                 let dot: f64 = (0..head_dim)
@@ -282,7 +283,7 @@ pub fn causal_attention_backward(
                     .map(|(prior, weight)| weight * v[prior][start + dimension])
                     .sum();
             }
-            attention_weights[position][head] = weights;
+            *weights_slot = weights;
         }
     }
 
@@ -305,10 +306,9 @@ pub fn causal_attention_backward(
     let mut k_gradient = vec![vec![0.0; hidden]; length];
     let mut v_gradient = vec![vec![0.0; hidden]; length];
     let scale = (head_dim as f64).sqrt();
-    for head in 0..config.heads {
-        let start = head * head_dim;
-        for position in 0..length {
-            let weights = &attention_weights[position][head];
+    for (position, position_weights) in attention_weights.iter().enumerate() {
+        for (head, weights) in position_weights.iter().enumerate() {
+            let start = head * head_dim;
             let mut weight_gradient = vec![0.0; position + 1];
             for prior in 0..=position {
                 weight_gradient[prior] = (0..head_dim)

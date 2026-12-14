@@ -308,9 +308,12 @@ pub fn causal_attention_backward(
     let mut k_gradient = vec![vec![0.0; hidden]; length];
     let mut v_gradient = vec![vec![0.0; hidden]; length];
     let scale = (head_dim as f64).sqrt();
-    for (position, position_weights) in attention_weights.iter().enumerate() {
-        for (head, weights) in position_weights.iter().enumerate() {
-            let start = head * head_dim;
+    for head in 0..config.heads {
+        let start = head * head_dim;
+        for (position, position_weights) in attention_weights.iter().enumerate() {
+            let weights = position_weights
+                .get(head)
+                .ok_or(ModelError::ShapeMismatch)?;
             let mut weight_gradient = vec![0.0; position + 1];
             for prior in 0..=position {
                 weight_gradient[prior] = (0..head_dim)

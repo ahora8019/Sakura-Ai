@@ -718,6 +718,19 @@ fn causal_attention_backward_matches_finite_differences() {
     assert!(future_removed.inputs[0]
         .iter()
         .all(|value| value.is_finite()));
+
+    let original_normalized: Vec<Vec<f64>> =
+        inputs.iter().map(|row| heart011_transformer::layer_norm(row)).collect();
+    let mut changed_inputs = inputs.clone();
+    changed_inputs[2] = vec![-3.0, 2.0, 1.0, -4.0];
+    let changed_normalized: Vec<Vec<f64>> = changed_inputs
+        .iter()
+        .map(|row| heart011_transformer::layer_norm(row))
+        .collect();
+    let original_output = causal_attention_forward(&original_normalized, parameters, config).unwrap();
+    let changed_output = causal_attention_forward(&changed_normalized, parameters, config).unwrap();
+    assert_eq!(original_output[0], changed_output[0]);
+    assert_eq!(original_output[1], changed_output[1]);
 }
 
 #[test]
@@ -852,8 +865,12 @@ fn attention_objective(
     upstream: &[Vec<f64>],
     config: heart011_transformer::AttentionConfig,
 ) -> f64 {
+    let normalized: Vec<Vec<f64>> = inputs
+        .iter()
+        .map(|row| heart011_transformer::layer_norm(row))
+        .collect();
     let output = heart011_transformer::causal_attention_forward(
-        inputs,
+        &normalized,
         heart011_transformer::AttentionParameters { wq, wk, wv, wo },
         config,
     )

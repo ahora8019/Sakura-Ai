@@ -9,7 +9,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - Active foundation branch: `foundation/architecture-v0.1`
 - Visibility: Private
 - Current milestone: F2 — Rust foundation (in progress; runtime and worker integration are being built ahead of model training).
-- Implementation status: Rust core includes policy, Tool/Agent contracts, validated runtime config, task lifecycle, bounded scheduler, synchronous worker executor, structured event-sink interfaces, fail-closed trajectory eligibility, and deterministic in-memory JSONL dataset building. No tokenizer, model, or training loop exists yet.
+- Implementation status: Rust core includes policy, Tool/Agent contracts, validated runtime config, task lifecycle, bounded scheduler, synchronous worker executor, structured event-sink interfaces, fail-closed trajectory eligibility, deterministic in-memory JSONL dataset building, a versioned tokenizer/model compatibility contract, and a deterministic byte-fallback BPE tokenizer with versioned artifact persistence. No neural model backend or production training loop exists yet.
 - Provisional backend candidate: Burn 0.22.x + Flex CPU; Candle remains the principal alternative; no production backend decision is approved.
 - Product direction: Rust-first, Linux primary, Windows secondary, project-owned model weights trained from random initialization.
 - Specialist scope: software engineering, project management, cybersecurity, digital art, animation, Blender/3D production, video editing, game intelligence, and modality-specific creative media generation.
@@ -327,7 +327,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Next:** Add stable vocabulary artifact serialization and reload tests before considering corpus training.
 
 ### SAKURA-CORE-TOKENIZER-003 — Versioned BPE artifact persistence
-- **Status:** Implemented; final CI verification pending.
+- **Status:** Implemented and CI-verified; Rust CI run 49197268497 passed Format, Clippy, and the full workspace suite.
 - **Branch:** foundation/architecture-v0.1.
 - **Files updated:** crates/sakura-core/src/byte_bpe.rs, crates/sakura-core/src/tokenizer.rs, crates/sakura-core/tests/byte_bpe_tokenizer.rs, docs/ARCHITECTURE.md, docs/ROADMAP.md.
 - **Artifact API:** to_artifact_bytes() writes a schema-v1 JSON envelope; from_artifact_bytes() validates and reconstructs the tokenizer.
@@ -336,5 +336,5 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Security note:** SHA-256 checksum detects accidental corruption, not malicious tampering by an actor able to rewrite both payload and checksum; no publisher signature/authentication is claimed.
 - **TDD:** Three persistence regression tests were committed before implementation (b8643f69c548f13e4ec5a307defd1dd34f825c0e).
 - **Resource guard:** Training now caps vocabulary at 65,536 and skips merges whose expanded token would exceed max_output_bytes, ensuring a tokenizer cannot produce an artifact rejected by its own loader.
-- **Prior CI:** BPE prototype CI run 49196827636 passed Format, Clippy, and all workspace tests (7 BPE tests). Persistence changes require a fresh CI pass.
+- **Verification:** Rust CI run 49197268497 passed Format, Clippy, and the full workspace suite. The BPE integration suite passed 10/10 tests, including reload round-trip, modified-payload rejection, unknown-schema rejection, and trailing-data rejection.
 - **Next:** Verify current branch CI; then move to normalization/pre-tokenization/special-token policy and corpus evaluation. Do not mark F3 complete.

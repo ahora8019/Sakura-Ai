@@ -1972,3 +1972,9 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Architecture accounting:** exposed `DecoderModel::parameter_count()`; default architecture has exactly 70,080 scalar parameters.
 - **Benchmark gate:** added a release example measuring inference throughput and single-sequence training throughput on the CI host; workflow runs it after formatting, Clippy, and contract tests. Hosted figures are not mobile-device claims.
 - **Next:** add true mini-batch gradient accumulation, versioned checkpoint save/load, then identical-hardware comparison with GRU-24. No natural-language competence or Runtime integration claim.
+
+
+### HEART-011 — parameter-count test formatting correction — 2026-12-15
+
+- **CI finding:** benchmark-gate run `49407211921` passed source/example formatting but stopped at one extra blank line before the parameter-count test. Clippy, tests, and benchmark were skipped.
+- **Correction:** removed the extra test separator; no test logic changed.

@@ -84,7 +84,7 @@ fn contract_rejects_missing_or_different_tokenizer_identity() {
 fn encode_and_decode_enforce_declared_resource_limits() {
     let mut descriptor = tokenizer_descriptor();
     descriptor.max_input_bytes = 4;
-    descriptor.max_output_bytes = 4;
+    descriptor.max_output_bytes = 3;
     descriptor.max_tokens = 4;
     let runner = TokenizerRunner::new(
         ByteTokenizer { descriptor },
@@ -101,7 +101,7 @@ fn encode_and_decode_enforce_declared_resource_limits() {
     );
     assert_eq!(
         runner.decode(&[65, 66, 67, 68]),
-        Err(TokenizerError::OutputTooLarge { limit: 4, actual: 4 })
+        Err(TokenizerError::OutputTooLarge { limit: 3, actual: 4 })
     );
 }
 

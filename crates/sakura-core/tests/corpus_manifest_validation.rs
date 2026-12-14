@@ -170,9 +170,9 @@ fn manifest_for_partition_bytes(train: &[u8], validation: &[u8], test: &[u8]) ->
 #[test]
 fn verifies_partition_files_against_their_sha256_fingerprints() {
     let root = test_directory();
-    let train = b"{\\"id\\":1}\\n";
-    let validation = b"{\\"id\\":2}\\n";
-    let test = b"{\\"id\\":3}\\n";
+    let train = b"{\"id\":1}\n";
+    let validation = b"{\"id\":2}\n";
+    let test = b"{\"id\":3}\n";
     std::fs::write(root.join("train.jsonl"), train).unwrap();
     std::fs::write(root.join("validation.jsonl"), validation).unwrap();
     std::fs::write(root.join("test.jsonl"), test).unwrap();
@@ -186,14 +186,14 @@ fn verifies_partition_files_against_their_sha256_fingerprints() {
 #[test]
 fn rejects_partition_content_that_does_not_match_its_manifest_checksum() {
     let root = test_directory();
-    std::fs::write(root.join("train.jsonl"), b"tampered\\n").unwrap();
-    std::fs::write(root.join("validation.jsonl"), b"{\\"id\\":2}\\n").unwrap();
-    std::fs::write(root.join("test.jsonl"), b"{\\"id\\":3}\\n").unwrap();
+    std::fs::write(root.join("train.jsonl"), b"tampered\n").unwrap();
+    std::fs::write(root.join("validation.jsonl"), b"{\"id\":2}\n").unwrap();
+    std::fs::write(root.join("test.jsonl"), b"{\"id\":3}\n").unwrap();
 
     let manifest = manifest_for_partition_bytes(
-        b"{\\"id\\":1}\\n",
-        b"{\\"id\\":2}\\n",
-        b"{\\"id\\":3}\\n",
+        b"{\"id\":1}\n",
+        b"{\"id\":2}\n",
+        b"{\"id\":3}\n",
     );
     let error = manifest.verify_partition_files(&root).unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.partition_checksum_mismatch");
@@ -204,7 +204,7 @@ fn rejects_partition_content_that_does_not_match_its_manifest_checksum() {
 #[test]
 fn rejects_missing_partition_files() {
     let root = test_directory();
-    let manifest = manifest_for_partition_bytes(b"train\\n", b"validation\\n", b"test\\n");
+    let manifest = manifest_for_partition_bytes(b"train\n", b"validation\n", b"test\n");
     let error = manifest.verify_partition_files(&root).unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.partition_file_missing");
 
@@ -218,12 +218,12 @@ fn rejects_symlinked_partition_files() {
 
     let root = test_directory();
     let outside = root.with_extension("outside");
-    std::fs::write(&outside, b"train\\n").unwrap();
+    std::fs::write(&outside, b"train\n").unwrap();
     symlink(&outside, root.join("train.jsonl")).unwrap();
-    std::fs::write(root.join("validation.jsonl"), b"validation\\n").unwrap();
-    std::fs::write(root.join("test.jsonl"), b"test\\n").unwrap();
+    std::fs::write(root.join("validation.jsonl"), b"validation\n").unwrap();
+    std::fs::write(root.join("test.jsonl"), b"test\n").unwrap();
 
-    let manifest = manifest_for_partition_bytes(b"train\\n", b"validation\\n", b"test\\n");
+    let manifest = manifest_for_partition_bytes(b"train\n", b"validation\n", b"test\n");
     let error = manifest.verify_partition_files(&root).unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.partition_file_not_regular");
 

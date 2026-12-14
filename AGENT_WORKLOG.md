@@ -1493,3 +1493,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Documentation:** `experiments/heart-009/README.md` now records the verified 17-test CI and latest benchmark numbers; it explicitly marks the scaling probe as pending verification.
 - **Scope:** tokenizer experiment and its benchmark/docs only. No HEART-008 acceptance, language-model capability claim, runtime integration, model promotion, main-branch change, or protected data-governance module changes.
 - **Next:** verify the scaling probe in CI, inspect the 8–64 KiB timing curve, then decide whether incremental pair-count maintenance is justified. Preserve an independent rank-order reference test before changing merge selection.
+
+
+### HEART-010 — Python GRU-24 parity and performance port — 2026-12-14
+
+- **Branch:** `experiments/heart-007-gru`; no main edits, PR, merge, or promotion.
+- **Model target:** exact HEART-008 GRU-24 architecture: 16×4 token embeddings, 3×2 task embeddings, one alternating position feature, 24 hidden units, 8 output classes, 2,574 parameters.
+- **Python implementation:** added `experiments/heart-010/gru24.py`, dependency-free pure Python implementation of deterministic SplitMix64/Xavier initialization, GRU forward pass, softmax cross-entropy, BPTT, global gradient clipping, and Adam with weight decay. Defaults match Rust HEART-008 (LR 3e-3, WD 1e-3).
+- **Rust comparator:** added a release-mode Rust benchmark crate under `experiments/heart-010`. Both implementations use seed 42, the same deterministic 24-example synthetic workload, 2,000 inference calls, and 12 training updates with batch size 8. Both print inference checksum and post-training probability as numerical parity probes.
+- **Tests:** added Python unittest coverage for parameter count, deterministic initialization, normalized finite probabilities, a finite training update, reference task outputs, and invalid input rejection.
+- **Workflow:** added `.github/workflows/heart-010-gru24.yml` to run optimized Rust benchmark, Python contract tests, and pure-Python benchmark sequentially on one hosted Ubuntu runner.
+- **Verification:** source files were persisted through GitHub. No workflow result or benchmark numbers have been verified yet. Numerical parity must be checked from the same run's checksums/probe probability before comparing speed. Local Python/Rust execution has not yet been performed in this environment.
+- **Scope:** benchmark-only; does not alter HEART-008 model implementation, training data, acceptance status, or final_test. HEART-008 remains NOT ACCEPTED / NOT PROMOTED. Hosted-runner results must not be presented as Redmi 13C/mobile performance.
+- **Next:** obtain green CI, inspect Rust/Python output parity, fix any numerical or test discrepancy, then report inference throughput and training updates/sec with same-run speed ratios.

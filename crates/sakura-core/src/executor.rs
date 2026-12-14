@@ -250,16 +250,23 @@ impl WorkerExecutor {
         sink: &mut impl EventSink,
         policy: &impl PolicyEvaluator,
     ) -> Vec<WorkerExecution> {
-        let task_ids = scheduler.dispatch_ready();
-        let mut results = Vec::with_capacity(task_ids.len());
+        let mut results = Vec::new();
+        let available_slots = scheduler.available_slots();
+        let mut approved_for_dispatch = 0;
 
-        for task_id in task_ids {
+        // Policy is a preflight gate: queued tasks are evaluated before the
+        // scheduler can lease them or transition them to Running.
+        for task_id in scheduler.queued_task_ids() {
+            if approved_for_dispatch >= available_slots {
+                break;
+            }
+
             let Some(request) = scheduler.work_request(&task_id).cloned() else {
                 let failure = WorkerFailure::new(
                     "executor.missing_request",
                     "scheduled task has no worker request",
                 );
-                let _ = scheduler.fail(&task_id, failure.message());
+                let _ = scheduler.fail_queued(&task_id, failure.message());
                 let _ = self.emit(
                     sink,
                     &task_id,
@@ -287,7 +294,7 @@ impl WorkerExecutor {
                 RuntimeEventKind::PolicyEvaluated,
                 &decision_detail,
             ) {
-                let _ = scheduler.fail(&task_id, failure.message());
+                let _ = scheduler.fail_queued(&task_id, failure.message());
                 results.push(WorkerExecution {
                     task_id,
                     result: Err(failure),
@@ -305,7 +312,7 @@ impl WorkerExecutor {
                     "policy.invalid_decision",
                     "policy evaluator returned an invalid decision",
                 );
-                let _ = scheduler.fail(&task_id, failure.message());
+                let _ = scheduler.fail_queued(&task_id, failure.message());
                 let _ = self.emit(
                     sink,
                     &task_id,
@@ -325,25 +332,24 @@ impl WorkerExecutor {
                         "policy.denied",
                         format!("policy denied request: {}", decision.reason.code()),
                     );
-                    let _ = scheduler.fail(&task_id, failure.message());
-                    let _ = self.emit(
+                    let _ = scheduler.fail_queued(&task_id, failure.message());
+                    let result = match self.emit(
                         sink,
                         &task_id,
                         RuntimeEventKind::TaskFailed,
                         failure.message(),
-                    );
-                    results.push(WorkerExecution {
-                        task_id,
-                        result: Err(failure),
-                    });
-                    continue;
+                    ) {
+                        Ok(()) => Err(failure),
+                        Err(sink_failure) => Err(sink_failure),
+                    };
+                    results.push(WorkerExecution { task_id, result });
                 }
                 crate::DecisionOutcome::NeedsConfirmation => {
                     let failure = WorkerFailure::new(
                         "policy.needs_confirmation",
                         format!("policy requires confirmation: {}", decision.reason.code()),
                     );
-                    let _ = scheduler.request_confirmation(&task_id, failure.message());
+                    let _ = scheduler.request_confirmation_queued(&task_id, failure.message());
                     let result = match self.emit(
                         sink,
                         &task_id,
@@ -354,7 +360,6 @@ impl WorkerExecutor {
                         Err(sink_failure) => Err(sink_failure),
                     };
                     results.push(WorkerExecution { task_id, result });
-                    continue;
                 }
                 crate::DecisionOutcome::AllowWithConstraints
                     if !decision.constraints.is_empty() =>
@@ -363,21 +368,66 @@ impl WorkerExecutor {
                         "policy.constraints_unsupported",
                         "runtime cannot enforce constrained policy decisions yet",
                     );
-                    let _ = scheduler.fail(&task_id, failure.message());
-                    let _ = self.emit(
+                    let _ = scheduler.fail_queued(&task_id, failure.message());
+                    let result = match self.emit(
                         sink,
                         &task_id,
                         RuntimeEventKind::TaskFailed,
                         failure.message(),
-                    );
-                    results.push(WorkerExecution {
-                        task_id,
-                        result: Err(failure),
-                    });
-                    continue;
+                    ) {
+                        Ok(()) => Err(failure),
+                        Err(sink_failure) => Err(sink_failure),
+                    };
+                    results.push(WorkerExecution { task_id, result });
                 }
-                crate::DecisionOutcome::Allow | crate::DecisionOutcome::AllowWithConstraints => {}
+                crate::DecisionOutcome::Allow | crate::DecisionOutcome::AllowWithConstraints => {
+                    if self.matching_worker_id(&request.capability).is_none() {
+                        let failure = WorkerFailure::new(
+                            "executor.no_matching_worker",
+                            format!(
+                                "no registered worker supports capability '{}'",
+                                request.capability
+                            ),
+                        );
+                        let _ = scheduler.fail_queued(&task_id, failure.message());
+                        let result = match self.emit(
+                            sink,
+                            &task_id,
+                            RuntimeEventKind::TaskFailed,
+                            failure.message(),
+                        ) {
+                            Ok(()) => Err(failure),
+                            Err(sink_failure) => Err(sink_failure),
+                        };
+                        results.push(WorkerExecution { task_id, result });
+                        continue;
+                    }
+                    approved_for_dispatch += 1;
+                }
             }
+        }
+
+        // Only the FIFO prefix that passed preflight can now be leased.
+        let task_ids = scheduler.dispatch_ready();
+        for task_id in task_ids {
+            let Some(request) = scheduler.work_request(&task_id).cloned() else {
+                let failure = WorkerFailure::new(
+                    "executor.missing_request",
+                    "scheduled task has no worker request",
+                );
+                let _ = scheduler.fail(&task_id, failure.message());
+                let _ = self.emit(
+                    sink,
+                    &task_id,
+                    RuntimeEventKind::TaskFailed,
+                    failure.message(),
+                );
+                results.push(WorkerExecution {
+                    task_id,
+                    result: Err(failure),
+                });
+                continue;
+            };
 
             let Some(worker_id) = self.matching_worker_id(&request.capability) else {
                 let failure = WorkerFailure::new(
@@ -431,7 +481,10 @@ impl WorkerExecutor {
                 Ok(output) => {
                     let _ = scheduler.complete(&task_id, "worker execution completed");
                     match self.emit(sink, &task_id, RuntimeEventKind::TaskCompleted, &worker_id) {
-                        Ok(()) => results.push(WorkerExecution { task_id, result: Ok(output) }),
+                        Ok(()) => results.push(WorkerExecution {
+                            task_id,
+                            result: Ok(output),
+                        }),
                         Err(sink_failure) => results.push(WorkerExecution {
                             task_id,
                             result: Err(WorkerFailure::new(
@@ -447,8 +500,16 @@ impl WorkerExecutor {
                 }
                 Err(worker_failure) => {
                     let _ = scheduler.fail(&task_id, worker_failure.message());
-                    match self.emit(sink, &task_id, RuntimeEventKind::TaskFailed, worker_failure.message()) {
-                        Ok(()) => results.push(WorkerExecution { task_id, result: Err(worker_failure) }),
+                    match self.emit(
+                        sink,
+                        &task_id,
+                        RuntimeEventKind::TaskFailed,
+                        worker_failure.message(),
+                    ) {
+                        Ok(()) => results.push(WorkerExecution {
+                            task_id,
+                            result: Err(worker_failure),
+                        }),
                         Err(sink_failure) => results.push(WorkerExecution {
                             task_id,
                             result: Err(WorkerFailure::new(

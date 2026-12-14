@@ -1524,3 +1524,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Interpretation:** this supports numerical equivalence on the fixed benchmark workload and shows a large interpreter overhead for the dependency-free Python implementation. It is a single hosted-run microbenchmark, not a statistically sampled result or an Android/mobile estimate. README explicitly marks this limitation.
 - **Scope:** benchmark-only; HEART-008 training/acceptance/final_test are unchanged. HEART-008 remains NOT ACCEPTED / NOT PROMOTED.
 - **Next:** add repeated timed trials with median reporting and strengthen cross-runtime parity assertions; do not infer general model quality or mobile performance from this result.
+
+
+### HEART-011 — decoder-only Transformer forward prototype — 2026-12-15
+
+- **Branch:** `experiments/heart-007-gru`. GRU-24/HEART-008 and HEART-010 are preserved; no main edits, merge, or promotion.
+- **Architecture:** isolated dependency-free Rust crate `experiments/heart-011`; one pre-LayerNorm decoder block, hidden width 64, four 16-wide heads, FFN width 128, configurable context (default 64), byte-vocabulary output (256 logits per position).
+- **Tokenizer boundary:** input IDs 0..=255 intentionally match HEART-009's byte-level base vocabulary. No special tokens or normalization are silently assumed.
+- **Correctness contract:** deterministic seeded initialization; output shape and finite logits; causal-mask invariant (future tokens cannot affect earlier-position logits); rejection of empty, too-long, and out-of-vocabulary inputs.
+- **CI:** dedicated formatting, Clippy, and release contract-test workflow added. Execution is pending; no passing test or compile claim yet.
+- **Scope:** forward/inference prototype only. No loss, backpropagation, optimizer, training, language capability, tokenizer artifact binding, or Runtime integration is implemented. It is not a replacement/promoted model.
+- **Next:** obtain green CI; then add next-byte cross-entropy and analytical gradients with finite-difference checks before implementing training. Benchmark only after correctness and a minimal training loop exist.

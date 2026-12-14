@@ -197,10 +197,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("reference_encode_mib_per_second={reference_mib_s:.3}");
     println!(
         "priority_encoder_speedup={:.3}",
-        large_encode_elapsed.as_secs_f64().recip()
-            * REFERENCE_ITERATIONS as f64
-            / LARGE_ITERATIONS as f64
-            * reference_elapsed.as_secs_f64()
+        reference_elapsed.as_secs_f64() * LARGE_ITERATIONS as f64
+            / (large_encode_elapsed.as_secs_f64() * REFERENCE_ITERATIONS as f64)
     );
 
     Ok(())

@@ -1468,3 +1468,9 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Complexity:** asymptotic pair recounting remains O(merge rounds × corpus tokens); this is a low-risk allocation-churn reduction, not a claim of asymptotic improvement. A more advanced incremental pair-count algorithm is deferred until profiling establishes the dominant cost and an equivalence test can protect merge order.
 - **Scope:** HEART-009 tokenizer only; no runtime integration or model promotion.
 - **Verification:** awaiting GitHub Actions for the current branch head; no passing result claimed.
+
+
+### HEART-009 — formatting correction after CI — 2026-12-14
+
+- **CI finding:** dedicated run #46 (run ID 49246767935) stopped at rustfmt before Clippy/tests because the newly extended deterministic-training test had two overlong lines and an extra blank line before the adversarial artifact helper.
+- **Action:** apply rustfmt-equivalent line wrapping and whitespace cleanup, then rerun the dedicated tokenizer workflow. No runtime logic issue was reported; test and Clippy outcomes remain unknown until rerun.

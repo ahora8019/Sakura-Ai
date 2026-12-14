@@ -50,8 +50,10 @@ fn training_is_deterministic_and_independent_of_corpus_order() {
     assert_eq!(first.to_bytes(), reordered.to_bytes());
 
     let synthetic = "abc123xyz ".repeat(512);
-    let larger_first = BpeTokenizer::train(&[synthetic.as_str()], config(512)).expect("larger train");
-    let larger_second = BpeTokenizer::train(&[synthetic.as_str()], config(512)).expect("repeat larger train");
+    let larger_first =
+        BpeTokenizer::train(&[synthetic.as_str()], config(512)).expect("larger train");
+    let larger_second =
+        BpeTokenizer::train(&[synthetic.as_str()], config(512)).expect("repeat larger train");
     assert_eq!(larger_first.to_bytes(), larger_second.to_bytes());
 }
 
@@ -276,7 +278,6 @@ fn long_input_round_trips_without_panicking() {
     let ids = tokenizer.encode(&sample).expect("encode long input");
     assert_eq!(tokenizer.decode(&ids).expect("decode long input"), sample);
 }
-
 
 fn serialized_doubling_model(chains: usize, levels: usize) -> Vec<u8> {
     let merge_count = chains * levels;

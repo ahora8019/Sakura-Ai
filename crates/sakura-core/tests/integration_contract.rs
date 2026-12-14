@@ -48,7 +48,10 @@ fn request_validation_rejects_empty_identity_and_capability() {
 
     let mut invalid = request();
     invalid.capability_id = "  ".into();
-    assert_eq!(invalid.validate().unwrap_err().code, BoundaryErrorCode::InvalidInput);
+    assert_eq!(
+        invalid.validate().unwrap_err().code,
+        BoundaryErrorCode::InvalidInput
+    );
 }
 
 #[test]
@@ -91,7 +94,11 @@ fn response_round_trip_preserves_correlation_and_provenance() {
 
 #[test]
 fn typed_boundary_errors_have_stable_codes() {
-    let error = BoundaryError::new(BoundaryErrorCode::DeadlineExceeded, "deadline reached", true);
+    let error = BoundaryError::new(
+        BoundaryErrorCode::DeadlineExceeded,
+        "deadline reached",
+        true,
+    );
     assert_eq!(error.code.as_str(), "deadline_exceeded");
     let encoded = serde_json::to_string(&error).unwrap();
     let decoded: BoundaryError = serde_json::from_str(&encoded).unwrap();

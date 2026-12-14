@@ -335,6 +335,141 @@ pub fn linear_projection_backward(
     }
 }
 
+/// Gradients for the pre-LayerNorm residual feed-forward block.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FeedForwardGradients {
+    /// Input gradient includes the residual identity path.
+    pub inputs: Vec<Vec<f64>>,
+    pub w1: Vec<f64>,
+    pub b1: Vec<f64>,
+    pub w2: Vec<f64>,
+    pub b2: Vec<f64>,
+}
+
+/// Backpropagates through LayerNorm → Linear → GELU → Linear + residual.
+/// Matrix layouts are row-major: hidden × FFN for W1 and FFN × hidden for W2.
+/// Parameter gradients are summed across sequence positions.
+pub fn feed_forward_backward(
+    inputs: &[Vec<f64>],
+    w1: &[f64],
+    b1: &[f64],
+    w2: &[f64],
+    b2: &[f64],
+    upstream_gradients: &[Vec<f64>],
+    hidden_size: usize,
+    ffn_size: usize,
+) -> Result<FeedForwardGradients, ModelError> {
+    if hidden_size == 0 || ffn_size == 0 {
+        return Err(ModelError::InvalidConfiguration);
+    }
+    if inputs.is_empty() || upstream_gradients.is_empty() {
+        return Err(ModelError::EmptyInput);
+    }
+    if inputs.len() != upstream_gradients.len() {
+        return Err(ModelError::ShapeMismatch);
+    }
+
+    let expected_w1 = hidden_size
+        .checked_mul(ffn_size)
+        .ok_or(ModelError::ShapeMismatch)?;
+    let expected_w2 = ffn_size
+        .checked_mul(hidden_size)
+        .ok_or(ModelError::ShapeMismatch)?;
+    if w1.len() != expected_w1
+        || b1.len() != ffn_size
+        || w2.len() != expected_w2
+        || b2.len() != hidden_size
+        || inputs.iter().any(|row| row.len() != hidden_size)
+        || upstream_gradients
+            .iter()
+            .any(|row| row.len() != hidden_size)
+    {
+        return Err(ModelError::ShapeMismatch);
+    }
+    if inputs
+        .iter()
+        .flatten()
+        .chain(w1)
+        .chain(b1)
+        .chain(w2)
+        .chain(b2)
+        .chain(upstream_gradients.iter().flatten())
+        .any(|value| !value.is_finite())
+    {
+        return Err(ModelError::InvalidLogits);
+    }
+
+    let mut input_gradients = Vec::with_capacity(inputs.len());
+    let mut w1_gradient = vec![0.0; expected_w1];
+    let mut b1_gradient = vec![0.0; ffn_size];
+    let mut w2_gradient = vec![0.0; expected_w2];
+    let mut b2_gradient = vec![0.0; hidden_size];
+
+    for (input, upstream) in inputs.iter().zip(upstream_gradients) {
+        let normalized = layer_norm(input);
+        let mut pre_activation = vec![0.0; ffn_size];
+        let mut activation = vec![0.0; ffn_size];
+        for j in 0..ffn_size {
+            let value = b1[j]
+                + (0..hidden_size)
+                    .map(|i| normalized[i] * w1[i * ffn_size + j])
+                    .sum::<f64>();
+            pre_activation[j] = value;
+            activation[j] = gelu(value);
+        }
+
+        let mut activation_gradient = vec![0.0; ffn_size];
+        for j in 0..ffn_size {
+            for d in 0..hidden_size {
+                activation_gradient[j] += w2[j * hidden_size + d] * upstream[d];
+                w2_gradient[j * hidden_size + d] += activation[j] * upstream[d];
+            }
+        }
+        for d in 0..hidden_size {
+            b2_gradient[d] += upstream[d];
+        }
+
+        let mut normalized_gradient = vec![0.0; hidden_size];
+        for j in 0..ffn_size {
+            let pre_gradient = activation_gradient[j] * gelu_derivative(pre_activation[j]);
+            b1_gradient[j] += pre_gradient;
+            for i in 0..hidden_size {
+                w1_gradient[i * ffn_size + j] += normalized[i] * pre_gradient;
+                normalized_gradient[i] += w1[i * ffn_size + j] * pre_gradient;
+            }
+        }
+
+        let layer_norm_gradient = layer_norm_backward(input, &normalized_gradient)?;
+        input_gradients.push(
+            upstream
+                .iter()
+                .zip(layer_norm_gradient)
+                .map(|(residual, branch)| residual + branch)
+                .collect(),
+        );
+    }
+
+    if input_gradients
+        .iter()
+        .flatten()
+        .chain(&w1_gradient)
+        .chain(&b1_gradient)
+        .chain(&w2_gradient)
+        .chain(&b2_gradient)
+        .all(|value| value.is_finite())
+    {
+        Ok(FeedForwardGradients {
+            inputs: input_gradients,
+            w1: w1_gradient,
+            b1: b1_gradient,
+            w2: w2_gradient,
+            b2: b2_gradient,
+        })
+    } else {
+        Err(ModelError::InvalidLogits)
+    }
+}
+
 /// Gradients for the complete final LayerNorm + vocabulary projection head.
 #[derive(Debug, Clone, PartialEq)]
 pub struct OutputHeadGradients {
@@ -482,6 +617,14 @@ pub fn layer_norm_backward(
     } else {
         Err(ModelError::InvalidLogits)
     }
+}
+
+fn gelu_derivative(value: f64) -> f64 {
+    let cubic = value + 0.044_715 * value.powi(3);
+    let scaled = 0.797_884_560_8 * cubic;
+    let tanh = scaled.tanh();
+    let scaled_derivative = 0.797_884_560_8 * (1.0 + 3.0 * 0.044_715 * value.powi(2));
+    0.5 * (1.0 + tanh) + 0.5 * value * (1.0 - tanh * tanh) * scaled_derivative
 }
 
 fn gelu(value: f64) -> f64 {

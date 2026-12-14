@@ -312,7 +312,6 @@ impl CorpusManifest {
                 if line.iter().all(u8::is_ascii_whitespace) {
                     return Err(CorpusManifestError::InvalidRecord);
                 }
-                partition_hasher.update(&line);
                 let record: CorpusTextRecord = serde_json::from_slice(&line)
                     .map_err(|_| CorpusManifestError::InvalidRecord)?;
                 if record.id.trim().is_empty()

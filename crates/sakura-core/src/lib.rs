@@ -751,6 +751,6 @@ pub use model_package::{
 pub use generation::{GenerationError, GenerationResult, GenerationRunner, GenerationStopReason};
 
 pub use session_memory::{
-    MemoryError, MemoryMutation, MemoryTurn, SessionMemory, SessionMemoryConfig,
-    SessionSnapshot, TurnRole,
+    MemoryError, MemoryMutation, MemoryTurn, SessionMemory, SessionMemoryConfig, SessionSnapshot,
+    TurnRole,
 };

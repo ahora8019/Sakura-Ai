@@ -1535,3 +1535,17 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI:** dedicated formatting, Clippy, and release contract-test workflow added. Execution is pending; no passing test or compile claim yet.
 - **Scope:** forward/inference prototype only. No loss, backpropagation, optimizer, training, language capability, tokenizer artifact binding, or Runtime integration is implemented. It is not a replacement/promoted model.
 - **Next:** obtain green CI; then add next-byte cross-entropy and analytical gradients with finite-difference checks before implementing training. Benchmark only after correctness and a minimal training loop exist.
+
+
+### INT-001 — Shared Core boundary contracts — 2026-12-14
+
+- **Status:** Initial contract primitives implemented and verified on the previous integration branch; carried forward onto the latest GRU head so the PR includes the current HEART-011 Transformer research commits.
+- **Files:** `crates/sakura-core/src/integration.rs`, `crates/sakura-core/tests/integration_contract.rs`, `docs/INTEGRATION_ROADMAP.md`, `docs/decisions/ADR-0004-cross-component-contracts.md`.
+- **Core exports:** `integration` module and public re-exports from `sakura-core`.
+- **Contracts:** Major/minor version range validation; validated component IDs; request/response envelopes; request/session/trace correlation; parent-child request propagation; ten stable typed error categories; six explicit budget dimensions; deterministic deadline checks; cooperative cancellation; action-bound confirmation; optional provenance.
+- **Tests:** 9 contract tests cover serialization, version compatibility/rejection, malformed identity, deadline expiry, child budget containment, parent-child correlation, cancellation, confirmation binding, and provenance.
+- **CI:** Enabled checks for `integration/**` pushes and PRs targeting `experiments/heart-007-gru`. GitHub Actions run `49386959593` passed rustfmt, Clippy with warnings denied, and the complete workspace test suite (including all 9 new tests).
+- **Branch synchronization:** The GRU line advanced by six commits adding HEART-011 Transformer research. This branch is based on the updated GRU head `4a6bfc8f37fb0d2a72149783ee95aeb6871d7809`; the previous draft branch remains preserved for traceability.
+- **Compatibility/protection:** Existing worker/model backend interfaces and training experiments are unchanged. No new dependencies. No edits to `authority_store`, `publication`, `dataset_quality`, or `dataset_import`. HEART-008 remains NOT ACCEPTED / NOT PROMOTED.
+- **Scope limit:** Contract primitives are not yet end-to-end adapters. No claim is made for OS-level resource enforcement, physical embodiment integration, or model language quality.
+- **Next:** Re-run CI on this rebased branch, then begin INT-002 tokenizer packaging/adapter design against the latest Core and HEART-009/HEART-011 state.

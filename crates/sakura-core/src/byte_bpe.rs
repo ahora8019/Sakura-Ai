@@ -6,11 +6,37 @@
 
 use std::collections::BTreeMap;
 
+use serde::{Deserialize, Serialize};
+
 use sha2::{Digest, Sha256};
 
 use crate::tokenizer::{
     ModelTokenContract, TokenizerBackend, TokenizerBinding, TokenizerDescriptor, TokenizerError,
 };
+
+const ARTIFACT_SCHEMA_VERSION: u32 = 1;
+const MAX_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
+const MAX_ARTIFACT_VOCABULARY: u32 = 65_536;
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ByteBpeArtifactPayload {
+    schema_version: u32,
+    tokenizer_id: String,
+    tokenizer_version: String,
+    max_input_bytes: usize,
+    max_output_bytes: usize,
+    max_tokens: usize,
+    merges: Vec<(u32, u32)>,
+    vocabulary_fingerprint: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ByteBpeArtifactEnvelope {
+    payload: ByteBpeArtifactPayload,
+    checksum_sha256: String,
+}
 
 /// Resource and training limits for a byte-fallback BPE vocabulary.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -161,6 +187,113 @@ impl ByteBpeTokenizer {
         )
     }
 
+    /// Serializes the tokenizer into a bounded, versioned JSON artifact.
+    ///
+    /// The envelope checksum covers the exact serialized payload bytes. The
+    /// loader validates the checksum and merge graph before constructing state.
+    pub fn to_artifact_bytes(&self) -> Result<Vec<u8>, TokenizerError> {
+        let payload = ByteBpeArtifactPayload {
+            schema_version: ARTIFACT_SCHEMA_VERSION,
+            tokenizer_id: self.descriptor.id.clone(),
+            tokenizer_version: self.descriptor.version.clone(),
+            max_input_bytes: self.descriptor.max_input_bytes,
+            max_output_bytes: self.descriptor.max_output_bytes,
+            max_tokens: self.descriptor.max_tokens,
+            merges: self.merges.clone(),
+            vocabulary_fingerprint: self.descriptor.binding.vocabulary_fingerprint.clone(),
+        };
+        let payload_bytes =
+            serde_json::to_vec(&payload).map_err(|_| TokenizerError::InvalidArtifact)?;
+        let checksum_sha256 = sha256_hex(&payload_bytes);
+        let envelope = ByteBpeArtifactEnvelope {
+            payload,
+            checksum_sha256,
+        };
+        let bytes = serde_json::to_vec(&envelope).map_err(|_| TokenizerError::InvalidArtifact)?;
+        if bytes.len() > MAX_ARTIFACT_BYTES {
+            return Err(TokenizerError::InvalidArtifact);
+        }
+        Ok(bytes)
+    }
+
+    /// Loads and validates a versioned tokenizer artifact.
+    pub fn from_artifact_bytes(bytes: &[u8]) -> Result<Self, TokenizerError> {
+        if bytes.is_empty() || bytes.len() > MAX_ARTIFACT_BYTES {
+            return Err(TokenizerError::InvalidArtifact);
+        }
+        let envelope: ByteBpeArtifactEnvelope =
+            serde_json::from_slice(bytes).map_err(|_| TokenizerError::InvalidArtifact)?;
+        let payload_bytes = serde_json::to_vec(&envelope.payload)
+            .map_err(|_| TokenizerError::InvalidArtifact)?;
+        if sha256_hex(&payload_bytes) != envelope.checksum_sha256 {
+            return Err(TokenizerError::InvalidArtifact);
+        }
+
+        let payload = envelope.payload;
+        if payload.schema_version != ARTIFACT_SCHEMA_VERSION
+            || payload.tokenizer_id != "sakura.byte-bpe"
+            || payload.tokenizer_version != "0.1.0"
+            || payload.max_input_bytes == 0
+            || payload.max_output_bytes == 0
+            || payload.max_tokens == 0
+            || payload.merges.len() as u64 + 256 > u64::from(MAX_ARTIFACT_VOCABULARY)
+        {
+            return Err(TokenizerError::InvalidArtifact);
+        }
+
+        let vocabulary_size = 256 + payload.merges.len() as u32;
+        let mut expansions = (0_u16..=255)
+            .map(|byte| vec![byte as u8])
+            .collect::<Vec<_>>();
+        for (index, (left, right)) in payload.merges.iter().copied().enumerate() {
+            let new_id = 256 + index as u32;
+            if left >= new_id || right >= new_id {
+                return Err(TokenizerError::InvalidArtifact);
+            }
+            let left_bytes = expansions
+                .get(left as usize)
+                .ok_or(TokenizerError::InvalidArtifact)?;
+            let right_bytes = expansions
+                .get(right as usize)
+                .ok_or(TokenizerError::InvalidArtifact)?;
+            let expanded_len = left_bytes
+                .len()
+                .checked_add(right_bytes.len())
+                .ok_or(TokenizerError::InvalidArtifact)?;
+            if expanded_len > payload.max_output_bytes {
+                return Err(TokenizerError::InvalidArtifact);
+            }
+            let mut expansion = Vec::with_capacity(expanded_len);
+            expansion.extend_from_slice(left_bytes);
+            expansion.extend_from_slice(right_bytes);
+            expansions.push(expansion);
+        }
+
+        let expected_fingerprint = vocabulary_fingerprint(&payload.merges);
+        if payload.vocabulary_fingerprint != format!("sha256:{expected_fingerprint}") {
+            return Err(TokenizerError::InvalidArtifact);
+        }
+        let binding = TokenizerBinding::new(
+            payload.tokenizer_id.clone(),
+            payload.tokenizer_version.clone(),
+            payload.vocabulary_fingerprint,
+        );
+        let descriptor = TokenizerDescriptor::new(
+            payload.tokenizer_id,
+            payload.tokenizer_version,
+            vocabulary_size,
+            payload.max_input_bytes,
+            payload.max_output_bytes,
+            payload.max_tokens,
+            binding,
+        );
+        Ok(Self {
+            descriptor,
+            merges: payload.merges,
+            expansions,
+        })
+    }
+
     /// Returns the number of learned merges (excluding the 256 byte tokens).
     #[must_use]
     pub fn merge_count(&self) -> usize {
@@ -244,6 +377,12 @@ fn merge_pair(sequence: &[u32], left: u32, right: u32, replacement: u32) -> Vec<
         }
     }
     output
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let mut digest = Sha256::new();
+    digest.update(bytes);
+    format!("{:x}", digest.finalize())
 }
 
 fn vocabulary_fingerprint(merges: &[(u32, u32)]) -> String {

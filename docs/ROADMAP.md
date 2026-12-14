@@ -131,3 +131,14 @@ This completes an interface contract only; F3 tokenizer prototype remains open.
 - [ ] Train/evaluate on a governed multilingual corpus and report token compression, memory, and throughput.
 
 F3 remains open until artifact persistence and the documented language-policy/evaluation requirements are complete. The current implementation is a bounded research prototype, not an accepted production tokenizer.
+
+## F3 — Tokenizer artifact persistence progress
+
+- [x] Deterministic byte-fallback BPE prototype and multilingual round-trip tests.
+- [x] Versioned JSON artifact serialization and reload.
+- [x] SHA-256 payload-integrity check and schema-version validation.
+- [x] Reject malformed, oversized, unknown-field, invalid-merge, and over-expansion artifacts.
+- [ ] Define normalization, pre-tokenization, special/reserved-token behavior, and compatibility policy.
+- [ ] Train/evaluate on a governed multilingual corpus; report compression, memory, and throughput.
+
+The checksum is for corruption detection, not authenticity. F3 remains open pending language policy and representative corpus evaluation.

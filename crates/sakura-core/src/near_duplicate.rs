@@ -345,8 +345,6 @@ fn intersection_count(left: &BTreeSet<Vec<u8>>, right: &BTreeSet<Vec<u8>>) -> us
         .count()
 }
 
-
-
 /// One human decision for a canonical, ordered candidate pair.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -428,7 +426,6 @@ impl Default for NearDuplicateReviewLedger {
         Self::new()
     }
 }
-
 
 fn ordered_ids(first: &str, second: &str) -> (String, String) {
     if first <= second {

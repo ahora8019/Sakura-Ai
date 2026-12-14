@@ -51,9 +51,7 @@ impl DecoderModel {
         let mut rng = SplitMix64(seed);
         let mut init = |count: usize, fan_in: usize, fan_out: usize| {
             let bound = (6.0 / (fan_in + fan_out) as f64).sqrt();
-            (0..count)
-                .map(|_| rng.symmetric(bound))
-                .collect::<Vec<_>>()
+            (0..count).map(|_| rng.symmetric(bound)).collect::<Vec<_>>()
         };
         Ok(Self {
             config,
@@ -84,10 +82,7 @@ impl DecoderModel {
         if tokens.len() > self.config.context_length {
             return Err(ModelError::ContextTooLong);
         }
-        if tokens
-            .iter()
-            .any(|&id| usize::from(id) >= BYTE_VOCAB_SIZE)
-        {
+        if tokens.iter().any(|&id| usize::from(id) >= BYTE_VOCAB_SIZE) {
             return Err(ModelError::TokenOutOfRange);
         }
 
@@ -189,11 +184,7 @@ fn project(rows: &[Vec<f64>], weights: &[f64], input: usize, output: usize) -> V
 
 fn layer_norm(input: &[f64]) -> Vec<f64> {
     let mean = input.iter().sum::<f64>() / input.len() as f64;
-    let variance = input
-        .iter()
-        .map(|v| (v - mean) * (v - mean))
-        .sum::<f64>()
-        / input.len() as f64;
+    let variance = input.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / input.len() as f64;
     let inverse = 1.0 / (variance + 1e-5).sqrt();
     input.iter().map(|v| (v - mean) * inverse).collect()
 }

@@ -268,6 +268,60 @@ fn project(rows: &[Vec<f64>], weights: &[f64], input: usize, output: usize) -> V
         .collect()
 }
 
+/// Backpropagates through a single row-major linear projection (input × weights + bias).
+/// Returns gradients for input, weights, and bias respectively.
+pub fn linear_projection_backward(
+    input: &[f64],
+    weights: &[f64],
+    output_gradient: &[f64],
+    output_size: usize,
+) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>), ModelError> {
+    if input.is_empty() || weights.is_empty() || output_gradient.is_empty() {
+        return Err(ModelError::EmptyInput);
+    }
+    if output_size == 0 {
+        return Err(ModelError::InvalidConfiguration);
+    }
+    let expected_weights = input
+        .len()
+        .checked_mul(output_size)
+        .ok_or(ModelError::ShapeMismatch)?;
+    if weights.len() != expected_weights || output_gradient.len() != output_size {
+        return Err(ModelError::ShapeMismatch);
+    }
+    if input
+        .iter()
+        .chain(weights)
+        .chain(output_gradient)
+        .any(|value| !value.is_finite())
+    {
+        return Err(ModelError::InvalidLogits);
+    }
+
+    let mut input_gradient = vec![0.0; input.len()];
+    let mut weight_gradient = vec![0.0; weights.len()];
+    for (row_index, (input_value, weight_row)) in
+        input.iter().zip(weights.chunks_exact(output_size)).enumerate()
+    {
+        let gradient_row =
+            &mut weight_gradient[row_index * output_size..(row_index + 1) * output_size];
+        for (column, upstream) in output_gradient.iter().enumerate() {
+            input_gradient[row_index] += weight_row[column] * upstream;
+            gradient_row[column] = input_value * upstream;
+        }
+    }
+
+    if input_gradient
+        .iter()
+        .chain(&weight_gradient)
+        .all(|value| value.is_finite())
+    {
+        Ok((input_gradient, weight_gradient, output_gradient.to_vec()))
+    } else {
+        Err(ModelError::InvalidLogits)
+    }
+}
+
 /// LayerNorm without learned scale/bias, using epsilon 1e-5.
 pub fn layer_norm(input: &[f64]) -> Vec<f64> {
     let mean = input.iter().sum::<f64>() / input.len() as f64;

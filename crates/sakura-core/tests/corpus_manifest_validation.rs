@@ -111,7 +111,6 @@ fn rejects_empty_sources_and_missing_permitted_uses() {
     assert_eq!(error.code(), "corpus_manifest.invalid_source_rights");
 }
 
-
 #[test]
 fn rejects_source_timestamps_that_are_not_rfc3339_utc_or_offset_values() {
     let mut value = valid_manifest();
@@ -139,7 +138,6 @@ fn rejects_legacy_synthetic_fixture_as_an_approved_corpus_manifest() {
     let error = CorpusManifest::parse_and_validate(legacy).unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.invalid_json");
 }
-
 
 fn sha256_hex(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
@@ -190,11 +188,7 @@ fn rejects_partition_content_that_does_not_match_its_manifest_checksum() {
     std::fs::write(root.join("validation.jsonl"), b"{\"id\":2}\n").unwrap();
     std::fs::write(root.join("test.jsonl"), b"{\"id\":3}\n").unwrap();
 
-    let manifest = manifest_for_partition_bytes(
-        b"{\"id\":1}\n",
-        b"{\"id\":2}\n",
-        b"{\"id\":3}\n",
-    );
+    let manifest = manifest_for_partition_bytes(b"{\"id\":1}\n", b"{\"id\":2}\n", b"{\"id\":3}\n");
     let error = manifest.verify_partition_files(&root).unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.partition_checksum_mismatch");
 

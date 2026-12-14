@@ -9,6 +9,7 @@ pub mod dataset_store;
 pub mod event_store;
 pub mod executor;
 pub mod heart;
+pub mod integration;
 pub mod learning;
 pub mod model_backend;
 pub mod policy;
@@ -43,6 +44,10 @@ pub use executor::{
     WorkerRequest,
 };
 pub use heart::HeartTrainer;
+pub use integration::{
+    BoundaryError, BoundaryErrorCode, BudgetLimits, CancellationToken, ComponentId,
+    ConfirmationBinding, ContractVersion, Provenance, RequestEnvelope, ResponseEnvelope,
+};
 pub use learning::{
     EligibilityStatus, GovernanceAssessment, GovernanceStatus, LearningError, PublishedTrajectory,
     PublishedTrajectoryError, QualityStatus, TrajectoryCandidate,

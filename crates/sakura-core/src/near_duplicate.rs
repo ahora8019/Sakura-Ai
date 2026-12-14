@@ -44,7 +44,7 @@ impl Default for NearDuplicateConfig {
             max_record_bytes: 1024 * 1024,
             max_total_input_bytes: 8 * 1024 * 1024,
             max_shingles_per_record: 100_000,
-            max_total_shingles: 1_000_000,
+            max_total_shingles: 100_000,
             max_candidate_pairs: 100_000,
             max_index_entries: 1_000_000,
         }

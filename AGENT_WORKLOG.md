@@ -1581,3 +1581,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Commits:** loss implementation `cc50ba8f5295513734fe761844060ad8694732c0`; test formatting `62da35b1153f0f136209b4496b0f23a70906b652`.
 - **Verification:** formatting, Clippy, compilation, and the expanded 11-test suite are pending a fresh dedicated CI run. No training or gradient implementation is claimed.
 - **Next:** verify the complete loss contract; then add a separate analytical softmax-gradient function and finite-difference tests before integrating gradients into Transformer backpropagation.
+
+
+### HEART-011 — loss API formatting follow-up — 2026-12-15
+
+- **CI finding:** dedicated run #7 (run ID `49392061695`) reported one remaining rustfmt difference: the new `next_byte_cross_entropy` function signature was wrapped across lines but stable rustfmt keeps it on one line. The contract test file passed formatting in this run.
+- **Correction:** adjusted only the function signature layout; no behavior changed.
+- **Commit:** `9e423ee0ef04e3d04b283de850c4bc042802f5ba`.
+- **Verification:** the latest full dedicated workflow is pending. Cross-entropy and target-construction tests have not yet executed successfully.

@@ -116,8 +116,8 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Define a backend-neutral tokenizer encode/decode interface.
 - [x] Define a versioned tokenizer identity and vocabulary fingerprint handshake with model vocabulary/context requirements.
 - [x] Enforce bounded input/output bytes, token counts, and token ID ranges at the Core boundary.
-- [ ] Select and implement a concrete multilingual tokenizer (Persian and English coverage, normalization, special tokens, unknown-token behavior).
-- [ ] Freeze a reproducible vocabulary artifact and add serialization/round-trip compatibility tests.
+- [x] Implement a deterministic byte-fallback BPE prototype with explicit Persian/English text policy; production corpus evaluation remains open.
+- [x] Freeze a reproducible versioned vocabulary artifact and add serialization/round-trip compatibility tests.
 
 This completes an interface contract only; F3 tokenizer prototype remains open.
 
@@ -138,7 +138,8 @@ F3 remains open until artifact persistence and the documented language-policy/ev
 - [x] Versioned JSON artifact serialization and reload.
 - [x] SHA-256 payload-integrity check and schema-version validation.
 - [x] Reject malformed, oversized, unknown-field, invalid-merge, and over-expansion artifacts.
-- [ ] Define normalization, pre-tokenization, special/reserved-token behavior, and compatibility policy.
+- [x] Define explicit Unicode normalization (none), whole-input pre-tokenization, disabled special tokens, and byte-fallback unknown-token behavior.
+- [x] Bind text policy into vocabulary fingerprint and version tokenizer/artifact as 0.2.0/schema v2.
 - [ ] Train/evaluate on a governed multilingual corpus; report compression, memory, and throughput.
 
-The checksum is for corruption detection, not authenticity. F3 remains open pending language policy and representative corpus evaluation.
+F3 remains open pending representative governed-corpus evaluation and measured resource/performance results.

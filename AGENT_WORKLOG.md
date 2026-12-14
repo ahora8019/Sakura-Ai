@@ -6,7 +6,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - Repository: `ahora8019/Sakura-Ai` (private).
 - Default branch: `main`; latest inspected HEAD: `d11e1dae577dfaa3c54c054316654069244c96da`. No changes made to `main`.
-- Active experiment branch: `experiments/heart-007-gru`; latest inspected code commit for HEART-008 cross-split overlap diagnostics: `8fe9ab3a8e1d7a55552436c8068dc0836239cd19`; latest documentation commit: `be36e966f8b78ebb2f6305f50d967fa61258eb14`.
+- Active experiment branch: `experiments/heart-007-gru`; current code commit: `ddbd537ee465b5d0ee4762cfea3e392d333c5aef` (bounded AgentPlan orchestration, CI run `49191841991` passed); subsequent documentation commits are tracked in the latest task log entry.
 - Product direction: Rust-first, Linux primary, Windows secondary; local-first execution is the long-term goal. No mobile/GPU/SSD-as-VRAM performance qualification has been established.
 - Completed foundation milestones: HEART-001 through HEART-004 are recorded as completed in their milestone history. HEART-003 deferred Burn Flex from production based on its tiny fixed-workload comparison; pure Rust remains provisional.
 - Open milestone: HEART-005 remains **OPEN / NOT COMPLETE** because the stricter per-pattern held-out generalization gate failed. Its isolated experiments do not supersede that result.
@@ -1283,3 +1283,18 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** CI run `49190071183` passed Format, Clippy, and all workspace tests on code commit `e252fe693491c63a44ca5e9b3250d3385ae33524`. Earlier intermediate runs exposed and fixed test formatting and the TaskStatus match-arm comma; no test was disabled or skipped.
 - **Documentation:** `docs/POLICY_AND_AUTONOMY.md` and `docs/ARCHITECTURE.md` now describe policy-before-lease ordering, FIFO capacity behavior, and fail-closed persistence semantics. Documentation commits are `a67625f60b44d008a6fe30517033284f1a0068cf` and `8d2a8d795c3c6c0a1f02614bb0374b32cb7f25fd`.
 - **Current status:** code and documentation are CI-verified. Final verification run `49190228636` passed Format, Clippy, and all workspace tests on branch head `8255ad8b658879c7e11b68337a9301f08a3ed3c0`. No changes to `main`, no merges/PRs, no protected learning-directory edits; L0 remains incomplete. HEART-008 remains not accepted/not promoted, and its final-test partition remains untouched.
+
+
+### SAKURA-AGENT-ORCHESTRATION-001 — Bounded AgentPlan and atomic scheduler submission — 2026-12-14
+
+- **Branch:** `experiments/heart-007-gru`; no main changes, merge, or PR.
+- **TDD RED:** added `crates/sakura-core/tests/agent_orchestration.rs` first. The first run exposed formatting drift; after formatting, CI run `49191619180` confirmed the intended compile-time RED: `AgentExecutor`, `AgentPlan`, and `AgentStep` did not exist and `Agent::plan` was not yet part of the contract.
+- **Contracts:** `Agent::plan(&AgentTask) -> AgentPlan`; versioned plan identity; bounded `AgentStep` entries with unique task IDs, nonzero step budgets, and `WorkerRequest`; maximum 32 steps per plan.
+- **Orchestration:** `AgentExecutor::plan_and_submit` verifies task capability acceptance and exact agent ID/version match, validates plan bounds/IDs, builds all TaskRecords, then calls `Scheduler::submit_work_batch`.
+- **Atomicity:** batch submission validates queue capacity, duplicate IDs (against existing scheduler tasks and within the batch), and each task's Created→Queued transition in a staged collection before mutating queue/task/request state. Rejected batches leave scheduler state unchanged.
+- **Policy boundary:** Agent planning does not authorize work. Every submitted WorkerRequest still goes through the regular policy preflight, event persistence, and exact worker-capability match. The integration test proves one allowed step executes while a second denied step fails without worker invocation.
+- **Tests:** complete-plan FIFO submission and payload preservation; insufficient queue capacity leaves zero plan tasks registered; duplicate plan IDs rejected without partial mutation; per-step policy gating. Existing CodingAgent contract fixture now supplies a minimal deterministic plan.
+- **Verification:** CI run `49191841991` passed Format, Clippy, and all workspace tests on code commit `ddbd537ee465b5d0ee4762cfea3e392d333c5aef`.
+- **Documentation:** `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, and `README.md` updated in commits `f8505dde2d31069405e16471cbab7f32768efaaa`, `ae88d8fbf4d78ad6ec31abe859e7c6712da5ba56`, and `bf9a3301950f741308fee0c9feea075876122b9d`. Their CI verification is pending.
+- **Known limitation:** AgentPlan is currently a bounded FIFO batch, not a dependency graph. It does not declare predecessor relationships, bind prior outputs into later inputs, branch, retry, or coordinate parallel execution. Do not describe it as a complete multi-stage autonomous workflow engine.
+- **Project boundaries:** L0 remains incomplete; protected learning paths untouched; HEART-008 remains not accepted/not promoted and final-test untouched.

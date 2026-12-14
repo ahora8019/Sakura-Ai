@@ -1559,3 +1559,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Branch/PR:** `integration/int-001-contracts-v2`; PR #3 is open as Draft against `experiments/heart-007-gru`. Superseded PR #2 was closed without merging. Original integration branch remains preserved.
 - **Merge status:** GitHub currently reports the new PR mergeable; keep it Draft until human review of the contract API and diff.
 - **Next:** Start INT-002 tokenizer artifact packaging and adapter design. No model backend should be wired until the tokenizer's exact artifact identity, vocabulary, preprocessing profile, and context limits are validated.
+
+
+### INT-002 — Artifact-bound tokenizer contract — 2026-12-14
+
+- **Status:** Core-side tokenizer contract implemented; concrete HEART-009 adapter and artifact freeze remain pending.
+- **Files:** `crates/sakura-core/src/tokenizer.rs`, `crates/sakura-core/tests/tokenizer_contract.rs`, Core module exports, and INT roadmap update.
+- **Contract:** `TokenizerBackend`, `TokenizerDescriptor`, `TokenizerManifest`, and `TokenizerRunner`. The runner verifies SHA-256 over exact serialized artifact bytes, format version, vocabulary size, preprocessing profile, and explicit input/context/decode limits before use.
+- **Runtime checks:** Encoding rejects oversized input, excessive token count, and out-of-vocabulary IDs. Decoding validates token IDs and output size. Backend diagnostics are intentionally not propagated verbatim across the Core boundary.
+- **Model compatibility:** Added a check that tokenizer vocabulary exactly matches `ModelDescriptor.vocabulary_size` and that tokenizer context allowance does not exceed the model context.
+- **Critical compatibility finding:** HEART-011 currently accepts only byte IDs 0..=255, while HEART-009 BPE merges create IDs above 255. Initial Transformer integration must use a 256-entry byte-only tokenizer artifact (no merges) or wait until the Transformer vocabulary/output head is expanded and trained. No token ID remapping/truncation is permitted.
+- **Tests:** 5 initial tokenizer contract tests passed on CI run `49388155752`; additional model-compatibility tests are in the latest CI run.
+- **Next:** Verify the latest expanded CI, then implement a separate adapter crate around HEART-009 so Core does not depend directly on an experiment implementation. Freeze artifact digest and exact 256-vocabulary profile only after HEART-009's own CI/evaluation is verified.

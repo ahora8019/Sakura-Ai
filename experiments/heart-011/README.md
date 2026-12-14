@@ -35,6 +35,12 @@ The dedicated GitHub Actions workflow runs formatting, Clippy with warnings deni
 
 Latest hosted-runner sample (release build, 32-byte inference input, 33-byte training sequence): 256 inference calls in 499.260 ms (**512.76 calls/s**) and 32 training updates in 233.825 ms (**136.85 steps/s**). Parameter count: 70,080. This is a single CI-host sample, not a statistically rigorous benchmark and **not a mobile-device measurement**. It is not yet a direct comparison with GRU-24.
 
+## Independent reference parity
+
+A separate NumPy implementation lives at `oracle/transformer_reference.py`. It independently reproduces the documented SplitMix64 parameter stream and the complete 64-wide, four-head decoder forward path for a fixed 32-byte input. The Python oracle checks golden output checksums; the Rust contract test checks the same values with a 1e-5 tolerance. CI runs both checks.
+
+**Scope:** this establishes independent full-model forward parity for the fixed seeded fixture. It does not yet establish full-model gradient parity. Attention/FFN/output-head gradients still have finite-difference coverage, but independent Python gradient comparison remains open. Do not treat HEART-011 as fully parity-accepted until that is complete.
+
 ## Next milestones
 
 1. Add true mini-batch gradient accumulation.

@@ -850,16 +850,27 @@ fn attention_objective(
     upstream: &[Vec<f64>],
     config: heart011_transformer::AttentionConfig,
 ) -> f64 {
-    let output = heart011_transformer::causal_attention_forward(
-        inputs,
+    let normalized: Vec<Vec<f64>> = inputs
+        .iter()
+        .map(|row| heart011_transformer::layer_norm(row))
+        .collect();
+    let attention = heart011_transformer::causal_attention_forward(
+        &normalized,
         heart011_transformer::AttentionParameters { wq, wk, wv, wo },
         config,
     )
     .unwrap();
-    output
+    inputs
         .iter()
+        .zip(attention)
         .zip(upstream)
-        .flat_map(|(row, grad)| row.iter().zip(grad).map(|(value, g)| value * g))
+        .flat_map(|((residual, branch), grad)| {
+            residual
+                .iter()
+                .zip(branch)
+                .zip(grad)
+                .map(|((residual, branch), grad)| (residual + branch) * grad)
+        })
         .sum()
 }
 

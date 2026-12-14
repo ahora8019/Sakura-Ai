@@ -541,7 +541,7 @@ mod tool_contract_tests {
 
 #[cfg(test)]
 mod agent_contract_tests {
-    use super::{Agent, AgentDescriptor, AgentTask};
+    use super::{Agent, AgentDescriptor, AgentPlan, AgentStep, AgentTask, WorkerRequest};
 
     struct CodingAgent;
 
@@ -551,6 +551,18 @@ mod agent_contract_tests {
                 id: "coding".to_owned(),
                 version: "0.1.0".to_owned(),
                 capabilities: vec!["code.review".to_owned(), "code.generate".to_owned()],
+            }
+        }
+
+        fn plan(&self, task: &AgentTask) -> AgentPlan {
+            AgentPlan {
+                agent_id: "coding".to_owned(),
+                agent_version: "0.1.0".to_owned(),
+                steps: vec![AgentStep {
+                    task_id: format!("coding-{}", task.capability),
+                    max_steps: 1,
+                    request: WorkerRequest::new(task.capability.clone(), "review request"),
+                }],
             }
         }
     }

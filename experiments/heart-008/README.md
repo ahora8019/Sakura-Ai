@@ -265,3 +265,8 @@ Because all gates were required, the candidate **fails acceptance**. The aggrega
 CI run #83 (`49170243345`) passed format, Clippy, HEART-007/HEART-008 tests, generator smoke check, six-seed training, 18-run robustness study, HEART-007 validation diagnostics, result verification, and artifact upload. Artifact `16700261555` was inspected. Cross-split train/train, validation/validation, and train/validation sequence overlap are all zero. Report records `final_test_accessed=false`. Hosted-CI robustness runtime was 414.793 seconds; this is not a local/mobile/ARM/GPU benchmark. Selected checkpoints were mostly 28,000–30,000 updates; convergence is not established.
 
 **Decision:** HEART-008 remains **NOT ACCEPTED / NOT PROMOTED**. The remaining failure is split-specific AlternatingChecksum8 robustness; do not lower the threshold after seeing results and do not access final-test. Any next candidate must be a new validation-only experiment with a preregistered protocol.
+
+
+## Next diagnostic — extended training budget
+
+A preregistered 30k-versus-45k validation-only training-budget diagnostic is defined in [TRAINING_BUDGET_STUDY.md](TRAINING_BUDGET_STUDY.md) and implemented in `examples/training_budget_study.rs`. It keeps the GRU-24 architecture, optimizer, split seeds, initialization seeds, and batch-order protocol fixed. It does not access `final_test` and cannot promote HEART-008. The dedicated workflow is `.github/workflows/heart-008-training-budget.yml`; results remain pending until its run and artifact are inspected.

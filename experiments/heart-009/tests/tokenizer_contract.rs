@@ -143,8 +143,10 @@ fn unknown_ids_and_invalid_utf8_are_rejected() {
 fn priority_encoder_matches_the_rank_order_reference() {
     fn reference_encode(tokenizer: &BpeTokenizer, text: &str) -> Vec<u32> {
         let model = tokenizer.to_bytes();
-        let merges: Vec<(u32, u32)> = model[16..]
-            .chunks_exact(8)
+        let (chunks, remainder) = model[16..].as_chunks::<8>();
+        assert!(remainder.is_empty());
+        let merges: Vec<(u32, u32)> = chunks
+            .iter()
             .map(|chunk| {
                 (
                     u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]),
@@ -155,7 +157,7 @@ fn priority_encoder_matches_the_rank_order_reference() {
 
         let mut ids: Vec<u32> = text.as_bytes().iter().map(|byte| u32::from(*byte)).collect();
         for (rank, pair) in merges.into_iter().enumerate() {
-            let merged_id = 256 + rank as u32;
+            let merged_id = 256 + u32::try_from(rank).expect("bounded merge rank");
             let mut next = Vec::with_capacity(ids.len());
             let mut index = 0;
             while index < ids.len() {

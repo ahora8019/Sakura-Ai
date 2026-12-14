@@ -178,8 +178,25 @@ fn priority_encoder_matches_the_rank_order_reference() {
         ids
     }
 
-    let corpus = ["abababab", "aaaaaa", "abcabcabc", "سلام سلام", "hello hello"];
-    let tokenizer = BpeTokenizer::train(&corpus, config(300)).expect("train");
+    let alphabet = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    let mut state = 0x9e37_79b9_u64;
+    let mut generated = String::with_capacity(8_192);
+    for _ in 0..8_192 {
+        state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        let index = usize::try_from(state % alphabet.len() as u64).expect("bounded alphabet index");
+        generated.push(char::from(alphabet[index]));
+    }
+
+    let corpus = [generated.as_str()];
+    let tokenizer = BpeTokenizer::train(
+        &corpus,
+        BpeConfig {
+            max_vocab_size: 512,
+            min_pair_frequency: 2,
+        },
+    )
+    .expect("train");
+    assert!(tokenizer.vocab_size() > 384, "exercise the priority-queue path");
     let samples = [
         "",
         "a",
@@ -189,6 +206,7 @@ fn priority_encoder_matches_the_rank_order_reference() {
         "abcabcabc",
         "سلام hello 🌸",
         "hello سلام hello",
+        generated.as_str(),
     ];
 
     for sample in samples {

@@ -310,3 +310,18 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** CI run `49196182457` first identified formatting differences in the new integration test; corrected them. CI run `49196285527` then passed Format and Clippy but exposed two existing `ProcessWorker` regressions: stdin pipe closure masked a non-zero child exit and a valid remote error response. Fixed error precedence in `process_worker.rs` (code commit `9fbaba8ac513c3d009e3b37cdb0aed63ce76f0f4`) using the already-established process protocol: non-zero exit takes precedence, otherwise decode the worker's protocol response before reporting a stdin write failure. A full CI run for this fix is pending.
 - **Latest code commit:** `9fbaba8ac513c3d009e3b37cdb0aed63ce76f0f4`.
 - **Next:** Obtain green CI evidence, then select a multilingual tokenizer design and define normalization/special-token policy with the Research & ML owner before implementing vocabulary training or persistence.
+
+### SAKURA-CORE-TOKENIZER-002 — Deterministic byte-fallback BPE prototype
+- **Status:** Implemented; CI verification pending.
+- **Branch:** foundation/architecture-v0.1; no merges/cherry-picks from Research or main.
+- **Files added:** crates/sakura-core/src/byte_bpe.rs, crates/sakura-core/tests/byte_bpe_tokenizer.rs.
+- **Files updated:** crates/sakura-core/src/lib.rs, docs/ARCHITECTURE.md, docs/ROADMAP.md.
+- **Algorithm:** UTF-8 byte fallback (IDs 0–255) plus deterministic learned BPE merges. Highest-frequency pair is selected; ties resolve lexicographically. Training and encode/decode are deterministic. Vocabulary fingerprint is SHA-256-bound to tokenizer identity/version and the model contract.
+- **Language coverage:** Lossless UTF-8 round trips are designed for Persian, English, unseen scripts, and emoji; this is representation coverage, not proof of linguistic understanding or good compression.
+- **Resource bounds:** Configurable vocabulary size, minimum pair frequency, input/output byte limits, token count, and an 8 MiB default total training-corpus byte budget.
+- **Tests added:** Persian/English/unseen Unicode round trips; deterministic training/fingerprint; merge compression; vocabulary and runtime input bounds; empty/invalid training configuration; total training-corpus byte limit.
+- **Limitations:** No normalization, linguistic pre-tokenization, special/control tokens, unknown-token policy beyond byte fallback, persisted vocabulary artifact, streaming training, representative governed corpus, or large-corpus performance evidence. The trainer repeatedly scans in-memory sequences and remains a bounded research prototype. F3 is not complete.
+- **TDD sequence:** Contract tests were committed before implementation (6ebfc3941bf5f835865b88a5f3b4f2184a092ef5); implementation and exports followed. Additional corpus-budget regression test preceded its implementation.
+- **Prior milestone verification:** Tokenizer/Core contract and ProcessWorker correction passed CI run 49196374303 (Rust CI, conclusion success) on 9fbaba8ac513c3d009e3b37cdb0aed63ce76f0f4. The new BPE commits have not yet received a confirmed green CI run.
+- **Latest code commit:** 087bc4910fd4469ea884518657498cc051de0bfb.
+- **Next:** Verify formatting/Clippy/full workspace tests, then add stable vocabulary artifact serialization and reload tests before considering corpus training.

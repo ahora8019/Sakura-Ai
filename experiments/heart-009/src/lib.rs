@@ -33,13 +33,13 @@ impl fmt::Display for TokenizerError {
         match self {
             Self::InvalidConfiguration(message) => {
                 write!(formatter, "invalid configuration: {message}")
-            },
+            }
             Self::EmptyCorpus => write!(formatter, "training corpus must not be empty"),
             Self::PairCountOverflow => write!(formatter, "BPE pair frequency overflow"),
             Self::InvalidModel(message) => write!(formatter, "invalid tokenizer model: {message}"),
             Self::UnsupportedVersion(version) => {
                 write!(formatter, "unsupported tokenizer format version: {version}")
-            },
+            }
             Self::UnknownTokenId(id) => write!(formatter, "unknown token ID: {id}"),
             Self::InvalidUtf8 => write!(formatter, "decoded token bytes are not valid UTF-8"),
             Self::ModelTooLarge => write!(formatter, "tokenizer model exceeds safety limits"),
@@ -234,9 +234,7 @@ impl BpeTokenizer {
             )
             .ok_or(TokenizerError::ModelTooLarge)?;
         if bytes.len() != expected_len {
-            return Err(TokenizerError::InvalidModel(
-                "incorrect serialized length",
-            ));
+            return Err(TokenizerError::InvalidModel("incorrect serialized length"));
         }
 
         let mut token_bytes: Vec<Vec<u8>> = (0u16..=255).map(|byte| vec![byte as u8]).collect();

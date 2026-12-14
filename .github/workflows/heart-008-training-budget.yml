@@ -1,0 +1,46 @@
+name: HEART-008 Training Budget Diagnostic
+
+on:
+  push:
+    branches:
+      - experiments/heart-007-gru
+    paths:
+      - "experiments/heart-008/**"
+      - ".github/workflows/heart-008-training-budget.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    name: Verify and run validation-only budget study
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --manifest-path experiments/heart-008/Cargo.toml --all -- --check
+
+      - name: Run tests and compile all targets
+        run: cargo test --manifest-path experiments/heart-008/Cargo.toml --all-targets
+
+      - name: Run preregistered validation-only diagnostic
+        run: |
+          mkdir -p target/heart008
+          cargo run --release --manifest-path experiments/heart-008/Cargo.toml --example training_budget_study 2>&1 | tee target/heart008/training-budget-study.log
+
+      - name: Upload diagnostic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart-008-training-budget-study
+          path: target/heart008/training-budget-study.log
+          if-no-files-found: error
+          retention-days: 30

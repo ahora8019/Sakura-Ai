@@ -64,8 +64,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("encoded_tokens_per_iteration={}", last_ids.len());
     println!("iterations={ITERATIONS}");
     println!("train_ms={:.3}", train_elapsed.as_secs_f64() * 1_000.0);
-    println!("encode_ms_total={:.3}", encode_elapsed.as_secs_f64() * 1_000.0);
-    println!("decode_ms_total={:.3}", decode_elapsed.as_secs_f64() * 1_000.0);
+    println!(
+        "encode_ms_total={:.3}",
+        encode_elapsed.as_secs_f64() * 1_000.0
+    );
+    println!(
+        "decode_ms_total={:.3}",
+        decode_elapsed.as_secs_f64() * 1_000.0
+    );
     println!("encode_mib_per_second={encode_mib_s:.3}");
     println!("decode_mib_per_second={decode_mib_s:.3}");
 

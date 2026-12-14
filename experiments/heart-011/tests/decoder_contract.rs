@@ -422,8 +422,7 @@ fn feed_forward_backward_matches_finite_differences() {
     let w2 = vec![0.4, -0.2, 0.3, -0.6, 0.7, 0.1];
     let b2 = vec![0.02, -0.04, 0.06];
     let upstream = vec![vec![0.6, -1.1, 0.4], vec![-0.2, 0.3, 0.8]];
-    let gradients =
-        feed_forward_backward(&inputs, &w1, &b1, &w2, &b2, &upstream, 3, 2).unwrap();
+    let gradients = feed_forward_backward(&inputs, &w1, &b1, &w2, &b2, &upstream, 3, 2).unwrap();
     let epsilon = 1e-5;
 
     for row in 0..inputs.len() {
@@ -455,10 +454,22 @@ fn feed_forward_backward_matches_finite_differences() {
             let mut plus_b2 = b2.clone();
             let mut minus_b2 = b2.clone();
             match parameter_kind {
-                "w1" => { plus_w1[index] += epsilon; minus_w1[index] -= epsilon; }
-                "b1" => { plus_b1[index] += epsilon; minus_b1[index] -= epsilon; }
-                "w2" => { plus_w2[index] += epsilon; minus_w2[index] -= epsilon; }
-                "b2" => { plus_b2[index] += epsilon; minus_b2[index] -= epsilon; }
+                "w1" => {
+                    plus_w1[index] += epsilon;
+                    minus_w1[index] -= epsilon;
+                }
+                "b1" => {
+                    plus_b1[index] += epsilon;
+                    minus_b1[index] -= epsilon;
+                }
+                "w2" => {
+                    plus_w2[index] += epsilon;
+                    minus_w2[index] -= epsilon;
+                }
+                "b2" => {
+                    plus_b2[index] += epsilon;
+                    minus_b2[index] -= epsilon;
+                }
                 _ => unreachable!(),
             }
             let loss_plus = feed_forward_objective(
@@ -486,11 +497,29 @@ fn feed_forward_backward_rejects_invalid_shapes_and_values() {
         Err(ModelError::EmptyInput)
     );
     assert_eq!(
-        feed_forward_backward(&[vec![1.0, 2.0]], &[1.0], &[0.0], &[1.0, 2.0], &[0.0, 0.0], &[vec![1.0, 1.0]], 2, 1),
+        feed_forward_backward(
+            &[vec![1.0, 2.0]],
+            &[1.0],
+            &[0.0],
+            &[1.0, 2.0],
+            &[0.0, 0.0],
+            &[vec![1.0, 1.0]],
+            2,
+            1
+        ),
         Err(ModelError::ShapeMismatch)
     );
     assert_eq!(
-        feed_forward_backward(&[vec![f64::NAN]], &[1.0], &[0.0], &[1.0], &[0.0], &[vec![1.0]], 1, 1),
+        feed_forward_backward(
+            &[vec![f64::NAN]],
+            &[1.0],
+            &[0.0],
+            &[1.0],
+            &[0.0],
+            &[vec![1.0]],
+            1,
+            1
+        ),
         Err(ModelError::InvalidLogits)
     );
 }
@@ -505,22 +534,33 @@ fn feed_forward_objective(
     hidden_size: usize,
     ffn_size: usize,
 ) -> f64 {
-    inputs.iter().zip(upstream).map(|(input, grad)| {
-        let normalized = heart011_transformer::layer_norm(input);
-        let activated: Vec<f64> = (0..ffn_size).map(|j| {
-            let value = b1[j] + (0..hidden_size)
-                .map(|i| normalized[i] * w1[i * ffn_size + j])
-                .sum::<f64>();
-            let scaled = 0.797_884_560_8 * (value + 0.044_715 * value.powi(3));
-            0.5 * value * (1.0 + scaled.tanh())
-        }).collect();
-        (0..hidden_size).map(|d| {
-            let residual = input[d] + b2[d] + (0..ffn_size)
-                .map(|j| activated[j] * w2[j * hidden_size + d])
-                .sum::<f64>();
-            residual * grad[d]
-        }).sum::<f64>()
-    }).sum()
+    inputs
+        .iter()
+        .zip(upstream)
+        .map(|(input, grad)| {
+            let normalized = heart011_transformer::layer_norm(input);
+            let activated: Vec<f64> = (0..ffn_size)
+                .map(|j| {
+                    let value = b1[j]
+                        + (0..hidden_size)
+                            .map(|i| normalized[i] * w1[i * ffn_size + j])
+                            .sum::<f64>();
+                    let scaled = 0.797_884_560_8 * (value + 0.044_715 * value.powi(3));
+                    0.5 * value * (1.0 + scaled.tanh())
+                })
+                .collect();
+            (0..hidden_size)
+                .map(|d| {
+                    let residual = input[d]
+                        + b2[d]
+                        + (0..ffn_size)
+                            .map(|j| activated[j] * w2[j * hidden_size + d])
+                            .sum::<f64>();
+                    residual * grad[d]
+                })
+                .sum::<f64>()
+        })
+        .sum()
 }
 
 fn projection_objective(

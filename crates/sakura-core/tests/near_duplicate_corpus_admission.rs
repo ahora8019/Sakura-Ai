@@ -323,7 +323,12 @@ fn rejects_review_ledger_when_partition_content_changes() {
     let changed_pair = format!(
         "{}\n{}\n",
         record("near-a", "en", &changed, "same-source"),
-        record("near-b", "en", &long_seed(), "same-source")
+        record(
+            "near-b",
+            "en",
+            &long_seed().replacen("reliable", "robust", 1),
+            "same-source"
+        )
     );
     fs::write(root.join("train.jsonl"), &changed_pair).unwrap();
 

@@ -1,4 +1,4 @@
-# Near-duplicate corpus audit policy (draft)
+# Near-duplicate corpus audit policy (approved implementation; production gates open)
 
 **Status:** Product Owner approved for implementation. The review-only detector and corpus-bound admission gate are implemented and CI-verified (Rust CI #1368, source revision `27012f5f`). The labeled smoke fixture and 8 admission integration tests pass, but they are not representative calibration. Representative-corpus evaluation remains pending. No external corpus is approved by this document.
 
@@ -82,7 +82,7 @@ Report precision, recall, false-positive rate, and false-negative examples again
 
 1. [x] Product Owner approves this policy and the exact intended use.
 2. [x] A deterministic, versioned normalization and shingle implementation is specified.
-3. [x] Measure candidate-generation recall and exact-verification precision on the first labeled synthetic smoke fixture (CI #1248: precision 1.00, recall 1.00, false-positive rate 0.00; tiny fixture only). Representative calibration remains pending.
+3. [x] Measure candidate-generation recall and exact-verification precision on the first labeled synthetic smoke fixture (CI #1368: precision 1.00, recall 1.00, false-positive rate 0.00; tiny fixture only). Representative calibration remains pending.
 4. [x] Per-record and aggregate resource limits, ledger/corpus fingerprint binding, and fail-closed review outcomes are covered by tests (Rust CI #1368 passed).
 5. [x] The report format and serializable human-review ledger are implemented; unresolved, stale, or mismatched reviews fail closed in the corpus-audit API (Rust CI #1368 passed).
 6. [x] CI passes Format, Clippy, workspace tests, detector tests, corpus-admission integration tests, and tokenizer evaluation smoke (Rust CI #1368).

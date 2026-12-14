@@ -30,10 +30,16 @@ fn governed_synthetic_fixture_has_disjoint_splits_and_evaluates_exactly() {
     assert_eq!(heldout.len(), 8);
 
     let mut ids = HashSet::new();
+    let mut texts = HashSet::new();
     for record in train.iter().chain(&heldout) {
         assert!(
             ids.insert(record.id.as_str()),
             "duplicate ID: {}",
+            record.id
+        );
+        assert!(
+            texts.insert(record.text.as_str()),
+            "exact text contamination: {}",
             record.id
         );
         assert!(!record.text.trim().is_empty());

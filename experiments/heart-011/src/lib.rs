@@ -4,7 +4,6 @@
 pub const BYTE_VOCAB_SIZE: usize = 256;
 const HIDDEN: usize = 64;
 const HEADS: usize = 4;
-const HEAD_DIM: usize = HIDDEN / HEADS;
 const FFN: usize = 128;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,7 +143,7 @@ fn validate_attention(
     parameters: AttentionParameters<'_>,
     config: AttentionConfig,
 ) -> Result<(), ModelError> {
-    if config.hidden_size == 0 || config.heads == 0 || config.hidden_size % config.heads != 0 {
+    if config.hidden_size == 0 || config.heads == 0 || !config.hidden_size.is_multiple_of(config.heads) {
         return Err(ModelError::InvalidConfiguration);
     }
     if inputs.is_empty() {
@@ -191,9 +190,9 @@ pub fn causal_attention_forward(
     let v = project(normalized_inputs, parameters.wv, hidden, hidden);
     let mut attended = vec![vec![0.0; hidden]; normalized_inputs.len()];
 
-    for head in 0..config.heads {
-        let start = head * head_dim;
-        for position in 0..normalized_inputs.len() {
+    for (position, attended_row) in attended.iter_mut().enumerate() {
+        for (head, _) in (0..config.heads).enumerate() {
+            let start = head * head_dim;
             let mut scores = Vec::with_capacity(position + 1);
             for prior_key in k.iter().take(position + 1) {
                 let dot: f64 = (0..head_dim)
@@ -209,7 +208,7 @@ pub fn causal_attention_forward(
                 *weight /= denominator;
             }
             for dimension in 0..head_dim {
-                attended[position][start + dimension] = weights
+                attended_row[start + dimension] = weights
                     .iter()
                     .enumerate()
                     .map(|(prior, weight)| weight * v[prior][start + dimension])
@@ -258,9 +257,11 @@ pub fn causal_attention_backward(
 
     let mut attended = vec![vec![0.0; hidden]; length];
     let mut attention_weights = vec![vec![Vec::<f64>::new(); config.heads]; length];
-    for head in 0..config.heads {
-        let start = head * head_dim;
-        for position in 0..length {
+    for (position, (attended_row, weights_by_head)) in
+        attended.iter_mut().zip(&mut attention_weights).enumerate()
+    {
+        for (head, stored_weights) in weights_by_head.iter_mut().enumerate() {
+            let start = head * head_dim;
             let mut scores = Vec::with_capacity(position + 1);
             for prior_key in k.iter().take(position + 1) {
                 let dot: f64 = (0..head_dim)
@@ -276,13 +277,13 @@ pub fn causal_attention_backward(
                 *weight /= denominator;
             }
             for dimension in 0..head_dim {
-                attended[position][start + dimension] = weights
+                attended_row[start + dimension] = weights
                     .iter()
                     .enumerate()
                     .map(|(prior, weight)| weight * v[prior][start + dimension])
                     .sum();
             }
-            attention_weights[position][head] = weights;
+            *stored_weights = weights;
         }
     }
 
@@ -305,10 +306,9 @@ pub fn causal_attention_backward(
     let mut k_gradient = vec![vec![0.0; hidden]; length];
     let mut v_gradient = vec![vec![0.0; hidden]; length];
     let scale = (head_dim as f64).sqrt();
-    for head in 0..config.heads {
-        let start = head * head_dim;
-        for position in 0..length {
-            let weights = &attention_weights[position][head];
+    for (position, weights_by_head) in attention_weights.iter().enumerate() {
+        for (head, weights) in weights_by_head.iter().enumerate() {
+            let start = head * head_dim;
             let mut weight_gradient = vec![0.0; position + 1];
             for prior in 0..=position {
                 weight_gradient[prior] = (0..head_dim)

@@ -229,7 +229,7 @@ fn confirmed_related_pair_requires_preassigned_shared_group_id() {
 
 #[test]
 fn distinct_review_keeps_records_separate_and_allows_admission() {
-    let (root, manifest, _, _) = fixture("source-a", "source-b");
+    let (root, manifest) = fixture("source-a", "source-b");
     let report = manifest
         .audit_partition_near_duplicates(
             &root,
@@ -247,7 +247,7 @@ fn distinct_review_keeps_records_separate_and_allows_admission() {
 
 #[test]
 fn rejects_stale_review_pairs_and_incompatible_ledger_versions() {
-    let (root, manifest, _, _) = fixture("same-source", "same-source");
+    let (root, manifest) = fixture("same-source", "same-source");
     let mut stale = NearDuplicateReviewLedger::new();
     stale
         .record_review(

@@ -864,3 +864,46 @@ fn attention_objective(
         .flat_map(|(row, grad)| row.iter().zip(grad).map(|(value, g)| value * g))
         .sum()
 }
+
+
+#[test]
+fn checkpoint_round_trip_preserves_fixed_input_logits() {
+    let model = DecoderModel::new(73, DecoderConfig::default()).unwrap();
+    let before = model.forward(&[65, 66, 67]).unwrap();
+    let bytes = model.to_checkpoint_bytes().unwrap();
+    let restored = DecoderModel::from_checkpoint_bytes(&bytes).unwrap();
+
+    assert_eq!(restored.config(), model.config());
+    assert_eq!(restored.forward(&[65, 66, 67]).unwrap(), before);
+}
+
+#[test]
+fn checkpoint_loader_rejects_truncation_and_trailing_bytes() {
+    let model = DecoderModel::new(73, DecoderConfig::default()).unwrap();
+    let bytes = model.to_checkpoint_bytes().unwrap();
+
+    assert_eq!(
+        DecoderModel::from_checkpoint_bytes(&bytes[..bytes.len() - 1]).unwrap_err(),
+        ModelError::InvalidCheckpoint
+    );
+
+    let mut trailing = bytes;
+    trailing.push(0);
+    assert_eq!(
+        DecoderModel::from_checkpoint_bytes(&trailing).unwrap_err(),
+        ModelError::InvalidCheckpoint
+    );
+}
+
+#[test]
+fn checkpoint_loader_rejects_non_finite_parameters() {
+    let model = DecoderModel::new(73, DecoderConfig::default()).unwrap();
+    let mut bytes = model.to_checkpoint_bytes().unwrap();
+    let last_parameter = bytes.len() - std::mem::size_of::<f64>();
+    bytes[last_parameter..].copy_from_slice(&f64::NAN.to_le_bytes());
+
+    assert_eq!(
+        DecoderModel::from_checkpoint_bytes(&bytes).unwrap_err(),
+        ModelError::InvalidCheckpoint
+    );
+}

@@ -1748,3 +1748,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Validation:** tests compare every input coordinate and every W1/b1/W2/b2 parameter against central finite differences on a two-position, 3-hidden × 2-FFN fixture. Invalid shapes, empty input, and non-finite inputs are covered.
 - **Verification:** pending dedicated CI for formatting, Clippy, and all 23 release contract tests.
 - **Boundary:** standalone FFN component only; no attention/embedding gradients, forward-cache integration, optimizer, or training loop yet.
+
+
+### HEART-011 — feed-forward API lint correction — 2026-12-15
+
+- **CI finding:** dedicated run #53 (run ID `49401811548`) passed rustfmt, then Clippy rejected `feed_forward_backward` for eight parameters (`too_many_arguments`). Contract tests were skipped.
+- **Correction:** grouped the hidden and FFN dimensions in a typed `FeedForwardConfig`, reducing the function's argument count without suppressing the lint. Updated call sites.
+- **Verification:** a fresh dedicated CI run must pass Clippy and all 23 release tests before FFN gradients are considered verified.

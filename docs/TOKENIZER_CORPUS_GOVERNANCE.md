@@ -56,3 +56,18 @@ A license change, source revision, preprocessing change, deduplication change, s
 ## Current decision
 
 No representative external Persian/English corpus is approved or imported. TinyStories remains on hold pending canonical license review; other external sources require the same admission process. The Product Owner must approve a concrete candidate and its exact intended use before ingestion.
+
+
+## Implemented machine-readable admission contract
+
+Rust Core exposes `CorpusManifest::parse_and_validate` (schema version 1) and `CorpusManifest::verify_partition_files`.
+
+The schema requires:
+- an explicit `approved` status and non-empty reviewer/Product Owner approval scope matching the declared purpose;
+- source identity, immutable revision, retrieval timestamp, license identifier/version, SHA-256 of the license text, and explicit tokenizer-use permissions;
+- train, validation, and test partition paths, SHA-256 fingerprints, and non-zero record counts;
+- language record/UTF-8-byte distributions, deduplication and group-ID policy, split algorithm/seed, privacy-screening decision, and retention policy.
+
+Unknown JSON fields are rejected to prevent silent policy drift. Partition paths must be relative, unique, and traversal-free. The file verifier streams SHA-256 calculation and rejects missing, non-regular, or symlinked partition path components.
+
+**Important limitations:** this validator checks that approval and license evidence are recorded, not that the claims are legally true or that the named people actually approved them. It does not cryptographically authenticate signatures, independently inspect license text, count JSONL records, run near-duplicate detection, or prove that group assignments do not leak across partitions. A SHA-256 match proves file identity against the manifest only; it does not prove source rights or manifest authenticity. Those controls remain separate gates.

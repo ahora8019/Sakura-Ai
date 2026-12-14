@@ -1264,3 +1264,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added a real scheduler→CapabilityPolicy→WorkerExecutor integration test with concurrency fixed at one: explicit deny transitions directly to Failed, confirmation transitions to AwaitingConfirmation, and only the allowlisted capability invokes the worker. Invocation count is exactly one.
 - Added stable `capability_allowed` reason code. This avoids claiming `authorized_and_feasible` when the initial capability policy has not evaluated resource feasibility.
 - CI run `49174852554` passed Format, Clippy, and all workspace tests on commit `f3dc688eda1996fd54f591deff6c9517e2b8035e`. Roadmap documentation update followed in commit `41d27bf8122b6868551ccf44a5d03f2438a1c57a`.
+
+
+### ProcessWorker remote-error response race — 2026-12-14
+
+- **Reproduction:** core CI run `49175027977` passed formatting and Clippy but failed `subprocess_worker_maps_remote_error_records_to_typed_failure`: the child emitted a valid `SAKURA/1 ERR` response and exited before the stdin writer completed; the executor surfaced `worker_process.stdin_failed` instead of the typed `worker_process.remote_failure`.
+- **Fix:** decode and classify the child's completed protocol response before considering a broken-pipe stdin write result. A valid remote error is now preserved; if the response is successful, a genuine stdin write failure is still surfaced.
+- **Verification status:** code fix committed as `f0193a09a66f06cd006f8ddd85f4e4873ef1d96e`. CI for this commit is pending; do not treat the fix as verified until the focused and full workspace tests pass.
+- No changes to `main`, no merges/PRs, no protected learning-directory edits; L0 remains incomplete.

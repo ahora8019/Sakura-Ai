@@ -181,8 +181,8 @@ The corpus admission gates and reproducible benchmark procedure are documented i
 - [x] Implement exact Jaccard verification at the approved provisional 0.90 threshold.
 - [x] Add bounded record, shingle, candidate-pair, and index-entry limits with fail-closed errors.
 - [x] Add report metadata, deterministic pair ordering, and explicit unresolved/confirmed-related/distinct review outcomes.
-- [ ] Pass labeled Persian/English precision/recall and false-positive/false-negative fixture in CI.
+- [x] Pass the initial labeled Persian/English precision/recall and false-positive-rate smoke fixture in CI (10/10 tests; precision 1.00, recall 1.00, FPR 0.00 on the tiny synthetic fixture only).
 - [ ] Add fail-closed corpus-admission integration; detector output alone must never admit a dataset.
 - [ ] Verify on a representative, approved rights-cleared corpus.
 
-**Implementation:** [TOKENIZER_NEAR_DUPLICATE_POLICY.md](TOKENIZER_NEAR_DUPLICATE_POLICY.md). Evaluation gates: [NEAR_DUPLICATE_EVALUATION.md](NEAR_DUPLICATE_EVALUATION.md). The current implementation is a review-only prototype. Synthetic fixtures are not a representative corpus, and no dataset is approved by detector output. CI verification is pending.
+**Implementation:** [TOKENIZER_NEAR_DUPLICATE_POLICY.md](TOKENIZER_NEAR_DUPLICATE_POLICY.md). Evaluation gates: [NEAR_DUPLICATE_EVALUATION.md](NEAR_DUPLICATE_EVALUATION.md). The current implementation is a review-only prototype. Synthetic fixtures are not a representative corpus, and no dataset is approved by detector output. Rust CI #1248 passed Format, Clippy, workspace tests, and tokenizer evaluation smoke. This does not establish representative-corpus quality.

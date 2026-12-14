@@ -79,7 +79,7 @@ fn normalization_collapses_whitespace_and_unicode_canonical_forms_only() {
 
 #[test]
 fn preserves_zwnj_diacritics_and_persian_arabic_letter_distinctions() {
-    let base = "این متن آزمایشی برای بررسی تفاوت‌های نوشتاری فارسی و عربی است. ".repeat(2);
+    let base = "این متن آزمایشی برای بررسی تفاوت‌های نوشتاری فارسی و عربی و کلمات فارسی است. ".repeat(2);
     let zwnj_variant = base.replacen("تفاوت‌های", "تفاوت های", 1);
     let diacritic_variant = base.replacen("متن", "مَتن", 1);
     let arabic_kaf_variant = base.replacen('ک', "ك", 1);

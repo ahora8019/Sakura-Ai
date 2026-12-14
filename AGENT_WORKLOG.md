@@ -1421,7 +1421,7 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Benchmark results on the same GitHub runner:** small mixed-script fixture, vocabulary 320, 64.5 KiB input: encode 24.48 MiB/s, decode 447.19 MiB/s, training 0.919 ms. Larger synthetic fixture, vocabulary 775, 32 KiB input: priority encoder 10.20 MiB/s; rank-scan reference 3.32 MiB/s; measured per-call speedup 3.07x. Larger fixture training 56.74 ms and decode 719.92 MiB/s.
 - **Interpretation:** priority queue is materially faster for the larger vocabulary workload; small-vocabulary scan avoids heap overhead. These are CI-host diagnostics, not mobile performance claims.
 - **Commits:** reference test ae971ea18857a22c938b226edfc54ed5c5590746; hybrid small-vocabulary path 685669c2dca5a4bba00432468550164a8998b29c; benchmark/reference comparison d81e9a4ac93740355b13cbd632e0313388fc9d89; in-place merge optimization d8ef76fe603d6dcac07776860d0e7582907d7bd0.
-- **Next:** add bounded training-corpus and decode-output sizes with tests, then inspect tokenizer/model vocabulary handshake and resource limits before integration.
+- **Next:** inspect malformed-model invariants, improve BPE training complexity and memory behavior, and specify tokenizer vocabulary/context handshake before integration.
 
 
 ### HEART-009 — bounded corpus, encode, and decode inputs — 2026-12-14
@@ -1441,3 +1441,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Documentation:** experiments/heart-009/README.md now reflects the hybrid encoder, the actual resource caps, the 14-test acceptance suite, and the latest benchmark/CI evidence.
 - **Verification:** HEART-009 run #38 (run ID 49198889133) passed rustfmt, Clippy, 14 tests, and release benchmark. Root Rust CI run #865 (run ID 49198889075) passed formatting, Clippy, and full repository tests.
 - **No integration claim:** HEART-009 remains a tokenizer component only. No natural-language model training, model promotion, main-branch change, or HEART-008 acceptance occurred.
+
+
+### HEART-009 — tokenizer/model vocabulary handshake specification — 2026-12-14
+
+- **File added:** experiments/heart-009/VOCABULARY_HANDSHAKE.md.
+- **Contract:** model checkpoints bind to the exact serialized tokenizer artifact via SHA-256 digest, format version, vocabulary size, and preprocessing profile. Context length is measured in token IDs. IDs 0–255 are byte values, not special tokens; HEART-009 defines no BOS/EOS/PAD/UNK.
+- **Boundary:** ModelRunner already validates context length, vocabulary bounds, and logits width. A future package loader must validate tokenizer digest/profile before inference. HEART-009 remains independent of sakura-core; no adapter or model integration is claimed.
+- **Next:** add malformed-artifact invariants and training complexity/memory profiling before any model adapter is implemented.

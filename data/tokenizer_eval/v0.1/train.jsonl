@@ -1,0 +1,14 @@
+{"id":"fa-train-001","language":"fa","text":"ساکورا یک دستیار هوشمند است."}
+{"id":"fa-train-002","language":"fa","text":"مدل باید فارسی و انگلیسی را پردازش کند."}
+{"id":"fa-train-003","language":"fa","text":"نیم‌فاصله در متن فارسی مهم است."}
+{"id":"fa-train-004","language":"fa","text":"یادگیری ماشین به داده و ارزیابی نیاز دارد."}
+{"id":"fa-train-005","language":"fa","text":"توکنایزر باید متن را بدون تغییر بازسازی کند."}
+{"id":"fa-train-006","language":"fa","text":"این مجموعه فقط یک نمونه آزمایشی کوچک است."}
+{"id":"en-train-001","language":"en","text":"Sakura is a modular artificial intelligence project."}
+{"id":"en-train-002","language":"en","text":"A tokenizer maps text into a sequence of token identifiers."}
+{"id":"en-train-003","language":"en","text":"Training data and evaluation data must stay separate."}
+{"id":"en-train-004","language":"en","text":"A small language model needs reproducible experiments."}
+{"id":"en-train-005","language":"en","text":"Unicode text should survive an exact round trip."}
+{"id":"en-train-006","language":"en","text":"Token compression does not prove language understanding."}
+{"id":"mix-train-001","language":"mixed","text":"Sakura AI برای پژوهش و توسعه ساخته می‌شود."}
+{"id":"mix-train-002","language":"mixed","text":"Tokenizer v0.2.0 باید Unicode را حفظ کند."}

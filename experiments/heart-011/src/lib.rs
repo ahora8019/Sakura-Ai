@@ -287,15 +287,25 @@ pub fn layer_norm_backward(
     if input.len() != upstream_gradient.len() {
         return Err(ModelError::ShapeMismatch);
     }
-    if input.iter().chain(upstream_gradient).any(|value| !value.is_finite()) {
+    if input
+        .iter()
+        .chain(upstream_gradient)
+        .any(|value| !value.is_finite())
+    {
         return Err(ModelError::InvalidLogits);
     }
 
     let mean = input.iter().sum::<f64>() / input.len() as f64;
-    let variance = input.iter().map(|value| (value - mean).powi(2)).sum::<f64>()
+    let variance = input
+        .iter()
+        .map(|value| (value - mean).powi(2))
+        .sum::<f64>()
         / input.len() as f64;
     let inverse_std = 1.0 / (variance + 1e-5).sqrt();
-    let normalized: Vec<f64> = input.iter().map(|value| (value - mean) * inverse_std).collect();
+    let normalized: Vec<f64> = input
+        .iter()
+        .map(|value| (value - mean) * inverse_std)
+        .collect();
     let mean_gradient = upstream_gradient.iter().sum::<f64>() / input.len() as f64;
     let mean_gradient_normalized = upstream_gradient
         .iter()

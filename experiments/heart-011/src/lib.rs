@@ -446,7 +446,8 @@ impl DecoderModel {
 
     /// Returns next-byte logits for each prefix position. Row i can depend only on tokens 0..=i.
     pub fn forward(&self, tokens: &[u16]) -> Result<Vec<Vec<f64>>, ModelError> {
-        self.forward_internal(tokens, false).map(|(logits, _)| logits)
+        self.forward_internal(tokens, false)
+            .map(|(logits, _)| logits)
     }
 
     fn forward_with_cache(
@@ -478,9 +479,8 @@ impl DecoderModel {
             let token_start = usize::from(token) * HIDDEN;
             let position_start = position * HIDDEN;
             for dimension in 0..HIDDEN {
-                x[position][dimension] =
-                    self.token_embedding[token_start + dimension]
-                        + self.position_embedding[position_start + dimension];
+                x[position][dimension] = self.token_embedding[token_start + dimension]
+                    + self.position_embedding[position_start + dimension];
             }
         }
         let embedding_states = capture_cache.then(|| x.clone());
@@ -534,8 +534,8 @@ impl DecoderModel {
             for token in 0..BYTE_VOCAB_SIZE {
                 let mut value = self.output_bias[token];
                 for dimension in 0..HIDDEN {
-                    value += normalized[dimension]
-                        * self.output[dimension * BYTE_VOCAB_SIZE + token];
+                    value +=
+                        normalized[dimension] * self.output[dimension * BYTE_VOCAB_SIZE + token];
                 }
                 logits[position][token] = value;
             }
@@ -1062,7 +1062,6 @@ impl AdamState {
     }
 }
 
-
 /// AdamW state for every trainable parameter group in the one-block decoder.
 #[derive(Debug, Clone)]
 struct DecoderOptimizerStates {
@@ -1125,16 +1124,10 @@ impl DecoderOptimizerStates {
         self.b1.update(&mut model.b1, &feed_forward.b1, config)?;
         self.w2.update(&mut model.w2, &feed_forward.w2, config)?;
         self.b2.update(&mut model.b2, &feed_forward.b2, config)?;
-        self.output.update(
-            &mut model.output,
-            &output_head.output_weights,
-            config,
-        )?;
-        self.output_bias.update(
-            &mut model.output_bias,
-            &output_head.output_bias,
-            config,
-        )?;
+        self.output
+            .update(&mut model.output, &output_head.output_weights, config)?;
+        self.output_bias
+            .update(&mut model.output_bias, &output_head.output_bias, config)?;
         Ok(())
     }
 }
@@ -1231,7 +1224,10 @@ impl DecoderTrainer {
             },
         )?;
 
-        let next_step = self.step.checked_add(1).ok_or(ModelError::InvalidConfiguration)?;
+        let next_step = self
+            .step
+            .checked_add(1)
+            .ok_or(ModelError::InvalidConfiguration)?;
         let mut next_model = model.clone();
         let mut next_optimizers = self.optimizers.clone();
         next_optimizers.update(

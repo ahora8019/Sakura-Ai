@@ -1950,3 +1950,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Correction:** matched stable rustfmt output in the current forward-cache/per-parameter optimizer implementation; also removed the extra test separator.
 - **Architecture note:** the current trainer uses one AdamW state per parameter group and applies updates transactionally by updating cloned model/optimizer state before committing both.
 - **Verification:** rerun dedicated CI; 30 contract tests, including tiny-corpus loss reduction, remain the acceptance gate.
+
+
+### HEART-011 — verified end-to-end decoder training step — 2026-12-15
+
+- **Verified dedicated CI:** run `49406865632` passed rustfmt, Clippy (`-D warnings`), and all 30 release contract tests. [Workflow](https://github.com/ahora8019/Sakura-Ai/actions/runs/49406865632)
+- **Verified repository CI:** root Rust CI run `49406865396` passed formatting, Clippy, and repository tests. [Workflow](https://github.com/ahora8019/Sakura-Ai/actions/runs/49406865396)
+- **End-to-end path:** training-only forward cache → next-byte CE/logit gradients → final LayerNorm/output projection → residual FFN → causal multi-head attention → token/position embedding scatter → per-parameter-group AdamW.
+- **Synthetic overfit proof:** `decoder_trainer_reduces_loss_on_a_tiny_repeated_byte_corpus` passed; after 12 training updates on a deterministic alternating two-byte sequence, final loss was finite and lower than initial loss.
+- **Failure safety:** `decoder_trainer_rejects_invalid_sequences_without_advancing_optimizer` passed for too-short and out-of-vocabulary sequences; optimizer step remained zero.
+- **Efficiency:** regular inference calls the shared `forward_internal` with cache capture disabled, avoiding activation-cache clones. Training enables cache capture only for the current sequence.
+- **Boundary:** this proves the one-block model can optimize a tiny synthetic next-byte task. It does not establish language understanding/generation, broad-corpus learning, runtime integration, or mobile performance. No checkpoint persistence, mini-batching, gradient clipping, or validation split is implemented yet.
+- **Next batch:** add mini-batch/window sampling, gradient clipping, checkpoint serialization/load validation, then run a held-out byte-corpus experiment and compare against GRU-24.

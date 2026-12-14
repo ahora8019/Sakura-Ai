@@ -473,3 +473,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - GitHub Actions run #1171 (`49403420598`) completed successfully: Format, Clippy, full workspace tests, and tokenizer evaluation smoke harness all passed.
 - The tokenizer evaluation remains only a synthetic smoke fixture (14 train / 8 held-out; exact round trips 8/8; no peak-memory measurement); it does not establish real-world Persian/English quality or target-device performance.
 - TOKENIZER-008 implementation is complete and CI-verified. Near-duplicate detection, representative approved corpus evaluation, disk-backed indexing, and F3 remain open.
+
+### TOKENIZER-009 near-duplicate policy design
+- Added `docs/TOKENIZER_NEAR_DUPLICATE_POLICY.md` as a **draft proposal only**; no detector code or dataset admission behavior changed.
+- Proposed comparison view: NFC + lowercase + whitespace collapse, while preserving punctuation, diacritics, ZWNJ, and Persian/Arabic Yeh/Kaf distinctions.
+- Proposed detector: character 5-gram sets, deterministic 64-component MinHash/16x4 LSH candidate generation, exact Jaccard verification at a provisional 0.90 threshold, and mandatory human review.
+- Short records under 40 Unicode scalar values are excluded from automatic classification. Resource caps fail closed; unresolved pairs block admission. No automatic deletion or transitive clustering.
+- Product Owner approval, labeled-fixture calibration, false-positive/false-negative evaluation, implementation, and CI remain pending. The draft must not be treated as an active corpus gate.

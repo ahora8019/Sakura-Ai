@@ -27,7 +27,7 @@ fn manifest() -> ModelPackageManifest {
         model_version: "0.1.0".into(),
         architecture: "decoder_only_transformer".into(),
         checkpoint_file: "weights/checkpoint.bin".into(),
-        checkpoint_format: "heart011-native-v1".into(),
+        checkpoint_format: "SKH01101".into(),
         checkpoint_sha256: sha256_hex(CHECKPOINT),
         tokenizer_id: tokenizer.descriptor().id.clone(),
         tokenizer_version: tokenizer.descriptor().version.clone(),

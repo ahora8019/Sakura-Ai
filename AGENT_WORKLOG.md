@@ -364,3 +364,5 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Next action:** Design a small governed corpus protocol (source/licensing/provenance, Persian/English balance, held-out split, deduplication) and a reproducible tokenizer evaluation harness. Do not mix this tokenizer-only evaluation with downstream language-model quality claims.
 
 - **Unicode assertion hardening:** Added direct checks that Arabic/Persian Yeh, Arabic/Persian Kaf, and ZWNJ/space produce distinct token sequences, and that a control-looking string remains ordinary text because special tokens are disabled. Test commit: `61fc4971de4cd0f5712627589b9374f84dd83922`. A fresh CI run for this added coverage is pending.
+
+- **Unicode assertion CI formatting:** Run `49247099972` (run #894) stopped at one rustfmt-only line wrap in the control-looking text round-trip assertion. Corrected in `9fa43e4f55f93add355d82aa843590125ffe278d`; no Clippy/test result was produced by run #894. Awaiting the rerun for the corrected test commit.

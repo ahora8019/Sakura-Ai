@@ -20,6 +20,8 @@ pub struct ByteBpeConfig {
     pub max_input_bytes: usize,
     pub max_output_bytes: usize,
     pub max_tokens: usize,
+    /// Maximum total UTF-8 bytes consumed during offline vocabulary training.
+    pub max_training_bytes: usize,
 }
 
 impl ByteBpeConfig {
@@ -37,6 +39,7 @@ impl ByteBpeConfig {
             max_input_bytes,
             max_output_bytes,
             max_tokens,
+            max_training_bytes: 8 * 1024 * 1024,
         }
     }
 
@@ -46,6 +49,7 @@ impl ByteBpeConfig {
             || self.max_input_bytes == 0
             || self.max_output_bytes == 0
             || self.max_tokens == 0
+            || self.max_training_bytes == 0
         {
             return Err(TokenizerError::InvalidDescriptor);
         }
@@ -70,6 +74,15 @@ impl ByteBpeTokenizer {
         config.validate()?;
         if corpus.is_empty() || corpus.iter().any(|text| text.is_empty()) {
             return Err(TokenizerError::EmptyInput);
+        }
+        let training_bytes = corpus.iter().try_fold(0_usize, |total, text| {
+            total.checked_add(text.len())
+        }).unwrap_or(usize::MAX);
+        if training_bytes > config.max_training_bytes {
+            return Err(TokenizerError::InputTooLarge {
+                limit: config.max_training_bytes,
+                actual: training_bytes,
+            });
         }
 
         let mut sequences = corpus

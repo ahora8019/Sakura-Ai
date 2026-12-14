@@ -1868,3 +1868,10 @@ This file preserves concise, factual project continuity across agents and sessio
 ### HEART-011 — simplify attention head iteration — 2026-12-15
 
 - **Code review correction:** simplified the forward head loop to a direct range iteration; it does not index a collection and does not need `enumerate()`. This avoids introducing a needless-enumerate Clippy warning while preserving the previous head ordering.
+
+
+### HEART-011 — attention finite-difference objective and causal invariant correction — 2026-12-15
+
+- **Code review finding:** the attention backward function includes its pre-LayerNorm step, while the public attention forward helper intentionally accepts already-normalized inputs. The finite-difference objective initially passed raw inputs to the forward helper, so it did not yet represent the same composition as the backward function.
+- **Correction:** the test objective now applies the exact same LayerNorm before calling the shared attention forward helper. Added an explicit invariant that changing a future input row leaves earlier attention outputs unchanged.
+- **Verification:** this test correction must be included in the final 28-test CI pass; no gradient acceptance is claimed until then.

@@ -131,3 +131,12 @@ The checksum detects accidental corruption; it is not a signature and does not a
 The tokenizer can be serialized as a bounded JSON envelope with schema version 1. Its payload stores tokenizer identity/version, runtime limits, ordered merge pairs, and the vocabulary fingerprint; the envelope carries SHA-256 over the canonical serialized payload. Loading rejects malformed/unknown-schema data, checksum mismatch, unknown fields, oversized artifacts/vocabularies, invalid merge references, and merge expansions exceeding the configured output limit. The loaded tokenizer reconstructs its expansion table and binding, so token IDs and model compatibility remain stable across process restarts.
 
 The checksum detects accidental corruption; it is not a signature and does not authenticate the artifact's publisher. Artifacts must still come from a trusted source. The format is currently a prototype and should be treated as versioned data, not a finalized cross-language interchange standard.
+
+
+## Tokenizer evaluation protocol
+
+Tokenizer evaluation is separated from model-quality evaluation. The evaluation API checks exact encode/decode round trips, counts UTF-8 bytes as the byte-fallback baseline, records BPE token counts and signed reduction, and reports aggregate plus per-language metrics. Duplicate sample IDs, empty metadata, tokenizer errors, and round-trip mismatches fail closed.
+
+The current checked-in v0.1 fixture is synthetic and project-authored. Its train split alone is used to train the tokenizer; a disjoint held-out split is used for evaluation. Both files are hashed in the reproducible example report. This fixture is a harness smoke test, not a representative corpus. The example reports a short encode-throughput smoke measurement, which must not be interpreted as a benchmark-grade result. Peak memory is not measured yet.
+
+No production tokenizer acceptance or language-understanding claim may be based on byte round trips or token-count reduction alone. F3 requires a representative, rights-cleared corpus, deduplication/contamination review, target-device memory measurement, and repeatable throughput measurements.

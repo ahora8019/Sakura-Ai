@@ -383,8 +383,6 @@ impl CorpusManifest {
         Ok(report)
     }
 
-
-
     /// Audit exact corpus integrity and require a complete human review for every
     /// detected near-duplicate pair before allowing this corpus audit to succeed.
     ///
@@ -534,7 +532,6 @@ pub struct CorpusAuditReport {
     pub by_language: BTreeMap<String, LanguageDistribution>,
 }
 
-
 /// Limits for the combined exact-content and near-duplicate corpus audit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CorpusNearDuplicateAuditOptions {
@@ -557,7 +554,6 @@ pub struct CorpusNearDuplicateAuditReport {
     pub content: CorpusAuditReport,
     pub near_duplicates: NearDuplicateReport,
 }
-
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum BoundedLineError {

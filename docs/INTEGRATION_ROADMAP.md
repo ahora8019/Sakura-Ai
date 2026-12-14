@@ -1,7 +1,7 @@
 # Sakura AI — Brain–Embodiment Integration Roadmap
 
 **Owner:** Integration & Runtime Architecture  
-**Status:** INT-001/002 contracts and tokenizer bridge integrated; INT-003 checkpoint/package verification implemented; INT-004 bounded greedy generation implemented and CI-verified on `integration/int-004-merge-ready`  
+**Status:** INT-001–INT-004 integration paths implemented; INT-005 ephemeral session working-memory foundation added and CI-verified on `integration/int-004-merge-ready`  
 **Implementation base:** current `experiments/heart-007-gru`; integration work is isolated on `integration/int-004-merge-ready`  
 **Scope:** Connect the model, tokenizer, runtime, memory, specialist/tool system, and an external embodiment through explicit, testable contracts.
 
@@ -155,16 +155,17 @@ The current tokenizer has no special tokens, and `ModelRunner` performs one next
 **Acceptance:** deterministic greedy smoke generation, bounded output, reproducible stop behavior, typed failure propagation, and Persian/English round-trip tests. This proves pipeline wiring, not language competence.
 
 ### INT-005 — Runtime context and memory bridge
+**Status: Initial ephemeral session-memory foundation implemented and CI-verified; prompt assembly, retrieval, durable memory, and retention controls remain open.**
 **Depends on:** INT-001 and INT-004
 
-- Introduce a bounded per-session working context with explicit turn ordering.
-- Define separate interfaces for ephemeral working memory and optional durable user-approved memory.
-- Keep the append-only EventStore as audit evidence; do not treat it as a semantic memory database.
-- Define retrieval limits, retention/deletion behavior, provenance and privacy/redaction rules.
-- Build the model context from the current request, selected history and retrieved memory under the model's token budget.
-- Keep the learning-data pipeline offline and separately governed; no automatic online weight updates.
+- Added Core `SessionMemory` as a bounded, ephemeral per-session working-memory container.
+- Each turn carries a monotonic sequence, explicit role, UTF-8 content, and component/model provenance.
+- Enforces maximum turn count, total content bytes, and per-turn bytes. When capacity is reached, it evicts oldest whole turns; oversized turns are rejected without mutating state.
+- Session snapshots preserve order and account for content bytes. Clearing a session removes its content but does not reset sequence numbers.
+- Added tests for deterministic ordering, provenance preservation, count/byte eviction, oversized-turn atomic rejection, sequence continuity after clear, and session isolation.
+- This is not durable storage, semantic retrieval, a cross-session profile, or a prompt template. It deliberately does not persist user content or build model prompts yet.
 
-**Acceptance:** session isolation, deterministic context assembly, token-budget enforcement, persistence/reload tests for durable memory, and deletion/retention tests.
+**Remaining:** define explicit consent/retention/deletion rules for durable memory, bounded retrieval interfaces, and a versioned prompt-template/context-assembly contract before connecting history to model input.
 
 ### INT-006 — Embodiment observation/action port
 **Depends on:** INT-001; may be designed in parallel with INT-002–INT-004
@@ -241,7 +242,7 @@ The embodiment contract can be designed while the tokenizer/model package is bei
 
 ## 5. Immediate next task
 
-**Next: INT-003 provenance/acceptance gate + INT-004 hardening.** Add auditable training provenance and a reviewed model-acceptance record to the package, then evaluate a real trained checkpoint. Extend the diagnostic generation path with explicit stop-token policy, request-level provenance, and controlled resource benchmarks. HEART-011 remains untrained; its checkpoint and generation tests do not imply language capability.
+**Next: INT-005 context assembly + INT-006 embodiment contract.** Define a versioned prompt/context format, retrieval budgets, and consent/retention controls without silently persisting user content. In parallel, specify typed observation/action contracts and cancellation/confirmation boundaries for an external embodiment. Keep HEART-011 diagnostic-only until training provenance and model acceptance are reviewed.
 
 ## 6. Out of scope for this role
 

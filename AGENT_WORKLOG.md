@@ -2020,3 +2020,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - Preserved the latest upstream HEART-011 independent NumPy attention-parity tests and current worklog history; added the checkpoint persistence tests on top.
 - Branch comparison is cleanly ahead 26 / behind 0 relative to the current research baseline. The first complete CI run on the prior branch passed formatting, Clippy, and workspace tests; CI for this clean branch is running.
 - No merge, force push, or main-branch change. The earlier conflicted Draft PR is superseded; use the v2 branch for review.
+
+
+### INT-001–INT-004 — Clean-base integration CI verified — 2026-12-15
+
+- GitHub Actions run 49411234699 passed all repository gates on the clean-base integration branch: cargo fmt, Clippy with warnings denied, and the complete root Cargo workspace test suite.
+- The branch is a clean fast-forward candidate relative to experiments/heart-007-gru at the checked base SHA; it is 28 commits ahead and 0 behind before this documentation-only verification entry.
+- Draft PR #7 is the active review target. PR #5 was closed as superseded and was not merged. Neither branch was force-pushed or rebased.
+- No merge or model promotion occurred. INT-003/INT-004 are implementation-verified, not model-quality accepted; HEART-011 remains research-stage pending independent training/evaluation and approval.

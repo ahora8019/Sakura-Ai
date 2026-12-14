@@ -1708,3 +1708,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run #48 (run ID `49401163012`) stopped at rustfmt on one wrapped `linear_projection_backward` call in the new output-head composition. Clippy and tests were skipped; no behavioral failure was observed.
 - **Correction:** matched the formatter's single-line call layout. No computation changed.
 - **Next:** rerun the dedicated workflow; inspect Clippy and all 21 finite-difference/contract tests before marking the output-head path verified.
+
+
+### HEART-011 — verified composed output-head backward path — 2026-12-15
+
+- **Verified CI:** dedicated HEART-011 run #49 (run ID `49401228812`) passed rustfmt, Clippy (`-D warnings`), and all 21 release contract tests.
+- **Numerical validation:** the composed output-head gradient matched central finite differences for every coordinate of two hidden-state rows, every output-projection weight, and each bias element. Invalid shapes, zero output width, empty input, and non-finite hidden values are rejected.
+- **Implementation boundary:** `output_head_backward` composes final LayerNorm and output projection and accumulates parameter gradients over sequence positions. It remains a standalone helper; it is not wired to a `DecoderModel` forward cache and does not provide gradients through the Transformer body.
+- **Scope:** no optimizer, parameter updates, training loop, language-capability claim, Runtime integration, or model promotion.
+- **Next:** add finite-difference-tested backpropagation through the residual feed-forward block, then causal self-attention and embeddings before attempting end-to-end training.

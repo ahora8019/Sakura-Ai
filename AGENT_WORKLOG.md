@@ -324,4 +324,4 @@ This file preserves concise, factual project continuity across agents and sessio
 - **TDD sequence:** Contract tests were committed before implementation (6ebfc3941bf5f835865b88a5f3b4f2184a092ef5); implementation and exports followed. Additional corpus-budget regression test preceded its implementation.
 - **Prior milestone verification:** Tokenizer/Core contract and ProcessWorker correction passed CI run 49196374303 (Rust CI, conclusion success) on 9fbaba8ac513c3d009e3b37cdb0aed63ce76f0f4. The new BPE commits have not yet received a confirmed green CI run.
 - **Latest code commit:** 087bc4910fd4469ea884518657498cc051de0bfb.
-- **Next:** Complete CI verification, then add stable vocabulary artifact serialization and reload tests before considering corpus training.
+- **Next:** Add stable vocabulary artifact serialization and reload tests before considering corpus training.

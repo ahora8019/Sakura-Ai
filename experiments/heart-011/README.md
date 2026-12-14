@@ -2,7 +2,7 @@
 
 ## Status
 
-Forward-pass prototype with tested next-byte loss, component gradients, and a composed output-head backward path. **Not trained, not language-capable, not integrated into Sakura Runtime, and not a replacement/promoted model.** GRU-24 remains intact as a historical baseline.
+Forward-pass prototype with tested next-byte loss, output-head backward, and residual feed-forward backward components. **Not trained, not language-capable, not integrated into Sakura Runtime, and not a replacement/promoted model.** GRU-24 remains intact as a historical baseline.
 
 ## Architecture contract
 

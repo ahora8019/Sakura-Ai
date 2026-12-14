@@ -1,8 +1,8 @@
 # Sakura AI — Brain–Embodiment Integration Roadmap
 
 **Owner:** Integration & Runtime Architecture  
-**Status:** Integration in progress; INT-001 contracts and INT-002 tokenizer bridge ported; INT-003 package verification and checkpoint persistence implemented on `integration/int-002-package-runtime`  
-**Implementation base:** `experiments/heart-007-gru`; integration work is isolated on `integration/int-002-package-runtime`  
+**Status:** INT-001/002 contracts and tokenizer bridge integrated; INT-003 checkpoint/package verification implemented; INT-004 bounded greedy generation implemented and CI-verified on `integration/int-003-synced`  
+**Implementation base:** current `experiments/heart-007-gru`; integration work is isolated on `integration/int-003-synced`  
 **Scope:** Connect the model, tokenizer, runtime, memory, specialist/tool system, and an external embodiment through explicit, testable contracts.
 
 This roadmap is milestone-based. A component is integrated only when it is exercised through the real boundary with typed success/failure results and tests. A trait, mock, demo, or documentation entry alone does not count as a production integration.
@@ -12,10 +12,10 @@ This roadmap is milestone-based. A component is integrated only when it is exerc
 | Area | What exists in the reviewed repository | Integration status |
 |---|---|---|
 | Core policy and runtime | Exact-capability policy evaluation, task lifecycle, FIFO scheduler, bounded plans/dependency graph, worker executor, permissioned Tool contract, event sink and append-only file event store | Partial foundation; execution is synchronous and sequential |
-| Model boundary | `ModelBackend`, `ModelDescriptor`, `ModelRunner`; validates token IDs, context length, logits width and finite values | Contract exists on `experiments/heart-007-gru`; no accepted production backend implements it |
+| Model boundary | Core `ModelBackend`/`ModelRunner`, HEART-011 diagnostic adapter, versioned checkpoint import/export, and model-package integrity verification | Real forward-pass and bounded generation paths are tested; no trained/accepted production backend exists |
 | Heart/model research | HEART-001/002 tiny linear model and checkpoint proof; HEART-007/008 isolated algorithmic sequence experiments | Research artifacts only; HEART-008 is not accepted/promoted and is not a language model |
-| Tokenizer | HEART-009 deterministic byte-level BPE, reversible UTF-8 behavior, binary serialization, resource limits and a dedicated test crate | Separate experiment crate, not a member of the root Cargo workspace; tokenizer/model adapter is explicitly unimplemented |
-| Vocabulary compatibility | HEART-009 defines tokenizer format, vocabulary size, exact-artifact SHA-256 and preprocessing-profile handshake | Specification only; no model-package loader enforces it yet |
+| Tokenizer | HEART-009 package, Core `TokenizerRunner`, separate HEART-009 adapter, and pinned 256-byte artifact | Workspace-integrated; exact artifact SHA-256 and model vocabulary/context compatibility are enforced |
+| Vocabulary compatibility | Core tokenizer and model package contracts bind exact artifact digest, vocabulary, context, and model identity | Enforced before checkpoint deserialization; merged BPE remains incompatible with the current 256-token HEART-011 head |
 | Memory | Durable runtime event log and governed learning-data pipeline | No user/session working-memory or retrieval service. Audit events and training datasets are not conversational memory |
 | Embodiment | No embodiment module or observation/action contract is exported by `sakura-core` | Not implemented |
 | Specialist/tool routing | Agent descriptors, bounded AgentPlan/AgentPlanGraph, dependency-aware scheduling, typed tools and subprocess worker adapter | Partial; no typed inter-step output binding, parallel worker pool, complete cancellation propagation, or OS sandbox |
@@ -83,7 +83,7 @@ Deliverables:
 Exit criteria: findings are traceable to repository files and do not overstate implementation status.
 
 ### INT-001 — Canonical cross-component contracts
-**Status: Implemented; CI green on synchronized branch.**
+**Status: Implemented; CI-verified on the synchronized integration branch.**
 **Priority: First implementation milestone**
 
 Define a small shared set of versioned contracts before adding adapters:
@@ -131,7 +131,7 @@ Use in-process Rust traits first. Do not introduce a message broker, async frame
 **Acceptance:** package metadata and exact checkpoint/tokenizer digests are validated before deserialization; model/tokenizer descriptors match; malformed or incompatible packages fail closed; checkpoint round-trip preserves fixed-input logits; no production capability is claimed from an untrained prototype.
 
 ### INT-004 — Inference and response pipeline
-**Status: Initial bounded greedy pipeline implemented; tokenizer-to-model adapter smoke tests and Core generation contracts exist. Prompt templates, EOS/stop tokens, sampling, streaming, and trained-model evaluation remain open.**
+**Status: Initial bounded greedy pipeline implemented and covered by adapter-level integration tests. Prompt templates, EOS/stop tokens, sampling, streaming, and trained-model evaluation remain open.**
 **Depends on:** INT-002 and INT-003
 
 - Added Core `GenerationRunner`, composing the verified tokenizer and `ModelRunner` into a bounded next-token loop.

@@ -186,28 +186,38 @@ impl Scheduler {
     /// Fail queued tasks whose prerequisite has failed or been cancelled.
     /// Returned IDs should be emitted as TaskFailed audit events by the executor.
     pub fn fail_blocked_dependencies(&mut self) -> Vec<String> {
-        let blocked: Vec<String> = self
-            .queue
-            .iter()
-            .filter_map(|id| {
-                let failed = self.dependencies.get(id).is_some_and(|prerequisites| {
-                    prerequisites.iter().any(|prerequisite| {
-                        self.tasks.get(prerequisite).is_some_and(|task| {
-                            matches!(
-                                task.status(),
-                                crate::TaskStatus::Failed | crate::TaskStatus::Cancelled
-                            )
-                        })
-                    })
-                });
-                failed.then(|| id.clone())
-            })
-            .collect();
+        let mut all_blocked = Vec::new();
 
-        for id in &blocked {
-            let _ = self.fail_queued(id, "dependency failed or was cancelled");
+        loop {
+            let newly_blocked: Vec<String> = self
+                .queue
+                .iter()
+                .filter_map(|id| {
+                    let failed = self.dependencies.get(id).is_some_and(|prerequisites| {
+                        prerequisites.iter().any(|prerequisite| {
+                            self.tasks.get(prerequisite).is_some_and(|task| {
+                                matches!(
+                                    task.status(),
+                                    crate::TaskStatus::Failed | crate::TaskStatus::Cancelled
+                                )
+                            })
+                        })
+                    });
+                    failed.then(|| id.clone())
+                })
+                .collect();
+
+            if newly_blocked.is_empty() {
+                break;
+            }
+
+            for id in newly_blocked {
+                let _ = self.fail_queued(&id, "dependency failed or was cancelled");
+                all_blocked.push(id);
+            }
         }
-        blocked
+
+        all_blocked
     }
 
     /// Return only queued tasks whose prerequisites have all completed.

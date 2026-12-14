@@ -1589,3 +1589,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Correction:** adjusted only the function signature layout; no behavior changed.
 - **Commit:** `9e423ee0ef04e3d04b283de850c4bc042802f5ba`.
 - **Verification:** the latest full dedicated workflow is pending. Cross-entropy and target-construction tests have not yet executed successfully.
+
+
+### HEART-011 — verified next-byte loss foundation — 2026-12-15
+
+- **Verified CI:** dedicated HEART-011 run #10 (run ID `49392180961`) on implementation commit `9e423ee0ef04e3d04b283de850c4bc042802f5ba` passed rustfmt, Clippy with warnings denied, and all 11 release contract tests.
+- **New coverage:** shifted next-byte targets; empty/single-byte rejection; stable cross-entropy for logits at ±10,000; uniform distribution loss equals ln(256); empty/mismatched batches; wrong row width; out-of-range target; NaN rejection.
+- **Implementation:** mean cross-entropy uses max-subtracted log-sum-exp; typed errors reject invalid inputs and non-finite loss. This is a loss/label foundation only, not a training loop or model gradient implementation.
+- **Documentation:** HEART-011 README updated to reflect completed loss foundation and revised gradient-first next steps.
+- **Scope:** no weights updated, no optimizer, no model training, no Runtime integration, no promotion, and no main-branch changes. The model remains untrained and not language-capable.
+- **Next:** add analytical softmax gradient and finite-difference checks; then proceed component-by-component through full Transformer backpropagation.

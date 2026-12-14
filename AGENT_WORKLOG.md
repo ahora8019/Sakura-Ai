@@ -2000,3 +2000,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Additional independent gradient fixture:** added `experiments/heart-011/oracle/attention_reference.py`, which computes causal attention and its input/Q/K/V/O gradients independently in NumPy. Rust contract assertions compare squared norms and selected endpoint values at 1e-5 tolerance. The Python oracle also constructs a full causal probability matrix and asserts that every upper-triangle masked entry is exactly `0.0`.
 - **Masked-gradient isolation:** strengthened the Rust attention contract so that, with the final query's upstream loss set to zero, its input row receives zero gradient; earlier causal queries cannot use that row as a key/value.
 - **Remaining work:** Verify CI; extend independent gradient parity through the composed FFN, output head, and embedding path. Current parity is substantial but partial. Do not start HEART-012 before parity review.
+
+### INT-001–INT-004 — Integration rebased onto current research baseline — 2026-12-15
+
+- Created integration/int-003-current-base from the latest inspected experiments/heart-007-gru baseline (base SHA 0d6c3199993f9e05a4f4441ebbf771e0c28c4106), avoiding the earlier integration branch that had become substantially diverged.
+- Ported the Core integration contracts, artifact-bound tokenizer contract, model-package verifier, bounded generation runner, HEART-009 adapter, HEART-011 model adapter, tokenizer artifact manifest, package docs, roadmap, ADR, and contract/integration tests onto the current baseline.
+- Added HEART-009 and HEART-011 to the root Cargo workspace and removed their nested workspace declarations so root CI compiles and tests the actual integration packages.
+- Added versioned HEART-011 checkpoint persistence to the current model source (SKH01101, context length, deterministic parameter order, little-endian f64 values, exact-size and finite-value checks), with round-trip, truncation/trailing-data, and non-finite-parameter tests.
+- Verified the current baseline already contains the corrected pre-LayerNorm + residual attention-gradient finite-difference objective and the independent NumPy attention oracle; those newer research changes were preserved rather than overwritten by the older integration snapshot.
+- CI run 49410122667: rustfmt passed; Clippy was running at the last check. Full workspace tests and all acceptance claims remain pending this run.
+- The research branch continued to advance after the integration branch point; no rebase, merge, or force push was attempted. PR creation is deferred until the latest base comparison and CI status are reviewed.
+- No changes to main or protected governance/publication/dataset modules. HEART-011 remains research-stage and unaccepted; deterministic checkpoints and forward logits do not establish trained language capability.

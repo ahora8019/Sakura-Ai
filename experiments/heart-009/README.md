@@ -54,12 +54,14 @@ Implemented in `src/lib.rs` with no external dependencies:
 - Rank-ordered left-to-right encoding and exact UTF-8 decoding.
 - Hybrid encoder: in-place rank scans for small vocabularies; a rank/position priority queue for larger vocabularies, with a precomputed pair-rank lookup.
 - Versioned binary serialization with bounds and reference validation.
-- Per-token and aggregate vocabulary byte limits.\n- Training corpus cap of 1 MiB, encode input cap of 4 MiB, and decoded output cap of 4 MiB, with typed errors.
+- Per-token and aggregate vocabulary byte limits.
+- Training corpus cap of 1 MiB, encode input cap of 4 MiB, and decoded output cap of 4 MiB, with typed errors.
 - Typed errors for invalid configuration, malformed models, unknown IDs, invalid UTF-8, and size limits.
 
 **Verified:** Dedicated GitHub Actions run #35 (commit `9b07c2a82d5a10d24ef33dc2ed780b112a822aba`) passed rustfmt, Clippy with warnings denied, all 14 integration tests, and the release benchmark. Root Rust CI run #861 for the same code state passed formatting, Clippy, and the full repository test suite.
 
 **Benchmark on GitHub runner (diagnostic, not mobile performance):** the 320-token mixed-script fixture measured 28.33 MiB/s encode and 577.22 MiB/s decode. The 775-token synthetic fixture measured 10.54 MiB/s with the priority encoder versus 4.69 MiB/s with the rank-scan reference (2.25x per-call speedup). Training the synthetic fixture took 53.29 ms. Benchmark values vary with runner load.
+
 ## Required tests (TDD)
 
 1. Byte fallback covers every byte value and no input produces an unknown token.

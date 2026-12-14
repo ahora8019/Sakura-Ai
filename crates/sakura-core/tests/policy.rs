@@ -247,12 +247,18 @@ fn capability_policy_controls_real_worker_dispatch_end_to_end() {
         )
         .unwrap();
 
-    let denied = executor.execute_ready(&mut scheduler, &mut events, &policy);
-    let confirmation = executor.execute_ready(&mut scheduler, &mut events, &policy);
-    let allowed = executor.execute_ready(&mut scheduler, &mut events, &policy);
+    let results = executor.execute_ready(&mut scheduler, &mut events, &policy);
+    assert_eq!(results.len(), 3);
+
+    let denied = results.iter().find(|result| result.task_id == "denied").unwrap();
+    let confirmation = results
+        .iter()
+        .find(|result| result.task_id == "confirmation")
+        .unwrap();
+    let allowed = results.iter().find(|result| result.task_id == "allowed").unwrap();
 
     assert_eq!(
-        denied[0].result.as_ref().unwrap_err().code(),
+        denied.result.as_ref().unwrap_err().code(),
         "policy.denied"
     );
     assert_eq!(
@@ -260,14 +266,14 @@ fn capability_policy_controls_real_worker_dispatch_end_to_end() {
         TaskStatus::Failed
     );
     assert_eq!(
-        confirmation[0].result.as_ref().unwrap_err().code(),
+        confirmation.result.as_ref().unwrap_err().code(),
         "policy.needs_confirmation"
     );
     assert_eq!(
         scheduler.task("confirmation").unwrap().status(),
         TaskStatus::AwaitingConfirmation
     );
-    assert_eq!(allowed[0].result, Ok("executed:text.transform".to_owned()));
+    assert_eq!(allowed.result, Ok("executed:text.transform".to_owned()));
     assert_eq!(
         scheduler.task("allowed").unwrap().status(),
         TaskStatus::Completed

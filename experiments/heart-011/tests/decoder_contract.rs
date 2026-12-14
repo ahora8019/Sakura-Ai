@@ -177,7 +177,6 @@ fn softmax_gradient_rejects_invalid_input() {
     );
 }
 
-
 #[test]
 fn layer_norm_backward_matches_finite_differences() {
     use heart011_transformer::layer_norm_backward;
@@ -223,10 +222,7 @@ fn layer_norm_backward_is_finite_for_constant_input() {
 fn layer_norm_backward_rejects_invalid_shapes_and_values() {
     use heart011_transformer::layer_norm_backward;
 
-    assert_eq!(
-        layer_norm_backward(&[], &[]),
-        Err(ModelError::EmptyInput)
-    );
+    assert_eq!(layer_norm_backward(&[], &[]), Err(ModelError::EmptyInput));
     assert_eq!(
         layer_norm_backward(&[1.0, 2.0], &[1.0]),
         Err(ModelError::ShapeMismatch)

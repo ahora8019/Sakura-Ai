@@ -393,12 +393,8 @@ pub fn output_head_backward(
 
     for (hidden, upstream) in hidden_states.iter().zip(logit_gradients) {
         let normalized = layer_norm(hidden);
-        let projection = linear_projection_backward(
-            &normalized,
-            output_weights,
-            upstream,
-            output_size,
-        )?;
+        let projection =
+            linear_projection_backward(&normalized, output_weights, upstream, output_size)?;
         let hidden_gradient = layer_norm_backward(hidden, &projection.input)?;
         hidden_gradients.push(hidden_gradient);
 

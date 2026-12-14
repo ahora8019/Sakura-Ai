@@ -1,7 +1,7 @@
 # Sakura AI — Brain–Embodiment Integration Roadmap
 
 **Owner:** Integration & Runtime Architecture  
-**Status:** Integration in progress; INT-001 through INT-004 implementation is isolated on `integration/int-003-current-base-v2`; CI verification is in progress  
+**Status:** INT-001 through INT-004 are implementation-verified; INT-005 has a bounded volatile session-context foundation. All current integration code passes full-workspace CI on `integration/int-003-current-base-v2`  
 **Implementation base:** latest inspected `experiments/heart-007-gru` snapshot at branch creation; integration work is isolated on `integration/int-003-current-base-v2` and is not merged  
 **Scope:** Connect the model, tokenizer, runtime, memory, specialist/tool system, and an external embodiment through explicit, testable contracts.
 
@@ -83,7 +83,7 @@ Deliverables:
 Exit criteria: findings are traceable to repository files and do not overstate implementation status.
 
 ### INT-001 — Canonical cross-component contracts
-**Status: Implemented on the isolated integration branch; the latest full-workspace CI result is the acceptance gate.**
+**Status: Implemented and full-workspace CI-verified on the isolated integration branch.**
 **Priority: First implementation milestone**
 
 Define a small shared set of versioned contracts before adding adapters:
@@ -155,14 +155,19 @@ The current tokenizer has no special tokens, and `ModelRunner` performs one next
 **Acceptance:** deterministic greedy smoke generation, bounded output, reproducible stop behavior, typed failure propagation, and Persian/English round-trip tests. This proves pipeline wiring, not language competence.
 
 ### INT-005 — Runtime context and memory bridge
+**Status: Partial — bounded volatile session context implemented and CI-verified; durable user-approved memory and retrieval remain open.**
 **Depends on:** INT-001 and INT-004
 
-- Introduce a bounded per-session working context with explicit turn ordering.
-- Define separate interfaces for ephemeral working memory and optional durable user-approved memory.
+- Added Core SessionContext with a session ID, monotonic turn sequence, explicit roles, and bounded turn-count/content-byte retention. Oldest complete turns are evicted deterministically when limits are reached.
+- Added session isolation and clear semantics. Clearing removes volatile turns but does not reuse sequence numbers.
+- Added tokenizer-aware recent-context selection: keeps the newest complete turns that fit a caller-supplied token budget and rejects zero/oversized budgets.
+- Tokenized turns remain structured. No implicit role tokens, separators, or chat template are invented; prompt formatting remains an explicit later contract.
+- This is volatile working context only. It is not durable memory, semantic retrieval, user profile memory, or EventStore-backed conversation history.
 - Keep the append-only EventStore as audit evidence; do not treat it as a semantic memory database.
-- Define retrieval limits, retention/deletion behavior, provenance and privacy/redaction rules.
-- Build the model context from the current request, selected history and retrieved memory under the model's token budget.
+- Durable user-approved memory still needs retention/deletion, provenance, privacy/redaction, and persistence/reload contracts.
 - Keep the learning-data pipeline offline and separately governed; no automatic online weight updates.
+
+**Verified:** 9 session-context contract tests pass, covering validation, exact text preservation, deterministic eviction, byte bounds, session isolation, sequence continuity, recent-turn token budgets, and zero/oversized budgets.
 
 **Acceptance:** session isolation, deterministic context assembly, token-budget enforcement, persistence/reload tests for durable memory, and deletion/retention tests.
 

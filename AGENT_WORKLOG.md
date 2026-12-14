@@ -1593,3 +1593,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** GitHub Actions run `49389684544` passed formatting, Clippy (`-D warnings`), and the complete workspace test suite. HEART-009's 17 tests, Core tokenizer's 6 tests, INT-001's 9 tests, and adapter's 3 tests passed.
 - **Scope limit:** This is a deterministic byte-only tokenizer bridge, not a trained language model. The manifest is a reproducible bootstrap artifact, not a claim that the broader HEART-009 BPE training artifact has been frozen or accepted.
 - **Next:** Connect the adapter output to `ModelRunner` with an end-to-end fixed-input smoke test using HEART-011's current 256-token interface. Do not claim language generation quality; HEART-011 remains an untrained forward-pass prototype.
+
+
+## INT-003 — HEART-011 Core adapter (2026-12-15)
+
+- Added `crates/sakura-model-adapter` as a separate workspace crate. It depends on `sakura-core` and the isolated `heart011-transformer` package; Core does not depend on the experiment.
+- Implemented `Heart011ModelAdapter` for `ModelBackend`. The descriptor reports vocabulary 256 and the configured context length.
+- Inference validates byte token IDs and context bounds, calls HEART-011's real `forward`, returns only the final position's next-byte logits, and rejects non-finite/out-of-range values before `f64` → `f32` conversion.
+- Added five adapter integration tests: Core runner output width/finiteness, fixed-seed determinism, tokenizer-artifact-to-model path, context overflow, and out-of-vocabulary rejection.
+- Added HEART-011 to the root Cargo workspace and removed its nested workspace marker so its existing causal-mask/determinism/shape/input tests are included in workspace CI.
+- Replaced two Clippy-flagged indexed loops in HEART-011 with equivalent iterator loops. No architecture, weights, attention mask, or model math was changed.
+- CI run **49403132887** passed workspace formatting, Clippy with `-D warnings`, and the complete workspace test suite.
+- Scope qualification: HEART-011 is still an untrained forward-pass prototype. This adapter is diagnostic wiring only; it is not an accepted or production language model. Model-package manifest, checkpoint loading/integrity validation, and explicit model acceptance remain open.
+- PR #3 remains Draft and unmerged. `main` and protected governance/data modules were not changed.

@@ -140,6 +140,61 @@ fn unknown_ids_and_invalid_utf8_are_rejected() {
 }
 
 #[test]
+fn priority_encoder_matches_the_rank_order_reference() {
+    fn reference_encode(tokenizer: &BpeTokenizer, text: &str) -> Vec<u32> {
+        let model = tokenizer.to_bytes();
+        let merges: Vec<(u32, u32)> = model[16..]
+            .chunks_exact(8)
+            .map(|chunk| {
+                (
+                    u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]),
+                    u32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]),
+                )
+            })
+            .collect();
+
+        let mut ids: Vec<u32> = text.as_bytes().iter().map(|byte| u32::from(*byte)).collect();
+        for (rank, pair) in merges.into_iter().enumerate() {
+            let merged_id = 256 + rank as u32;
+            let mut next = Vec::with_capacity(ids.len());
+            let mut index = 0;
+            while index < ids.len() {
+                if index + 1 < ids.len() && (ids[index], ids[index + 1]) == pair {
+                    next.push(merged_id);
+                    index += 2;
+                } else {
+                    next.push(ids[index]);
+                    index += 1;
+                }
+            }
+            ids = next;
+        }
+        ids
+    }
+
+    let corpus = ["abababab", "aaaaaa", "abcabcabc", "سلام سلام", "hello hello"];
+    let tokenizer = BpeTokenizer::train(&corpus, config(300)).expect("train");
+    let samples = [
+        "",
+        "a",
+        "aaaaaaa",
+        "ababab",
+        "babababa",
+        "abcabcabc",
+        "سلام hello 🌸",
+        "hello سلام hello",
+    ];
+
+    for sample in samples {
+        assert_eq!(
+            tokenizer.encode(sample).expect("optimized encode"),
+            reference_encode(&tokenizer, sample),
+            "encoding mismatch for {sample:?}"
+        );
+    }
+}
+
+#[test]
 fn long_input_round_trips_without_panicking() {
     let tokenizer = BpeTokenizer::train(&["abc abc"], config(260)).expect("train");
     let sample = "سلام🙂abc ".repeat(20_000);

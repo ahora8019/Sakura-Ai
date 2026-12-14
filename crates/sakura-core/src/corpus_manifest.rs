@@ -2,7 +2,8 @@
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::io::Read;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::io::{BufRead, Read};
 use std::path::{Path, PathBuf};
 
 /// Current supported corpus manifest schema.
@@ -254,6 +255,119 @@ impl CorpusManifest {
         Ok(())
     }
 
+
+    /// Stream and audit the actual JSONL contents of all partitions.
+    ///
+    /// The audit derives record and per-language byte counts from content,
+    /// rejects exact text/ID duplicates, and prevents a group ID from appearing
+    /// in more than one split. Memory use is bounded by the configured index
+    /// entry cap and maximum record size.
+    pub fn audit_partition_contents(
+        &self,
+        root: impl AsRef<Path>,
+        options: &CorpusAuditOptions,
+    ) -> Result<CorpusAuditReport, CorpusManifestError> {
+        if options.max_record_bytes == 0 || options.max_index_entries == 0 {
+            return Err(CorpusManifestError::InvalidAuditOptions);
+        }
+        let root = root
+            .as_ref()
+            .canonicalize()
+            .map_err(|_| CorpusManifestError::InvalidPartitionRoot)?;
+        let partitions = [
+            &self.partitions.train,
+            &self.partitions.validation,
+            &self.partitions.test,
+        ];
+        let mut report = CorpusAuditReport::default();
+        let mut ids = HashSet::new();
+        let mut content_hashes = HashSet::new();
+        let mut group_splits = HashMap::<String, usize>::new();
+        let mut indexed_records = 0_usize;
+
+        for (split_index, partition) in partitions.iter().enumerate() {
+            let path = checked_partition_path(&root, &partition.path)?;
+            let file = std::fs::File::open(path)
+                .map_err(|_| CorpusManifestError::PartitionFileMissing)?;
+            let mut reader = std::io::BufReader::new(file);
+            let mut line = Vec::new();
+            let mut split_records = 0_u64;
+            let mut line_number = 0_u64;
+
+            loop {
+                match read_bounded_line(&mut reader, &mut line, options.max_record_bytes) {
+                    Ok(false) => break,
+                    Ok(true) => {}
+                    Err(BoundedLineError::TooLarge) => {
+                        return Err(CorpusManifestError::RecordTooLarge);
+                    }
+                    Err(BoundedLineError::Io) => {
+                        return Err(CorpusManifestError::PartitionFileMissing);
+                    }
+                }
+                line_number = line_number.saturating_add(1);
+                if line.iter().all(u8::is_ascii_whitespace) {
+                    return Err(CorpusManifestError::InvalidRecord);
+                }
+                let record: CorpusTextRecord = serde_json::from_slice(&line)
+                    .map_err(|_| CorpusManifestError::InvalidRecord)?;
+                if record.id.trim().is_empty()
+                    || record.language.trim().is_empty()
+                    || record.text.is_empty()
+                    || record.group_id.trim().is_empty()
+                {
+                    return Err(CorpusManifestError::InvalidRecord);
+                }
+                if indexed_records >= options.max_index_entries {
+                    return Err(CorpusManifestError::IndexLimitExceeded);
+                }
+                indexed_records += 1;
+                if !ids.insert(record.id.clone()) {
+                    return Err(CorpusManifestError::DuplicateRecordId);
+                }
+                let digest: [u8; 32] = Sha256::digest(record.text.as_bytes()).into();
+                if !content_hashes.insert(digest) {
+                    return Err(CorpusManifestError::DuplicateContent);
+                }
+                if let Some(previous_split) = group_splits.get(&record.group_id) {
+                    if *previous_split != split_index {
+                        return Err(CorpusManifestError::GroupLeakage);
+                    }
+                } else {
+                    group_splits.insert(record.group_id.clone(), split_index);
+                }
+
+                let language = report.by_language.entry(record.language).or_default();
+                language.records = language
+                    .records
+                    .checked_add(1)
+                    .ok_or(CorpusManifestError::CountOverflow)?;
+                language.utf8_bytes = language
+                    .utf8_bytes
+                    .checked_add(record.text.len() as u64)
+                    .ok_or(CorpusManifestError::CountOverflow)?;
+                split_records = split_records
+                    .checked_add(1)
+                    .ok_or(CorpusManifestError::CountOverflow)?;
+                report.total_records = report
+                    .total_records
+                    .checked_add(1)
+                    .ok_or(CorpusManifestError::CountOverflow)?;
+                line.clear();
+            }
+
+            if split_records != partition.records {
+                return Err(CorpusManifestError::RecordCountMismatch);
+            }
+            report.partition_records[split_index] = split_records;
+        }
+
+        if report.by_language != self.languages {
+            return Err(CorpusManifestError::LanguageDistributionMismatch);
+        }
+        Ok(report)
+    }
+
     /// Total records across the three disjoint partitions.
     #[must_use]
     pub fn total_partition_records(&self) -> u64 {
@@ -262,6 +376,74 @@ impl CorpusManifest {
             .records
             .saturating_add(self.partitions.validation.records)
             .saturating_add(self.partitions.test.records)
+    }
+}
+
+
+/// Resource limits for content-level corpus auditing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CorpusAuditOptions {
+    pub max_record_bytes: usize,
+    pub max_index_entries: usize,
+}
+
+impl Default for CorpusAuditOptions {
+    fn default() -> Self {
+        Self {
+            max_record_bytes: 1024 * 1024,
+            max_index_entries: 100_000,
+        }
+    }
+}
+
+/// One strict JSONL record in a tokenizer corpus partition.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CorpusTextRecord {
+    pub id: String,
+    pub language: String,
+    pub text: String,
+    pub group_id: String,
+}
+
+/// Content-derived corpus statistics returned after a successful audit.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CorpusAuditReport {
+    pub total_records: u64,
+    pub partition_records: [u64; 3],
+    pub by_language: BTreeMap<String, LanguageDistribution>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BoundedLineError {
+    TooLarge,
+    Io,
+}
+
+fn read_bounded_line<R: BufRead>(
+    reader: &mut R,
+    output: &mut Vec<u8>,
+    maximum: usize,
+) -> Result<bool, BoundedLineError> {
+    output.clear();
+    loop {
+        let available = reader.fill_buf().map_err(|_| BoundedLineError::Io)?;
+        if available.is_empty() {
+            return Ok(!output.is_empty());
+        }
+        let length = available
+            .iter()
+            .position(|byte| *byte == b'\\n')
+            .map_or(available.len(), |index| index + 1);
+        if output.len().saturating_add(length) > maximum {
+            return Err(BoundedLineError::TooLarge);
+        }
+        let has_newline = available[length - 1] == b'\\n';
+        output.extend_from_slice(&available[..length]);
+        reader.consume(length);
+        if has_newline {
+            return Ok(true);
+        }
     }
 }
 
@@ -285,6 +467,16 @@ pub enum CorpusManifestError {
     PartitionFileMissing,
     PartitionFileNotRegular,
     PartitionChecksumMismatch,
+    InvalidAuditOptions,
+    RecordTooLarge,
+    InvalidRecord,
+    DuplicateRecordId,
+    DuplicateContent,
+    GroupLeakage,
+    IndexLimitExceeded,
+    RecordCountMismatch,
+    LanguageDistributionMismatch,
+    CountOverflow,
 }
 
 impl CorpusManifestError {
@@ -308,6 +500,16 @@ impl CorpusManifestError {
             Self::PartitionFileMissing => "corpus_manifest.partition_file_missing",
             Self::PartitionFileNotRegular => "corpus_manifest.partition_file_not_regular",
             Self::PartitionChecksumMismatch => "corpus_manifest.partition_checksum_mismatch",
+            Self::InvalidAuditOptions => "corpus_manifest.invalid_audit_options",
+            Self::RecordTooLarge => "corpus_manifest.record_too_large",
+            Self::InvalidRecord => "corpus_manifest.invalid_record",
+            Self::DuplicateRecordId => "corpus_manifest.duplicate_record_id",
+            Self::DuplicateContent => "corpus_manifest.duplicate_content",
+            Self::GroupLeakage => "corpus_manifest.group_leakage",
+            Self::IndexLimitExceeded => "corpus_manifest.index_limit_exceeded",
+            Self::RecordCountMismatch => "corpus_manifest.record_count_mismatch",
+            Self::LanguageDistributionMismatch => "corpus_manifest.language_distribution_mismatch",
+            Self::CountOverflow => "corpus_manifest.count_overflow",
         }
     }
 }

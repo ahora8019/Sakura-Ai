@@ -182,7 +182,9 @@ fn priority_encoder_matches_the_rank_order_reference() {
     let mut state = 0x9e37_79b9_u64;
     let mut generated = String::with_capacity(8_192);
     for _ in 0..8_192 {
-        state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1);
         let index = usize::try_from(state % alphabet.len() as u64).expect("bounded alphabet index");
         generated.push(char::from(alphabet[index]));
     }
@@ -196,7 +198,10 @@ fn priority_encoder_matches_the_rank_order_reference() {
         },
     )
     .expect("train");
-    assert!(tokenizer.vocab_size() > 384, "exercise the priority-queue path");
+    assert!(
+        tokenizer.vocab_size() > 384,
+        "exercise the priority-queue path"
+    );
     let samples = [
         "",
         "a",

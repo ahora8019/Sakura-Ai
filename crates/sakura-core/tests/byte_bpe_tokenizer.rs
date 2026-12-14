@@ -31,11 +31,8 @@ fn training_is_deterministic_and_fingerprint_tracks_vocabulary() {
     let second = ByteBpeTokenizer::train(&corpus, &config()).expect("second training");
     assert_eq!(first.descriptor(), second.descriptor());
 
-    let changed = ByteBpeTokenizer::train(
-        &["different corpus", "متن متفاوت"],
-        &config(),
-    )
-    .expect("changed training");
+    let changed = ByteBpeTokenizer::train(&["different corpus", "متن متفاوت"], &config())
+        .expect("changed training");
     assert_ne!(
         first.descriptor().binding.vocabulary_fingerprint,
         changed.descriptor().binding.vocabulary_fingerprint
@@ -69,11 +66,7 @@ fn tokenizer_respects_vocabulary_and_resource_limits() {
 fn tokenizer_rejects_empty_corpus_and_invalid_training_configuration() {
     assert!(ByteBpeTokenizer::train(&[], &config()).is_err());
     assert!(ByteBpeTokenizer::train(&[""], &config()).is_err());
-    assert!(ByteBpeTokenizer::train(
-        &["hello"],
-        &ByteBpeConfig::new(255, 1, 10, 10, 10)
-    )
-    .is_err());
+    assert!(ByteBpeTokenizer::train(&["hello"], &ByteBpeConfig::new(255, 1, 10, 10, 10)).is_err());
 }
 
 #[test]
@@ -81,7 +74,10 @@ fn byte_fallback_round_trips_characters_absent_from_training_corpus() {
     let tokenizer = ByteBpeTokenizer::train(&["hello world"], &config()).expect("train");
     let input = "ქართული 日本語 فارسی 🚀";
     let ids = tokenizer.encode(input).expect("encode unseen unicode");
-    assert_eq!(tokenizer.decode(&ids).expect("decode unseen unicode"), input);
+    assert_eq!(
+        tokenizer.decode(&ids).expect("decode unseen unicode"),
+        input
+    );
 }
 
 #[test]

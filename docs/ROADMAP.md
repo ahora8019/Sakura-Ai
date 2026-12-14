@@ -148,8 +148,9 @@ The corpus admission gates and reproducible benchmark procedure are documented i
 - [x] Reject missing/unknown fields, unapproved status, incomplete source-rights metadata, invalid checksums, unsafe/duplicate partition paths, empty partitions, incomplete language/dedup/split metadata, failed privacy screening, and incomplete Product Owner approval.
 - [x] Verify train/validation/test files against declared SHA-256 checksums using bounded-memory streaming; reject missing, non-regular, and symlinked partition path components.
 - [x] Add regression coverage for accepted manifests, fail-closed admission, legacy fixture rejection, checksum mismatch, missing files, symlinks, and timestamp shape.
-- [ ] Verify record counts and language distributions against actual partition contents.
-- [ ] Implement exact/near-duplicate and group-leakage audit as an executable pre-split gate.
+- [x] Verify record counts and language distributions against actual partition contents.
+- [x] Implement exact-content duplicate and group-leakage checks as an executable content audit.
+- [ ] Implement near-duplicate detection with a documented similarity policy and false-positive review.
 - [ ] Add signature/authenticity verification for approvals if the governance process adopts a trusted signing mechanism.
 
 **Evidence:** Rust CI run #960 passed Format, Clippy, workspace tests, and tokenizer evaluation smoke harness. The new `corpus_manifest_validation` suite passed 13/13 tests. This is structural and integrity validation, not legal verification or a near-duplicate audit.

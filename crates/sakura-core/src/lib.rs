@@ -263,6 +263,30 @@ pub struct AgentPlan {
     pub steps: Vec<AgentStep>,
 }
 
+/// One directed edge: `step_id` cannot run until `depends_on` completes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentDependency {
+    pub step_id: String,
+    pub depends_on: String,
+}
+
+impl AgentDependency {
+    #[must_use]
+    pub fn new(step_id: impl Into<String>, depends_on: impl Into<String>) -> Self {
+        Self {
+            step_id: step_id.into(),
+            depends_on: depends_on.into(),
+        }
+    }
+}
+
+/// A plan plus its explicit dependency edges.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentPlanGraph {
+    pub plan: AgentPlan,
+    pub dependencies: Vec<AgentDependency>,
+}
+
 /// Maximum number of worker invocations accepted in one agent plan.
 pub const MAX_AGENT_PLAN_STEPS: usize = 32;
 
@@ -282,6 +306,15 @@ pub trait Agent {
     }
 
     fn plan(&self, task: &AgentTask) -> AgentPlan;
+
+    /// Return a dependency graph. Existing agents remain compatible and default
+    /// to independent steps until they explicitly declare dependency edges.
+    fn plan_graph(&self, task: &AgentTask) -> AgentPlanGraph {
+        AgentPlanGraph {
+            plan: self.plan(task),
+            dependencies: Vec::new(),
+        }
+    }
 }
 
 /// A rejected agent plan or orchestration operation.
@@ -295,6 +328,10 @@ pub enum AgentError {
     EmptyTaskId,
     DuplicateTaskId { id: String },
     ZeroStepBudget { id: String },
+    MissingDependency { task_id: String, dependency_id: String },
+    SelfDependency { id: String },
+    DuplicateDependency { task_id: String, dependency_id: String },
+    DependencyCycle,
     Scheduler(SchedulerError),
 }
 
@@ -310,6 +347,10 @@ impl AgentError {
             Self::EmptyTaskId => "agent.empty_task_id",
             Self::DuplicateTaskId { .. } => "agent.duplicate_task_id",
             Self::ZeroStepBudget { .. } => "agent.zero_step_budget",
+            Self::MissingDependency { .. } => "agent.missing_dependency",
+            Self::SelfDependency { .. } => "agent.self_dependency",
+            Self::DuplicateDependency { .. } => "agent.duplicate_dependency",
+            Self::DependencyCycle => "agent.dependency_cycle",
             Self::Scheduler(SchedulerError::BatchQueueFull { .. }) => "agent.scheduler_queue_full",
             Self::Scheduler(_) => "agent.scheduler_rejected_plan",
         }
@@ -343,7 +384,8 @@ impl AgentExecutor {
             return Err(AgentError::InvalidAgentIdentity);
         }
 
-        let plan = agent.plan(task);
+        let graph = agent.plan_graph(task);
+        let plan = graph.plan;
         if plan.agent_id != descriptor.id || plan.agent_version != descriptor.version {
             return Err(AgentError::AgentIdentityMismatch);
         }
@@ -356,6 +398,8 @@ impl AgentExecutor {
                 actual: plan.steps.len(),
             });
         }
+
+        Self::validate_dependencies(&plan, &graph.dependencies)?;
 
         let mut seen = std::collections::BTreeSet::new();
         let mut batch = Vec::with_capacity(plan.steps.len());
@@ -384,6 +428,73 @@ impl AgentExecutor {
             .submit_work_batch(batch)
             .map_err(AgentError::Scheduler)?;
         Ok(plan)
+    }
+
+    fn validate_dependencies(
+        plan: &AgentPlan,
+        dependencies: &[AgentDependency],
+    ) -> Result<(), AgentError> {
+        use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+        let step_ids: BTreeSet<&str> = plan.steps.iter().map(|step| step.task_id.as_str()).collect();
+        let mut edges = BTreeSet::new();
+        let mut indegree: BTreeMap<&str, usize> =
+            step_ids.iter().map(|id| (*id, 0)).collect();
+        let mut outgoing: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+
+        for edge in dependencies {
+            if !step_ids.contains(edge.step_id.as_str()) {
+                return Err(AgentError::MissingDependency {
+                    task_id: edge.step_id.clone(),
+                    dependency_id: edge.depends_on.clone(),
+                });
+            }
+            if !step_ids.contains(edge.depends_on.as_str()) {
+                return Err(AgentError::MissingDependency {
+                    task_id: edge.step_id.clone(),
+                    dependency_id: edge.depends_on.clone(),
+                });
+            }
+            if edge.step_id == edge.depends_on {
+                return Err(AgentError::SelfDependency {
+                    id: edge.step_id.clone(),
+                });
+            }
+            if !edges.insert((edge.step_id.as_str(), edge.depends_on.as_str())) {
+                return Err(AgentError::DuplicateDependency {
+                    task_id: edge.step_id.clone(),
+                    dependency_id: edge.depends_on.clone(),
+                });
+            }
+            *indegree.get_mut(edge.step_id.as_str()).expect("validated step") += 1;
+            outgoing
+                .entry(edge.depends_on.as_str())
+                .or_default()
+                .push(edge.step_id.as_str());
+        }
+
+        let mut ready: VecDeque<&str> = indegree
+            .iter()
+            .filter_map(|(id, count)| (*count == 0).then_some(*id))
+            .collect();
+        let mut visited = 0usize;
+        while let Some(id) = ready.pop_front() {
+            visited += 1;
+            if let Some(children) = outgoing.get(id) {
+                for child in children {
+                    let count = indegree.get_mut(child).expect("validated step");
+                    *count -= 1;
+                    if *count == 0 {
+                        ready.push_back(child);
+                    }
+                }
+            }
+        }
+
+        if visited != step_ids.len() {
+            return Err(AgentError::DependencyCycle);
+        }
+        Ok(())
     }
 }
 

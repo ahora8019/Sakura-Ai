@@ -84,10 +84,7 @@ pub fn next_byte_cross_entropy(logits: &[Vec<f64>], targets: &[u16]) -> Result<f
 }
 
 /// Gradient of one softmax cross-entropy loss with respect to its 256 logits.
-pub fn softmax_cross_entropy_gradient(
-    logits: &[f64],
-    target: u16,
-) -> Result<Vec<f64>, ModelError> {
+pub fn softmax_cross_entropy_gradient(logits: &[f64], target: u16) -> Result<Vec<f64>, ModelError> {
     if logits.len() != BYTE_VOCAB_SIZE {
         return Err(ModelError::ShapeMismatch);
     }
@@ -105,10 +102,7 @@ pub fn softmax_cross_entropy_gradient(
         .map(|value| (value - max_logit).exp())
         .collect();
     let exp_sum: f64 = exp_values.iter().sum();
-    let mut gradient: Vec<f64> = exp_values
-        .iter()
-        .map(|value| value / exp_sum)
-        .collect();
+    let mut gradient: Vec<f64> = exp_values.iter().map(|value| value / exp_sum).collect();
     gradient[target_index] -= 1.0;
 
     if gradient.iter().all(|value| value.is_finite()) {

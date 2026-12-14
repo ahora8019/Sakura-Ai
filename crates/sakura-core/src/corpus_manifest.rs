@@ -438,12 +438,12 @@ fn read_bounded_line<R: BufRead>(
         }
         let length = available
             .iter()
-            .position(|byte| *byte == b'\\n')
+            .position(|byte| *byte == b'\n')
             .map_or(available.len(), |index| index + 1);
         if output.len().saturating_add(length) > maximum {
             return Err(BoundedLineError::TooLarge);
         }
-        let has_newline = available[length - 1] == b'\\n';
+        let has_newline = available[length - 1] == b'\n';
         output.extend_from_slice(&available[..length]);
         reader.consume(length);
         if has_newline {

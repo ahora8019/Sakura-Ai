@@ -247,10 +247,30 @@ pub struct AgentTask {
     pub capability: String,
 }
 
+/// One bounded worker invocation proposed by an agent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentStep {
+    pub task_id: String,
+    pub max_steps: u32,
+    pub request: WorkerRequest,
+}
+
+/// A complete, versioned plan returned by one specialist agent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentPlan {
+    pub agent_id: String,
+    pub agent_version: String,
+    pub steps: Vec<AgentStep>,
+}
+
+/// Maximum number of worker invocations accepted in one agent plan.
+pub const MAX_AGENT_PLAN_STEPS: usize = 32;
+
 /// Contract implemented by a specialist agent.
 ///
-/// The default matcher uses exact capability identifiers. Agents may override
-/// it later when a richer task model and routing policy are specified.
+/// The default matcher uses exact capability identifiers. Planning is
+/// deterministic for a given task and agent version; plans are validated and
+/// atomically submitted before any worker can be dispatched.
 pub trait Agent {
     fn descriptor(&self) -> AgentDescriptor;
 
@@ -259,6 +279,113 @@ pub trait Agent {
             .capabilities
             .iter()
             .any(|capability| capability == &task.capability)
+    }
+
+    fn plan(&self, task: &AgentTask) -> AgentPlan;
+}
+
+/// A rejected agent plan or orchestration operation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AgentError {
+    UnsupportedTask,
+    InvalidAgentIdentity,
+    AgentIdentityMismatch,
+    EmptyPlan,
+    PlanTooLarge { limit: usize, actual: usize },
+    EmptyTaskId,
+    DuplicateTaskId { id: String },
+    ZeroStepBudget { id: String },
+    Scheduler(SchedulerError),
+}
+
+impl AgentError {
+    #[must_use]
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::UnsupportedTask => "agent.unsupported_task",
+            Self::InvalidAgentIdentity => "agent.invalid_identity",
+            Self::AgentIdentityMismatch => "agent.identity_mismatch",
+            Self::EmptyPlan => "agent.empty_plan",
+            Self::PlanTooLarge { .. } => "agent.plan_too_large",
+            Self::EmptyTaskId => "agent.empty_task_id",
+            Self::DuplicateTaskId { .. } => "agent.duplicate_task_id",
+            Self::ZeroStepBudget { .. } => "agent.zero_step_budget",
+            Self::Scheduler(SchedulerError::BatchQueueFull { .. }) => {
+                "agent.scheduler_queue_full"
+            }
+            Self::Scheduler(_) => "agent.scheduler_rejected_plan",
+        }
+    }
+}
+
+/// Validates and atomically submits plans from specialist agents.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct AgentExecutor;
+
+impl AgentExecutor {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self
+    }
+
+    /// Ask an agent for a plan, validate its identity and bounds, then submit
+    /// every step atomically. No task is queued if any validation fails.
+    pub fn plan_and_submit(
+        &self,
+        agent: &impl Agent,
+        task: &AgentTask,
+        scheduler: &mut Scheduler,
+    ) -> Result<AgentPlan, AgentError> {
+        if !agent.can_handle(task) {
+            return Err(AgentError::UnsupportedTask);
+        }
+
+        let descriptor = agent.descriptor();
+        if descriptor.id.trim().is_empty() || descriptor.version.trim().is_empty() {
+            return Err(AgentError::InvalidAgentIdentity);
+        }
+
+        let plan = agent.plan(task);
+        if plan.agent_id != descriptor.id || plan.agent_version != descriptor.version {
+            return Err(AgentError::AgentIdentityMismatch);
+        }
+        if plan.steps.is_empty() {
+            return Err(AgentError::EmptyPlan);
+        }
+        if plan.steps.len() > MAX_AGENT_PLAN_STEPS {
+            return Err(AgentError::PlanTooLarge {
+                limit: MAX_AGENT_PLAN_STEPS,
+                actual: plan.steps.len(),
+            });
+        }
+
+        let mut seen = std::collections::BTreeSet::new();
+        let mut batch = Vec::with_capacity(plan.steps.len());
+        for step in &plan.steps {
+            if step.task_id.trim().is_empty() {
+                return Err(AgentError::EmptyTaskId);
+            }
+            if !seen.insert(step.task_id.clone()) {
+                return Err(AgentError::DuplicateTaskId {
+                    id: step.task_id.clone(),
+                });
+            }
+            if step.max_steps == 0 {
+                return Err(AgentError::ZeroStepBudget {
+                    id: step.task_id.clone(),
+                });
+            }
+            batch.push((
+                TaskRecord::new(&step.task_id, step.max_steps)
+                    .map_err(|error| AgentError::Scheduler(SchedulerError::Task(error)))?,
+                step.request.clone(),
+            ));
+        }
+
+        scheduler
+            .submit_work_batch(batch)
+            .map_err(AgentError::Scheduler)?;
+        Ok(plan)
     }
 }
 

@@ -70,7 +70,7 @@ impl ByteBpeConfig {
     }
 
     fn validate(&self) -> Result<(), TokenizerError> {
-        if self.vocabulary_size < 256
+        if self.vocabulary_size < 256 || self.vocabulary_size > MAX_ARTIFACT_VOCABULARY
             || self.min_pair_frequency == 0
             || self.max_input_bytes == 0
             || self.max_output_bytes == 0
@@ -136,7 +136,13 @@ impl ByteBpeTokenizer {
 
             let selected = counts
                 .into_iter()
-                .filter(|(_, count)| *count >= config.min_pair_frequency)
+                .filter(|((left, right), count)| {
+                    *count >= config.min_pair_frequency
+                        && expansions[*left as usize]
+                            .len()
+                            .checked_add(expansions[*right as usize].len())
+                            .is_some_and(|length| length <= config.max_output_bytes)
+                })
                 .max_by(|(left_pair, left_count), (right_pair, right_count)| {
                     left_count
                         .cmp(right_count)

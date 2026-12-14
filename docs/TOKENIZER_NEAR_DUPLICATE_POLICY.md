@@ -37,7 +37,7 @@ Proposed scalable candidate index:
 - Use 16 bands with 4 components per band to generate candidate pairs.
 - Domain-separate and version all hash inputs; use a fixed, documented seed and stable byte ordering.
 - Sort and deduplicate candidate record-ID pairs before verification.
-- Enforce explicit limits on record bytes, shingle count, candidate-pair count, and total index entries. Exceeding any limit must fail closed with a stable error; never silently truncate candidate pairs.
+- Enforce explicit per-record and aggregate input-byte limits, per-record and aggregate shingle-window limits, candidate-pair limits, and total index-entry limits. Exceeding any limit must fail closed with a stable error; never silently truncate candidate pairs.
 
 MinHash/LSH is only a candidate generator. It is not the final similarity decision and can have false negatives; recall must be measured on a labeled fixture before production use.
 
@@ -54,7 +54,7 @@ For each candidate pair, calculate exact Jaccard similarity over the two unique 
 
 ### 5. Human review and split isolation
 
-Every reported pair must have one of three review outcomes:
+Every reported pair must have one of three review outcomes. The serializable review ledger is version-bound and bound to a stable fingerprint of dataset identity plus partition paths, checksums, and declared record counts; stale decisions cannot be reused after corpus changes.
 
 - **confirmed_related:** same source text, revision, excerpt, template instance, or otherwise materially overlapping content;
 - **distinct:** similar surface form but independent content;
@@ -78,14 +78,14 @@ The evaluation fixture must include:
 
 Report precision, recall, false-positive rate, and false-negative examples against human labels. Tune the threshold only on a development partition; freeze it before evaluating a held-out fixture. No score threshold may be relaxed solely to make a corpus pass.
 
-## Acceptance gates before implementation is enabled
+## Acceptance gates before production corpus use
 
 1. [x] Product Owner approves this policy and the exact intended use.
 2. [x] A deterministic, versioned normalization and shingle implementation is specified.
 3. [x] Measure candidate-generation recall and exact-verification precision on the first labeled synthetic smoke fixture (CI #1248: precision 1.00, recall 1.00, false-positive rate 0.00; tiny fixture only). Representative calibration remains pending.
-4. [x] Resource limits and fail-closed behavior are covered by tests (CI #1248 passed).
-5. [x] The report format and human-review workflow are implemented as a review-only API (CI #1248 passed).
+4. [x] Per-record and aggregate resource limits, ledger/corpus fingerprint binding, and fail-closed review outcomes are covered by tests (Rust CI #1368 passed).
+5. [x] The report format and serializable human-review ledger are implemented; unresolved, stale, or mismatched reviews fail closed in the corpus-audit API (Rust CI #1368 passed).
 6. [x] CI passes Format, Clippy, workspace tests, detector tests, corpus-admission integration tests, and tokenizer evaluation smoke (Rust CI #1368).
-7. Only then may a representative, rights-cleared corpus be evaluated.
+7. [ ] Evaluate only a representative, rights-cleared corpus after provenance, privacy, and licensing review.
 
-Until all gates are satisfied, manifests must continue to record the near-duplicate method as not run or as the already-declared external review method. The prototype report must not be used to claim that any corpus passed near-duplicate screening.
+Until representative calibration and rights-cleared corpus evaluation are complete, this remains a review-only prototype. The audit API can enforce decisions for its caller, but training/import entry points that do not invoke it can still bypass the near-duplicate gate. No corpus is approved by detector output.

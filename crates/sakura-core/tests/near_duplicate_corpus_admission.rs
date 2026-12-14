@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -138,7 +137,7 @@ fn long_seed() -> String {
         .join(" ")
 }
 
-fn fixture(group_a: &str, group_b: &str) -> (PathBuf, CorpusManifest, String, String) {
+fn fixture(group_a: &str, group_b: &str) -> (PathBuf, CorpusManifest) {
     let original = long_seed();
     let edited = original.replacen("reliable", "robust", 1);
     let train = format!(
@@ -151,7 +150,7 @@ fn fixture(group_a: &str, group_b: &str) -> (PathBuf, CorpusManifest, String, St
         &format!("{}\n", record("validation", "en", "short validation sample", "g-validation")),
         &format!("{}\n", record("test", "en", "short test sample", "g-test")),
     ]);
-    (root, manifest, original, edited)
+    (root, manifest)
 }
 
 fn reviewed_ledger(outcome: ReviewOutcome) -> NearDuplicateReviewLedger {
@@ -170,7 +169,7 @@ fn reviewed_ledger(outcome: ReviewOutcome) -> NearDuplicateReviewLedger {
 
 #[test]
 fn admits_corpus_only_after_confirmed_pair_shares_one_group_id() {
-    let (root, manifest, _, _) = fixture("same-source", "same-source");
+    let (root, manifest) = fixture("same-source", "same-source");
     let report = manifest
         .audit_partition_near_duplicates(&root, &options(), &reviewed_ledger(ReviewOutcome::ConfirmedRelated))
         .unwrap();

@@ -19,6 +19,7 @@ pub mod process_worker;
 pub mod provenance_registry;
 pub mod publication;
 pub mod scheduler;
+pub mod session_context;
 pub mod task;
 pub mod tokenizer;
 
@@ -65,6 +66,10 @@ pub use publication::{
     TrustedPublicationService, TrustedSourceRecord, TrustedSourceResolver,
 };
 pub use scheduler::{Scheduler, SchedulerError};
+pub use session_context::{
+    SessionContext, SessionContextError, SessionTurn, TokenizedSessionContext, TokenizedTurn,
+    TurnRole,
+};
 pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
 pub use tokenizer::{
     sha256_hex, TokenizerBackend, TokenizerDescriptor, TokenizerError, TokenizerManifest,

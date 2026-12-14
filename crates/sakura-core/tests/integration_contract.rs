@@ -1,6 +1,6 @@
 use sakura_core::integration::{
-    BoundaryError, BoundaryErrorCode, BudgetLimits, ComponentId, ContractVersion,
-    Provenance, RequestEnvelope, ResponseEnvelope,
+    BoundaryError, BoundaryErrorCode, BudgetLimits, ComponentId, ContractVersion, Provenance,
+    RequestEnvelope, ResponseEnvelope,
 };
 
 fn budget() -> BudgetLimits {
@@ -41,7 +41,10 @@ fn contract_versions_accept_same_major_supported_minor_range() {
 fn request_validation_rejects_empty_identity_and_capability() {
     let mut invalid = request();
     invalid.request_id.clear();
-    assert_eq!(invalid.validate().unwrap_err().code, BoundaryErrorCode::InvalidInput);
+    assert_eq!(
+        invalid.validate().unwrap_err().code,
+        BoundaryErrorCode::InvalidInput
+    );
 
     let mut invalid = request();
     invalid.capability_id = "  ".into();

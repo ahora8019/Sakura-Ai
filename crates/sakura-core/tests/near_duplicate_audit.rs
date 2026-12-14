@@ -15,7 +15,7 @@ fn record(id: &str, text: &str) -> NearDuplicateRecord {
 fn config() -> NearDuplicateConfig {
     NearDuplicateConfig {
         max_record_bytes: 8192,
-        max_shingles_per_record: 4096,
+        max_shingles_per_record: 8192,
         max_candidate_pairs: 128,
         max_index_entries: 4096,
     }

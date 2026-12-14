@@ -6,7 +6,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - Repository: `ahora8019/Sakura-Ai` (private).
 - Default branch: `main`; latest inspected HEAD: `d11e1dae577dfaa3c54c054316654069244c96da`. No changes made to `main`.
-- Active experiment branch: `experiments/heart-007-gru`; current verified branch HEAD before this metadata refresh: `8c7d70a312209d2b6ec3d39acbf561ad763697b2`. CI run `49193298383` passed Format, Clippy, and all workspace tests on that commit.
+- Active experiment branch: `experiments/heart-007-gru`; HEART-009 implementation CI was verified on `7cabe67b929eff170f7e2ae69e7ef2e33904e8a4` (dedicated run #48 and root run #891 passed). Subsequent benchmark/README/worklog-only commits are recorded below; scaling benchmark verification is pending.
 - Product direction: Rust-first, Linux primary, Windows secondary; local-first execution is the long-term goal. No mobile/GPU/SSD-as-VRAM performance qualification has been established.
 - Completed foundation milestones: HEART-001 through HEART-004 are recorded as completed in their milestone history. HEART-003 deferred Burn Flex from production based on its tiny fixed-workload comparison; pure Rust remains provisional.
 - Open milestone: HEART-005 remains **OPEN / NOT COMPLETE** because the stricter per-pattern held-out generalization gate failed. Its isolated experiments do not supersede that result.
@@ -1481,3 +1481,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** run #47 (run ID 49246862998) passed rustfmt but Clippy/build stopped with E0382: iterating over the pair-count HashMap by value moved it, conflicting with reuse on the next merge round.
 - **Fix:** iterate over borrowed map entries (for (&pair, &count) in &counts) so the map remains allocated and reusable after selection.
 - **Verification:** rerun dedicated tokenizer CI after this correction. Tests were skipped in run #47 due to the compile error; no test pass is claimed yet.
+
+
+### HEART-009 — verified 17-test baseline and training scaling probe — 2026-12-14
+
+- **CI verification:** dedicated tokenizer workflow run #48 (run ID `49246964418`) on implementation commit `7cabe67b929eff170f7e2ae69e7ef2e33904e8a4` passed rustfmt, Clippy with warnings denied, all 17 integration tests, and the Release benchmark. Root Rust CI run #891 (run ID `49246964492`) on the same implementation commit passed formatting, Clippy, and the full repository test suite.
+- **Test detail:** all 17 tokenizer contract tests passed, including exact multilingual round-trip, deterministic training, priority-vs-rank reference equivalence, and adversarial serialized artifact/resource-bound tests.
+- **Verified Release benchmark:** 320-token mixed-script fixture: 25.071 MiB/s encode, 362.209 MiB/s decode. 775-token synthetic fixture: priority encoder 8.689 MiB/s vs rank-scan reference 2.482 MiB/s (3.501x); training 33.794 ms. These are hosted x86_64 runner diagnostics, not mobile performance claims.
+- **Benchmark extension:** added a deterministic corpus-scaling probe to `experiments/heart-009/examples/tokenizer_bench.rs`: 8/16/32/64 KiB corpus prefixes, fixed vocabulary ceiling 512, minimum pair frequency 2, three training samples per size. It reports mean training time and realized vocabulary size. This isolates corpus-size scaling under a fixed merge budget; it does not yet measure peak memory.
+- **Verification state:** the scaling probe and associated README update were committed after the green implementation CI. A fresh dedicated and root CI run is required before claiming the new benchmark builds or produces measurements.
+- **Documentation:** `experiments/heart-009/README.md` now records the verified 17-test CI and latest benchmark numbers; it explicitly marks the scaling probe as pending verification.
+- **Scope:** tokenizer experiment and its benchmark/docs only. No HEART-008 acceptance, language-model capability claim, runtime integration, model promotion, main-branch change, or protected data-governance module changes.
+- **Next:** verify the scaling probe in CI, inspect the 8–64 KiB timing curve, then decide whether incremental pair-count maintenance is justified. Preserve an independent rank-order reference test before changing merge selection.

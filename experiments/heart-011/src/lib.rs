@@ -346,6 +346,13 @@ pub struct FeedForwardGradients {
     pub b2: Vec<f64>,
 }
 
+/// Dimensions for the feed-forward block's matrix layout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FeedForwardConfig {
+    pub hidden_size: usize,
+    pub ffn_size: usize,
+}
+
 /// Backpropagates through LayerNorm → Linear → GELU → Linear + residual.
 /// Matrix layouts are row-major: hidden × FFN for W1 and FFN × hidden for W2.
 /// Parameter gradients are summed across sequence positions.
@@ -356,9 +363,10 @@ pub fn feed_forward_backward(
     w2: &[f64],
     b2: &[f64],
     upstream_gradients: &[Vec<f64>],
-    hidden_size: usize,
-    ffn_size: usize,
+    config: FeedForwardConfig,
 ) -> Result<FeedForwardGradients, ModelError> {
+    let hidden_size = config.hidden_size;
+    let ffn_size = config.ffn_size;
     if hidden_size == 0 || ffn_size == 0 {
         return Err(ModelError::InvalidConfiguration);
     }

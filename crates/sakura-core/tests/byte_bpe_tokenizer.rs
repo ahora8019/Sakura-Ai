@@ -83,3 +83,16 @@ fn byte_fallback_round_trips_characters_absent_from_training_corpus() {
     let ids = tokenizer.encode(input).expect("encode unseen unicode");
     assert_eq!(tokenizer.decode(&ids).expect("decode unseen unicode"), input);
 }
+
+#[test]
+fn tokenizer_bounds_total_training_corpus_bytes() {
+    let mut bounded = config();
+    bounded.max_training_bytes = 4;
+    assert_eq!(
+        ByteBpeTokenizer::train(&["hello"], &bounded).err(),
+        Some(TokenizerError::InputTooLarge {
+            limit: 4,
+            actual: 5,
+        })
+    );
+}

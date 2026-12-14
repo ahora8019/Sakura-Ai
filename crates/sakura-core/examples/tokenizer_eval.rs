@@ -1,12 +1,12 @@
 use std::time::Instant;
 
-use serde::Deserialize;
-use serde_json::{json, Value};
-use sha2::{Digest, Sha256};
 use sakura_core::{
     ByteBpeConfig, ByteBpeTokenizer, TokenizerBackend, TokenizerEvaluationMetrics,
     TokenizerEvaluationReport, TokenizerEvaluationSample,
 };
+use serde::Deserialize;
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 const TRAIN_CORPUS: &str = include_str!("../../../data/tokenizer_eval/v0.1/train.jsonl");
 const HELDOUT_CORPUS: &str = include_str!("../../../data/tokenizer_eval/v0.1/heldout.jsonl");

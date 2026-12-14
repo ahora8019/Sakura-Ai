@@ -1908,3 +1908,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added invalid-sequence tests to ensure short/OOV input is rejected without advancing optimizer state.
 - The trainer must compose output head → FFN → attention → token/position embedding gradients; standalone component tests remain in place.
 - No training capability is claimed until the end-to-end test passes on CI.
+
+
+### HEART-011 — complete decoder training path implemented — 2026-12-15
+
+- Added a training forward cache for embedding states, post-attention residual states, final hidden states, and next-byte logits.
+- Added a single-sequence `DecoderTrainer` that composes the already finite-difference-tested output head, FFN, causal attention, and embedding backward components.
+- Added one flattened AdamW parameter transaction spanning token/position embeddings, Q/K/V/O, FFN weights/biases, and vocabulary projection weights/biases. Parameter application occurs only after the optimizer accepts the full update.
+- Added `loss` and `train_step` APIs with next-byte shifting, mean-loss gradient scaling, and optimizer step tracking.
+- **Verification pending:** the new tiny-corpus overfit and invalid-sequence tests must pass dedicated CI before describing the trainer as verified.
+- **Scope:** single sequence / single example update; no batching, checkpointing, gradient accumulation, learned LayerNorm affine parameters, tokenizer merge-vocabulary integration, or runtime adapter yet.

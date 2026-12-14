@@ -427,8 +427,12 @@ fn feed_forward_backward_matches_finite_differences() {
         &w2,
         &b2,
         &upstream,
-        FeedForwardConfig { hidden_size: 3, ffn_size: 2 },
-    ).unwrap();
+        FeedForwardConfig {
+            hidden_size: 3,
+            ffn_size: 2,
+        },
+    )
+    .unwrap();
     let epsilon = 1e-5;
 
     for row in 0..inputs.len() {
@@ -510,7 +514,10 @@ fn feed_forward_backward_rejects_invalid_shapes_and_values() {
             &[1.0, 2.0],
             &[0.0, 0.0],
             &[vec![1.0, 1.0]],
-            FeedForwardConfig { hidden_size: 2, ffn_size: 1 }
+            FeedForwardConfig {
+                hidden_size: 2,
+                ffn_size: 1
+            }
         ),
         Err(ModelError::ShapeMismatch)
     );
@@ -522,7 +529,10 @@ fn feed_forward_backward_rejects_invalid_shapes_and_values() {
             &[1.0],
             &[0.0],
             &[vec![1.0]],
-            FeedForwardConfig { hidden_size: 1, ffn_size: 1 }
+            FeedForwardConfig {
+                hidden_size: 1,
+                ffn_size: 1
+            }
         ),
         Err(ModelError::InvalidLogits)
     );

@@ -44,3 +44,6 @@ See the roadmap for milestone details and remaining acceptance criteria.
 ## Development
 
 All architectural and behavior changes should be made on focused branches, reviewed, and tested before merging into `main`. See [AGENTS.md](AGENTS.md) for the contribution and agent-continuity protocol.
+
+
+**Tokenizer research status:** A deterministic byte-fallback BPE prototype, versioned vocabulary artifact, explicit Unicode policy, and a synthetic held-out evaluation harness are implemented on `foundation/architecture-v0.1`. The current corpus is a smoke fixture only; representative corpus evaluation and target-device resource measurements remain open. See [Tokenizer evaluation protocol](data/tokenizer_eval/v0.1/README.md).

@@ -1535,3 +1535,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI:** dedicated formatting, Clippy, and release contract-test workflow added. Execution is pending; no passing test or compile claim yet.
 - **Scope:** forward/inference prototype only. No loss, backpropagation, optimizer, training, language capability, tokenizer artifact binding, or Runtime integration is implemented. It is not a replacement/promoted model.
 - **Next:** obtain green CI; then add next-byte cross-entropy and analytical gradients with finite-difference checks before implementing training. Benchmark only after correctness and a minimal training loop exist.
+
+
+### HEART-011 — CI diagnosis and next training gate — 2026-12-15
+
+- **CI finding:** dedicated HEART-011 run #3 (run ID `49386300367`) failed at `cargo fmt -- --check`. The job log confirms formatting differences in `src/lib.rs` and `tests/decoder_contract.rs`; Clippy and contract tests were skipped. This is not a compile/test failure because those stages did not run.
+- **Other workflows:** the same commit's root Rust CI passed, and HEART-010 passed; neither result verifies HEART-011 because its crate is isolated from those workflows.
+- **Next action:** apply rustfmt to the entire HEART-011 crate, rerun formatting, Clippy, and contract tests, then add stable next-byte cross-entropy and gradient checks. Do not start full-model training until the gradient implementation is verified against finite differences.
+- **Current scope remains:** forward-only inference prototype; no training or language capability claim.

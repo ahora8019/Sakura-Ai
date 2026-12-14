@@ -284,7 +284,7 @@ impl CorpusManifest {
         let mut report = CorpusAuditReport::default();
         let mut ids = HashSet::new();
         let mut content_hashes = HashSet::new();
-        let mut group_splits = HashMap::<String, usize>::new();
+        let mut group_splits = HashMap::<[u8; 32], usize>::new();
         let mut indexed_records = 0_usize;
 
         for (split_index, partition) in partitions.iter().enumerate() {

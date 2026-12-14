@@ -198,6 +198,8 @@ impl Worker for ProcessWorker {
             ));
         }
 
+        let response = decode_response(&stdout)?;
+
         if let Err(error) = write_result {
             return Err(WorkerFailure::new(
                 "worker_process.stdin_failed",
@@ -205,7 +207,7 @@ impl Worker for ProcessWorker {
             ));
         }
 
-        decode_response(&stdout)
+        Ok(response)
     }
 }
 

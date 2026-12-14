@@ -10,6 +10,7 @@ const BASE_VOCAB_SIZE: usize = 256;
 const MAX_MERGES: usize = 65_280;
 const MAX_TOKEN_BYTES: usize = 1 << 20;
 const MAX_TOTAL_TOKEN_BYTES: usize = 64 << 20;
+const PRIORITY_QUEUE_MIN_MERGES: usize = 128;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BpeConfig {
@@ -176,6 +177,20 @@ impl BpeTokenizer {
     pub fn encode(&self, text: &str) -> Result<Vec<u32>, TokenizerError> {
         if text.is_empty() {
             return Ok(Vec::new());
+        }
+
+        if self.merges.len() <= PRIORITY_QUEUE_MIN_MERGES {
+            let mut sequence: Vec<u32> = text
+                .as_bytes()
+                .iter()
+                .map(|byte| u32::from(*byte))
+                .collect();
+            for (rank, pair) in self.merges.iter().copied().enumerate() {
+                let merged_id = u32::try_from(BASE_VOCAB_SIZE + rank)
+                    .map_err(|_| TokenizerError::ModelTooLarge)?;
+                sequence = merge_sequence(&sequence, pair, merged_id);
+            }
+            return Ok(sequence);
         }
 
         let bytes = text.as_bytes();

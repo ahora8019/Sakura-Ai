@@ -147,7 +147,15 @@ fn fixture(group_a: &str, group_b: &str) -> (PathBuf, CorpusManifest) {
     );
     let (root, manifest) = setup([
         &train,
-        &format!("{}\n", record("validation", "en", "short validation sample", "g-validation")),
+        &format!(
+            "{}\n",
+            record(
+                "validation",
+                "en",
+                "short validation sample",
+                "g-validation"
+            )
+        ),
         &format!("{}\n", record("test", "en", "short test sample", "g-test")),
     ]);
     (root, manifest)
@@ -171,7 +179,11 @@ fn reviewed_ledger(outcome: ReviewOutcome) -> NearDuplicateReviewLedger {
 fn admits_corpus_only_after_confirmed_pair_shares_one_group_id() {
     let (root, manifest) = fixture("same-source", "same-source");
     let report = manifest
-        .audit_partition_near_duplicates(&root, &options(), &reviewed_ledger(ReviewOutcome::ConfirmedRelated))
+        .audit_partition_near_duplicates(
+            &root,
+            &options(),
+            &reviewed_ledger(ReviewOutcome::ConfirmedRelated),
+        )
         .unwrap();
 
     assert_eq!(report.content.total_records, 4);
@@ -185,23 +197,37 @@ fn admits_corpus_only_after_confirmed_pair_shares_one_group_id() {
 
 #[test]
 fn unresolved_candidate_blocks_corpus_admission() {
-    let (root, manifest, _, _) = fixture("same-source", "same-source");
+    let (root, manifest) = fixture("same-source", "same-source");
     let error = manifest
-        .audit_partition_near_duplicates(&root, &options(), &NearDuplicateReviewLedger::new())
+        .audit_partition_near_duplicates(
+            &root,
+            &options(),
+            &NearDuplicateReviewLedger::new(),
+        )
         .unwrap_err();
 
-    assert_eq!(error.code(), "corpus_manifest.near_duplicate_review_required");
+    assert_eq!(
+        error.code(),
+        "corpus_manifest.near_duplicate_review_required"
+    );
     fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
 fn confirmed_related_pair_requires_preassigned_shared_group_id() {
-    let (root, manifest, _, _) = fixture("source-a", "source-b");
+    let (root, manifest) = fixture("source-a", "source-b");
     let error = manifest
-        .audit_partition_near_duplicates(&root, &options(), &reviewed_ledger(ReviewOutcome::ConfirmedRelated))
+        .audit_partition_near_duplicates(
+            &root,
+            &options(),
+            &reviewed_ledger(ReviewOutcome::ConfirmedRelated),
+        )
         .unwrap_err();
 
-    assert_eq!(error.code(), "corpus_manifest.near_duplicate_group_mismatch");
+    assert_eq!(
+        error.code(),
+        "corpus_manifest.near_duplicate_group_mismatch"
+    );
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -209,10 +235,17 @@ fn confirmed_related_pair_requires_preassigned_shared_group_id() {
 fn distinct_review_keeps_records_separate_and_allows_admission() {
     let (root, manifest, _, _) = fixture("source-a", "source-b");
     let report = manifest
-        .audit_partition_near_duplicates(&root, &options(), &reviewed_ledger(ReviewOutcome::Distinct))
+        .audit_partition_near_duplicates(
+            &root,
+            &options(),
+            &reviewed_ledger(ReviewOutcome::Distinct),
+        )
         .unwrap();
 
-    assert_eq!(report.near_duplicates.pairs[0].review, ReviewOutcome::Distinct);
+    assert_eq!(
+        report.near_duplicates.pairs[0].review,
+        ReviewOutcome::Distinct
+    );
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -232,14 +265,20 @@ fn rejects_stale_review_pairs_and_incompatible_ledger_versions() {
     let error = manifest
         .audit_partition_near_duplicates(&root, &options(), &stale)
         .unwrap_err();
-    assert_eq!(error.code(), "corpus_manifest.near_duplicate_unknown_review");
+    assert_eq!(
+        error.code(),
+        "corpus_manifest.near_duplicate_unknown_review"
+    );
 
     let mut incompatible = reviewed_ledger(ReviewOutcome::ConfirmedRelated);
     incompatible.version = "9.9.9".to_owned();
     let error = manifest
         .audit_partition_near_duplicates(&root, &options(), &incompatible)
         .unwrap_err();
-    assert_eq!(error.code(), "corpus_manifest.near_duplicate_review_method_mismatch");
+    assert_eq!(
+        error.code(),
+        "corpus_manifest.near_duplicate_review_method_mismatch"
+    );
     fs::remove_dir_all(root).unwrap();
 }
 

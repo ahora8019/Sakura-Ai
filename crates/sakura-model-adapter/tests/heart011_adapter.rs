@@ -21,18 +21,15 @@ fn adapter_returns_last_position_logits_through_core_runner() {
 #[test]
 fn fixed_seed_and_input_produce_identical_core_outputs() {
     let input = [b'S' as u32, b'a' as u32, b'k' as u32];
-    let left = ModelRunner::new(
-        Heart011ModelAdapter::new(99, DecoderConfig::default()).unwrap(),
-    )
-    .unwrap()
-    .infer_next(&input)
-    .unwrap();
-    let right = ModelRunner::new(
-        Heart011ModelAdapter::new(99, DecoderConfig::default()).unwrap(),
-    )
-    .unwrap()
-    .infer_next(&input)
-    .unwrap();
+    let left = ModelRunner::new(Heart011ModelAdapter::new(99, DecoderConfig::default()).unwrap())
+        .unwrap()
+        .infer_next(&input)
+        .unwrap();
+    let right =
+        ModelRunner::new(Heart011ModelAdapter::new(99, DecoderConfig::default()).unwrap())
+            .unwrap()
+            .infer_next(&input)
+            .unwrap();
 
     assert_eq!(left, right);
 }
@@ -64,10 +61,8 @@ fn tokenizer_artifact_and_transformer_run_as_one_validated_path() {
 
 #[test]
 fn core_runner_rejects_context_longer_than_transformer_limit() {
-    let runner = ModelRunner::new(
-        Heart011ModelAdapter::new(7, DecoderConfig::default()).unwrap(),
-    )
-    .unwrap();
+    let runner =
+        ModelRunner::new(Heart011ModelAdapter::new(7, DecoderConfig::default()).unwrap()).unwrap();
     let input = vec![1; 65];
 
     assert!(runner.infer_next(&input).is_err());
@@ -75,10 +70,8 @@ fn core_runner_rejects_context_longer_than_transformer_limit() {
 
 #[test]
 fn core_runner_rejects_token_ids_outside_byte_vocabulary() {
-    let runner = ModelRunner::new(
-        Heart011ModelAdapter::new(7, DecoderConfig::default()).unwrap(),
-    )
-    .unwrap();
+    let runner =
+        ModelRunner::new(Heart011ModelAdapter::new(7, DecoderConfig::default()).unwrap()).unwrap();
 
     assert!(runner.infer_next(&[256]).is_err());
 }

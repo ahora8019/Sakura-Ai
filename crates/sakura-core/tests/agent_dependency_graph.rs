@@ -160,10 +160,7 @@ fn failed_prerequisite_blocks_dependent_step() {
         )
         .unwrap();
 
-    assert_eq!(
-        scheduler.dispatch_ready(),
-        vec!["step-a", "step-c"]
-    );
+    assert_eq!(scheduler.dispatch_ready(), vec!["step-a", "step-c"]);
     scheduler.fail("step-a", "simulated failure").unwrap();
     assert_eq!(scheduler.fail_blocked_dependencies(), vec!["step-b"]);
     assert_eq!(

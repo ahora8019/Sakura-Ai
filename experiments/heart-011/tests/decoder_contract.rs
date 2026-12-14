@@ -441,8 +441,8 @@ fn feed_forward_backward_matches_finite_differences() {
             plus[row][column] += epsilon;
             let mut minus = inputs.clone();
             minus[row][column] -= epsilon;
-            let numerical = (feed_forward_objective(&plus, &w1, &b1, &w2, &b2, &upstream, 3, 2)
-                - feed_forward_objective(&minus, &w1, &b1, &w2, &b2, &upstream, 3, 2))
+            let numerical = (feed_forward_objective(&plus, &w1, &b1, &w2, &b2, &upstream)
+                - feed_forward_objective(&minus, &w1, &b1, &w2, &b2, &upstream))
                 / (2.0 * epsilon);
             assert!((gradients.inputs[row][column] - numerical).abs() < 2e-6);
         }
@@ -556,9 +556,9 @@ fn feed_forward_objective(
     w2: &[f64],
     b2: &[f64],
     upstream: &[Vec<f64>],
-    hidden_size: usize,
-    ffn_size: usize,
 ) -> f64 {
+    let hidden_size = inputs[0].len();
+    let ffn_size = b1.len();
     inputs
         .iter()
         .zip(upstream)

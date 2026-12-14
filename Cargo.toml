@@ -4,6 +4,7 @@ members = [
     "crates/sakura-tokenizer-adapter",
     "crates/sakura-model-adapter",
     "experiments/heart-009",
+    "experiments/heart-011",
 ]
 resolver = "2"
 

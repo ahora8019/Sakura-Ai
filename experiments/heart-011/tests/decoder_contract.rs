@@ -979,12 +979,9 @@ fn seeded_full_decoder_forward_matches_independent_numpy_oracle() {
     assert!((squared_sum - 3265.25148247833).abs() < 1e-5);
 }
 
-
 #[test]
 fn causal_attention_gradients_match_independent_numpy_oracle() {
-    use heart011_transformer::{
-        causal_attention_backward, AttentionConfig, AttentionParameters,
-    };
+    use heart011_transformer::{causal_attention_backward, AttentionConfig, AttentionParameters};
 
     let inputs = vec![
         vec![0.2, -0.4, 0.7, 1.1],

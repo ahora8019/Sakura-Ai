@@ -56,10 +56,6 @@ pub use model_backend::{ModelBackend, ModelDescriptor, ModelError, ModelOutput, 
 pub use model_package::{
     ModelPackage, ModelPackageError, ModelPackageManifest, ModelPackageStage, VerifiedModelPackage,
 };
-pub use tokenizer::{
-    sha256_hex, TokenizerBackend, TokenizerDescriptor, TokenizerError, TokenizerManifest,
-    TokenizerRunner,
-};
 pub use policy::{CapabilityPolicy, PolicyConfigurationError};
 pub use process_worker::ProcessWorker;
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};
@@ -70,6 +66,10 @@ pub use publication::{
 };
 pub use scheduler::{Scheduler, SchedulerError};
 pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
+pub use tokenizer::{
+    sha256_hex, TokenizerBackend, TokenizerDescriptor, TokenizerError, TokenizerManifest,
+    TokenizerRunner,
+};
 
 /// The action the runtime should take after policy evaluation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

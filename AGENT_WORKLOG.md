@@ -1325,3 +1325,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI:** Workflow configuration includes push on `experiments/heart-007-gru`, but GitHub returned no workflow runs and no combined status for the final code commit `0d1bbacb0c58d75df1474bbff943b0b4d5c2a2d8` when queried. Do not mark the change CI-verified until a run is observed.
 - **Latest branch commit at this update:** `0d1bbacb0c58d75df1474bbff943b0b4d5c2a2d8`.
 - **Next:** Verify CI, then define the tokenizer/model vocabulary handshake and an explicit runtime adapter without coupling Core to any research architecture.
+
+
+### HEART-008 extended training-budget diagnostic — preregistered and implemented — 2026-12-14
+
+- **Branch:** `experiments/heart-007-gru`; no main changes, merge, PR, promotion, or final-test access.
+- **Files added:** `experiments/heart-008/TRAINING_BUDGET_STUDY.md`, `experiments/heart-008/examples/training_budget_study.rs`, `.github/workflows/heart-008-training-budget.yml`.
+- **Files updated:** `experiments/heart-008/README.md`.
+- **Protocol:** fixed HEART-008 GRU-24 + parity, generator `heart008-v1`, globally disjoint split seeds [13, 77, 2027], six initialization seeds [0, 1, 7, 42, 2026, u64::MAX], same split-specific minibatch order, LR 0.003, WD 0.01; compare best validation checkpoint through 30,000 updates with best through 45,000 updates. No early stopping in this diagnostic. Final-test is not read.
+- **Purpose:** determine whether the split-77 AlternatingChecksum8 failure (33.93% vs the existing 35% gate) is partly due to the prior 30,000-update cap. This is diagnostic only and cannot promote HEART-008 or change acceptance thresholds.
+- **TDD/verification:** example includes tests for budget ordering, finite/improving checkpoint selection, and the 18-run seed matrix. The dedicated GitHub Actions workflow runs rustfmt, Clippy, all-target tests, and the release diagnostic with an artifact. No local Rust toolchain is available in this environment. GitHub workflow-run lookup for the latest workflow commit returned no runs; therefore formatting, compilation, tests, and the training diagnostic are **PENDING / NOT VERIFIED**. Do not mark this work complete until CI and the artifact are inspected.
+- **Commits:** protocol `f88883b34e4446fc36e0fccdf9571c9dfa9a619f`; experiment `9b7ca4a7974da47d6bf7132752b2bccffce99825`; workflow `ac1fe067eaef1b77dc5f91c7535f631870e3165c`; workflow lint step `97abc29bc08dd8cc57dea6deb37528f5df15647e`; README update follows.
+- **Next action:** obtain a workflow run for the latest branch commit, fix any format/lint/test issues, then inspect the uploaded report and evaluate all existing per-task split/initialization gates. Keep HEART-008 **NOT ACCEPTED / NOT PROMOTED** and final-test untouched.

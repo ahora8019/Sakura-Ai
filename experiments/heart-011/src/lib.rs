@@ -12,20 +12,34 @@ pub struct DecoderConfig {
     pub context_length: usize,
 }
 impl Default for DecoderConfig {
-    fn default() -> Self { Self { context_length: 64 } }
+    fn default() -> Self {
+        Self { context_length: 64 }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ModelError { EmptyInput, ContextTooLong, TokenOutOfRange, InvalidConfiguration }
+pub enum ModelError {
+    EmptyInput,
+    ContextTooLong,
+    TokenOutOfRange,
+    InvalidConfiguration,
+}
 
 #[derive(Debug, Clone)]
 pub struct DecoderModel {
     config: DecoderConfig,
     token_embedding: Vec<f64>,
     position_embedding: Vec<f64>,
-    wq: Vec<f64>, wk: Vec<f64>, wv: Vec<f64>, wo: Vec<f64>,
-    w1: Vec<f64>, b1: Vec<f64>, w2: Vec<f64>, b2: Vec<f64>,
-    output: Vec<f64>, output_bias: Vec<f64>,
+    wq: Vec<f64>,
+    wk: Vec<f64>,
+    wv: Vec<f64>,
+    wo: Vec<f64>,
+    w1: Vec<f64>,
+    b1: Vec<f64>,
+    w2: Vec<f64>,
+    b2: Vec<f64>,
+    output: Vec<f64>,
+    output_bias: Vec<f64>,
 }
 
 impl DecoderModel {
@@ -55,12 +69,18 @@ impl DecoderModel {
         })
     }
 
-    pub const fn config(&self) -> DecoderConfig { self.config }
+    pub const fn config(&self) -> DecoderConfig {
+        self.config
+    }
 
     /// Returns next-byte logits for each prefix position. Row i can depend only on tokens 0..=i.
     pub fn forward(&self, tokens: &[u16]) -> Result<Vec<Vec<f64>>, ModelError> {
-        if tokens.is_empty() { return Err(ModelError::EmptyInput); }
-        if tokens.len() > self.config.context_length { return Err(ModelError::ContextTooLong); }
+        if tokens.is_empty() {
+            return Err(ModelError::EmptyInput);
+        }
+        if tokens.len() > self.config.context_length {
+            return Err(ModelError::ContextTooLong);
+        }
         if tokens.iter().any(|&id| usize::from(id) >= BYTE_VOCAB_SIZE) {
             return Err(ModelError::TokenOutOfRange);
         }
@@ -87,22 +107,30 @@ impl DecoderModel {
                 let mut scores = Vec::with_capacity(position + 1);
                 for prior in 0..=position {
                     let dot: f64 = (0..HEAD_DIM)
-                        .map(|d| q[position][start + d] * k[prior][start + d]).sum();
+                        .map(|d| q[position][start + d] * k[prior][start + d])
+                        .sum();
                     scores.push(dot / (HEAD_DIM as f64).sqrt());
                 }
                 let max = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
                 let mut weights: Vec<f64> = scores.iter().map(|s| (s - max).exp()).collect();
                 let sum: f64 = weights.iter().sum();
-                for weight in &mut weights { *weight /= sum; }
+                for weight in &mut weights {
+                    *weight /= sum;
+                }
                 for d in 0..HEAD_DIM {
-                    attended[position][start + d] = weights.iter().enumerate()
-                        .map(|(prior, weight)| weight * v[prior][start + d]).sum();
+                    attended[position][start + d] = weights
+                        .iter()
+                        .enumerate()
+                        .map(|(prior, weight)| weight * v[prior][start + d])
+                        .sum();
                 }
             }
         }
         let attention_output = project(&attended, &self.wo, HIDDEN, HIDDEN);
         for position in 0..length {
-            for d in 0..HIDDEN { x[position][d] += attention_output[position][d]; }
+            for d in 0..HIDDEN {
+                x[position][d] += attention_output[position][d];
+            }
         }
 
         // Pre-LN feed-forward residual block with tanh-approximate GELU.
@@ -111,12 +139,16 @@ impl DecoderModel {
             let mut hidden = vec![0.0; FFN];
             for j in 0..FFN {
                 let mut value = self.b1[j];
-                for i in 0..HIDDEN { value += norm[i] * self.w1[i * FFN + j]; }
+                for i in 0..HIDDEN {
+                    value += norm[i] * self.w1[i * FFN + j];
+                }
                 hidden[j] = gelu(value);
             }
             for d in 0..HIDDEN {
                 let mut value = self.b2[d];
-                for j in 0..FFN { value += hidden[j] * self.w2[j * HIDDEN + d]; }
+                for j in 0..FFN {
+                    value += hidden[j] * self.w2[j * HIDDEN + d];
+                }
                 x[position][d] += value;
             }
         }
@@ -126,7 +158,9 @@ impl DecoderModel {
             let norm = layer_norm(&x[position]);
             for token in 0..BYTE_VOCAB_SIZE {
                 let mut value = self.output_bias[token];
-                for d in 0..HIDDEN { value += norm[d] * self.output[d * BYTE_VOCAB_SIZE + token]; }
+                for d in 0..HIDDEN {
+                    value += norm[d] * self.output[d * BYTE_VOCAB_SIZE + token];
+                }
                 logits[position][token] = value;
             }
         }
@@ -138,9 +172,13 @@ impl DecoderModel {
 }
 
 fn project(rows: &[Vec<f64>], weights: &[f64], input: usize, output: usize) -> Vec<Vec<f64>> {
-    rows.iter().map(|row| {
-        (0..output).map(|j| (0..input).map(|i| row[i] * weights[i * output + j]).sum()).collect()
-    }).collect()
+    rows.iter()
+        .map(|row| {
+            (0..output)
+                .map(|j| (0..input).map(|i| row[i] * weights[i * output + j]).sum())
+                .collect()
+        })
+        .collect()
 }
 
 fn layer_norm(input: &[f64]) -> Vec<f64> {

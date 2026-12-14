@@ -4,7 +4,10 @@ use heart011_transformer::{DecoderConfig, DecoderModel, ModelError, BYTE_VOCAB_S
 fn model_is_deterministic_for_same_seed() {
     let a = DecoderModel::new(7, DecoderConfig::default()).unwrap();
     let b = DecoderModel::new(7, DecoderConfig::default()).unwrap();
-    assert_eq!(a.forward(&[65, 66, 67]).unwrap(), b.forward(&[65, 66, 67]).unwrap());
+    assert_eq!(
+        a.forward(&[65, 66, 67]).unwrap(),
+        b.forward(&[65, 66, 67]).unwrap()
+    );
 }
 
 #[test]

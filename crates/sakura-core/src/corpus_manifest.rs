@@ -312,6 +312,7 @@ impl CorpusManifest {
                 if line.iter().all(u8::is_ascii_whitespace) {
                     return Err(CorpusManifestError::InvalidRecord);
                 }
+                partition_hasher.update(&line);
                 let record: CorpusTextRecord = serde_json::from_slice(&line)
                     .map_err(|_| CorpusManifestError::InvalidRecord)?;
                 if record.id.trim().is_empty()
@@ -383,6 +384,36 @@ impl CorpusManifest {
         Ok(report)
     }
 
+    /// Stable SHA-256 binding for human near-duplicate decisions.
+    ///
+    /// The value changes whenever dataset identity or any partition path,
+    /// checksum, or declared record count changes.
+    #[must_use]
+    pub fn near_duplicate_review_fingerprint(&self) -> String {
+        let mut hasher = Sha256::new();
+        for value in [
+            self.dataset_id.as_str(),
+            self.version.as_str(),
+            self.partitions.train.path.as_str(),
+            self.partitions.train.sha256.as_str(),
+            self.partitions.validation.path.as_str(),
+            self.partitions.validation.sha256.as_str(),
+            self.partitions.test.path.as_str(),
+            self.partitions.test.sha256.as_str(),
+        ] {
+            hasher.update((value.len() as u64).to_le_bytes());
+            hasher.update(value.as_bytes());
+        }
+        for count in [
+            self.partitions.train.records,
+            self.partitions.validation.records,
+            self.partitions.test.records,
+        ] {
+            hasher.update(count.to_le_bytes());
+        }
+        format!("{:x}", hasher.finalize())
+    }
+
     /// Audit exact corpus integrity and require a complete human review for every
     /// detected near-duplicate pair before allowing this corpus audit to succeed.
     ///
@@ -396,6 +427,9 @@ impl CorpusManifest {
     ) -> Result<CorpusNearDuplicateAuditReport, CorpusManifestError> {
         let root_path = root.as_ref();
         let content = self.audit_partition_contents(root_path, &options.content)?;
+        if ledger.corpus_fingerprint != self.near_duplicate_review_fingerprint() {
+            return Err(CorpusManifestError::NearDuplicateReviewCorpusMismatch);
+        }
         let root = root_path
             .canonicalize()
             .map_err(|_| CorpusManifestError::InvalidPartitionRoot)?;
@@ -413,6 +447,7 @@ impl CorpusManifest {
                 std::fs::File::open(path).map_err(|_| CorpusManifestError::PartitionFileMissing)?;
             let mut reader = std::io::BufReader::new(file);
             let mut line = Vec::new();
+            let mut partition_hasher = Sha256::new();
             loop {
                 match read_bounded_line(&mut reader, &mut line, options.content.max_record_bytes) {
                     Ok(false) => break,
@@ -431,6 +466,9 @@ impl CorpusManifest {
                     id: record.id,
                     text: record.text,
                 });
+            }
+            if format!("{:x}", partition_hasher.finalize()) != partition.sha256 {
+                return Err(CorpusManifestError::PartitionChecksumMismatch);
             }
         }
 
@@ -611,6 +649,7 @@ pub enum CorpusManifestError {
     CountOverflow,
     NearDuplicateDetectionFailed,
     NearDuplicateReviewMethodMismatch,
+    NearDuplicateReviewCorpusMismatch,
     InvalidNearDuplicateReviewLedger,
     NearDuplicateReviewRequired,
     NearDuplicateUnknownReview,
@@ -651,6 +690,9 @@ impl CorpusManifestError {
             Self::NearDuplicateDetectionFailed => "corpus_manifest.near_duplicate_detection_failed",
             Self::NearDuplicateReviewMethodMismatch => {
                 "corpus_manifest.near_duplicate_review_method_mismatch"
+            }
+            Self::NearDuplicateReviewCorpusMismatch => {
+                "corpus_manifest.near_duplicate_review_corpus_mismatch"
             }
             Self::InvalidNearDuplicateReviewLedger => {
                 "corpus_manifest.invalid_near_duplicate_review_ledger"

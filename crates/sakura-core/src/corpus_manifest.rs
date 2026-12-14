@@ -458,10 +458,14 @@ impl CorpusManifest {
             }
         }
 
-        let mut detected_pairs = BTreeSet::new();
+        let detected_pairs = near_duplicates
+            .pairs
+            .iter()
+            .map(|pair| (pair.left_id.clone(), pair.right_id.clone()))
+            .collect::<BTreeSet<_>>();
+
         for pair in &mut near_duplicates.pairs {
             let key = (pair.left_id.clone(), pair.right_id.clone());
-            detected_pairs.insert(key.clone());
             let review = review_map
                 .get(&key)
                 .ok_or(CorpusManifestError::NearDuplicateReviewRequired)?;

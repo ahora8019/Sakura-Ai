@@ -125,6 +125,7 @@ fn options() -> CorpusNearDuplicateAuditOptions {
             max_candidate_pairs: 128,
             max_index_entries: 1600,
         },
+        max_total_text_bytes: 32_768,
     }
 }
 

@@ -139,9 +139,11 @@ impl BpeTokenizer {
         let mut token_bytes: Vec<Vec<u8>> = (0u16..=255).map(|byte| vec![byte as u8]).collect();
         let mut merges = Vec::new();
         let mut total_token_bytes = BASE_VOCAB_SIZE;
+        // Reuse the pair-count table across merge rounds to retain its allocation.
+        let mut counts: HashMap<(u32, u32), usize> = HashMap::new();
 
         while token_bytes.len() < config.max_vocab_size {
-            let mut counts: HashMap<(u32, u32), usize> = HashMap::new();
+            counts.clear();
             for sequence in &sequences {
                 for pair in sequence.windows(2) {
                     let count = counts.entry((pair[0], pair[1])).or_default();

@@ -1524,3 +1524,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Interpretation:** this supports numerical equivalence on the fixed benchmark workload and shows a large interpreter overhead for the dependency-free Python implementation. It is a single hosted-run microbenchmark, not a statistically sampled result or an Android/mobile estimate. README explicitly marks this limitation.
 - **Scope:** benchmark-only; HEART-008 training/acceptance/final_test are unchanged. HEART-008 remains NOT ACCEPTED / NOT PROMOTED.
 - **Next:** add repeated timed trials with median reporting and strengthen cross-runtime parity assertions; do not infer general model quality or mobile performance from this result.
+
+
+### INT-001 — Cross-component contract decision — 2026-12-14
+
+- **Status:** Contract decision drafted; implementation and contract tests remain pending review.
+- **Branch:** `integration/int-001-contracts`, based on current `experiments/heart-007-gru`. No existing branch was rewritten or deleted.
+- **Files added:** `docs/decisions/ADR-0004-cross-component-contracts.md`.
+- **Decision:** Define versioned request/response envelopes, stable component/capability identity, request/session/trace correlation, typed failure categories, bounded budgets, cooperative cancellation, confirmation binding, and execution provenance. Start with in-process Rust contracts and avoid new infrastructure/dependencies.
+- **Compatibility:** Existing `WorkerRequest`, `ModelBackend`, `ModelRunner`, and policy contracts remain in place; this decision does not change model research or training behavior.
+- **Protected scope:** No edits to `authority_store`, `publication`, `dataset_quality`, or `dataset_import`; no model promotion or HEART-008 status change.
+- **Verification:** ADR was committed and fetched back from GitHub. This is documentation-only; no Rust code or tests were changed or claimed as run.
+- **Next:** Review ADR-0004 against current runtime types, then implement the smallest serializable envelope/error/budget contract with failing tests first.

@@ -75,9 +75,10 @@ impl ByteBpeTokenizer {
         if corpus.is_empty() || corpus.iter().any(|text| text.is_empty()) {
             return Err(TokenizerError::EmptyInput);
         }
-        let training_bytes = corpus.iter().try_fold(0_usize, |total, text| {
-            total.checked_add(text.len())
-        }).unwrap_or(usize::MAX);
+        let training_bytes = corpus
+            .iter()
+            .try_fold(0_usize, |total, text| total.checked_add(text.len()))
+            .unwrap_or(usize::MAX);
         if training_bytes > config.max_training_bytes {
             return Err(TokenizerError::InputTooLarge {
                 limit: config.max_training_bytes,
@@ -87,7 +88,12 @@ impl ByteBpeTokenizer {
 
         let mut sequences = corpus
             .iter()
-            .map(|text| text.as_bytes().iter().map(|byte| u32::from(*byte)).collect())
+            .map(|text| {
+                text.as_bytes()
+                    .iter()
+                    .map(|byte| u32::from(*byte))
+                    .collect()
+            })
             .collect::<Vec<Vec<u32>>>();
         let mut merges = Vec::new();
         let mut expansions = (0_u16..=255)
@@ -126,11 +132,8 @@ impl ByteBpeTokenizer {
         }
 
         let fingerprint = vocabulary_fingerprint(&merges);
-        let binding = TokenizerBinding::new(
-            "sakura.byte-bpe",
-            "0.1.0",
-            format!("sha256:{fingerprint}"),
-        );
+        let binding =
+            TokenizerBinding::new("sakura.byte-bpe", "0.1.0", format!("sha256:{fingerprint}"));
         let descriptor = TokenizerDescriptor::new(
             "sakura.byte-bpe",
             "0.1.0",
@@ -212,7 +215,9 @@ impl TokenizerBackend for ByteBpeTokenizer {
         let mut bytes = Vec::new();
         for token_id in token_ids {
             let Some(expansion) = self.expansions.get(*token_id as usize) else {
-                return Err(TokenizerError::TokenOutOfVocabulary { token_id: *token_id });
+                return Err(TokenizerError::TokenOutOfVocabulary {
+                    token_id: *token_id,
+                });
             };
             bytes.extend_from_slice(expansion);
             if bytes.len() > self.descriptor.max_output_bytes {
@@ -230,10 +235,7 @@ fn merge_pair(sequence: &[u32], left: u32, right: u32, replacement: u32) -> Vec<
     let mut output = Vec::with_capacity(sequence.len());
     let mut index = 0;
     while index < sequence.len() {
-        if index + 1 < sequence.len()
-            && sequence[index] == left
-            && sequence[index + 1] == right
-        {
+        if index + 1 < sequence.len() && sequence[index] == left && sequence[index + 1] == right {
             output.push(replacement);
             index += 2;
         } else {

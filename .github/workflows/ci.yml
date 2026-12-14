@@ -5,8 +5,6 @@ on:
     branches:
       - main
       - foundation/architecture-v0.1
-      - experiments/heart-007-gru
-      - 'integration/**'
       - 'milestones/**'
       - experiments/heart-007-gru
       - 'integration/**'
@@ -14,6 +12,8 @@ on:
     branches:
       - main
       - foundation/architecture-v0.1
+      - experiments/heart-007-gru
+      - 'integration/**'
 
 permissions:
   contents: read

@@ -1887,3 +1887,9 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **CI finding:** dedicated run `49405671009` passed source formatting but stopped on two line-wrapping differences in the added future-token invariance test.
 - **Correction:** matched rustfmt output for the normalized input collection and the original attention output assignment. The new causal assertions are unchanged.
+
+
+### HEART-011 — attention gradient numerical mismatch investigation — 2026-12-15
+
+- **CI finding:** rustfmt and Clippy passed in run `49405811334`; 27/28 tests passed. The attention finite-difference test exposed an input-gradient mismatch, so attention backpropagation is not accepted yet.
+- **Diagnostic step:** enriched the failing input-coordinate assertion with analytic and numerical values to identify the incorrect gradient path. No tolerance was relaxed.

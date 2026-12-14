@@ -31,3 +31,22 @@ python3 experiments/heart-010/gru24.py
 ```
 
 The Python and Rust programs should be run on the same machine with no competing heavy workload for a meaningful comparison.
+
+
+## Verified CI result — 2026-12-14
+
+HEART-010 workflow run #8 (run ID `49382594524`) completed successfully on the same hosted Ubuntu runner for both implementations.
+
+| Metric | Rust (release) | Pure Python 3.12 |
+|---|---:|---:|
+| Parameters | 2,574 | 2,574 |
+| Inference calls | 2,000 | 2,000 |
+| Inference throughput | 118,241.07 calls/s | 945.86 calls/s |
+| 12 updates × batch 8 | 0.001737 s | 0.350633 s |
+| Training throughput | 6,909.97 updates/s | 34.22 updates/s |
+| Inference checksum | 241.945754711855 | 241.945754711855 |
+| Final probe probability (class 0) | 0.120072843554 | 0.120072843554 |
+
+On this runner and this small fixed workload, optimized Rust measured about **125.0×** Python inference throughput and **201.9×** Python training-update throughput. Both printed numerical parity probes match to 12 decimal places after training, supporting that the Python port follows the same initialization, forward pass, gradient update, and optimizer behavior for this workload.
+
+The dedicated workflow passed Rust formatting, Clippy with warnings denied, Rust release compilation/execution, all 6 Python tests, and the Python benchmark. This is a single-run microbenchmark, not a statistically sampled performance study. It does not predict performance on Android/iOS or establish a model-quality advantage. A follow-up should use repeated timed trials and report medians before treating these ratios as stable.

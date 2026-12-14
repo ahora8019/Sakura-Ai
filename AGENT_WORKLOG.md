@@ -1881,3 +1881,9 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **CI finding:** run `49405461306` reached formatting and reported one final wrapping difference for the combined attention-dimension validity condition. The new `is_multiple_of` API itself is retained for Clippy.
 - **Correction:** expanded the condition to the exact rustfmt multiline form.
+
+
+### HEART-011 — causal attention invariant test formatting — 2026-12-15
+
+- **CI finding:** dedicated run `49405671009` passed source formatting but stopped on two line-wrapping differences in the added future-token invariance test.
+- **Correction:** matched rustfmt output for the normalized input collection and the original attention output assignment. The new causal assertions are unchanged.

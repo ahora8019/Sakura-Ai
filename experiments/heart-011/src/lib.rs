@@ -268,11 +268,55 @@ fn project(rows: &[Vec<f64>], weights: &[f64], input: usize, output: usize) -> V
         .collect()
 }
 
-fn layer_norm(input: &[f64]) -> Vec<f64> {
+/// LayerNorm without learned scale/bias, using epsilon 1e-5.
+pub fn layer_norm(input: &[f64]) -> Vec<f64> {
     let mean = input.iter().sum::<f64>() / input.len() as f64;
     let variance = input.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / input.len() as f64;
     let inverse = 1.0 / (variance + 1e-5).sqrt();
     input.iter().map(|v| (v - mean) * inverse).collect()
+}
+
+/// Backpropagates through the current non-affine LayerNorm implementation.
+pub fn layer_norm_backward(
+    input: &[f64],
+    upstream_gradient: &[f64],
+) -> Result<Vec<f64>, ModelError> {
+    if input.is_empty() || upstream_gradient.is_empty() {
+        return Err(ModelError::EmptyInput);
+    }
+    if input.len() != upstream_gradient.len() {
+        return Err(ModelError::ShapeMismatch);
+    }
+    if input.iter().chain(upstream_gradient).any(|value| !value.is_finite()) {
+        return Err(ModelError::InvalidLogits);
+    }
+
+    let mean = input.iter().sum::<f64>() / input.len() as f64;
+    let variance = input.iter().map(|value| (value - mean).powi(2)).sum::<f64>()
+        / input.len() as f64;
+    let inverse_std = 1.0 / (variance + 1e-5).sqrt();
+    let normalized: Vec<f64> = input.iter().map(|value| (value - mean) * inverse_std).collect();
+    let mean_gradient = upstream_gradient.iter().sum::<f64>() / input.len() as f64;
+    let mean_gradient_normalized = upstream_gradient
+        .iter()
+        .zip(&normalized)
+        .map(|(gradient, value)| gradient * value)
+        .sum::<f64>()
+        / input.len() as f64;
+
+    let gradient: Vec<f64> = upstream_gradient
+        .iter()
+        .zip(&normalized)
+        .map(|(upstream, normalized_value)| {
+            inverse_std * (upstream - mean_gradient - normalized_value * mean_gradient_normalized)
+        })
+        .collect();
+
+    if gradient.iter().all(|value| value.is_finite()) {
+        Ok(gradient)
+    } else {
+        Err(ModelError::InvalidLogits)
+    }
 }
 
 fn gelu(value: f64) -> f64 {

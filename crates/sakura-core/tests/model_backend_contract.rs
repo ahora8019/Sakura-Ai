@@ -59,7 +59,10 @@ fn runner_rejects_context_longer_than_backend_limit() {
 
     assert_eq!(
         runner.infer_next(&[0; 17]),
-        Err(ModelError::ContextTooLong {\n            limit: 16,\n            actual: 17\n        })
+        Err(ModelError::ContextTooLong {
+            limit: 16,
+            actual: 17
+        })
     );
 }
 

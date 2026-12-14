@@ -83,9 +83,13 @@ Implemented in `src/lib.rs` with no external dependencies:
 - No changes to HEART-008, the root runtime, authority_store, publication, dataset_quality, or dataset_import.
 - No final-test access, model promotion, or claims of natural-language understanding.
 
+## Model vocabulary handshake
+
+The compatibility contract is specified in [VOCABULARY_HANDSHAKE.md](VOCABULARY_HANDSHAKE.md). A future model package must bind to the exact tokenizer artifact using its SHA-256 digest, format version, vocabulary size, and preprocessing profile. No adapter is implemented yet; HEART-009 remains independent of sakura-core.
+
 ## Next implementation sequence
 
 1. Expand malformed-model validation and Unicode property coverage.
 2. Improve BPE training complexity and memory behavior on larger corpora.
-3. Define the tokenizer vocabulary/context handshake and model-side context limits.
+3. Implement a separate model-package loader that validates the tokenizer fingerprint before inference.
 4. Only after tokenizer acceptance, define a separate corpus-quality and next-token language-model experiment.

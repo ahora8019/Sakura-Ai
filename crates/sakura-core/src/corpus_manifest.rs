@@ -426,6 +426,11 @@ impl CorpusManifest {
         ledger: &NearDuplicateReviewLedger,
     ) -> Result<CorpusNearDuplicateAuditReport, CorpusManifestError> {
         let root_path = root.as_ref();
+        if options.max_total_text_bytes == 0
+            || ledger.reviews.len() > options.detector.max_candidate_pairs
+        {
+            return Err(CorpusManifestError::NearDuplicateAuditLimitExceeded);
+        }
         let content = self.audit_partition_contents(root_path, &options.content)?;
         if ledger.corpus_fingerprint != self.near_duplicate_review_fingerprint() {
             return Err(CorpusManifestError::NearDuplicateReviewCorpusMismatch);
@@ -439,6 +444,7 @@ impl CorpusManifest {
             &self.partitions.test,
         ];
         let mut records = Vec::new();
+        let mut total_text_bytes = 0_usize;
         let mut group_ids = BTreeMap::<String, String>::new();
 
         for partition in partitions {
@@ -483,7 +489,11 @@ impl CorpusManifest {
             if review.left_id.trim().is_empty()
                 || review.right_id.trim().is_empty()
                 || review.left_id >= review.right_id
+                || review.left_id.len() > 256
+                || review.right_id.len() > 256
                 || review.reviewer.trim().is_empty()
+                || review.reviewer.len() > 128
+                || review.reviewed_at.len() > 25
                 || !looks_like_timestamp(&review.reviewed_at)
             {
                 return Err(CorpusManifestError::InvalidNearDuplicateReviewLedger);
@@ -575,6 +585,7 @@ pub struct CorpusAuditReport {
 pub struct CorpusNearDuplicateAuditOptions {
     pub content: CorpusAuditOptions,
     pub detector: NearDuplicateConfig,
+    pub max_total_text_bytes: usize,
 }
 
 /// Combined content-integrity and human-reviewed near-duplicate result.
@@ -654,6 +665,7 @@ pub enum CorpusManifestError {
     NearDuplicateReviewRequired,
     NearDuplicateUnknownReview,
     NearDuplicateGroupMismatch,
+    NearDuplicateAuditLimitExceeded,
 }
 
 impl CorpusManifestError {
@@ -700,6 +712,9 @@ impl CorpusManifestError {
             Self::NearDuplicateReviewRequired => "corpus_manifest.near_duplicate_review_required",
             Self::NearDuplicateUnknownReview => "corpus_manifest.near_duplicate_unknown_review",
             Self::NearDuplicateGroupMismatch => "corpus_manifest.near_duplicate_group_mismatch",
+            Self::NearDuplicateAuditLimitExceeded => {
+                "corpus_manifest.near_duplicate_audit_limit_exceeded"
+            }
         }
     }
 }

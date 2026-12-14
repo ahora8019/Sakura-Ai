@@ -1,8 +1,8 @@
 use sakura_core::{
     model_backend::ModelDescriptor,
     tokenizer::{
-    sha256_hex, TokenizerBackend, TokenizerDescriptor, TokenizerError, TokenizerManifest,
-    TokenizerRunner,
+        sha256_hex, TokenizerBackend, TokenizerDescriptor, TokenizerError, TokenizerManifest,
+        TokenizerRunner,
     },
 };
 
@@ -123,7 +123,6 @@ fn sha256_helper_is_stable() {
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     );
 }
-
 
 #[test]
 fn tokenizer_contract_must_match_model_vocabulary_and_context() {

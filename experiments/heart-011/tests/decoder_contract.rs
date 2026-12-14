@@ -118,3 +118,62 @@ fn cross_entropy_rejects_bad_rows_and_targets() {
         Err(ModelError::InvalidLogits)
     );
 }
+
+
+#[test]
+fn softmax_gradient_matches_finite_differences() {
+    use heart011_transformer::softmax_cross_entropy_gradient;
+
+    let mut logits = vec![0.0; BYTE_VOCAB_SIZE];
+    logits[0] = -0.7;
+    logits[5] = 1.2;
+    logits[255] = 0.3;
+    let target = 5;
+    let gradient = softmax_cross_entropy_gradient(&logits, target).unwrap();
+    let epsilon = 1e-5;
+
+    for index in [0, 5, 17, 255] {
+        let mut plus = logits.clone();
+        plus[index] += epsilon;
+        let mut minus = logits.clone();
+        minus[index] -= epsilon;
+        let loss_plus = next_byte_cross_entropy(&[plus], &[target]).unwrap();
+        let loss_minus = next_byte_cross_entropy(&[minus], &[target]).unwrap();
+        let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+        assert!(
+            (gradient[index] - numerical).abs() < 1e-7,
+            "gradient mismatch at {index}: analytic={}, numerical={numerical}",
+            gradient[index]
+        );
+    }
+}
+
+#[test]
+fn softmax_gradient_is_finite_and_sums_to_zero() {
+    use heart011_transformer::softmax_cross_entropy_gradient;
+
+    let logits = vec![10_000.0; BYTE_VOCAB_SIZE];
+    let gradient = softmax_cross_entropy_gradient(&logits, 42).unwrap();
+    assert!(gradient.iter().all(|value| value.is_finite()));
+    assert!(gradient.iter().sum::<f64>().abs() < 1e-12);
+}
+
+#[test]
+fn softmax_gradient_rejects_invalid_input() {
+    use heart011_transformer::softmax_cross_entropy_gradient;
+
+    assert_eq!(
+        softmax_cross_entropy_gradient(&[0.0; 3], 0),
+        Err(ModelError::ShapeMismatch)
+    );
+    let mut logits = vec![0.0; BYTE_VOCAB_SIZE];
+    logits[9] = f64::INFINITY;
+    assert_eq!(
+        softmax_cross_entropy_gradient(&logits, 9),
+        Err(ModelError::InvalidLogits)
+    );
+    assert_eq!(
+        softmax_cross_entropy_gradient(&vec![0.0; BYTE_VOCAB_SIZE], 256),
+        Err(ModelError::TargetOutOfRange)
+    );
+}

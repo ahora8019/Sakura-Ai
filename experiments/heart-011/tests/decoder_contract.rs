@@ -510,7 +510,10 @@ fn feed_forward_backward_rejects_invalid_shapes_and_values() {
             &[1.0],
             &[0.0],
             &[vec![1.0]],
-            FeedForwardConfig { hidden_size: 1, ffn_size: 1 }
+            FeedForwardConfig {
+                hidden_size: 1,
+                ffn_size: 1
+            }
         ),
         Err(ModelError::EmptyInput)
     );

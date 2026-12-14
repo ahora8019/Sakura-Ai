@@ -643,13 +643,12 @@ fn read_checkpoint_values(
     let values = chunk
         .chunks_exact(8)
         .map(|value| {
-            f64::from_le_bytes(
-                value
-                    .try_into()
-                    .expect("chunks_exact yields an eight-byte chunk"),
-            )
+            let bytes: [u8; 8] = value
+                .try_into()
+                .map_err(|_| ModelError::InvalidCheckpoint)?;
+            Ok(f64::from_le_bytes(bytes))
         })
-        .collect::<Vec<_>>();
+        .collect::<Result<Vec<_>, ModelError>>()?;
     if values.iter().any(|value| !value.is_finite()) {
         return Err(ModelError::InvalidCheckpoint);
     }

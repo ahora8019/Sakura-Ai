@@ -1422,3 +1422,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Interpretation:** priority queue is materially faster for the larger vocabulary workload; small-vocabulary scan avoids heap overhead. These are CI-host diagnostics, not mobile performance claims.
 - **Commits:** reference test ae971ea18857a22c938b226edfc54ed5c5590746; hybrid small-vocabulary path 685669c2dca5a4bba00432468550164a8998b29c; benchmark/reference comparison d81e9a4ac93740355b13cbd632e0313388fc9d89; in-place merge optimization d8ef76fe603d6dcac07776860d0e7582907d7bd0.
 - **Next:** add bounded training-corpus and decode-output sizes with tests, then inspect tokenizer/model vocabulary handshake and resource limits before integration.
+
+
+### HEART-009 — bounded corpus, encode, and decode inputs — 2026-12-14
+
+- **Status:** Resource limits implemented and verified.
+- **Limits:** training corpus total <= 1 MiB; one encode input <= 4 MiB; decoded UTF-8 output <= 4 MiB. The checks run before large sequence allocation or before extending the decoded byte buffer.
+- **Errors:** added typed TrainingCorpusTooLarge, InputTooLarge, and DecodedOutputTooLarge errors carrying both limit and actual byte count (overflow reports usize::MAX).
+- **Tests:** added three resource-limit regression tests; contract suite now has 14 integration tests, including a 16 MiB ID-buffer test for decode output rejection.
+- **Verified CI:** HEART-009 run #35 (run ID 49198705836), commit 9b07c2a82d5a10d24ef33dc2ed780b112a822aba — rustfmt PASS, Clippy PASS, 14 tests PASS, release benchmark PASS. Root Rust CI run #861 (run ID 49198705841) also passed full repository formatting, Clippy, and tests.
+- **Latest benchmark (runner-dependent):** 320-token fixture encode 28.33 MiB/s and decode 577.22 MiB/s; 775-token synthetic fixture priority encode 10.54 MiB/s versus rank-scan reference 4.69 MiB/s (2.25x per-call speedup); synthetic training 53.29 ms.
+- **Next:** inspect malformed-model invariants, improve BPE training complexity and memory behavior, and specify tokenizer vocabulary/context handshake before integration. No language-model capability is implied.

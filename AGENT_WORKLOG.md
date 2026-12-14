@@ -1822,3 +1822,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Optimizer implementation:** added transactional AdamW state/update with bias correction, decoupled weight decay, config validation, finite-value checks, and deterministic state tests.
 - **Verification:** pending dedicated CI for formatting, Clippy, and all 29 contract tests. These are isolated gradient/optimizer components, not yet connected to a full model training loop.
 - **Next integration batch:** create a per-layer forward cache and compose output-head → FFN → attention → embedding gradients; then add a small deterministic trainer and prove tiny-corpus overfit before larger benchmarks.
+
+
+### HEART-011 — attention/embedding/AdamW test formatting correction — 2026-12-15
+
+- **CI finding:** dedicated run `49404340133` stopped at rustfmt on the newly added test block; production source formatting passed. Clippy and contract tests were skipped.
+- **Correction:** applied the formatter's required line wrapping to attention fixtures, match arms, long assertions, embedding config literals, and the attention objective helper. No numerical values or assertions changed.
+- **Test count:** 28 total contract tests after this batch (23 previous + 5 new).

@@ -722,6 +722,11 @@ fn causal_attention_backward_matches_finite_differences() {
     assert!(future_removed.inputs[0]
         .iter()
         .all(|value| value.is_finite()));
+    // With no loss attached to the final query, its input cannot receive
+    // gradients as a future key/value from earlier causal queries.
+    assert!(future_removed.inputs[2]
+        .iter()
+        .all(|value| value.abs() < 1e-12));
 
     let original_normalized: Vec<Vec<f64>> = inputs
         .iter()
@@ -972,4 +977,55 @@ fn seeded_full_decoder_forward_matches_independent_numpy_oracle() {
     assert!((sum - 107.57818105101273).abs() < 1e-5);
     assert!((weighted_sum - 12151.238180120423).abs() < 1e-5);
     assert!((squared_sum - 3265.25148247833).abs() < 1e-5);
+}
+
+
+#[test]
+fn causal_attention_gradients_match_independent_numpy_oracle() {
+    use heart011_transformer::{
+        causal_attention_backward, AttentionConfig, AttentionParameters,
+    };
+
+    let inputs = vec![
+        vec![0.2, -0.4, 0.7, 1.1],
+        vec![-0.3, 0.9, 0.1, -0.8],
+        vec![1.0, 0.5, -0.6, 0.2],
+    ];
+    let wq = vec![0.2,-0.1,0.3,0.4,-0.5,0.6,0.1,-0.2,0.7,0.2,-0.3,0.5,0.4,-0.6,0.8,-0.1];
+    let wk = vec![-0.2,0.3,0.1,-0.4,0.6,0.2,-0.5,0.7,0.1,-0.3,0.8,0.2,-0.4,0.5,0.3,0.6];
+    let wv = vec![0.5,0.1,-0.2,0.3,-0.4,0.7,0.2,-0.1,0.6,-0.5,0.4,0.2,0.3,0.8,-0.6,0.1];
+    let wo = vec![0.1,0.2,-0.3,0.4,-0.5,0.6,0.7,-0.2,0.3,-0.4,0.5,0.1,-0.6,0.2,0.8,-0.1];
+    let upstream = vec![
+        vec![0.6,-0.2,0.4,0.1],
+        vec![-0.3,0.7,0.2,-0.5],
+        vec![0.8,0.1,-0.4,0.3],
+    ];
+    let gradients = causal_attention_backward(
+        &inputs,
+        AttentionParameters { wq: &wq, wk: &wk, wv: &wv, wo: &wo },
+        &upstream,
+        AttentionConfig { hidden_size: 4, heads: 2 },
+    ).unwrap();
+
+    let groups = [
+        (&gradients.inputs, 1.8, 2.0758068167230737, 0.279695975196659, -0.10300274841361773),
+        // The tiny non-zero sums in WK/WV are floating-point roundoff.
+    ];
+    for (values, expected_sum, expected_square_sum, expected_first, expected_last) in groups {
+        let flat: Vec<f64> = values.iter().flatten().copied().collect();
+        assert!((flat.iter().sum::<f64>() - expected_sum).abs() < 1e-5);
+        assert!((flat.iter().map(|value| value * value).sum::<f64>() - expected_square_sum).abs() < 1e-5);
+        assert!((flat[0] - expected_first).abs() < 1e-5);
+        assert!((flat[flat.len()-1] - expected_last).abs() < 1e-5);
+    }
+    for (values, expected_square_sum, expected_first, expected_last) in [
+        (&gradients.wq, 0.6711109427036073, -0.3636364142812758, 0.05265573146076495),
+        (&gradients.wk, 0.77532403138434, 0.3112870092877526, -0.010341791129861479),
+        (&gradients.wv, 4.947831421379449, 0.09635962909242408, -1.0765143897086222),
+        (&gradients.wo, 3.515824034863004, 0.7409618620059584, 0.1998598737697904),
+    ] {
+        assert!((values.iter().map(|value| value * value).sum::<f64>() - expected_square_sum).abs() < 1e-5);
+        assert!((values[0] - expected_first).abs() < 1e-5);
+        assert!((values[values.len()-1] - expected_last).abs() < 1e-5);
+    }
 }

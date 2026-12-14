@@ -155,7 +155,11 @@ fn priority_encoder_matches_the_rank_order_reference() {
             })
             .collect();
 
-        let mut ids: Vec<u32> = text.as_bytes().iter().map(|byte| u32::from(*byte)).collect();
+        let mut ids: Vec<u32> = text
+            .as_bytes()
+            .iter()
+            .map(|byte| u32::from(*byte))
+            .collect();
         for (rank, pair) in merges.into_iter().enumerate() {
             let merged_id = 256 + u32::try_from(rank).expect("bounded merge rank");
             let mut next = Vec::with_capacity(ids.len());

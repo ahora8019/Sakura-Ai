@@ -128,9 +128,9 @@ The checksum detects accidental corruption; it is not a signature and does not a
 
 ## Byte-fallback BPE artifact format
 
-The tokenizer can be serialized as a bounded JSON envelope with schema version 1. Its payload stores tokenizer identity/version, runtime limits, ordered merge pairs, and the vocabulary fingerprint; the envelope carries SHA-256 over the canonical serialized payload. Loading rejects malformed/unknown-schema data, checksum mismatch, unknown fields, oversized artifacts/vocabularies, invalid merge references, and merge expansions exceeding the configured output limit. The loaded tokenizer reconstructs its expansion table and binding, so token IDs and model compatibility remain stable across process restarts.
+The tokenizer identity is `sakura.byte-bpe` version `0.2.0`; its bounded JSON artifact uses schema version 2. The payload stores tokenizer identity/version, runtime limits, the explicit Unicode text policy, ordered merge pairs, and the vocabulary fingerprint. The envelope carries a SHA-256 checksum over the serialized payload. Loading rejects malformed or unknown-schema data, checksum mismatch, unknown fields, oversized artifacts/vocabularies, unsupported policy values, invalid merge references, and merge expansions exceeding the configured output limit. The loaded tokenizer reconstructs its expansion table and binding, preserving token IDs and model compatibility across process restarts.
 
-The checksum detects accidental corruption; it is not a signature and does not authenticate the artifact's publisher. Artifacts must still come from a trusted source. The format is currently a prototype and should be treated as versioned data, not a finalized cross-language interchange standard.
+The checksum detects accidental corruption; it is not a signature and does not authenticate the artifact's publisher. Artifacts must still come from a trusted source. The format remains a prototype versioned data format, not a finalized cross-language interchange standard.
 
 
 ## Tokenizer evaluation protocol

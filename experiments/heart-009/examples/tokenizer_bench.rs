@@ -75,5 +75,71 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("encode_mib_per_second={encode_mib_s:.3}");
     println!("decode_mib_per_second={decode_mib_s:.3}");
 
+    let alphabet = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    let mut state = 0x9e37_79b9_u64;
+    let mut synthetic = String::with_capacity(8_192);
+    for _ in 0..8_192 {
+        state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        let index = usize::try_from(state % alphabet.len() as u64)?;
+        synthetic.push(char::from(alphabet[index]));
+    }
+
+    let large_train_started = Instant::now();
+    let large_tokenizer = BpeTokenizer::train(
+        &[synthetic.as_str()],
+        BpeConfig {
+            max_vocab_size: 2_048,
+            min_pair_frequency: 2,
+        },
+    )?;
+    let large_train_elapsed = large_train_started.elapsed();
+    let large_workload = synthetic.repeat(4);
+    let large_input_bytes = large_workload.len();
+    const LARGE_ITERATIONS: usize = 16;
+
+    let large_encode_started = Instant::now();
+    let mut large_ids = Vec::new();
+    for _ in 0..LARGE_ITERATIONS {
+        large_ids = large_tokenizer.encode(black_box(&large_workload))?;
+        black_box(&large_ids);
+    }
+    let large_encode_elapsed = large_encode_started.elapsed();
+
+    let large_decode_started = Instant::now();
+    let mut large_text = String::new();
+    for _ in 0..LARGE_ITERATIONS {
+        large_text = large_tokenizer.decode(black_box(&large_ids))?;
+        black_box(&large_text);
+    }
+    let large_decode_elapsed = large_decode_started.elapsed();
+    if large_text != large_workload {
+        return Err("large benchmark round-trip mismatch".into());
+    }
+
+    let large_total_bytes = large_input_bytes.saturating_mul(LARGE_ITERATIONS);
+    let large_encode_mib_s =
+        large_total_bytes as f64 / large_encode_elapsed.as_secs_f64() / (1024.0 * 1024.0);
+    let large_decode_mib_s =
+        large_total_bytes as f64 / large_decode_elapsed.as_secs_f64() / (1024.0 * 1024.0);
+
+    println!("large_vocab_size={}", large_tokenizer.vocab_size());
+    println!("large_input_bytes_per_iteration={large_input_bytes}");
+    println!("large_encoded_tokens_per_iteration={}", large_ids.len());
+    println!("large_iterations={LARGE_ITERATIONS}");
+    println!(
+        "large_train_ms={:.3}",
+        large_train_elapsed.as_secs_f64() * 1_000.0
+    );
+    println!(
+        "large_encode_ms_total={:.3}",
+        large_encode_elapsed.as_secs_f64() * 1_000.0
+    );
+    println!(
+        "large_decode_ms_total={:.3}",
+        large_decode_elapsed.as_secs_f64() * 1_000.0
+    );
+    println!("large_encode_mib_per_second={large_encode_mib_s:.3}");
+    println!("large_decode_mib_per_second={large_decode_mib_s:.3}");
+
     Ok(())
 }

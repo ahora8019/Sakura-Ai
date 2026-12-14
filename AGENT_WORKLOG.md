@@ -1692,3 +1692,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run #47 (run ID `49400935594`) passed through toolchain setup but rustfmt still found one extra blank line before the new output-head test. Clippy and compilation/tests remained skipped.
 - **Correction:** removed the single extra blank line only. Test logic is unchanged.
 - **Next:** obtain a run that reaches Clippy and contract tests; the missing output-head API is still expected until implementation.
+
+
+### HEART-011 — composed output-head backpropagation — 2026-12-15
+
+- **RED evidence:** test-only commit `c45110c51da79705214e9878f5cbfcf5b91e1a2d` passed rustfmt and failed Clippy compilation exactly because `output_head_backward` did not exist. This confirms the new tests exposed the missing API.
+- **Implementation:** added `OutputHeadGradients` and `output_head_backward`, composing final non-affine LayerNorm input gradients with row-major vocabulary projection gradients. Weight and bias gradients are accumulated across all sequence positions; hidden-state gradients are returned per position.
+- **Validation:** the new contract compares every hidden-state coordinate, every output weight, and every bias coordinate against central finite differences across a two-position sequence. Invalid empty input, shape, zero output width, and non-finite hidden values are rejected.
+- **Verification:** pending dedicated HEART-011 CI for rustfmt, Clippy, and all 21 release contract tests. No training or full-model backpropagation is claimed.
+- **Boundary:** this output head is a standalone composition; it is not yet wired into `DecoderModel::forward` caches or parameter updates.

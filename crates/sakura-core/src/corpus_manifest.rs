@@ -289,8 +289,8 @@ impl CorpusManifest {
 
         for (split_index, partition) in partitions.iter().enumerate() {
             let path = checked_partition_path(&root, &partition.path)?;
-            let file = std::fs::File::open(path)
-                .map_err(|_| CorpusManifestError::PartitionFileMissing)?;
+            let file =
+                std::fs::File::open(path).map_err(|_| CorpusManifestError::PartitionFileMissing)?;
             let mut reader = std::io::BufReader::new(file);
             let mut line = Vec::new();
             let mut split_records = 0_u64;
@@ -332,8 +332,7 @@ impl CorpusManifest {
                 if !content_hashes.insert(digest) {
                     return Err(CorpusManifestError::DuplicateContent);
                 }
-                let group_digest: [u8; 32] =
-                    Sha256::digest(record.group_id.as_bytes()).into();
+                let group_digest: [u8; 32] = Sha256::digest(record.group_id.as_bytes()).into();
                 if let Some(previous_split) = group_splits.get(&group_digest) {
                     if *previous_split != split_index {
                         return Err(CorpusManifestError::GroupLeakage);

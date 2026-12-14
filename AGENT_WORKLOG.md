@@ -1935,3 +1935,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Transactional update:** computes gradients first, applies updates to cloned model/optimizer state, and commits both only if every parameter group update succeeds.
 - **Trainer API:** `new(model, AdamConfig)`, `loss(model, tokens)`, `train_step(model, tokens)`, and `step()`.
 - **Verification:** pending dedicated CI for formatting, Clippy, invalid-input state preservation, and deterministic tiny-corpus loss reduction. No training capability is claimed until this gate passes.
+
+
+### HEART-011 — consolidate concurrent trainer implementations — 2026-12-15
+
+- **Code review finding:** a parallel implementation added a second `DecoderForwardCache` and a second `DecoderTrainer` using flattened parameter vectors, while the active implementation already had an optional cache and per-parameter-group AdamW states. Keeping both created duplicate type/function definitions.
+- **Correction:** removed the duplicate flattened-vector cache/trainer block and retained one implementation: the shared `DecoderModel::forward_internal` cache plus per-parameter-group AdamW trainer with cloned-state transactional commit. The public trainer API remains compatible with the new contract tests.
+- **Next:** format, Clippy, and run all 30 HEART-011 contract tests; the tiny-corpus loss-reduction test is the critical acceptance gate.

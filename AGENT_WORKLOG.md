@@ -1400,3 +1400,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Scope:** tokenizer is now green in its isolated crate. It is not yet integrated with a language model, and does not imply natural-language understanding. HEART-008 remains NOT ACCEPTED / NOT PROMOTED; final-test untouched.
 - **Root CI:** Rust CI run #835 (run ID 49197520563), commit a7e619057eae51b4c539527fa0354627460b6c2f — rustfmt PASS, Clippy PASS, full root test suite PASS. This validates the repository state containing the tokenizer changes and adjacent formatting corrections.
 - **Next:** inspect root Rust CI; then strengthen loader validation and benchmark tokenizer training/encode/decode costs on representative Persian/English corpora before connecting it to the model backend.
+
+
+### HEART-009 — release microbenchmark harness — 2026-12-14
+
+- **Status:** Benchmark harness added; CI execution pending.
+- **File added:** experiments/heart-009/examples/tokenizer_bench.rs.
+- **Workflow updated:** .github/workflows/heart-009-tokenizer.yml now runs the microbenchmark in release mode after formatting, Clippy, and tests.
+- **Workload:** fixed Persian/English mixed-script fixture with ZWNJ, punctuation, Arabic/Persian letter variants, and emoji; reports vocabulary size, input bytes, encoded token count, training time, aggregate encode/decode time, and MiB/s. It checks exact round-trip before reporting.
+- **Methodology:** diagnostic only; no timing threshold or natural-language quality claim. Results depend on GitHub runner hardware and are not mobile-device performance estimates.
+- **Next:** inspect CI benchmark output, then add explicit corpus/input size limits and a benchmark on larger synthetic text to identify training complexity before model integration.

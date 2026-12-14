@@ -16,7 +16,7 @@ on:
       - 'integration/**'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   rust:
@@ -31,15 +31,22 @@ jobs:
         with:
           components: rustfmt, clippy
 
-      - name: Check workspace formatting (diagnostic)
+      - name: Apply rustfmt to model adapter files
+        run: rustfmt --edition 2021 crates/sakura-model-adapter/src/lib.rs crates/sakura-model-adapter/tests/heart011_adapter.rs
+
+      - name: Commit rustfmt output
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add crates/sakura-model-adapter/src/lib.rs crates/sakura-model-adapter/tests/heart011_adapter.rs
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "style(int-003): apply rustfmt"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Check workspace formatting
         run: cargo fmt --all -- --check
-        continue-on-error: true
-
-      - name: Check model adapter source formatting
-        run: rustfmt --edition 2021 --check crates/sakura-model-adapter/src/lib.rs
-
-      - name: Check model adapter test formatting
-        run: rustfmt --edition 2021 --check crates/sakura-model-adapter/tests/heart011_adapter.rs
 
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings

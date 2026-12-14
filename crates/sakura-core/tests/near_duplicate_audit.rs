@@ -12,7 +12,7 @@ fn record(id: &str, text: &str) -> NearDuplicateRecord {
 
 fn config() -> NearDuplicateConfig {
     NearDuplicateConfig {
-        max_record_bytes: 16_384,
+        max_record_bytes: 8192,
         max_shingles_per_record: 4096,
         max_candidate_pairs: 128,
         max_index_entries: 4096,
@@ -20,7 +20,7 @@ fn config() -> NearDuplicateConfig {
 }
 
 fn long_seed() -> String {
-    (0..80)
+    (0..40)
         .map(|index| {
             format!(
                 "Sakura module {index} handles reliable local intelligence with Rust component {index} and deterministic review."
@@ -147,7 +147,7 @@ fn rejects_duplicate_ids_empty_records_and_resource_limit_overflow() {
         NearDuplicateError::InvalidRecord
     );
     assert_eq!(
-        detect_near_duplicates(&[record("large", &"x".repeat(20_000))], &config()).unwrap_err(),
+        detect_near_duplicates(&[record("large", &"x".repeat(10_000))], &config()).unwrap_err(),
         NearDuplicateError::RecordTooLarge
     );
 
@@ -162,8 +162,6 @@ fn rejects_duplicate_ids_empty_records_and_resource_limit_overflow() {
 #[test]
 fn candidate_and_index_limits_fail_closed() {
     let first = long_seed();
-    let second = first.replacen("reliable", "robust", 1);
-    let third = first.replacen("deterministic", "repeatable", 1);
     let mut tiny_candidates = config();
     tiny_candidates.max_candidate_pairs = 1;
     assert_eq!(
@@ -186,7 +184,7 @@ fn candidate_and_index_limits_fail_closed() {
 #[test]
 fn rejects_invalid_review_targets_and_keeps_distinct_outcome_explicit() {
     let text = long_seed();
-    let edited = text.replace("reliable", "robust");
+    let edited = text.replacen("reliable", "robust", 1);
     let mut report = detect_near_duplicates(
         &[record("a", &text), record("b", &edited)],
         &config(),

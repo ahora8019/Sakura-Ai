@@ -236,3 +236,80 @@ fn layer_norm_backward_rejects_invalid_shapes_and_values() {
         Err(ModelError::InvalidLogits)
     );
 }
+
+
+#[test]
+fn output_projection_backward_matches_finite_differences() {
+    use heart011_transformer::linear_projection_backward;
+
+    let input = vec![-0.4, 0.8, 1.3];
+    let weights = vec![0.2, -0.5, 0.7, 0.1, -0.3, 0.9];
+    let upstream = vec![0.6, -1.1];
+    let (input_gradient, weight_gradient, bias_gradient) =
+        linear_projection_backward(&input, &weights, &upstream, 2).unwrap();
+    let epsilon = 1e-5;
+
+    for index in 0..input.len() {
+        let mut plus = input.clone();
+        plus[index] += epsilon;
+        let mut minus = input.clone();
+        minus[index] -= epsilon;
+        let loss_plus = projection_objective(&plus, &weights, &upstream, 2);
+        let loss_minus = projection_objective(&minus, &weights, &upstream, 2);
+        let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+        assert!((input_gradient[index] - numerical).abs() < 1e-8);
+    }
+
+    for index in 0..weights.len() {
+        let mut plus = weights.clone();
+        plus[index] += epsilon;
+        let mut minus = weights.clone();
+        minus[index] -= epsilon;
+        let loss_plus = projection_objective(&input, &plus, &upstream, 2);
+        let loss_minus = projection_objective(&input, &minus, &upstream, 2);
+        let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+        assert!((weight_gradient[index] - numerical).abs() < 1e-8);
+    }
+
+    assert_eq!(bias_gradient, upstream);
+}
+
+#[test]
+fn output_projection_backward_rejects_invalid_shapes_and_values() {
+    use heart011_transformer::linear_projection_backward;
+
+    assert_eq!(
+        linear_projection_backward(&[], &[1.0], &[1.0], 1),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(
+        linear_projection_backward(&[1.0, 2.0], &[1.0], &[1.0], 1),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        linear_projection_backward(&[1.0], &[1.0], &[1.0], 0),
+        Err(ModelError::InvalidConfiguration)
+    );
+    assert_eq!(
+        linear_projection_backward(&[f64::NAN], &[1.0], &[1.0], 1),
+        Err(ModelError::InvalidLogits)
+    );
+}
+
+fn projection_objective(
+    input: &[f64],
+    weights: &[f64],
+    upstream: &[f64],
+    output_size: usize,
+) -> f64 {
+    let output: Vec<f64> = (0..output_size)
+        .map(|column| {
+            input
+                .iter()
+                .enumerate()
+                .map(|(row, value)| value * weights[row * output_size + column])
+                .sum()
+        })
+        .collect();
+    output.iter().zip(upstream).map(|(value, grad)| value * grad).sum()
+}

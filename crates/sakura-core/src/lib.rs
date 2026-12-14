@@ -13,6 +13,7 @@ pub mod provenance_registry;
 pub mod scheduler;
 pub mod task;
 pub mod tokenizer;
+pub mod tokenizer_eval;
 
 pub use byte_bpe::{
     ByteBpeConfig, ByteBpeTextPolicy, ByteBpeTokenizer, PreTokenization, SpecialTokenPolicy,
@@ -41,6 +42,10 @@ pub use process_worker::ProcessWorker;
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};
 pub use scheduler::{Scheduler, SchedulerError};
 pub use task::{TaskError, TaskEvent, TaskRecord, TaskStatus};
+pub use tokenizer_eval::{
+    TokenizerEvaluationError, TokenizerEvaluationMetrics, TokenizerEvaluationReport,
+    TokenizerEvaluationSample,
+};
 pub use tokenizer::{
     ModelTokenContract, TokenizerBackend, TokenizerBinding, TokenizerDescriptor, TokenizerError,
     TokenizerRunner,

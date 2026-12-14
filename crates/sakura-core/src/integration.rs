@@ -113,7 +113,10 @@ impl<T> RequestEnvelope<T> {
             || self.session_id.len() > 128
             || self.trace_id.len() > 128
             || self.capability_id.len() > 128
-            || self.parent_request_id.as_ref().is_some_and(|id| id.trim().is_empty() || id.len() > 128)
+            || self
+                .parent_request_id
+                .as_ref()
+                .is_some_and(|id| id.trim().is_empty() || id.len() > 128)
         {
             return Err(BoundaryError::new(
                 BoundaryErrorCode::InvalidInput,
@@ -203,11 +206,7 @@ pub struct BoundaryError {
 
 impl BoundaryError {
     #[must_use]
-    pub fn new(
-        code: BoundaryErrorCode,
-        diagnostic: impl Into<String>,
-        retryable: bool,
-    ) -> Self {
+    pub fn new(code: BoundaryErrorCode, diagnostic: impl Into<String>, retryable: bool) -> Self {
         let mut diagnostic = diagnostic.into();
         if diagnostic.len() > 256 {
             let mut boundary = 256;

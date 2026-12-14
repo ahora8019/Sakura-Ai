@@ -310,9 +310,7 @@ impl AgentError {
             Self::EmptyTaskId => "agent.empty_task_id",
             Self::DuplicateTaskId { .. } => "agent.duplicate_task_id",
             Self::ZeroStepBudget { .. } => "agent.zero_step_budget",
-            Self::Scheduler(SchedulerError::BatchQueueFull { .. }) => {
-                "agent.scheduler_queue_full"
-            }
+            Self::Scheduler(SchedulerError::BatchQueueFull { .. }) => "agent.scheduler_queue_full",
             Self::Scheduler(_) => "agent.scheduler_rejected_plan",
         }
     }

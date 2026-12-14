@@ -254,9 +254,28 @@ impl WorkerExecutor {
         let available_slots = scheduler.available_slots();
         let mut approved_for_dispatch = 0;
 
-        // Policy is a preflight gate: queued tasks are evaluated before the
-        // scheduler can lease them or transition them to Running.
-        for task_id in scheduler.queued_task_ids() {
+        // Dependency failures are terminalized before policy evaluation; a
+        // blocked step must never reach a worker or consume a dispatch slot.
+        for task_id in scheduler.fail_blocked_dependencies() {
+            let failure = WorkerFailure::new(
+                "executor.dependency_failed",
+                "a prerequisite task failed or was cancelled",
+            );
+            let result = match self.emit(
+                sink,
+                &task_id,
+                RuntimeEventKind::TaskFailed,
+                failure.message(),
+            ) {
+                Ok(()) => Err(failure),
+                Err(sink_failure) => Err(sink_failure),
+            };
+            results.push(WorkerExecution { task_id, result });
+        }
+
+        // Policy is a preflight gate: only dependency-ready queued tasks are
+        // evaluated before the scheduler can lease them or transition them to Running.
+        for task_id in scheduler.ready_queued_task_ids() {
             if approved_for_dispatch >= available_slots {
                 break;
             }

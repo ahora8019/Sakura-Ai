@@ -533,19 +533,10 @@ pub struct CorpusAuditReport {
 }
 
 /// Limits for the combined exact-content and near-duplicate corpus audit.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CorpusNearDuplicateAuditOptions {
     pub content: CorpusAuditOptions,
     pub detector: NearDuplicateConfig,
-}
-
-impl Default for CorpusNearDuplicateAuditOptions {
-    fn default() -> Self {
-        Self {
-            content: CorpusAuditOptions::default(),
-            detector: NearDuplicateConfig::default(),
-        }
-    }
 }
 
 /// Combined content-integrity and human-reviewed near-duplicate result.

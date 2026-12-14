@@ -22,9 +22,10 @@ pub use byte_bpe::{
 };
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use corpus_manifest::{
-    CorpusApproval, CorpusDeduplication, CorpusManifest, CorpusManifestError, CorpusPartition,
-    CorpusPartitions, CorpusPipeline, CorpusSource, CorpusSplit, LanguageDistribution,
-    PrivacyScreening, CORPUS_MANIFEST_SCHEMA_VERSION,
+    CorpusApproval, CorpusAuditOptions, CorpusAuditReport, CorpusDeduplication, CorpusManifest,
+    CorpusManifestError, CorpusPartition, CorpusPartitions, CorpusPipeline, CorpusSource,
+    CorpusSplit, CorpusTextRecord, LanguageDistribution, PrivacyScreening,
+    CORPUS_MANIFEST_SCHEMA_VERSION,
 };
 pub use dataset::{
     training_payload_sha256, DatasetArtifact, DatasetBuilder, DatasetConfig, DatasetError,

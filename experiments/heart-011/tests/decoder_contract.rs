@@ -295,7 +295,6 @@ fn output_projection_backward_rejects_invalid_shapes_and_values() {
 }
 
 
-
 #[test]
 fn output_head_backward_matches_finite_differences() {
     use heart011_transformer::output_head_backward;
@@ -376,7 +375,13 @@ fn output_head_objective(
     upstream: &[Vec<f64>],
     output_size: usize,
 ) -> f64 {
-    output_head_objective_with_bias(hidden, weights, upstream, &vec![0.0; output_size], output_size)
+    output_head_objective_with_bias(
+        hidden,
+        weights,
+        upstream,
+        &vec![0.0; output_size],
+        output_size,
+    )
 }
 
 fn output_head_objective_with_bias(
@@ -386,15 +391,24 @@ fn output_head_objective_with_bias(
     bias: &[f64],
     output_size: usize,
 ) -> f64 {
-    hidden.iter().zip(upstream).map(|(row, grad)| {
-        let normalized = heart011_transformer::layer_norm(row);
-        (0..output_size).map(|column| {
-            let value: f64 = normalized.iter().enumerate()
-                .map(|(index, item)| item * weights[index * output_size + column])
-                .sum::<f64>() + bias[column];
-            value * grad[column]
-        }).sum::<f64>()
-    }).sum()
+    hidden
+        .iter()
+        .zip(upstream)
+        .map(|(row, grad)| {
+            let normalized = heart011_transformer::layer_norm(row);
+            (0..output_size)
+                .map(|column| {
+                    let value: f64 = normalized
+                        .iter()
+                        .enumerate()
+                        .map(|(index, item)| item * weights[index * output_size + column])
+                        .sum::<f64>()
+                        + bias[column];
+                    value * grad[column]
+                })
+                .sum::<f64>()
+        })
+        .sum()
 }
 
 fn projection_objective(

@@ -119,7 +119,9 @@ fn options() -> CorpusNearDuplicateAuditOptions {
         },
         detector: NearDuplicateConfig {
             max_record_bytes: 4096,
+            max_total_input_bytes: 32_768,
             max_shingles_per_record: 4096,
+            max_total_shingles: 16_384,
             max_candidate_pairs: 128,
             max_index_entries: 1600,
         },

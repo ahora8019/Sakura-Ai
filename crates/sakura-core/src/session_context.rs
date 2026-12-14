@@ -151,7 +151,7 @@ impl SessionContext {
         let sequence = self.next_sequence;
 
         while self.turns.len() >= self.max_turns
-            || self.total_content_bytes + content_bytes > self.max_total_content_bytes
+            || self.total_content_bytes > self.max_total_content_bytes - content_bytes
         {
             if self.turns.is_empty() {
                 return Err(SessionContextError::TurnTooLarge {
@@ -205,7 +205,9 @@ impl SessionContext {
         for turn in self.turns.iter().rev() {
             let token_ids = match tokenizer.encode(&turn.content) {
                 Ok(token_ids) => token_ids,
-                Err(TokenizerError::ContextTooLong { .. }) if !selected.is_empty() => break,
+                Err(
+                    TokenizerError::ContextTooLong { .. } | TokenizerError::InputTooLarge { .. },
+                ) if !selected.is_empty() => break,
                 Err(error) => return Err(SessionContextError::Tokenizer(error)),
             };
 

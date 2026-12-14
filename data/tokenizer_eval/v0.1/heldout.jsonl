@@ -1,0 +1,8 @@
+{"id":"fa-eval-001","language":"fa","text":"پروژهٔ ساکورا هنوز در مرحلهٔ پژوهش است."}
+{"id":"fa-eval-002","language":"fa","text":"واژه‌های تازه و نویسه‌های ناشناخته"}
+{"id":"fa-eval-003","language":"fa","text":"می‌روم، نمی‌روم؛ تفاوت نیم‌فاصله حفظ شود."}
+{"id":"en-eval-001","language":"en","text":"A small language model needs careful evaluation."}
+{"id":"en-eval-002","language":"en","text":"Unseen words should still round-trip exactly."}
+{"id":"en-eval-003","language":"en","text":"Token counts are not a measure of understanding."}
+{"id":"mix-eval-001","language":"mixed","text":"Sakura AI 🌸 — فارسی و English"}
+{"id":"mix-eval-002","language":"mixed","text":"API v0.2.0 supports Unicode."}

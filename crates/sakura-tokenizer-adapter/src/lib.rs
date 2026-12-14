@@ -48,8 +48,8 @@ impl Heart009TokenizerAdapter {
         if max_input_bytes == 0 || max_context_tokens == 0 || max_decode_bytes == 0 {
             return Err(Heart009AdapterError::InvalidLimits);
         }
-        let tokenizer =
-            BpeTokenizer::from_bytes(&artifact).map_err(|_| Heart009AdapterError::InvalidArtifact)?;
+        let tokenizer = BpeTokenizer::from_bytes(&artifact)
+            .map_err(|_| Heart009AdapterError::InvalidArtifact)?;
         let vocabulary_size = u32::try_from(tokenizer.vocab_size())
             .map_err(|_| Heart009AdapterError::VocabularyTooLarge)?;
         let descriptor = TokenizerDescriptor {
@@ -120,7 +120,9 @@ impl TokenizerBackend for Heart009TokenizerAdapter {
     }
 
     fn encode(&self, text: &str) -> Result<Vec<u32>, String> {
-        self.tokenizer.encode(text).map_err(|error| error.to_string())
+        self.tokenizer
+            .encode(text)
+            .map_err(|error| error.to_string())
     }
 
     fn decode(&self, token_ids: &[u32]) -> Result<String, String> {

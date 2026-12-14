@@ -3,6 +3,7 @@ use sakura_core::tokenizer::{
     TokenizerRunner,
 };
 
+#[derive(Debug)]
 struct ByteTokenizer {
     artifact: Vec<u8>,
 }

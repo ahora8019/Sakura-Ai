@@ -1,6 +1,6 @@
 use sakura_core::{
-    sha256_hex, session_context::{SessionContext, SessionContextError, TurnRole},
-    TokenizerBackend, TokenizerDescriptor, TokenizerManifest, TokenizerRunner,
+    session_context::{SessionContext, SessionContextError, TurnRole},
+    sha256_hex, TokenizerBackend, TokenizerDescriptor, TokenizerManifest, TokenizerRunner,
 };
 
 #[derive(Debug)]
@@ -27,7 +27,11 @@ impl TokenizerBackend for ByteTokenizer {
     }
 
     fn encode(&self, text: &str) -> Result<Vec<u32>, String> {
-        Ok(text.as_bytes().iter().map(|byte| u32::from(*byte)).collect())
+        Ok(text
+            .as_bytes()
+            .iter()
+            .map(|byte| u32::from(*byte))
+            .collect())
     }
 
     fn decode(&self, ids: &[u32]) -> Result<String, String> {

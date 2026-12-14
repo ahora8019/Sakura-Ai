@@ -294,7 +294,6 @@ fn output_projection_backward_rejects_invalid_shapes_and_values() {
     );
 }
 
-
 #[test]
 fn output_head_backward_matches_finite_differences() {
     use heart011_transformer::output_head_backward;

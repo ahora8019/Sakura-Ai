@@ -102,9 +102,7 @@ fn verified_package_checkpoint_loads_identical_transformer_parameters() {
         Heart011ModelAdapter::from_verified_checkpoint_bytes(&checkpoint, &verified).unwrap();
     let mut tampered = checkpoint.clone();
     tampered[12] ^= 0x01;
-    assert!(
-        Heart011ModelAdapter::from_verified_checkpoint_bytes(&tampered, &verified).is_err()
-    );
+    assert!(Heart011ModelAdapter::from_verified_checkpoint_bytes(&tampered, &verified).is_err());
     let input = [b'S' as u32, b'a' as u32, b'k' as u32];
     assert_eq!(
         original.infer_next_logits(&input).unwrap(),

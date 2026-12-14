@@ -19,6 +19,7 @@ pub mod process_worker;
 pub mod provenance_registry;
 pub mod publication;
 pub mod scheduler;
+pub mod session_memory;
 pub mod task;
 pub mod tokenizer;
 
@@ -748,3 +749,8 @@ pub use model_package::{
 };
 
 pub use generation::{GenerationError, GenerationResult, GenerationRunner, GenerationStopReason};
+
+pub use session_memory::{
+    MemoryError, MemoryMutation, MemoryTurn, SessionMemory, SessionMemoryConfig,
+    SessionSnapshot, TurnRole,
+};

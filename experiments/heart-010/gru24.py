@@ -47,7 +47,7 @@ def make_rows():
     return rows
 
 class Gru24:
-    def __init__(self, seed=42, learning_rate=3e-3, weight_decay=1e-2):
+    def __init__(self, seed=42, learning_rate=3e-3, weight_decay=1e-3):
         self.lr, self.wd, self.steps = learning_rate, weight_decay, 0
         self.p = [0.0] * PARAMS
         self.m = [0.0] * PARAMS

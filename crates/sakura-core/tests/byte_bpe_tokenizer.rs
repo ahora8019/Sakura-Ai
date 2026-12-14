@@ -95,11 +95,9 @@ fn tokenizer_bounds_total_training_corpus_bytes() {
 
 #[test]
 fn vocabulary_artifact_round_trips_across_reload() {
-    let tokenizer = ByteBpeTokenizer::train(
-        &["سلام Sakura", "hello hello", "متن آزمایشی"],
-        &config(),
-    )
-    .expect("train tokenizer");
+    let tokenizer =
+        ByteBpeTokenizer::train(&["سلام Sakura", "hello hello", "متن آزمایشی"], &config())
+            .expect("train tokenizer");
     let artifact = tokenizer.to_artifact_bytes().expect("serialize artifact");
     let loaded = ByteBpeTokenizer::from_artifact_bytes(&artifact).expect("reload artifact");
 
@@ -107,7 +105,9 @@ fn vocabulary_artifact_round_trips_across_reload() {
     assert_eq!(loaded.merge_count(), tokenizer.merge_count());
     for input in ["سلام دنیا", "Sakura AI", "ქართული 🚀"] {
         assert_eq!(
-            loaded.decode(&loaded.encode(input).expect("encode")).expect("decode"),
+            loaded
+                .decode(&loaded.encode(input).expect("encode"))
+                .expect("decode"),
             input
         );
     }
@@ -117,7 +117,10 @@ fn vocabulary_artifact_round_trips_across_reload() {
 fn vocabulary_artifact_rejects_modified_payload() {
     let tokenizer = ByteBpeTokenizer::train(&["hello hello"], &config()).expect("train");
     let mut artifact = tokenizer.to_artifact_bytes().expect("serialize");
-    let position = artifact.iter().position(|byte| *byte == b'h').expect("payload byte");
+    let position = artifact
+        .iter()
+        .position(|byte| *byte == b'h')
+        .expect("payload byte");
     artifact[position] ^= 1;
     assert!(matches!(
         ByteBpeTokenizer::from_artifact_bytes(&artifact),

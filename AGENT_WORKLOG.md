@@ -1925,3 +1925,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** trainer implementation run `49406434145` stopped at rustfmt; no Clippy or contract tests ran. All reported diffs were formatting-only in the new cache/trainer code and two new test separators.
 - **Correction:** applied the stable formatter's wrapping and spacing; no algorithmic changes.
 - **Next gate:** Clippy plus the 30-test contract suite, especially tiny-corpus loss reduction.
+
+
+### HEART-011 — complete decoder trainer implementation — 2026-12-15
+
+- **Forward cache:** split the model forward path into a shared internal method with optional activation capture. Ordinary inference does not clone cache tensors; training captures embedding inputs, post-attention residual states, and final hidden states.
+- **Gradient composition:** `DecoderTrainer::train_step` now composes next-byte softmax gradients → output head → residual FFN → causal attention → token/position embedding scatter.
+- **Optimizer integration:** added model parameter-group AdamW states for token/position embeddings, Q/K/V/output attention projections, FFN weights/biases, and vocabulary projection weights/biases.
+- **Transactional update:** computes gradients first, applies updates to cloned model/optimizer state, and commits both only if every parameter group update succeeds.
+- **Trainer API:** `new(model, AdamConfig)`, `loss(model, tokens)`, `train_step(model, tokens)`, and `step()`.
+- **Verification:** pending dedicated CI for formatting, Clippy, invalid-input state preservation, and deterministic tiny-corpus loss reduction. No training capability is claimed until this gate passes.

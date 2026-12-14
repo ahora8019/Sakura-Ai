@@ -456,3 +456,6 @@ This file preserves concise, factual project continuity across agents and sessio
 - Compiler diagnostic: `LanguageDistribution` does not implement `Default`, so `HashMap::Entry::or_default()` was invalid at the content-derived language counter update.
 - Fix: initialize the map entry explicitly with `LanguageDistribution { records: 0, utf8_bytes: 0 }` using `or_insert`; this avoids adding an unnecessary public `Default` contract.
 - Existing integration coverage `accepts_disjoint_records_and_returns_content_derived_counts` asserts the initialized counters and accumulation behavior. CI must now verify the fix and full suite.
+
+### TOKENIZER-008 rustfmt adjustment after compile fix
+- CI run #1159 failed at formatting only; the compiler fix itself had the expected `or_insert(LanguageDistribution { ... })` structure but rustfmt wanted the chained expression compacted to its canonical layout. Applied the exact CI diff.

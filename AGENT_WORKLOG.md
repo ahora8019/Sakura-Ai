@@ -1388,3 +1388,15 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - The six-initialization × three-split (18-run) **30,000-update robustness study** completed in CI run #83 and failed one predeclared split/task gate: split 77 AlternatingChecksum8 = 33.93% (<35%). HEART-008 remains NOT ACCEPTED / NOT PROMOTED; final-test untouched.
 - The separate **45,000-update training-budget diagnostic** is only preregistered/implemented in this branch's worklog and remains pending a workflow run plus artifact inspection. Do not conflate the completed 18-run robustness study with the unverified extended-budget diagnostic.
+
+
+### HEART-009 — first green tokenizer CI and expanded contract coverage — 2026-12-14
+
+- **Branch:** experiments/heart-007-gru. No main edits, PR, merge, or promotion.
+- **Implementation:** dependency-free byte-level BPE, 256-byte fallback alphabet, deterministic merge ranking/tie-breaking, rank-ordered encoding, exact UTF-8 decode, versioned binary persistence, validated loader, and explicit token/vocabulary memory caps.
+- **Additional tests:** added explicit merge-rank behavior and empty-corpus / maximum-vocabulary rejection. The contract suite now has 10 integration tests.
+- **Verified CI:** dedicated HEART-009 Tokenizer CI run #11, run ID 49197520573, commit a7e619057eae51b4c539527fa0354627460b6c2f — rustfmt PASS, Clippy with -D warnings PASS, cargo test --all-targets PASS; 10 passed, 0 failed.
+- **CI fixes made:** corrected Rust formatting in tokenizer and the adjacent core API files; fixed a malformed line-break edit in model_backend_contract.rs; replaced chunks_exact(8) with as_chunks::<8>() to satisfy Clippy 1.100.
+- **Scope:** tokenizer is now green in its isolated crate. It is not yet integrated with a language model, and does not imply natural-language understanding. HEART-008 remains NOT ACCEPTED / NOT PROMOTED; final-test untouched.
+- **Root CI:** Rust CI for the same latest commit was still running when this entry was written; do not claim full repository CI green until it completes.
+- **Next:** inspect root Rust CI; then strengthen loader validation and benchmark tokenizer training/encode/decode costs on representative Persian/English corpora before connecting it to the model backend.

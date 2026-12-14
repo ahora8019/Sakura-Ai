@@ -146,42 +146,52 @@ fn vocabulary_artifact_rejects_unknown_schema_and_trailing_data() {
     ));
 }
 
-
 #[test]
 fn text_policy_is_explicit_and_preserves_original_unicode() {
-    let tokenizer = ByteBpeTokenizer::train(&["سلام دنیا", "hello world"], &config())
-        .expect("train tokenizer");
+    let tokenizer =
+        ByteBpeTokenizer::train(&["سلام دنیا", "hello world"], &config()).expect("train tokenizer");
     let policy = tokenizer.text_policy();
 
-    assert_eq!(policy.normalization, sakura_core::UnicodeNormalization::None);
-    assert_eq!(policy.pre_tokenization, sakura_core::PreTokenization::WholeInput);
-    assert_eq!(policy.special_tokens, sakura_core::SpecialTokenPolicy::Disabled);
+    assert_eq!(
+        policy.normalization,
+        sakura_core::UnicodeNormalization::None
+    );
+    assert_eq!(
+        policy.pre_tokenization,
+        sakura_core::PreTokenization::WholeInput
+    );
+    assert_eq!(
+        policy.special_tokens,
+        sakura_core::SpecialTokenPolicy::Disabled
+    );
 
     for input in [
-        "ي ك",       // Arabic Yeh/Kaf are not silently mapped to Persian forms.
-        "ی ک",       // Persian Yeh/Kaf remain distinct.
-        "می‌روم",    // ZWNJ is preserved.
-        "می روم",    // Space remains distinct from ZWNJ.
-        "سلامَ",     // Combining/Arabic diacritics are preserved.
+        "ي ك",         // Arabic Yeh/Kaf are not silently mapped to Persian forms.
+        "ی ک",         // Persian Yeh/Kaf remain distinct.
+        "می‌روم",       // ZWNJ is preserved.
+        "می روم",      // Space remains distinct from ZWNJ.
+        "سلامَ",        // Combining/Arabic diacritics are preserved.
         "Hello WORLD", // Case is preserved.
-        "ＡＢＣ",    // Compatibility characters are not folded.
+        "ＡＢＣ",      // Compatibility characters are not folded.
     ] {
         let encoded = tokenizer.encode(input).expect("encode exact input");
-        assert_eq!(tokenizer.decode(&encoded).expect("decode exact input"), input);
+        assert_eq!(
+            tokenizer.decode(&encoded).expect("decode exact input"),
+            input
+        );
     }
 }
 
 #[test]
 fn text_policy_is_bound_into_artifact_and_vocabulary_fingerprint() {
-    let tokenizer = ByteBpeTokenizer::train(&["سلام دنیا", "hello world"], &config())
-        .expect("train tokenizer");
+    let tokenizer =
+        ByteBpeTokenizer::train(&["سلام دنیا", "hello world"], &config()).expect("train tokenizer");
     let artifact = tokenizer.to_artifact_bytes().expect("serialize");
     let loaded = ByteBpeTokenizer::from_artifact_bytes(&artifact).expect("reload");
 
     assert_eq!(loaded.text_policy(), tokenizer.text_policy());
     assert_eq!(loaded.descriptor(), tokenizer.descriptor());
 }
-
 
 #[test]
 fn vocabulary_artifact_rejects_unsupported_text_policy() {

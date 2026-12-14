@@ -176,3 +176,67 @@ fn softmax_gradient_rejects_invalid_input() {
         Err(ModelError::TargetOutOfRange)
     );
 }
+
+
+#[test]
+fn layer_norm_backward_matches_finite_differences() {
+    use heart011_transformer::layer_norm_backward;
+
+    let input = vec![-1.2, 0.3, 2.1, 0.7, -0.4];
+    let upstream = vec![0.2, -0.7, 1.1, 0.4, -0.3];
+    let gradient = layer_norm_backward(&input, &upstream).unwrap();
+    let epsilon = 1e-5;
+
+    for index in 0..input.len() {
+        let mut plus = input.clone();
+        plus[index] += epsilon;
+        let mut minus = input.clone();
+        minus[index] -= epsilon;
+        let loss_plus: f64 = heart011_transformer::layer_norm(&plus)
+            .iter()
+            .zip(&upstream)
+            .map(|(value, grad)| value * grad)
+            .sum();
+        let loss_minus: f64 = heart011_transformer::layer_norm(&minus)
+            .iter()
+            .zip(&upstream)
+            .map(|(value, grad)| value * grad)
+            .sum();
+        let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+        assert!(
+            (gradient[index] - numerical).abs() < 1e-7,
+            "LayerNorm gradient mismatch at {index}: analytic={}, numerical={numerical}",
+            gradient[index]
+        );
+    }
+}
+
+#[test]
+fn layer_norm_backward_is_finite_for_constant_input() {
+    use heart011_transformer::layer_norm_backward;
+
+    let gradient = layer_norm_backward(&[4.0, 4.0, 4.0], &[1.0, -2.0, 1.0]).unwrap();
+    assert!(gradient.iter().all(|value| value.is_finite()));
+}
+
+#[test]
+fn layer_norm_backward_rejects_invalid_shapes_and_values() {
+    use heart011_transformer::layer_norm_backward;
+
+    assert_eq!(
+        layer_norm_backward(&[], &[]),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(
+        layer_norm_backward(&[1.0, 2.0], &[1.0]),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        layer_norm_backward(&[1.0, f64::NAN], &[1.0, 0.0]),
+        Err(ModelError::InvalidLogits)
+    );
+    assert_eq!(
+        layer_norm_backward(&[1.0, 2.0], &[1.0, f64::INFINITY]),
+        Err(ModelError::InvalidLogits)
+    );
+}

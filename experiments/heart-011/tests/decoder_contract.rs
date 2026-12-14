@@ -659,7 +659,11 @@ fn causal_attention_backward_matches_finite_differences() {
             let numerical = (attention_objective(&plus, &wq, &wk, &wv, &wo, &upstream, config)
                 - attention_objective(&minus, &wq, &wk, &wv, &wo, &upstream, config))
                 / (2.0 * epsilon);
-            assert!((gradients.inputs[row][column] - numerical).abs() < 3e-6);
+            assert!(
+                (gradients.inputs[row][column] - numerical).abs() < 3e-6,
+                "input gradient mismatch at ({row}, {column}): analytic={}, numerical={numerical}",
+                gradients.inputs[row][column]
+            );
         }
     }
 

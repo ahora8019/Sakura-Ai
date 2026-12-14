@@ -1829,3 +1829,9 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI finding:** dedicated run `49404340133` stopped at rustfmt on the newly added test block; production source formatting passed. Clippy and contract tests were skipped.
 - **Correction:** applied the formatter's required line wrapping to attention fixtures, match arms, long assertions, embedding config literals, and the attention objective helper. No numerical values or assertions changed.
 - **Test count:** 28 total contract tests after this batch (23 previous + 5 new).
+
+
+### HEART-011 — final attention test separator correction — 2026-12-15
+
+- **CI finding:** dedicated run `49404679550` found only one remaining rustfmt issue: an extra blank line before the first attention test. Production source and all other test formatting passed.
+- **Correction:** removed the single extra blank line; no logic or assertions changed.

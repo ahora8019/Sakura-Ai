@@ -29,6 +29,9 @@ jobs:
       - name: Check formatting
         run: cargo fmt --manifest-path experiments/heart-008/Cargo.toml --all -- --check
 
+      - name: Run Clippy
+        run: cargo clippy --manifest-path experiments/heart-008/Cargo.toml --all-targets -- -D warnings
+
       - name: Run tests and compile all targets
         run: cargo test --manifest-path experiments/heart-008/Cargo.toml --all-targets
 

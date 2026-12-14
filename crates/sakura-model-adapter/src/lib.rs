@@ -3,10 +3,10 @@
 //! This adapter exposes the final sequence position as next-token logits. It
 //! does not add training, sampling, text generation, or language capability.
 
-use heart011_transformer::BYTE_VOCAB_SIZE;
 use heart011_transformer::DecoderConfig;
 use heart011_transformer::DecoderModel;
 use heart011_transformer::ModelError as Heart011Error;
+use heart011_transformer::BYTE_VOCAB_SIZE;
 use sakura_core::ModelBackend;
 use sakura_core::ModelDescriptor;
 use sakura_core::ModelError;
@@ -64,9 +64,7 @@ impl ModelBackend for Heart011ModelAdapter {
         last_position
             .iter()
             .map(|&value| {
-                if !value.is_finite()
-                    || value > f64::from(f32::MAX)
-                    || value < -f64::from(f32::MAX)
+                if !value.is_finite() || value > f64::from(f32::MAX) || value < -f64::from(f32::MAX)
                 {
                     return Err(ModelError::InvalidLogits);
                 }

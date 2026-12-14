@@ -75,3 +75,10 @@ Policy decisions should return structured outcomes such as `allow`, `allow_with_
 The core now provides a deterministic `CapabilityPolicy` implementation of the `PolicyEvaluator` contract. It uses exact, case-sensitive capability identifiers in three disjoint lists: allowed, confirmation-required, and denied. Unknown capabilities are denied by default; duplicate or overlapping rules are rejected at configuration time. There are no wildcard or prefix matches.
 
 This is an initial capability-level gate, not a complete policy engine. It does not inspect request content, infer legal status, establish identity or consent, evaluate file-path scopes, or replace each Tool's permission checks. Those controls require richer request context and specialized evaluators. A host must choose and supply the active policy explicitly; the runtime does not silently default to allow.
+
+
+### Runtime enforcement order
+
+The synchronous WorkerExecutor now evaluates policy while tasks are still queued, before Scheduler dispatch or execution-slot leasing. It scans the FIFO queue only until the currently available concurrency slots have been filled by approved requests. Denied, malformed, unsupported-constrained, missing-request, and confirmation-required tasks are removed from the queue while still unleased; confirmation-required tasks enter `AwaitingConfirmation` directly from `Queued`. The executor then leases only the FIFO prefix that passed policy and worker-capability preflight. The sequenced `PolicyEvaluated` event must persist before dispatch; if persistence fails, that queued task fails closed and its worker is never invoked.
+
+This ordering prevents denied or confirmation-required tasks from transiently entering `Running`, avoids consuming active capacity for policy outcomes, and preserves FIFO behavior among executable tasks. It remains a synchronous, in-process gate: host selection of the active policy is still trusted, and richer request-content, identity/consent, filesystem-scope, and tool-specific authorization checks remain future work.

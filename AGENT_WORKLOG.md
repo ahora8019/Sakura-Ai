@@ -1433,3 +1433,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verified CI:** HEART-009 run #35 (run ID 49198705836), commit 9b07c2a82d5a10d24ef33dc2ed780b112a822aba — rustfmt PASS, Clippy PASS, 14 tests PASS, release benchmark PASS. Root Rust CI run #861 (run ID 49198705841) also passed full repository formatting, Clippy, and tests.
 - **Latest benchmark (runner-dependent):** 320-token fixture encode 28.33 MiB/s and decode 577.22 MiB/s; 775-token synthetic fixture priority encode 10.54 MiB/s versus rank-scan reference 4.69 MiB/s (2.25x per-call speedup); synthetic training 53.29 ms.
 - **Next:** inspect malformed-model invariants, improve BPE training complexity and memory behavior, and specify tokenizer vocabulary/context handshake before integration. No language-model capability is implied.
+
+
+### HEART-009 — final resource cap adjustment and documentation sync — 2026-12-14
+
+- **Resource adjustment:** tightened maximum encode input from 4 MiB to 1 MiB to bound the priority encoder's per-byte node and candidate-heap allocations. Training corpus remains capped at 1 MiB; decoded output remains capped at 4 MiB.
+- **Documentation:** experiments/heart-009/README.md now reflects the hybrid encoder, the actual resource caps, the 14-test acceptance suite, and the latest benchmark/CI evidence.
+- **Verification:** HEART-009 run #38 (run ID 49198889133) passed rustfmt, Clippy, 14 tests, and release benchmark. Root Rust CI run #865 (run ID 49198889075) passed formatting, Clippy, and full repository tests.
+- **No integration claim:** HEART-009 remains a tokenizer component only. No natural-language model training, model promotion, main-branch change, or HEART-008 acceptance occurred.

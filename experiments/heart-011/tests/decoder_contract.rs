@@ -483,10 +483,10 @@ fn feed_forward_backward_matches_finite_differences() {
                 _ => unreachable!(),
             }
             let loss_plus = feed_forward_objective(
-                &inputs, &plus_w1, &plus_b1, &plus_w2, &plus_b2, &upstream, 3, 2,
+                &inputs, &plus_w1, &plus_b1, &plus_w2, &plus_b2, &upstream,
             );
             let loss_minus = feed_forward_objective(
-                &inputs, &minus_w1, &minus_b1, &minus_w2, &minus_b2, &upstream, 3, 2,
+                &inputs, &minus_w1, &minus_b1, &minus_w2, &minus_b2, &upstream,
             );
             let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
             assert!(

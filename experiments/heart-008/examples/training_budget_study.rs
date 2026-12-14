@@ -13,6 +13,26 @@ const EVALUATE_EVERY: u64 = 500;
 const LEARNING_RATE: f64 = 3e-3;
 const WEIGHT_DECAY: f64 = 1e-2;
 
+#[derive(Clone, Copy, Default)]
+struct ScoreAggregate {
+    loss: f64,
+    accuracy: f64,
+    runs: usize,
+}
+
+impl ScoreAggregate {
+    fn add(&mut self, score: Score) {
+        self.loss += score.loss;
+        self.accuracy += score.accuracy;
+        self.runs += 1;
+    }
+
+    fn mean(self) -> (f64, f64) {
+        assert!(self.runs > 0, "aggregate must contain at least one run");
+        (self.loss / self.runs as f64, self.accuracy / self.runs as f64)
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Score {
     loss: f64,
@@ -151,6 +171,13 @@ fn train_one(
     )
 }
 
+fn initialization_seed_index(seed: u64) -> usize {
+    INIT_SEEDS
+        .iter()
+        .position(|&candidate| candidate == seed)
+        .expect("initialization seed belongs to the preregistered matrix")
+}
+
 fn main() {
     let started = Instant::now();
     println!(
@@ -160,8 +187,14 @@ fn main() {
     let partitions = generate_disjoint_partitions(&SPLIT_SEEDS)
         .expect("globally disjoint train/validation partitions");
     let mut run_count = 0usize;
+    let mut split_task_baseline = [[ScoreAggregate::default(); 3]; 3];
+    let mut split_task_extended = [[ScoreAggregate::default(); 3]; 3];
+    let mut init_task_baseline = [[ScoreAggregate::default(); 3]; 6];
+    let mut init_task_extended = [[ScoreAggregate::default(); 3]; 6];
 
-    for (split_seed, (partition, manifest)) in SPLIT_SEEDS.into_iter().zip(partitions) {
+    for (split_index, (split_seed, (partition, manifest))) in
+        SPLIT_SEEDS.into_iter().zip(partitions).enumerate()
+    {
         let batch_order_seed = split_seed ^ 0x8EBC_6AF0_9C88_C6E3;
         println!(
             "split={split_seed} train_count={} validation_count={} train_digest={:016x} validation_digest={:016x} final_test_accessed=false",
@@ -191,8 +224,20 @@ fn main() {
                 extended_score.accuracy - baseline_score.accuracy
             );
 
-            for (phase, model) in [("baseline_30k", &baseline), ("extended_45k", &extended)] {
-                for (task, task_score) in task_scores(model, &partition.validation) {
+            for (phase_index, (phase, model)) in
+                [("baseline_30k", &baseline), ("extended_45k", &extended)].into_iter().enumerate()
+            {
+                for (task_index, (task, task_score)) in
+                    task_scores(model, &partition.validation).into_iter().enumerate()
+                {
+                    let (split_aggregate, init_aggregate) = if phase_index == 0 {
+                        (&mut split_task_baseline, &mut init_task_baseline)
+                    } else {
+                        (&mut split_task_extended, &mut init_task_extended)
+                    };
+                    split_aggregate[split_index][task_index].add(task_score);
+                    init_aggregate[initialization_seed_index(initialization_seed)][task_index]
+                        .add(task_score);
                     println!(
                         "task phase={phase} split={split_seed} init={initialization_seed} task={task:?} validation_ce={:.6} validation_accuracy={:.4} final_test_accessed=false",
                         task_score.loss,
@@ -210,6 +255,28 @@ fn main() {
                 }
             }
             run_count += 1;
+        }
+    }
+
+    for (phase, split_aggregates, init_aggregates) in [
+        ("baseline_30k", &split_task_baseline, &init_task_baseline),
+        ("extended_45k", &split_task_extended, &init_task_extended),
+    ] {
+        for (split_index, split_seed) in SPLIT_SEEDS.into_iter().enumerate() {
+            for (task_index, task) in Task::ALL.into_iter().enumerate() {
+                let (loss, accuracy) = split_aggregates[split_index][task_index].mean();
+                println!(
+                    "split_task_summary phase={phase} split={split_seed} task={task:?} mean_validation_ce={loss:.6} mean_validation_accuracy={accuracy:.4} final_test_accessed=false"
+                );
+            }
+        }
+        for (init_index, initialization_seed) in INIT_SEEDS.into_iter().enumerate() {
+            for (task_index, task) in Task::ALL.into_iter().enumerate() {
+                let (loss, accuracy) = init_aggregates[init_index][task_index].mean();
+                println!(
+                    "init_task_summary phase={phase} init={initialization_seed} task={task:?} mean_validation_ce={loss:.6} mean_validation_accuracy={accuracy:.4} final_test_accessed=false"
+                );
+            }
         }
     }
 
@@ -238,6 +305,23 @@ mod tests {
         assert!(!is_better(0.999_995, 1.0));
         assert!(!is_better(f64::NAN, 1.0));
         assert!(!is_better(f64::INFINITY, 1.0));
+    }
+
+    #[test]
+    fn score_aggregate_reports_the_arithmetic_mean_over_runs() {
+        let mut aggregate = ScoreAggregate::default();
+        aggregate.add(Score { loss: 0.8, accuracy: 0.5 });
+        aggregate.add(Score { loss: 0.4, accuracy: 0.75 });
+        let (loss, accuracy) = aggregate.mean();
+        assert!((loss - 0.6).abs() < 1e-12);
+        assert!((accuracy - 0.625).abs() < 1e-12);
+    }
+
+    #[test]
+    fn initialization_seed_index_maps_every_preregistered_seed() {
+        for (index, seed) in INIT_SEEDS.into_iter().enumerate() {
+            assert_eq!(initialization_seed_index(seed), index);
+        }
     }
 
     #[test]

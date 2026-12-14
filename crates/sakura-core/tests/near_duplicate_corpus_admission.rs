@@ -163,10 +163,7 @@ fn fixture(group_a: &str, group_b: &str) -> (PathBuf, CorpusManifest) {
     (root, manifest)
 }
 
-fn reviewed_ledger(
-    manifest: &CorpusManifest,
-    outcome: ReviewOutcome,
-) -> NearDuplicateReviewLedger {
+fn reviewed_ledger(manifest: &CorpusManifest, outcome: ReviewOutcome) -> NearDuplicateReviewLedger {
     let mut ledger = NearDuplicateReviewLedger::new();
     ledger
         .bind_to_corpus_fingerprint(&manifest.near_duplicate_review_fingerprint())
@@ -340,7 +337,6 @@ fn rejects_review_ledger_when_partition_content_changes() {
     );
     fs::remove_dir_all(root).unwrap();
 }
-
 
 #[test]
 fn aggregate_text_limit_fails_closed_before_detector_allocation() {

@@ -1,6 +1,9 @@
-use sakura_core::tokenizer::{
+use sakura_core::{
+    model_backend::ModelDescriptor,
+    tokenizer::{
     sha256_hex, TokenizerBackend, TokenizerDescriptor, TokenizerError, TokenizerManifest,
     TokenizerRunner,
+    },
 };
 
 #[derive(Debug)]
@@ -118,5 +121,29 @@ fn sha256_helper_is_stable() {
     assert_eq!(
         sha256_hex(b"abc"),
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
+}
+
+
+#[test]
+fn tokenizer_contract_must_match_model_vocabulary_and_context() {
+    let tokenizer = runner();
+    let compatible = ModelDescriptor::new("heart011", "0.1.0", 256, 64);
+    assert_eq!(tokenizer.validate_model_compatibility(&compatible), Ok(()));
+
+    let wrong_vocab = ModelDescriptor::new("bpe-model", "0.1.0", 300, 64);
+    assert_eq!(
+        tokenizer
+            .validate_model_compatibility(&wrong_vocab)
+            .unwrap_err(),
+        TokenizerError::ModelIncompatible
+    );
+
+    let short_context = ModelDescriptor::new("short-context", "0.1.0", 256, 32);
+    assert_eq!(
+        tokenizer
+            .validate_model_compatibility(&short_context)
+            .unwrap_err(),
+        TokenizerError::ModelIncompatible
     );
 }

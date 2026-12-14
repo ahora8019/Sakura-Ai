@@ -270,10 +270,12 @@ impl CorpusManifest {
         if options.max_record_bytes == 0 || options.max_index_entries == 0 {
             return Err(CorpusManifestError::InvalidAuditOptions);
         }
+        self.validate()?;
         let root = root
             .as_ref()
             .canonicalize()
             .map_err(|_| CorpusManifestError::InvalidPartitionRoot)?;
+        self.verify_partition_files(&root)?;
         let partitions = [
             &self.partitions.train,
             &self.partitions.validation,

@@ -1313,3 +1313,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Documentation:** Architecture `e2a2f023901df3536f3d8164a125ee484c46d98b`, roadmap `ff78a15966df71b14e8642ee57f77fa2bf76a895`, README `a1f844b8966971005b2e0ba243732f6fb3363237`. Final verification run `49193298383` passed Format, Clippy, and all workspace tests on branch head `8c7d70a312209d2b6ec3d39acbf561ad763697b2`.
 - **Known limitations:** This milestone does not bind prior worker outputs into later inputs. Typed bounded output references, conditional branches, retry/idempotency and recovery semantics, durable plan persistence/replay, and parallel execution remain open. No model capability or mobile performance claim is implied.
 - **Learning boundaries:** L0 remains incomplete. HEART-008 remains not accepted/not promoted; its final-test partition remains untouched.
+
+### SAKURA-CORE-MODEL-001 — Backend-neutral inference boundary
+- **Status:** Implemented; CI verification pending/unavailable at the time of this log update.
+- **Branch:** `experiments/heart-007-gru`.
+- **Files added:** `crates/sakura-core/src/model_backend.rs`, `crates/sakura-core/tests/model_backend_contract.rs`.
+- **Files updated:** `crates/sakura-core/src/lib.rs`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`.
+- **Contract:** Added `ModelBackend`, `ModelDescriptor`, `ModelRunner`, `ModelOutput`, and stable `ModelError` identifiers. The runner validates backend metadata, non-empty token input, maximum context length, vocabulary bounds, output width, and finite logits; it returns raw logits plus deterministic argmax token ID.
+- **TDD:** The integration test file was committed first (RED expected because the public API did not exist), followed by the implementation and public exports.
+- **Boundary:** This is a token-ID-to-next-token-logits inference contract. Tokenizer, decoding/sampling, training, checkpoint management, device placement, and model-worker registration remain separate. Existing `HeartTrainer` is not adapted; HEART-008 remains unaccepted and is not promoted.
+- **CI:** Workflow configuration includes push on `experiments/heart-007-gru`, but no workflow run was returned for the implementation commit when queried. Do not mark the change CI-verified until a run is observed.
+- **Next:** Verify CI, then define the tokenizer/model vocabulary handshake and an explicit runtime adapter without coupling Core to any research architecture.

@@ -244,8 +244,7 @@ fn output_projection_backward_matches_finite_differences() {
     let input = vec![-0.4, 0.8, 1.3];
     let weights = vec![0.2, -0.5, 0.7, 0.1, -0.3, 0.9];
     let upstream = vec![0.6, -1.1];
-    let (input_gradient, weight_gradient, bias_gradient) =
-        linear_projection_backward(&input, &weights, &upstream, 2).unwrap();
+    let gradients = linear_projection_backward(&input, &weights, &upstream, 2).unwrap();
     let epsilon = 1e-5;
 
     for index in 0..input.len() {
@@ -256,7 +255,7 @@ fn output_projection_backward_matches_finite_differences() {
         let loss_plus = projection_objective(&plus, &weights, &upstream, 2);
         let loss_minus = projection_objective(&minus, &weights, &upstream, 2);
         let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
-        assert!((input_gradient[index] - numerical).abs() < 1e-8);
+        assert!((gradients.input[index] - numerical).abs() < 1e-8);
     }
 
     for index in 0..weights.len() {
@@ -267,10 +266,10 @@ fn output_projection_backward_matches_finite_differences() {
         let loss_plus = projection_objective(&input, &plus, &upstream, 2);
         let loss_minus = projection_objective(&input, &minus, &upstream, 2);
         let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
-        assert!((weight_gradient[index] - numerical).abs() < 1e-8);
+        assert!((gradients.weights[index] - numerical).abs() < 1e-8);
     }
 
-    assert_eq!(bias_gradient, upstream);
+    assert_eq!(gradients.bias, upstream);
 }
 
 #[test]

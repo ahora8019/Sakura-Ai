@@ -237,7 +237,6 @@ fn layer_norm_backward_rejects_invalid_shapes_and_values() {
     );
 }
 
-
 #[test]
 fn output_projection_backward_matches_finite_differences() {
     use heart011_transformer::linear_projection_backward;
@@ -311,5 +310,9 @@ fn projection_objective(
                 .sum()
         })
         .collect();
-    output.iter().zip(upstream).map(|(value, grad)| value * grad).sum()
+    output
+        .iter()
+        .zip(upstream)
+        .map(|(value, grad)| value * grad)
+        .sum()
 }

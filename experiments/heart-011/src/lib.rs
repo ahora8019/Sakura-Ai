@@ -442,17 +442,30 @@ impl DecoderModel {
     /// Serialize every model parameter using the versioned HEART-011 binary format.
     pub fn to_checkpoint_bytes(&self) -> Result<Vec<u8>, ModelError> {
         let parameter_groups = [
-            &self.token_embedding, &self.position_embedding, &self.wq, &self.wk,
-            &self.wv, &self.wo, &self.w1, &self.b1, &self.w2, &self.b2,
-            &self.output, &self.output_bias,
+            &self.token_embedding,
+            &self.position_embedding,
+            &self.wq,
+            &self.wk,
+            &self.wv,
+            &self.wo,
+            &self.w1,
+            &self.b1,
+            &self.w2,
+            &self.b2,
+            &self.output,
+            &self.output_bias,
         ];
-        if parameter_groups.iter().flat_map(|group| group.iter()).any(|value| !value.is_finite()) {
+        if parameter_groups
+            .iter()
+            .flat_map(|group| group.iter())
+            .any(|value| !value.is_finite())
+        {
             return Err(ModelError::InvalidCheckpoint);
         }
         let mut bytes = Vec::new();
         bytes.extend_from_slice(CHECKPOINT_MAGIC);
-        let context_length = u32::try_from(self.config.context_length)
-            .map_err(|_| ModelError::InvalidCheckpoint)?;
+        let context_length =
+            u32::try_from(self.config.context_length).map_err(|_| ModelError::InvalidCheckpoint)?;
         bytes.extend_from_slice(&context_length.to_le_bytes());
         for group in parameter_groups {
             for value in group {
@@ -468,7 +481,9 @@ impl DecoderModel {
             return Err(ModelError::InvalidCheckpoint);
         }
         let context_length = u32::from_le_bytes(
-            bytes[8..12].try_into().map_err(|_| ModelError::InvalidCheckpoint)?,
+            bytes[8..12]
+                .try_into()
+                .map_err(|_| ModelError::InvalidCheckpoint)?,
         ) as usize;
         if context_length == 0 || context_length > 4096 {
             return Err(ModelError::InvalidCheckpoint);
@@ -492,7 +507,8 @@ impl DecoderModel {
 
         let mut cursor = 12;
         let token_embedding = read_checkpoint_values(bytes, &mut cursor, BYTE_VOCAB_SIZE * HIDDEN)?;
-        let position_embedding = read_checkpoint_values(bytes, &mut cursor, context_length * HIDDEN)?;
+        let position_embedding =
+            read_checkpoint_values(bytes, &mut cursor, context_length * HIDDEN)?;
         let wq = read_checkpoint_values(bytes, &mut cursor, HIDDEN * HIDDEN)?;
         let wk = read_checkpoint_values(bytes, &mut cursor, HIDDEN * HIDDEN)?;
         let wv = read_checkpoint_values(bytes, &mut cursor, HIDDEN * HIDDEN)?;
@@ -507,8 +523,19 @@ impl DecoderModel {
             return Err(ModelError::InvalidCheckpoint);
         }
         Ok(Self {
-            config: DecoderConfig { context_length }, token_embedding, position_embedding,
-            wq, wk, wv, wo, w1, b1, w2, b2, output, output_bias,
+            config: DecoderConfig { context_length },
+            token_embedding,
+            position_embedding,
+            wq,
+            wk,
+            wv,
+            wo,
+            w1,
+            b1,
+            w2,
+            b2,
+            output,
+            output_bias,
         })
     }
 
@@ -597,13 +624,30 @@ impl DecoderModel {
     }
 }
 
-fn read_checkpoint_values(bytes: &[u8], cursor: &mut usize, count: usize) -> Result<Vec<f64>, ModelError> {
-    let byte_count = count.checked_mul(std::mem::size_of::<f64>()).ok_or(ModelError::InvalidCheckpoint)?;
-    let end = cursor.checked_add(byte_count).ok_or(ModelError::InvalidCheckpoint)?;
-    let chunk = bytes.get(*cursor..end).ok_or(ModelError::InvalidCheckpoint)?;
-    let values = chunk.chunks_exact(8).map(|value| {
-        f64::from_le_bytes(value.try_into().expect("chunks_exact yields an eight-byte chunk"))
-    }).collect::<Vec<_>>();
+fn read_checkpoint_values(
+    bytes: &[u8],
+    cursor: &mut usize,
+    count: usize,
+) -> Result<Vec<f64>, ModelError> {
+    let byte_count = count
+        .checked_mul(std::mem::size_of::<f64>())
+        .ok_or(ModelError::InvalidCheckpoint)?;
+    let end = cursor
+        .checked_add(byte_count)
+        .ok_or(ModelError::InvalidCheckpoint)?;
+    let chunk = bytes
+        .get(*cursor..end)
+        .ok_or(ModelError::InvalidCheckpoint)?;
+    let values = chunk
+        .chunks_exact(8)
+        .map(|value| {
+            f64::from_le_bytes(
+                value
+                    .try_into()
+                    .expect("chunks_exact yields an eight-byte chunk"),
+            )
+        })
+        .collect::<Vec<_>>();
     if values.iter().any(|value| !value.is_finite()) {
         return Err(ModelError::InvalidCheckpoint);
     }

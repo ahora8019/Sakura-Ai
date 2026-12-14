@@ -141,3 +141,15 @@ F3 remains open until a representative, rights-cleared corpus is approved and ev
 ## SAKURA-CORE-TOKENIZER-006 — Governance and benchmark groundwork
 
 The corpus admission gates and reproducible benchmark procedure are documented in `docs/TOKENIZER_CORPUS_GOVERNANCE.md` and `docs/TOKENIZER_BENCHMARK_PROTOCOL.md`. These documents do not approve any external dataset and do not claim target-device performance. The next implementation step is a machine-readable manifest validator and an exact/near-duplicate split audit, followed by a benchmark runner that records peak RSS and repeated measurements on a confirmed target device.
+
+
+## SAKURA-CORE-TOKENIZER-007 — Strict corpus manifest admission
+- [x] Define a versioned, strict machine-readable corpus manifest contract.
+- [x] Reject missing/unknown fields, unapproved status, incomplete source-rights metadata, invalid checksums, unsafe/duplicate partition paths, empty partitions, incomplete language/dedup/split metadata, failed privacy screening, and incomplete Product Owner approval.
+- [x] Verify train/validation/test files against declared SHA-256 checksums using bounded-memory streaming; reject missing, non-regular, and symlinked partition path components.
+- [x] Add regression coverage for accepted manifests, fail-closed admission, legacy fixture rejection, checksum mismatch, missing files, symlinks, and timestamp shape.
+- [ ] Verify record counts and language distributions against actual partition contents.
+- [ ] Implement exact/near-duplicate and group-leakage audit as an executable pre-split gate.
+- [ ] Add signature/authenticity verification for approvals if the governance process adopts a trusted signing mechanism.
+
+**Evidence:** Rust CI run #960 passed Format, Clippy, workspace tests, and tokenizer evaluation smoke harness. The new `corpus_manifest_validation` suite passed 13/13 tests. This is structural and integrity validation, not legal verification or a near-duplicate audit.

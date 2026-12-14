@@ -1,5 +1,6 @@
 //! Artifact-bound tokenizer interface for the Sakura Core inference pipeline.
 
+use crate::model_backend::ModelDescriptor;
 use sha2::{Digest, Sha256};
 
 /// SHA-256 digest encoded as 64 lowercase hexadecimal characters.
@@ -62,6 +63,7 @@ pub enum TokenizerError {
     DecodedOutputTooLarge { limit: usize, actual: usize },
     TokenOutOfVocabulary { token_id: u32 },
     BackendFailure,
+    ModelIncompatible,
 }
 
 impl TokenizerError {
@@ -76,6 +78,7 @@ impl TokenizerError {
             Self::DecodedOutputTooLarge { .. } => "tokenizer.decoded_output_too_large",
             Self::TokenOutOfVocabulary { .. } => "tokenizer.token_out_of_vocabulary",
             Self::BackendFailure => "tokenizer.backend_failure",
+            Self::ModelIncompatible => "tokenizer.model_incompatible",
         }
     }
 }
@@ -138,6 +141,19 @@ impl<B: TokenizerBackend> TokenizerRunner<B> {
     #[must_use]
     pub fn descriptor(&self) -> &TokenizerDescriptor {
         &self.descriptor
+    }
+
+    /// Ensure token IDs and encoded context fit the selected model backend.
+    pub fn validate_model_compatibility(
+        &self,
+        model: &ModelDescriptor,
+    ) -> Result<(), TokenizerError> {
+        if self.descriptor.vocabulary_size != model.vocabulary_size
+            || self.descriptor.max_context_tokens > model.max_context_tokens
+        {
+            return Err(TokenizerError::ModelIncompatible);
+        }
+        Ok(())
     }
 
     pub fn encode(&self, text: &str) -> Result<Vec<u32>, TokenizerError> {

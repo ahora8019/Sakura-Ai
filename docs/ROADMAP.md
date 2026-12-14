@@ -121,3 +121,12 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - Require tests and review before merging.
 - Do not mark a milestone complete based on code presence alone.
 - Record deviations and decisions in `docs/decisions/`.
+
+## F6 — Runtime and memory: current implementation note
+
+- [x] Define a backend-neutral `ModelBackend` inference contract with descriptor, token/context validation, logits validation, and deterministic argmax output.
+- [ ] Adapt an accepted trained model to `ModelBackend`; do not use unaccepted HEART experiments as a production backend.
+- [ ] Connect model invocation to a runtime worker/agent path with policy gating and event provenance.
+- [ ] Measure RAM, latency, throughput, and device placement on declared hardware.
+
+The contract is an integration boundary only; it is not evidence that Sakura currently has a usable language model.

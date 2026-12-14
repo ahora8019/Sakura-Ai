@@ -42,9 +42,27 @@ fn setup(partitions: [&str; 3]) -> (PathBuf, CorpusManifest) {
             "records": body.lines().count()
         }));
     }
-    let train_records = partitions[0].lines().count() as u64;
-    let validation_records = partitions[1].lines().count() as u64;
-    let test_records = partitions[2].lines().count() as u64;
+    let mut language_counts = std::collections::BTreeMap::<String, (u64, u64)>::new();
+    for body in partitions {
+        for line in body.lines() {
+            if let Ok(value) = serde_json::from_str::<serde_json::Value>(line) {
+                if let (Some(language), Some(text)) = (
+                    value.get("language").and_then(serde_json::Value::as_str),
+                    value.get("text").and_then(serde_json::Value::as_str),
+                ) {
+                    let entry = language_counts.entry(language.to_owned()).or_default();
+                    entry.0 += 1;
+                    entry.1 += text.len() as u64;
+                }
+            }
+        }
+    }
+    let languages: serde_json::Map<String, serde_json::Value> = language_counts
+        .into_iter()
+        .map(|(language, (records, utf8_bytes))| {
+            (language, serde_json::json!({"records": records, "utf8_bytes": utf8_bytes}))
+        })
+        .collect();
     let manifest = serde_json::json!({
         "schema_version": 1,
         "dataset_id": "sakura.tokenizer.audit-test",
@@ -67,9 +85,7 @@ fn setup(partitions: [&str; 3]) -> (PathBuf, CorpusManifest) {
             "validation": metadata[1],
             "test": metadata[2]
         },
-        "languages": {
-            "fa": {"records": train_records + validation_records + test_records, "utf8_bytes": 100}
-        },
+        "languages": languages,
         "deduplication": {
             "exact_method": "sha256-utf8-v1",
             "near_duplicate_method": "not-run",

@@ -111,6 +111,20 @@ fn rejects_empty_sources_and_missing_permitted_uses() {
     assert_eq!(error.code(), "corpus_manifest.invalid_source_rights");
 }
 
+
+#[test]
+fn rejects_source_timestamps_that_are_not_rfc3339_utc_or_offset_values() {
+    let mut value = valid_manifest();
+    value["sources"][0]["retrieved_at"] = serde_json::json!("yesterday");
+    let error = CorpusManifest::parse_and_validate(&value.to_string()).unwrap_err();
+    assert_eq!(error.code(), "corpus_manifest.invalid_source_rights");
+
+    let mut value = valid_manifest();
+    value["approval"]["approved_at"] = serde_json::json!("2026-not-a-dateZ");
+    let error = CorpusManifest::parse_and_validate(&value.to_string()).unwrap_err();
+    assert_eq!(error.code(), "corpus_manifest.invalid_approval");
+}
+
 #[test]
 fn rejects_unknown_fields_to_prevent_silent_policy_drift() {
     let mut value = valid_manifest();

@@ -99,19 +99,21 @@ Use in-process Rust traits first. Do not introduce a message broker, async frame
 **Acceptance:** contract tests cover serialization/version rejection, malformed messages, unknown capabilities, cancellation, timeouts and budget exhaustion. Existing Core contracts remain backward-compatible or have a documented migration.
 
 ### INT-002 — Tokenizer packaging and vocabulary bridge
-**Status: In progress — Core artifact/adapter contract implemented; concrete HEART-009 adapter pending.**
+**Status: In progress — Core contract, HEART-009 adapter, and deterministic byte-only manifest implemented; artifact freeze/evaluation review pending.**
 **Depends on:** INT-001
 
 - Freeze and identify an accepted HEART-009 tokenizer artifact revision after its latest scaling-probe CI is verified.
 - Define a reusable crate/package boundary without coupling the experiment harness to Core.
-- Core now exposes an artifact-bound `TokenizerBackend` / `TokenizerRunner` contract with SHA-256 verification, explicit preprocessing profile, vocabulary/context limits, and model-descriptor compatibility checks.
+- Core exposes an artifact-bound `TokenizerBackend` / `TokenizerRunner` contract with SHA-256 verification, explicit preprocessing profile, vocabulary/context limits, and model-descriptor compatibility checks.
+- Added `sakura-tokenizer-adapter`, a separate crate that wraps HEART-009 without making Core depend on the experiment. HEART-009 is now a member of the root workspace so its own tests run in workspace CI.
+- Added `artifacts/tokenizers/heart009-byte-only-v1.json`, pinning the deterministic zero-merge 256-byte artifact, exact bytes, SHA-256, preprocessing profile, and initial HEART-011 limits.
 - HEART-011 currently accepts only token IDs 0..=255; a HEART-009 BPE artifact with merges can emit IDs above 255. Initial Transformer wiring must therefore use a 256-entry byte-only artifact or wait until the Transformer vocabulary/output head is expanded and trained. Never silently truncate or remap token IDs.
 - Add a model-package manifest containing tokenizer format version, exact serialized-artifact SHA-256, vocabulary size, preprocessing profile and model context limit.
 - Implement a loader that rejects digest, format, profile and vocabulary mismatches before model weights are loaded.
 - Preserve exact Persian/English UTF-8 round-trip; do not silently normalize Persian characters or treat byte token ID 0 as padding/BOS/EOS.
 - Keep tokenization, special-token policy, prompt formatting and generation controls as separate versioned concerns.
 
-**Acceptance:** the same tokenizer artifact produces identical IDs after save/load; a same-size but different tokenizer is rejected; all limits are enforced; Core integration tests use the exact artifact hash; the selected tokenizer vocabulary and context are compatible with the selected model descriptor.
+**Acceptance:** the same tokenizer artifact produces identical IDs after save/load; a same-size but different tokenizer is rejected; all limits are enforced; Core integration tests use the exact artifact hash; the selected tokenizer vocabulary and context are compatible with the selected model descriptor. The deterministic byte-only adapter and its manifest now have CI coverage; review/freeze of the artifact remains pending.
 
 ### INT-003 — Model package and backend adapter
 **Depends on:** INT-001 and INT-002

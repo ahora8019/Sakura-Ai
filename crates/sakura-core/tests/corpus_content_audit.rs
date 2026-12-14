@@ -153,7 +153,9 @@ fn rejects_group_ids_spanning_multiple_partitions() {
         &format!("{}\n", record("b", "fa", "two", "shared")),
         &format!("{}\n", record("c", "fa", "three", "g3")),
     ]);
-    let error = manifest.audit_partition_contents(&root, &options()).unwrap_err();
+    let error = manifest
+        .audit_partition_contents(&root, &options())
+        .unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.group_leakage");
     fs::remove_dir_all(root).unwrap();
 }
@@ -166,7 +168,9 @@ fn rejects_manifest_record_count_mismatch() {
         &format!("{}\n", record("c", "fa", "three", "g3")),
     ]);
     manifest.partitions.train.records = 2;
-    let error = manifest.audit_partition_contents(&root, &options()).unwrap_err();
+    let error = manifest
+        .audit_partition_contents(&root, &options())
+        .unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.record_count_mismatch");
     fs::remove_dir_all(root).unwrap();
 }
@@ -179,7 +183,9 @@ fn rejects_language_distribution_mismatch() {
         &format!("{}\n", record("c", "fa", "three", "g3")),
     ]);
     manifest.languages.get_mut("fa").unwrap().records = 3;
-    let error = manifest.audit_partition_contents(&root, &options()).unwrap_err();
+    let error = manifest
+        .audit_partition_contents(&root, &options())
+        .unwrap_err();
     assert_eq!(
         error.code(),
         "corpus_manifest.language_distribution_mismatch"
@@ -196,7 +202,9 @@ fn rejects_invalid_jsonl_record_and_duplicate_record_ids() {
     ]);
     fs::write(root.join("train.jsonl"), "not-json\n").unwrap();
     manifest.partitions.train.sha256 = sha256(b"not-json\n");
-    let error = manifest.audit_partition_contents(&root, &options()).unwrap_err();
+    let error = manifest
+        .audit_partition_contents(&root, &options())
+        .unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.invalid_record");
     fs::remove_dir_all(root).unwrap();
 
@@ -205,7 +213,9 @@ fn rejects_invalid_jsonl_record_and_duplicate_record_ids() {
         &format!("{}\n", record("same", "fa", "two", "g2")),
         &format!("{}\n", record("c", "fa", "three", "g3")),
     ]);
-    let error = manifest.audit_partition_contents(&root, &options()).unwrap_err();
+    let error = manifest
+        .audit_partition_contents(&root, &options())
+        .unwrap_err();
     assert_eq!(error.code(), "corpus_manifest.duplicate_record_id");
     fs::remove_dir_all(root).unwrap();
 }

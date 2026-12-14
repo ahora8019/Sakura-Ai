@@ -338,3 +338,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Resource guard:** Training now caps vocabulary at 65,536 and skips merges whose expanded token would exceed max_output_bytes, ensuring a tokenizer cannot produce an artifact rejected by its own loader.
 - **Verification:** Rust CI run 49197268497 passed Format, Clippy, and the full workspace suite. The BPE integration suite passed 10/10 tests, including reload round-trip, modified-payload rejection, unknown-schema rejection, and trailing-data rejection.
 - **Next:** Define and test Unicode normalization, pre-tokenization, and reserved/special-token policy; then train/evaluate on a governed Persian/English corpus. Do not mark F3 complete.
+
+
+### SAKURA-CORE-TOKENIZER-004 — Explicit multilingual text policy
+- **Status:** Implementation committed; CI verification pending.
+- **Branch:** foundation/architecture-v0.1; no changes to main, protected learning-governance paths, or Research & ML experiment branches.
+- **Goal:** Make Unicode handling, segmentation, special-token behavior, and compatibility versioning explicit without silently corrupting source text.
+- **Tests-first:** Added tests for Arabic/Persian Yeh and Kaf distinction, ZWNJ versus space, diacritics, English casing, compatibility characters, lossless round-trip, and artifact/policy fingerprint stability before implementation (test commit `d1763406fd60a9fb39587063973a9034bd414a0e`).
+- **Policy:** No Unicode normalization; whole-input byte BPE with no pre-tokenization boundaries; special/reserved tokens disabled; unknown input remains covered by the 256-byte fallback. This preserves exact caller input but does not provide linguistic normalization or word-aware segmentation.
+- **Compatibility:** Added `ByteBpeTextPolicy` and explicit policy enums; persisted policy in artifact schema v2; bumped tokenizer identity to 0.2.0; included policy identifiers in the SHA-256 vocabulary fingerprint. Unsupported policies fail artifact loading rather than being silently interpreted.
+- **Files updated:** `crates/sakura-core/src/byte_bpe.rs`, `crates/sakura-core/src/lib.rs`, `crates/sakura-core/tests/byte_bpe_tokenizer.rs`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `AGENT_WORKLOG.md`.
+- **Limitations:** No Unicode normalization, linguistic pre-tokenization, or special tokens are implemented by design in this version. Adding any later requires an explicit policy and tokenizer-version/fingerprint change. No governed representative corpus or performance benchmark has been run; F3 remains open.
+- **Verification:** Test-first commit exists; implementation and documentation commits are present. GitHub Actions verification is pending and must pass Format, Clippy, and full workspace tests before this milestone is called verified.
+- **Next:** Verify the schema-v2 round-trip and exact Unicode preservation in CI; then prepare a small, governed Persian/English evaluation corpus and measure token compression, peak memory, and throughput without claiming language understanding from round-trip tests.

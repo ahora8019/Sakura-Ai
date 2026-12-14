@@ -1571,3 +1571,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Commit:** `9f6d758aa7991a20942759ecab28d571a387c873`.
 - **Verification:** a fresh dedicated HEART-011 run is pending; no Clippy or test pass is claimed yet.
 - **Next:** inspect the next dedicated CI result; only after format, Clippy, and contract tests pass will the loss-function work begin.
+
+
+### HEART-011 — next-byte loss foundation — 2026-12-15
+
+- **TDD tests first:** added tests for shifted next-byte targets, short-sequence rejection, stable cross-entropy with extreme finite logits, uniform-logit loss, empty/mismatched batches, malformed row width, invalid target IDs, and NaN rejection.
+- **RED-stage CI:** test-only commit `5c6bedce29567740a0a7a1692d2a838f71165172` reached the dedicated workflow but stopped at rustfmt because three new test lines needed wrapping. Compilation/tests did not run at that commit; therefore the missing-API failure was not observed in CI.
+- **Implementation:** added `next_byte_targets` and mean stable softmax cross-entropy `next_byte_cross_entropy`, plus typed errors for insufficient sequence, shape mismatch, invalid target, and invalid logits. The implementation uses max-subtracted log-sum-exp and rejects non-finite results.
+- **Commits:** loss implementation `cc50ba8f5295513734fe761844060ad8694732c0`; test formatting `62da35b1153f0f136209b4496b0f23a70906b652`.
+- **Verification:** formatting, Clippy, compilation, and the expanded 11-test suite are pending a fresh dedicated CI run. No training or gradient implementation is claimed.
+- **Next:** verify the complete loss contract; then add a separate analytical softmax-gradient function and finite-difference tests before integrating gradients into Transformer backpropagation.

@@ -678,13 +678,28 @@ struct DecoderForwardCache {
     final_hidden_states: Vec<Vec<f64>>,
 }
 
-fn read_checkpoint_values(bytes: &[u8], cursor: &mut usize, count: usize) -> Result<Vec<f64>, ModelError> {
-    let byte_count = count.checked_mul(std::mem::size_of::<f64>()).ok_or(ModelError::InvalidCheckpoint)?;
-    let end = cursor.checked_add(byte_count).ok_or(ModelError::InvalidCheckpoint)?;
+fn read_checkpoint_values(
+    bytes: &[u8],
+    cursor: &mut usize,
+    count: usize,
+) -> Result<Vec<f64>, ModelError> {
+    let byte_count = count
+        .checked_mul(std::mem::size_of::<f64>())
+        .ok_or(ModelError::InvalidCheckpoint)?;
+    let end = cursor
+        .checked_add(byte_count)
+        .ok_or(ModelError::InvalidCheckpoint)?;
     let chunk = bytes.get(*cursor..end).ok_or(ModelError::InvalidCheckpoint)?;
-    let values = chunk.chunks_exact(8).map(|value| {
-        f64::from_le_bytes(value.try_into().expect("chunks_exact yields an eight-byte chunk"))
-    }).collect::<Vec<_>>();
+    let values = chunk
+        .chunks_exact(8)
+        .map(|value| {
+            f64::from_le_bytes(
+                value
+                    .try_into()
+                    .expect("chunks_exact yields an eight-byte chunk"),
+            )
+        })
+        .collect::<Vec<_>>();
     if values.iter().any(|value| !value.is_finite()) {
         return Err(ModelError::InvalidCheckpoint);
     }

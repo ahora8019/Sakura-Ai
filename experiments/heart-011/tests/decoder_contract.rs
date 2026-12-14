@@ -865,7 +865,6 @@ fn attention_objective(
         .sum()
 }
 
-
 #[test]
 fn checkpoint_round_trip_preserves_fixed_input_logits() {
     let model = DecoderModel::new(73, DecoderConfig::default()).unwrap();

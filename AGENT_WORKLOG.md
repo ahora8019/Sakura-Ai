@@ -1775,3 +1775,10 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - **CI finding:** dedicated run #57 (run ID `49402210713`) stopped at rustfmt on the compact `FeedForwardConfig` literal in the final non-finite-input test. No Clippy or test result was produced.
 - **Correction:** expanded that literal to the formatter's required multi-line form; test behavior is unchanged.
+
+
+### HEART-011 — feed-forward finite-difference helper lint correction — 2026-12-15
+
+- **CI finding:** dedicated run #58 (run ID `49402289923`) passed source and test formatting, then Clippy rejected the test-only `feed_forward_objective` helper for eight parameters. Production API was already reduced to seven parameters via `FeedForwardConfig`.
+- **Correction:** derive hidden width from the test input and FFN width from the first bias vector, removing redundant helper arguments. Finite-difference calculations and fixtures remain unchanged.
+- **Verification:** rerun dedicated CI; no FFN correctness claim until all tests pass.

@@ -1616,3 +1616,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Correction:** removed the extra blank line only; gradient logic and assertions are unchanged.
 - **Commit:** `1930702582db73a704695d162d638754d8375821`.
 - **Verification:** the latest dedicated workflow must still validate formatting, Clippy, and all 14 tests.
+
+
+### HEART-011 — gradient implementation formatting follow-up — 2026-12-15
+
+- **CI finding:** dedicated run #14 (run ID `49392532241`) stopped at rustfmt. The two remaining differences were the public gradient function signature and the gradient-vector collection chain; the test block spacing was corrected.
+- **Correction:** matched both expressions to stable rustfmt output without changing calculations.
+- **Commit:** `8feb1d9e5f02dbd04e1ff7a7dd442493c971b4b5`.
+- **Verification:** formatting, Clippy, and 14 contract tests remain pending on the corrected source.

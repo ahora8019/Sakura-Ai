@@ -1678,3 +1678,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Next TDD step:** added finite-difference contract tests for composing final LayerNorm backward with output-projection backward across multiple sequence positions, including hidden-state, weight, and bias gradients; added invalid-shape/value cases.
 - **RED gate:** the new tests intentionally reference `output_head_backward`, which is not implemented yet. A dedicated CI compile failure is expected before adding the implementation.
 - **Scope:** no optimizer, model parameter update, training loop, or natural-language capability claim.
+
+
+### HEART-011 — output-head test formatting correction — 2026-12-15
+
+- **CI finding:** test-only run #46 (run ID `49400810615`) stopped at rustfmt due to three formatting differences in the new output-head finite-difference tests. Clippy and compilation/tests were skipped; the intended missing-API RED result was therefore not reached.
+- **Correction:** applied the exact stable rustfmt layout to the test helpers; no assertions or test semantics changed.
+- **Next:** rerun the dedicated workflow to reach the expected missing-`output_head_backward` compile error, then implement the composed gradient path.

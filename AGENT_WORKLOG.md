@@ -6,7 +6,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - Repository: `ahora8019/Sakura-Ai` (private).
 - Default branch: `main`; latest inspected HEAD: `d11e1dae577dfaa3c54c054316654069244c96da`. No changes made to `main`.
-- Active experiment branch: `experiments/heart-007-gru`; current branch HEAD: `54b9124e2428baacfd1d29b17b3454fc6249a78c`. Bounded AgentPlan code commit `ddbd537ee465b5d0ee4762cfea3e392d333c5aef` passed CI run `49191841991`; latest docs/worklog HEAD passed CI run `49191980914`.
+- Active experiment branch: `experiments/heart-007-gru`; current branch HEAD before this worklog update: `a1f844b8966971005b2e0ba243732f6fb3363237`. Dependency-aware AgentPlan changes are under CI verification; see the latest entry below.
 - Product direction: Rust-first, Linux primary, Windows secondary; local-first execution is the long-term goal. No mobile/GPU/SSD-as-VRAM performance qualification has been established.
 - Completed foundation milestones: HEART-001 through HEART-004 are recorded as completed in their milestone history. HEART-003 deferred Burn Flex from production based on its tiny fixed-workload comparison; pure Rust remains provisional.
 - Open milestone: HEART-005 remains **OPEN / NOT COMPLETE** because the stricter per-pattern held-out generalization gate failed. Its isolated experiments do not supersede that result.
@@ -1298,3 +1298,18 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Documentation:** `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, and `README.md` updated in commits `f8505dde2d31069405e16471cbab7f32768efaaa`, `ae88d8fbf4d78ad6ec31abe859e7c6712da5ba56`, and `bf9a3301950f741308fee0c9feea075876122b9d`. The documentation commits and worklog all passed Format, Clippy, and workspace tests; final worklog-head verification is CI run `49191980914`.
 - **Known limitation:** AgentPlan is currently a bounded FIFO batch, not a dependency graph. It does not declare predecessor relationships, bind prior outputs into later inputs, branch, retry, or coordinate parallel execution. Do not describe it as a complete multi-stage autonomous workflow engine.
 - **Project boundaries:** L0 remains incomplete; protected learning paths untouched; HEART-008 remains not accepted/not promoted and final-test untouched.
+
+
+### SAKURA-AGENT-ORCHESTRATION-002 — Dependency-aware AgentPlan runtime — 2026-12-14
+
+- **Branch/scope:** `experiments/heart-007-gru` only. No `main` changes, merge, PR, branch reset, or protected learning-path edits.
+- **Contract:** Added `AgentDependency` and `AgentPlanGraph`; legacy agents remain compatible through the default `plan_graph` implementation, which treats steps as independent.
+- **Graph validation:** AgentExecutor rejects missing step references, self-dependencies, duplicate edges, and cycles before scheduler mutation. The graph is validated using a bounded Kahn topological pass over the existing maximum-32-step plan.
+- **Scheduler:** Dependency edges are stored with the submitted batch. Dispatch scans the FIFO queue and leases only tasks whose prerequisites are Completed; blocked tasks do not prevent independent ready tasks from dispatching. Failed/Cancelled prerequisites propagate failure transitively to dependent queued tasks.
+- **Policy/audit:** WorkerExecutor policy-preflights only dependency-ready queued tasks. Newly blocked dependents are failed and emit TaskFailed events; a dependent is never sent to a worker before its prerequisites complete.
+- **Tests:** Added `agent_dependency_graph.rs`: valid DAG; missing reference; self-edge; duplicate edge; cycle; dependent dispatch waits for prerequisite completion; failed prerequisite blocks dependent; transitive failure propagation; independent step continues.
+- **TDD/CI diagnostics:** Tests-only commit `76d6ee06d0a47d775f4e5036a6e9f7d17464cad6` failed at the intended compile-time RED because graph types were absent. Subsequent CI runs caught formatting drift and an MSRV violation (`Option::is_none_or` is newer than the repository's Rust 1.75 MSRV); the code was corrected to `map_or`. Run `49192956145` passed Format and Clippy but exposed an incorrect test expectation: independent `step-c` correctly dispatched alongside `step-a`. The assertion was corrected to preserve that concurrency behavior.
+- **Code commits:** graph contract/validation `4fcd34c8e4a7c8845be098bae4ae7c2f2e39f6b4`; scheduler gating `54b7e796fd8e022adfee54f0ad2d325072762bca`; dependency handoff `89f73adeba4ebc6c0350eddb66efa446ce2c0913`; executor preflight `a0e5844b0a4838b4aad8dd08426071e895165d5f`; transitive failure propagation `5268f3e623c52bc11540479d97f5a1cbf84ba4b3`; MSRV fix `4275bebf6b94f50f8459358638839367f0c9ebcc`; test correction `ec96b190a0a4af4be393994d84fd87bd108eb5c7` / formatting follow-up `3a05d6331e81ce0afb030aabb02813fe05b21e31`.
+- **Documentation:** Architecture `e2a2f023901df3536f3d8164a125ee484c46d98b`, roadmap `ff78a15966df71b14e8642ee57f77fa2bf76a895`, README `a1f844b8966971005b2e0ba243732f6fb3363237`. Final branch-head CI is pending.
+- **Known limitations:** This milestone does not bind prior worker outputs into later inputs. Typed bounded output references, conditional branches, retry/idempotency and recovery semantics, durable plan persistence/replay, and parallel execution remain open. No model capability or mobile performance claim is implied.
+- **Learning boundaries:** L0 remains incomplete. HEART-008 remains not accepted/not promoted; its final-test partition remains untouched.

@@ -1662,3 +1662,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Correction:** matched the iterator chain to stable rustfmt output; no computation changed.
 - **Commit:** `bde65209ff092c2199502f5362dc32dc34f6fd81`.
 - **Verification:** a fresh dedicated CI run is required; output projection gradient tests remain unverified.
+
+
+### HEART-011 — projection-gradient API cleanup — 2026-12-15
+
+- **CI finding:** dedicated run #39 (run ID `49399444059`) passed rustfmt but Clippy rejected the three-vector tuple return from `linear_projection_backward` under `clippy::type_complexity`; contract tests were skipped.
+- **Correction:** replaced the tuple with a public `ProjectionGradients` struct exposing named `input`, `weights`, and `bias` fields. Updated the finite-difference contract test and README; no lint suppression was added.
+- **Verification:** a fresh dedicated HEART-011 workflow must pass formatting, Clippy, and all 19 release contract tests before this gradient helper is considered verified.
+- **Scope:** API clarity only. No Transformer output-head integration, optimizer, training loop, or model capability claim.

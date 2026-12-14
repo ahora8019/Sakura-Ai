@@ -412,3 +412,18 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI:** Run #960 — https://github.com/ahora8019/Sakura-Ai/actions/runs/49385016414 — passed Format, Clippy, full workspace tests, and tokenizer evaluation smoke harness. Tested tree is the code/test state at commit `2b3a8b68992a836ebd65e94ca853fb4f5671cfe0`; subsequent commits in this milestone are documentation-only.
 - **Limitations:** The validator records approval and rights claims but cannot prove legal truth or reviewer identity. It does not authenticate signatures, independently inspect license text, verify record counts/language totals against file contents, run near-duplicate detection, or prove group isolation. SHA-256 verifies bytes against the manifest, not authenticity or rights.
 - **Next:** Implement executable duplicate/group-leakage audit and content-derived record/language count verification; only then evaluate a specific rights-cleared corpus after Product Owner approval. F3 remains OPEN.
+
+
+### SAKURA-CORE-TOKENIZER-008 — Content-derived partition audit
+- **Status:** Implemented in source/tests; CI verification pending.
+- **Branch:** `foundation/architecture-v0.1`; no Research branch, `main`, or protected learning-governance paths modified.
+- **Live branch head before implementation:** `9024fd781e1d23c3c5ecacf8ef2a288ede8f45cf`.
+- **Files added:** `crates/sakura-core/tests/corpus_content_audit.rs`.
+- **Files updated:** `crates/sakura-core/src/corpus_manifest.rs`, `crates/sakura-core/src/lib.rs`.
+- **API:** `CorpusManifest::audit_partition_contents(root, options)` returns content-derived per-split and per-language counts. `CorpusAuditOptions` bounds JSONL record bytes and total indexed records; `CorpusAuditReport` reports audited counts.
+- **Checks:** Revalidates the manifest and partition checksums; parses strict JSONL records with `id`, `language`, `text`, and `group_id`; derives counts/UTF-8 byte totals; rejects blank/invalid records, duplicate IDs, exact duplicate text, group IDs crossing splits, manifest count/distribution mismatches, oversized records, and index-cap exhaustion.
+- **TDD note:** A focused regression suite was authored before implementation, but an independent failing RED run was not observed because the connected GitHub Actions query returned no run for the test-only commits. Do not claim a verified RED result.
+- **Tests authored:** 7 integration tests covering valid content, duplicate text, group leakage, record-count mismatch, language mismatch, malformed JSONL/duplicate IDs, and resource limits.
+- **Verification:** GitHub Actions run has not yet been observed for the implementation commits. No local Cargo toolchain is available in this environment. CI remains pending; do not mark the milestone CI-verified.
+- **Limitations:** Exact duplicate detection is not near-duplicate/semantic similarity detection. Group isolation is only as trustworthy as the supplied group IDs. The audit uses bounded in-memory indexes and fails closed at the configured cap; a disk-backed index remains future work.
+- **Next:** Obtain a green full Rust CI run, fix any compiler/lint/test failures, then add a documented near-duplicate audit policy and evaluate only a Product-Owner-approved rights-cleared corpus. F3 remains OPEN.

@@ -4,9 +4,6 @@ use heart011_transformer::{
 };
 use sha2::{Digest, Sha256};
 
-const HEART009_BYTE_ARTIFACT: &str =
-    "../../../artifacts/tokenizers/heart009-byte-only-v1.json";
-
 fn decode_hex(value: &str) -> Vec<u8> {
     assert_eq!(value.len() % 2, 0);
     (0..value.len())
@@ -25,7 +22,10 @@ fn sha256_hex(bytes: &[u8]) -> String {
 #[test]
 fn canonical_heart009_byte_artifact_matches_heart011_input_and_output_contract() {
     let artifact: serde_json::Value =
-        serde_json::from_str(include_str!(HEART009_BYTE_ARTIFACT)).unwrap();
+        serde_json::from_str(include_str!(
+            "../../../artifacts/tokenizers/heart009-byte-only-v1.json"
+        ))
+        .unwrap();
     assert_eq!(artifact["artifact_id"], "heart009.byte-only.v1");
     assert_eq!(artifact["format_version"].as_u64(), Some(1));
     assert_eq!(

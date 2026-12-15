@@ -2,7 +2,7 @@
 
 ## Status
 
-A one-block decoder-only Transformer with a verified single-sequence training path. CI verifies deterministic next-byte loss, component gradients, full backward composition, AdamW updates, and loss reduction on a tiny repeated-byte corpus. **This is not yet a useful natural-language model, is not integrated into Sakura Runtime, and is not promoted as a replacement model.** GRU-24 remains intact as a historical baseline.
+A one-block decoder-only Transformer with a verified single-sequence and mini-batch training path. CI verifies deterministic next-byte loss, component gradients, full backward composition, AdamW updates, and loss reduction on a tiny repeated-byte corpus. **This is not yet a useful natural-language model, is not integrated into Sakura Runtime, and is not promoted as a replacement model.** GRU-24 remains intact as a historical baseline.
 
 ## Architecture
 
@@ -27,7 +27,7 @@ The model has learned token/position embeddings, Q/K/V/O projections, causal att
 5. Token and position embedding gradient accumulation.
 6. AdamW updates for each parameter group.
 
-The trainer currently processes one sequence per optimizer step. It applies updates transactionally by updating cloned model and optimizer state before committing. It does not yet support mini-batches, gradient accumulation, checkpoints, learned affine LayerNorm parameters, or runtime integration.
+The trainer supports single-sequence updates and token-weighted mini-batch gradient accumulation. A batch produces one AdamW update: summed per-target gradients are normalized by the total number of next-byte targets, including when sequence lengths differ. Updates remain transactional by applying them to cloned model and optimizer state before committing. Decoder weights have a versioned checkpoint format; trainer/optimizer moment state is not yet checkpointed. Learned affine LayerNorm parameters and Runtime integration are also absent.
 
 ## Verification
 
@@ -43,8 +43,7 @@ A separate NumPy implementation lives at `oracle/transformer_reference.py`. It i
 
 ## Next milestones
 
-1. Add true mini-batch gradient accumulation.
-2. Add model checkpoint save/load with a versioned format and corruption tests.
+1. Add checkpoint save/load for trainer and AdamW moment state, with versioning and corruption tests.
 3. Benchmark against GRU-24 using identical sequences, hardware, and measurement protocol.
 4. Bind the HEART-009 tokenizer artifact and verify the byte/merge-vocabulary contract.
 5. Evaluate larger deterministic corpora and held-out prediction before making any language-capability claim.

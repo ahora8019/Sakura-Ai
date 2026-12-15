@@ -28,7 +28,10 @@ fn canonical_heart009_byte_artifact_matches_heart011_input_and_output_contract()
     .unwrap();
     assert_eq!(artifact["artifact_id"], HEART009_BYTE_TOKENIZER_ID);
     assert_eq!(artifact["format_version"].as_u64(), Some(1));
-    assert_eq!(artifact["preprocessing_profile"], HEART009_BYTE_TOKENIZER_PROFILE);
+    assert_eq!(
+        artifact["preprocessing_profile"],
+        HEART009_BYTE_TOKENIZER_PROFILE
+    );
     assert_eq!(artifact["vocabulary_size"].as_u64(), Some(256));
     assert_eq!(artifact["merge_count"].as_u64(), Some(0));
     assert_eq!(

@@ -96,8 +96,10 @@ HEART-011 is a one-block decoder-only Transformer research implementation with a
 - Added a versioned training checkpoint that stores model weights, optimizer configuration, all first/second AdamW moments across 12 parameter groups, and the shared trainer/optimizer step. Restore validates format, exact group lengths, finite values, consistent steps, truncation, and trailing data.
 - Added round-trip/resume coverage: after restoring, the next batch produces the same loss, model weights, trainer step, and serialized optimizer state as uninterrupted training. Corrupted moments and malformed containers are rejected.
 - GitHub Actions run 49443700508 passed formatting, Clippy, and full workspace tests on code commit cad7525cb990446727a0977035bfcce012140448; the HEART-011 decoder contract suite passed 42/42 tests.
+- PR #16 adds complementary central finite-difference checks for selected Q/K/V/O attention-projection entries through the full next-byte objective. The exact combined checkpoint-plus-attention head still requires CI verification.
 
 ### Remaining research gates
+- Verify the PR #16 Q/K/V/O attention finite-difference test on the checkpoint-enabled exact head; the new checks sample representative attention entries.
 - Approve and document a representative, rights-cleared Persian/English corpus; synthetic fixtures cannot establish language quality.
 - Persist corpus identity/license, split hashes, shuffle seed, and data-loader position as a run manifest so interrupted runs can restore the same data order.
 - Run reproducible held-out next-token evaluations with seeds, data splits, and baselines.

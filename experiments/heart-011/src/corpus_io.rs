@@ -419,6 +419,68 @@ mod tests {
     }
 
     #[test]
+    fn verified_source_manifest_builds_a_dataset_and_binds_its_fingerprint() {
+        use crate::data::CorpusBuildConfig;
+
+        let root = TempCorpus::new();
+        root.write("doc-a.txt", b"alpha source text");
+        root.write("doc-b.txt", b"bravo source text");
+        root.write("doc-c.txt", b"charlie source text");
+        let source_manifest = manifest(vec![
+            record("a", "doc-a.txt", b"alpha source text"),
+            record("b", "doc-b.txt", b"bravo source text"),
+            record("c", "doc-c.txt", b"charlie source text"),
+        ]);
+        let expected_source_digest = source_manifest.sha256().unwrap();
+
+        let dataset = super::load_training_dataset(
+            &root.0,
+            &source_manifest,
+            CorpusBuildConfig {
+                corpus_id: source_manifest.corpus_id.clone(),
+                corpus_license: source_manifest.corpus_license.clone(),
+                split_seed: 7,
+                context_length: 8,
+            },
+        )
+        .unwrap();
+
+        assert_eq!(dataset.source_manifest_sha256(), expected_source_digest);
+        assert_eq!(
+            dataset
+                .run_manifest(2, false, 19)
+                .unwrap()
+                .source_manifest_sha256,
+            expected_source_digest
+        );
+    }
+
+    #[test]
+    fn verified_dataset_loader_rejects_corpus_identity_mismatch() {
+        use crate::data::CorpusBuildConfig;
+
+        let root = TempCorpus::new();
+        let source_manifest = manifest(vec![
+            record("a", "not-read-a.txt", b"alpha source text"),
+            record("b", "not-read-b.txt", b"bravo source text"),
+            record("c", "not-read-c.txt", b"charlie source text"),
+        ]);
+        let error = super::load_training_dataset(
+            &root.0,
+            &source_manifest,
+            CorpusBuildConfig {
+                corpus_id: "different-corpus".to_owned(),
+                corpus_license: source_manifest.corpus_license.clone(),
+                split_seed: 7,
+                context_length: 8,
+            },
+        )
+        .unwrap_err();
+
+        assert_eq!(error, super::CorpusDatasetError::IdentityMismatch);
+    }
+
+    #[test]
     fn checksum_mismatch_is_rejected_before_loading() {
         let root = TempCorpus::new();
         root.write("doc.txt", b"actual bytes");

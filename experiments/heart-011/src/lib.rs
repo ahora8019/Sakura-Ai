@@ -1317,22 +1317,7 @@ fn add_scaled_gradient(
     }
 }
 
-/// AdamW state for every trainable parameter group in the one-block decoder.
-#[derive(Debug, Clone)]
-struct DecoderOptimizerStates {
-    token_embedding: AdamState,
-    position_embedding: AdamState,
-    wq: AdamState,
-    wk: AdamState,
-    wv: AdamState,
-    wo: AdamState,
-    w1: AdamState,
-    b1: AdamState,
-    w2: AdamState,
-    b2: AdamState,
-    output: AdamState,
-    output_bias: AdamState,
-}
+
 
 impl DecoderOptimizerStates {
     fn new(model: &DecoderModel) -> Self {

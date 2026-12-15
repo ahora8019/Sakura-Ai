@@ -2117,3 +2117,5 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added tests for token-weighted loss, exactly one update, duplicate-sequence parity with `train_step`, empty input, and rollback after a later over-context sequence.
 - Verification pending: GitHub Actions must pass format, Clippy with warnings denied, and full workspace tests on this branch's exact head. No local Cargo run is claimed.
 - This closes the implementation task for mini-batch accumulation, not the Stage 4 model-promotion gates. The model remains untrained and requires gradient parity review, a rights-cleared corpus, held-out evaluation, baselines, and target-device measurements.
+
+- The first exact-head Rust CI attempt (run 49441559611) stopped at `cargo fmt --all -- --check`; the reported formatting differences were corrected in the subsequent style commit. A fresh exact-head CI result is still required.

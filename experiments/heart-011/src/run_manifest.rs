@@ -1,7 +1,7 @@
 use crate::{DecoderModel, DecoderTrainer, ModelError};
 
-const MANIFEST_MAGIC: &[u8; 8] = b"SKM01102";
-const RUN_CHECKPOINT_MAGIC: &[u8; 8] = b"SKR01102";
+const MANIFEST_MAGIC: &[u8; 8] = b"SKM01103";
+const RUN_CHECKPOINT_MAGIC: &[u8; 8] = b"SKR01103";
 const MAX_CORPUS_ID_BYTES: usize = 256;
 const MAX_LICENSE_BYTES: usize = 256;
 const MAX_SPLIT_ALGORITHM_BYTES: usize = 128;
@@ -52,6 +52,8 @@ pub struct TrainingRunManifest {
     pub corpus_license: String,
     /// SHA-256 of the canonical corpus artifact.
     pub corpus_sha256: [u8; 32],
+    /// SHA-256 of the curator-supplied file/source manifest; zero means no external manifest.
+    pub source_manifest_sha256: [u8; 32],
     /// SHA-256 of the canonical ordered training-split membership.
     pub train_split_sha256: [u8; 32],
     /// SHA-256 of the canonical ordered validation-split membership.
@@ -108,6 +110,7 @@ impl TrainingRunManifest {
         append_string(&mut bytes, &self.corpus_id)?;
         append_string(&mut bytes, &self.corpus_license)?;
         bytes.extend_from_slice(&self.corpus_sha256);
+        bytes.extend_from_slice(&self.source_manifest_sha256);
         bytes.extend_from_slice(&self.train_split_sha256);
         bytes.extend_from_slice(&self.validation_split_sha256);
         bytes.extend_from_slice(&self.test_split_sha256);
@@ -136,6 +139,7 @@ impl TrainingRunManifest {
         let corpus_id = read_string(bytes, &mut cursor, MAX_CORPUS_ID_BYTES)?;
         let corpus_license = read_string(bytes, &mut cursor, MAX_LICENSE_BYTES)?;
         let corpus_sha256 = read_hash(bytes, &mut cursor)?;
+        let source_manifest_sha256 = read_hash(bytes, &mut cursor)?;
         let train_split_sha256 = read_hash(bytes, &mut cursor)?;
         let validation_split_sha256 = read_hash(bytes, &mut cursor)?;
         let test_split_sha256 = read_hash(bytes, &mut cursor)?;
@@ -163,6 +167,7 @@ impl TrainingRunManifest {
             corpus_id,
             corpus_license,
             corpus_sha256,
+            source_manifest_sha256,
             train_split_sha256,
             validation_split_sha256,
             test_split_sha256,

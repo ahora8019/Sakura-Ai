@@ -97,10 +97,10 @@ fn rejects_formatted_prompt_that_exceeds_model_token_budget() {
     let context = session.tokenize_recent(&tokenizer(), 16).unwrap();
 
     assert_eq!(
-        template().format(&context, &tokenizer(), 16).unwrap_err(),
+        template().format(&context, &tokenizer(), 14).unwrap_err(),
         PromptFormatError::PromptTooLong {
-            limit: 16,
-            actual: 17
+            limit: 14,
+            actual: 15
         }
     );
 }

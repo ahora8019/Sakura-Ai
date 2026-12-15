@@ -260,3 +260,43 @@ fn curated_documents_cannot_be_modified_after_review_before_training() {
         Err(DataPipelineError::ReviewAuditMismatch)
     );
 }
+
+
+#[test]
+fn review_rejects_keep_both_and_quarantine_conflicts_for_shared_documents() {
+    let documents = vec![
+        document("a", "identical shared software review text"),
+        document("b", "identical shared software review text"),
+        document("c", "identical shared software review text"),
+    ];
+    let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
+    assert_eq!(report.candidates.len(), 3);
+
+    let decisions = report
+        .candidates
+        .iter()
+        .map(|pair| NearDuplicateReviewDecision {
+            document_id_a: pair.document_id_a.clone(),
+            document_id_b: pair.document_id_b.clone(),
+            resolution: if pair.document_id_a == "a" && pair.document_id_b == "c" {
+                NearDuplicateResolution::QuarantineDocument {
+                    document_id: "a".to_owned(),
+                }
+            } else {
+                NearDuplicateResolution::KeepBoth
+            },
+            rationale: "Conflict-detection fixture.".to_owned(),
+        })
+        .collect();
+    let review = NearDuplicateReview {
+        audit_sha256: report.audit_sha256,
+        reviewer_id: "curator-test-04".to_owned(),
+        record_id: "review-run-2026-004".to_owned(),
+        decisions,
+    };
+
+    assert_eq!(
+        CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review),
+        Err(DataPipelineError::ConflictingReviewDecisions)
+    );
+}

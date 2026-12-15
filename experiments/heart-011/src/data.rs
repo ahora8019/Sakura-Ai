@@ -41,7 +41,6 @@ impl std::fmt::Display for DataPipelineError {
 
 impl std::error::Error for DataPipelineError {}
 
-
 impl From<RunManifestError> for DataPipelineError {
     fn from(_: RunManifestError) -> Self {
         Self::InvalidManifest

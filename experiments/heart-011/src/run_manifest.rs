@@ -3,8 +3,8 @@ use crate::{
     HEART009_BYTE_TOKENIZER_PROFILE, HEART009_BYTE_TOKENIZER_SHA256,
 };
 
-const MANIFEST_MAGIC: &[u8; 8] = b"SKM01104";
-const RUN_CHECKPOINT_MAGIC: &[u8; 8] = b"SKR01104";
+const MANIFEST_MAGIC: &[u8; 8] = b"SKM01105";
+const RUN_CHECKPOINT_MAGIC: &[u8; 8] = b"SKR01105";
 const MAX_CORPUS_ID_BYTES: usize = 256;
 const MAX_LICENSE_BYTES: usize = 256;
 const MAX_SPLIT_ALGORITHM_BYTES: usize = 128;
@@ -59,6 +59,8 @@ pub struct TrainingRunManifest {
     pub corpus_sha256: [u8; 32],
     /// SHA-256 of the curator-supplied file/source manifest; zero means no external manifest.
     pub source_manifest_sha256: [u8; 32],
+    /// SHA-256 of the explicit near-duplicate curator review record; zero means no such review.
+    pub curation_review_sha256: [u8; 32],
     /// Stable identifier for the exact tokenizer artifact used to interpret input bytes.
     pub tokenizer_id: String,
     /// Preprocessing profile that maps source text into model token IDs.
@@ -127,6 +129,7 @@ impl TrainingRunManifest {
         append_string(&mut bytes, &self.corpus_license)?;
         bytes.extend_from_slice(&self.corpus_sha256);
         bytes.extend_from_slice(&self.source_manifest_sha256);
+        bytes.extend_from_slice(&self.curation_review_sha256);
         append_string(&mut bytes, &self.tokenizer_id)?;
         append_string(&mut bytes, &self.tokenizer_profile)?;
         bytes.extend_from_slice(&self.tokenizer_sha256);
@@ -159,6 +162,7 @@ impl TrainingRunManifest {
         let corpus_license = read_string(bytes, &mut cursor, MAX_LICENSE_BYTES)?;
         let corpus_sha256 = read_hash(bytes, &mut cursor)?;
         let source_manifest_sha256 = read_hash(bytes, &mut cursor)?;
+        let curation_review_sha256 = read_hash(bytes, &mut cursor)?;
         let tokenizer_id = read_string(bytes, &mut cursor, MAX_TOKENIZER_ID_BYTES)?;
         let tokenizer_profile = read_string(bytes, &mut cursor, MAX_TOKENIZER_PROFILE_BYTES)?;
         let tokenizer_sha256 = read_hash(bytes, &mut cursor)?;
@@ -190,6 +194,7 @@ impl TrainingRunManifest {
             corpus_license,
             corpus_sha256,
             source_manifest_sha256,
+            curation_review_sha256,
             tokenizer_id,
             tokenizer_profile,
             tokenizer_sha256,

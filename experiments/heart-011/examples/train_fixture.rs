@@ -76,6 +76,21 @@ fn held_out_loss(
     Ok(weighted_loss / target_count as f64)
 }
 
+fn held_out_target_count(samples: &[TrainingSample]) -> usize {
+    samples.iter().map(|sample| sample.tokens.len() - 1).sum()
+}
+
+fn print_loss_metrics(split: &str, loss: f64, target_bytes: usize) {
+    // DecoderTrainer reports mean natural-log cross-entropy over predicted bytes.
+    // These are byte-level metrics, not word/token metrics.
+    let bits_per_byte = loss / std::f64::consts::LN_2;
+    let perplexity = loss.exp();
+    println!("{split}_target_bytes={target_bytes}");
+    println!("{split}_loss_nats_per_byte={loss:.8}");
+    println!("{split}_bits_per_byte={bits_per_byte:.8}");
+    println!("{split}_byte_perplexity={perplexity:.8}");
+}
+
 fn hex_digest(bytes: &[u8; 32]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
@@ -140,9 +155,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("batches={batches}");
     println!("optimizer_steps={}", trainer.step());
     println!("last_training_loss={last_training_loss:.6}");
-    println!("validation_loss_before={validation_before:.6}");
-    println!("validation_loss_after={validation_after:.6}");
-    println!("test_loss_after={test_after:.6}");
+    print_loss_metrics(
+        "validation_before",
+        validation_before,
+        held_out_target_count(dataset.validation_samples()),
+    );
+    print_loss_metrics(
+        "validation_after",
+        validation_after,
+        held_out_target_count(dataset.validation_samples()),
+    );
+    print_loss_metrics(
+        "test_after",
+        test_after,
+        held_out_target_count(dataset.test_samples()),
+    );
     println!("checkpoint_path={}", checkpoint_path.display());
     println!("checkpoint_bytes={}", checkpoint.len());
 

@@ -13,6 +13,7 @@ fn manifest(completed_steps: u64) -> TrainingRunManifest {
         corpus_license: "CC0-1.0".to_owned(),
         corpus_sha256: [1; 32],
         source_manifest_sha256: [5; 32],
+        curation_review_sha256: [6; 32],
         tokenizer_id: HEART009_BYTE_TOKENIZER_ID.to_owned(),
         tokenizer_profile: HEART009_BYTE_TOKENIZER_PROFILE.to_owned(),
         tokenizer_sha256: HEART009_BYTE_TOKENIZER_SHA256,
@@ -99,10 +100,17 @@ fn run_manifest_rejects_missing_or_invalid_identity_and_loader_fields() {
 fn run_manifest_parser_rejects_unknown_version_truncation_trailing_data_and_invalid_utf8() {
     let encoded = manifest(0).to_bytes().unwrap();
 
-    let mut wrong_version = encoded.clone();
-    wrong_version[7] = b'5';
+    let mut legacy_version = encoded.clone();
+    legacy_version[..8].copy_from_slice(b"SKM01104");
     assert_eq!(
-        TrainingRunManifest::from_bytes(&wrong_version),
+        TrainingRunManifest::from_bytes(&legacy_version),
+        Err(RunManifestError::InvalidFormat)
+    );
+
+    let mut unknown_version = encoded.clone();
+    unknown_version[..8].copy_from_slice(b"SKM09999");
+    assert_eq!(
+        TrainingRunManifest::from_bytes(&unknown_version),
         Err(RunManifestError::InvalidFormat)
     );
 

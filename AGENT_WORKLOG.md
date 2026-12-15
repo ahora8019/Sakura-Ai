@@ -2067,7 +2067,9 @@ This file preserves concise, factual project continuity across agents and sessio
 
 - Working branch: integration/runtime-cancellation-hardening, based on the verified Core-hardening branch.
 - Added a cloneable thread-safe cancellation token, Executor cancellation-aware entry point, cancellation-aware Worker extension point, and active ProcessWorker polling.
-- ProcessWorker stops and waits for the direct child process when cancelled; Executor records the task as Cancelled and emits a dedicated TaskCancelled event.
-- Added regression coverage for cancellation during a sleeping child process and cancellation before worker dispatch.
-- Not claimed: descendant process-tree termination, OS sandboxing, or forced interruption of arbitrary non-cooperative workers.
-- Pending: exact-head GitHub Actions format, Clippy, and full-workspace tests. No local Cargo run was performed.
+- ProcessWorker kills and waits for the direct child on cancellation. It detaches writer/reader thread handles on cancellation, timeout, and output-overflow exits so inherited pipes held by descendants cannot block the caller while waiting for EOF.
+- Executor records the task as Cancelled and emits a dedicated TaskCancelled event.
+- Regression coverage includes cancellation during a sleeping child process, cancellation before worker dispatch, and TaskCancelled event-store round trips.
+- Latest head: 93271486228565972c868ef9ecc1773696059215.
+- Verification: GitHub Actions push run 49438202217 and pull_request run 49438210772 passed formatting, Clippy with warnings denied, and full workspace tests on the exact head. No local Cargo run was performed.
+- Not implemented: descendant process-tree termination, OS sandboxing, or forced interruption of arbitrary non-cooperative workers. Detached reader threads can remain until inherited pipe handles close.

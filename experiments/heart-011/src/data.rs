@@ -461,6 +461,7 @@ impl CuratedCorpus {
 fn curation_split_groups(
     documents: &[CorpusDocument],
     keep_both_pairs: &[(String, String)],
+    split_seed: u64,
 ) -> Result<Vec<Vec<usize>>, DataPipelineError> {
     let indices = documents
         .iter()
@@ -514,8 +515,8 @@ fn curation_split_groups(
         };
         let left_key = key(left);
         let right_key = key(right);
-        keyed_document_hash(0, &left_key)
-            .cmp(&keyed_document_hash(0, &right_key))
+        keyed_document_hash(split_seed, &left_key)
+            .cmp(&keyed_document_hash(split_seed, &right_key))
             .then_with(|| left_key.cmp(&right_key))
     });
     Ok(groups)
@@ -1003,7 +1004,7 @@ impl TrainingDataset {
                 }
             }
         } else {
-            let groups = curation_split_groups(&canonical_documents, keep_both_pairs)?;
+            let groups = curation_split_groups(&canonical_documents, keep_both_pairs, config.split_seed)?;
             if groups.len() < 3 {
                 return Err(DataPipelineError::TooFewSplitGroups);
             }

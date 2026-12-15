@@ -62,6 +62,17 @@ fn run_manifest_rejects_missing_or_invalid_identity_and_loader_fields() {
     let mut invalid = manifest(0);
     invalid.tokenizer_sha256 = [0; 32];
     assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
+    let mut invalid = manifest(0);
+    invalid.tokenizer_id = "different-byte-tokenizer".to_owned();
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
+
+    let mut invalid = manifest(0);
+    invalid.tokenizer_profile = "bpe-merged-v1".to_owned();
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
+
+    let mut invalid = manifest(0);
+    invalid.tokenizer_sha256[0] ^= 0x01;
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
 
     let mut invalid = manifest(0);
     invalid.split_algorithm.clear();

@@ -81,7 +81,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
 
         history.push_str(&format!(
-            "{epoch},{:.8},{:.8},{:.8},{},{}\\n",
+            "{epoch},{:.8},{:.8},{:.8},{},{}\n",
             train_metrics.mean_loss,
             validation_metrics.mean_loss,
             validation_metrics.accuracy,

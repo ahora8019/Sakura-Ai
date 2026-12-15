@@ -760,10 +760,7 @@ impl DecoderModel {
     fn encode_text_prompt(&self, prompt: &str) -> Vec<u16> {
         let bytes = prompt.as_bytes();
         let start = bytes.len().saturating_sub(self.config.context_length);
-        bytes[start..]
-            .iter()
-            .map(|byte| u16::from(*byte))
-            .collect()
+        bytes[start..].iter().map(|byte| u16::from(*byte)).collect()
     }
 
     /// Generates a UTF-8 text continuation using greedy byte decoding.

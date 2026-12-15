@@ -1246,29 +1246,42 @@ fn test_feed_forward_forward(
         .collect()
 }
 
-fn composed_embedding_ffn_output_objective(
-    tokens: &[u16],
-    token_embeddings: &[f64],
-    position_embeddings: &[f64],
-    w1: &[f64],
-    b1: &[f64],
-    w2: &[f64],
-    b2: &[f64],
-    output_weights: &[f64],
-    output_bias: &[f64],
-    upstream: &[Vec<f64>],
+#[derive(Clone, Copy)]
+struct ComposedTestParameters<'a> {
+    tokens: &'a [u16],
+    token_embeddings: &'a [f64],
+    position_embeddings: &'a [f64],
+    w1: &'a [f64],
+    b1: &'a [f64],
+    w2: &'a [f64],
+    b2: &'a [f64],
+    output_weights: &'a [f64],
+    output_bias: &'a [f64],
+    upstream: &'a [Vec<f64>],
     hidden_size: usize,
     output_size: usize,
-) -> f64 {
-    let embeddings =
-        test_embedding_lookup(tokens, token_embeddings, position_embeddings, hidden_size);
-    let feed_forward = test_feed_forward_forward(&embeddings, w1, b1, w2, b2);
+}
+
+fn composed_embedding_ffn_output_objective(parameters: ComposedTestParameters<'_>) -> f64 {
+    let embeddings = test_embedding_lookup(
+        parameters.tokens,
+        parameters.token_embeddings,
+        parameters.position_embeddings,
+        parameters.hidden_size,
+    );
+    let feed_forward = test_feed_forward_forward(
+        &embeddings,
+        parameters.w1,
+        parameters.b1,
+        parameters.w2,
+        parameters.b2,
+    );
     output_head_objective_with_bias(
         &feed_forward,
-        output_weights,
-        upstream,
-        output_bias,
-        output_size,
+        parameters.output_weights,
+        parameters.upstream,
+        parameters.output_bias,
+        parameters.output_size,
     )
 }
 
@@ -1359,45 +1372,31 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
     )
     .unwrap();
 
-    let objective = |token_table: &[f64],
-                     position_table: &[f64],
-                     first_weights: &[f64],
-                     first_bias: &[f64],
-                     second_weights: &[f64],
-                     second_bias: &[f64],
-                     head_weights: &[f64],
-                     head_bias: &[f64]| {
-        composed_embedding_ffn_output_objective(
-            &tokens,
-            token_table,
-            position_table,
-            first_weights,
-            first_bias,
-            second_weights,
-            second_bias,
-            head_weights,
-            head_bias,
-            &upstream,
-            hidden_size,
-            output_size,
-        )
+    let base_parameters = ComposedTestParameters {
+        tokens: &tokens,
+        token_embeddings: &token_embeddings,
+        position_embeddings: &position_embeddings,
+        w1: &w1,
+        b1: &b1,
+        w2: &w2,
+        b2: &b2,
+        output_weights: &output_weights,
+        output_bias: &output_bias,
+        upstream: &upstream,
+        hidden_size,
+        output_size,
     };
+    let objective =
+        |parameters: ComposedTestParameters<'_>| composed_embedding_ffn_output_objective(parameters);
 
     assert_gradient_matches_finite_differences(
         "token embeddings",
         &token_embeddings,
         &embedding_gradients.token_embeddings,
         |values| {
-            objective(
-                values,
-                &position_embeddings,
-                &w1,
-                &b1,
-                &w2,
-                &b2,
-                &output_weights,
-                &output_bias,
-            )
+            let mut parameters = base_parameters;
+            parameters.token_embeddings = values;
+            objective(parameters)
         },
     );
     assert_gradient_matches_finite_differences(
@@ -1405,16 +1404,9 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
         &position_embeddings,
         &embedding_gradients.position_embeddings,
         |values| {
-            objective(
-                &token_embeddings,
-                values,
-                &w1,
-                &b1,
-                &w2,
-                &b2,
-                &output_weights,
-                &output_bias,
-            )
+            let mut parameters = base_parameters;
+            parameters.position_embeddings = values;
+            objective(parameters)
         },
     );
     assert_gradient_matches_finite_differences(
@@ -1422,16 +1414,9 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
         &w1,
         &feed_forward_gradients.w1,
         |values| {
-            objective(
-                &token_embeddings,
-                &position_embeddings,
-                values,
-                &b1,
-                &w2,
-                &b2,
-                &output_weights,
-                &output_bias,
-            )
+            let mut parameters = base_parameters;
+            parameters.w1 = values;
+            objective(parameters)
         },
     );
     assert_gradient_matches_finite_differences(
@@ -1439,16 +1424,9 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
         &b1,
         &feed_forward_gradients.b1,
         |values| {
-            objective(
-                &token_embeddings,
-                &position_embeddings,
-                &w1,
-                values,
-                &w2,
-                &b2,
-                &output_weights,
-                &output_bias,
-            )
+            let mut parameters = base_parameters;
+            parameters.b1 = values;
+            objective(parameters)
         },
     );
     assert_gradient_matches_finite_differences(
@@ -1456,16 +1434,9 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
         &w2,
         &feed_forward_gradients.w2,
         |values| {
-            objective(
-                &token_embeddings,
-                &position_embeddings,
-                &w1,
-                &b1,
-                values,
-                &b2,
-                &output_weights,
-                &output_bias,
-            )
+            let mut parameters = base_parameters;
+            parameters.w2 = values;
+            objective(parameters)
         },
     );
     assert_gradient_matches_finite_differences(
@@ -1473,16 +1444,9 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
         &b2,
         &feed_forward_gradients.b2,
         |values| {
-            objective(
-                &token_embeddings,
-                &position_embeddings,
-                &w1,
-                &b1,
-                &w2,
-                values,
-                &output_weights,
-                &output_bias,
-            )
+            let mut parameters = base_parameters;
+            parameters.b2 = values;
+            objective(parameters)
         },
     );
     assert_gradient_matches_finite_differences(
@@ -1490,16 +1454,9 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
         &output_weights,
         &output_gradients.output_weights,
         |values| {
-            objective(
-                &token_embeddings,
-                &position_embeddings,
-                &w1,
-                &b1,
-                &w2,
-                &b2,
-                values,
-                &output_bias,
-            )
+            let mut parameters = base_parameters;
+            parameters.output_weights = values;
+            objective(parameters)
         },
     );
     assert_gradient_matches_finite_differences(
@@ -1507,16 +1464,9 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
         &output_bias,
         &output_gradients.output_bias,
         |values| {
-            objective(
-                &token_embeddings,
-                &position_embeddings,
-                &w1,
-                &b1,
-                &w2,
-                &b2,
-                &output_weights,
-                values,
-            )
+            let mut parameters = base_parameters;
+            parameters.output_bias = values;
+            objective(parameters)
         },
     );
 }

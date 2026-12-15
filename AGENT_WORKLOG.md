@@ -2102,9 +2102,9 @@ This file preserves concise, factual project continuity across agents and sessio
 ### SAKURA-RUNTIME-PROMPT-001 — Explicit model-specific prompt formatting — 2026-12-15
 
 - Working branch: integration/runtime-explicit-prompt-format, stacked on integration/runtime-step-output-binding.
-- Added PromptFormat, RoleTokenMarkers, PromptFormatter, FormattedPrompt, and PromptFormatError under the prompt_format module.
-- All four role prefixes are mandatory and caller-supplied; Core does not invent universal special-token IDs or silently choose a chat template.
-- Formatter validates all configured marker IDs and turn content IDs against the tokenizer vocabulary, strict sequence ordering, declared content-token count, and final context limit. It never silently truncates complete turns.
-- Tests cover role/turn formatting, missing role markers, out-of-vocabulary markers and content, context overflow, count mismatch, and non-monotonic sequences.
-- Verification pending on the exact branch head: format, Clippy, full workspace tests. No local Cargo run is claimed.
-- Scope boundary: BOS/EOS, generation prefix, tool-call grammar, template registry/versioning, and per-model prompt defaults remain explicit application/model decisions.
+- Activated the repository's pre-existing prompt_format module in the Core crate and re-exported PromptTemplate, RoleMarkers, FormattedPrompt, and PromptFormatError.
+- PromptTemplate requires caller-supplied text markers for System/User/Assistant/Tool, a turn separator, and an assistant-generation prefix. The selected verified tokenizer encodes these marker strings; Core supplies no default chat template or invented special-token IDs.
+- Added strict source-sequence ordering and TokenizedSessionContext.total_tokens consistency checks, in addition to existing marker/body tokenization and bounded output validation.
+- Tests cover role order, generation prefix, invalid empty markers/prefix, budget bounds, token-count mismatch, and non-monotonic sequences.
+- Verification pending on exact branch head: format, Clippy, full workspace tests. No local Cargo run is claimed.
+- Scope boundary: BOS/EOS policy, special-token semantics, template registry/versioning, and tool-call grammar remain explicit model/application decisions.

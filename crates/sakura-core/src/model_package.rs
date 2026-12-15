@@ -202,7 +202,7 @@ fn is_safe_path_component(component: &str) -> bool {
         .split('.')
         .next()
         .unwrap_or_default()
-        .trim_end_matches(|character| character == ' ' || character == '.')
+        .trim_end_matches([' ', '.'])
         .to_ascii_uppercase();
     if matches!(device_name.as_str(), "CON" | "PRN" | "AUX" | "NUL") {
         return false;

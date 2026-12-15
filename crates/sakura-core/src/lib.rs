@@ -59,8 +59,8 @@ pub use model_package::{
     ModelPackage, ModelPackageError, ModelPackageManifest, ModelPackageStage, VerifiedModelPackage,
 };
 pub use policy::{CapabilityPolicy, PolicyConfigurationError};
-pub use prompt_format::{FormattedPrompt, PromptFormatError, PromptTemplate, RoleMarkers};
 pub use process_worker::ProcessWorker;
+pub use prompt_format::{FormattedPrompt, PromptFormatError, PromptTemplate, RoleMarkers};
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};
 pub use publication::{
     EvidenceStatus, GovernanceEvidence, GovernanceEvidenceResolver, SourceAuthorityError,

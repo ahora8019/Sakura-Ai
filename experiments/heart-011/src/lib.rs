@@ -2,6 +2,8 @@
 //! Token IDs follow HEART-009's byte-level base vocabulary (0..=255).
 
 pub const BYTE_VOCAB_SIZE: usize = 256;
+
+pub mod sfl001;
 const HIDDEN: usize = 64;
 const HEADS: usize = 4;
 const FFN: usize = 128;

@@ -7,7 +7,10 @@ fn documents() -> Vec<CorpusDocument> {
     (0..10)
         .map(|index| CorpusDocument {
             document_id: format!("doc-{index:02}"),
-            text: format!("Sakura document {index}: فارسی and English. {}", "abcde".repeat(19)),
+            text: format!(
+                "Sakura document {index}: فارسی and English. {}",
+                "abcde".repeat(19)
+            ),
         })
         .collect()
 }
@@ -29,7 +32,10 @@ fn splits_and_hashes_are_deterministic_and_independent_of_input_order() {
     let actual = TrainingDataset::build(reversed, config()).unwrap();
 
     assert_eq!(expected, actual);
-    assert_ne!(expected.train_split_sha256, expected.validation_split_sha256);
+    assert_ne!(
+        expected.train_split_sha256,
+        expected.validation_split_sha256
+    );
     assert_ne!(expected.train_split_sha256, expected.test_split_sha256);
     assert_ne!(expected.validation_split_sha256, expected.test_split_sha256);
 }
@@ -83,7 +89,11 @@ fn overlapping_chunks_preserve_every_within_document_next_byte_target() {
             .unwrap();
         let bytes = source_text.text.as_bytes();
         assert_eq!(
-            &sample.tokens.iter().map(|value| *value as u8).collect::<Vec<_>>()[..],
+            &sample
+                .tokens
+                .iter()
+                .map(|value| *value as u8)
+                .collect::<Vec<_>>()[..],
             &bytes[sample.start_byte..sample.start_byte + sample.tokens.len()]
         );
     }
@@ -119,7 +129,10 @@ fn resumed_batch_order_matches_uninterrupted_order_exactly() {
 
     let mut continuous = EpochBatcher::from_manifest(dataset.train.len(), &manifest).unwrap();
     let first = continuous.next_batch(&dataset.train).unwrap().unwrap();
-    let first_ids = first.iter().map(|sample| sample.to_vec()).collect::<Vec<_>>();
+    let first_ids = first
+        .iter()
+        .map(|sample| sample.to_vec())
+        .collect::<Vec<_>>();
     assert_eq!(first_ids.len(), 4);
     continuous.write_progress(&mut manifest, 1).unwrap();
 
@@ -127,8 +140,14 @@ fn resumed_batch_order_matches_uninterrupted_order_exactly() {
     let next_continuous = continuous.next_batch(&dataset.train).unwrap().unwrap();
     let next_resumed = resumed.next_batch(&dataset.train).unwrap().unwrap();
     assert_eq!(
-        next_continuous.iter().map(|sample| sample.to_vec()).collect::<Vec<_>>(),
-        next_resumed.iter().map(|sample| sample.to_vec()).collect::<Vec<_>>()
+        next_continuous
+            .iter()
+            .map(|sample| sample.to_vec())
+            .collect::<Vec<_>>(),
+        next_resumed
+            .iter()
+            .map(|sample| sample.to_vec())
+            .collect::<Vec<_>>()
     );
 }
 

@@ -2134,3 +2134,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added tests proving that a restored trainer produces the same next-batch loss, model parameters, step counter, and complete serialized optimizer state as uninterrupted training. Truncated, trailing, bad-magic, and non-finite-moment containers are rejected.
 - GitHub Actions run 49443700508 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `cad7525cb990446727a0977035bfcce012140448`. The HEART-011 decoder contract suite passed 42/42 tests. No local Cargo run is claimed.
 - Remaining persistence work is run metadata: corpus identity/license, split hashes, shuffle seed, and data-loader position. The checkpoint preserves model/optimizer state but does not independently record or reconstruct a caller-owned dataset iterator.
+
+### HEART-011 — full decoder composed gradient parity — 2026-12-15
+
+- Added `full_decoder_embedding_attention_ffn_and_output_gradients_match_finite_differences`.
+- The independent test objective composes embedding lookup, pre-attention LayerNorm, causal multi-head attention, attention residual, FFN, final LayerNorm, and the output projection.
+- Numerical gradients are compared against analytic gradients for all 12 trainable groups: token/position embeddings, WQ/WK/WV/WO, FFN W1/b1/W2/b2, and output weights/bias.
+- GitHub Actions run 49444661936 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `33711ed0cf0d43f291cc8dbed65e5ce326f70c75`. The HEART-011 decoder contract suite passed 43/43 tests. No local Cargo run is claimed.
+- This closes the composed backward-gradient verification gate for the current one-block architecture. It does not establish language quality; the rights-cleared corpus, data/run manifest, held-out evaluation, GRU-24 comparison, and target-device measurements remain open.

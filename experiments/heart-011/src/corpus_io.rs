@@ -58,12 +58,20 @@ impl std::fmt::Display for CorpusIoError {
                 formatter.write_str("symbolic links are not allowed in corpus paths")
             }
             Self::NotRegularFile => formatter.write_str("corpus source is not a regular file"),
-            Self::DocumentTooLarge => formatter.write_str("corpus document exceeds the configured byte limit"),
+            Self::DocumentTooLarge => {
+                formatter.write_str("corpus document exceeds the configured byte limit")
+            }
             Self::ChecksumMismatch { document_id } => {
-                write!(formatter, "SHA-256 mismatch for corpus document {document_id}")
+                write!(
+                    formatter,
+                    "SHA-256 mismatch for corpus document {document_id}"
+                )
             }
             Self::InvalidUtf8 { document_id } => {
-                write!(formatter, "corpus document {document_id} is not valid UTF-8")
+                write!(
+                    formatter,
+                    "corpus document {document_id} is not valid UTF-8"
+                )
             }
             Self::Io(message) => write!(formatter, "corpus file I/O error: {message}"),
         }

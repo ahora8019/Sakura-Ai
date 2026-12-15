@@ -65,7 +65,10 @@ pub use publication::{
     TrustedPublicationError, TrustedPublicationRequest, TrustedPublicationResult,
     TrustedPublicationService, TrustedSourceRecord, TrustedSourceResolver,
 };
-pub use scheduler::{Scheduler, SchedulerError};
+pub use scheduler::{
+    Scheduler, SchedulerError, StepOutput, StepOutputBinding, MAX_RETAINED_STEP_OUTPUT_BYTES,
+    MAX_STEP_OUTPUT_BYTES,
+};
 pub use session_context::{
     SessionContext, SessionContextError, SessionTurn, TokenizedSessionContext, TokenizedTurn,
     TurnRole,
@@ -334,6 +337,14 @@ pub trait Agent {
             dependencies: Vec::new(),
         }
     }
+
+    /// Explicitly bind predecessor text outputs to complete downstream inputs.
+    ///
+    /// The default is no dataflow: dependency ordering alone never copies data
+    /// between steps. Bindings are validated atomically with the plan.
+    fn output_bindings(&self, _task: &AgentTask) -> Vec<StepOutputBinding> {
+        Vec::new()
+    }
 }
 
 /// A rejected agent plan or orchestration operation.
@@ -467,8 +478,9 @@ impl AgentExecutor {
                 .push(edge.depends_on.clone());
         }
 
+        let output_bindings = agent.output_bindings(task);
         scheduler
-            .submit_work_batch_with_dependencies(batch, dependency_map)
+            .submit_work_batch_with_output_bindings(batch, dependency_map, output_bindings)
             .map_err(AgentError::Scheduler)?;
         Ok(plan)
     }

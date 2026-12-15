@@ -946,6 +946,53 @@ fn decoder_trainer_rejects_invalid_sequences_without_advancing_optimizer() {
 }
 
 #[test]
+fn decoder_trainer_duplicate_sequence_batch_matches_one_single_sequence_update() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let config = DecoderConfig { context_length: 8 };
+    let mut single_model = DecoderModel::new(321, config).unwrap();
+    let mut batch_model = DecoderModel::new(321, config).unwrap();
+    let optimizer = AdamConfig {
+        learning_rate: 1e-3,
+        weight_decay: 0.0,
+        ..AdamConfig::default()
+    };
+    let mut single_trainer = DecoderTrainer::new(&single_model, optimizer);
+    let mut batch_trainer = DecoderTrainer::new(&batch_model, optimizer);
+    let sequence = [97, 98, 97, 98, 97, 98];
+
+    let single_loss = single_trainer.train_step(&mut single_model, &sequence).unwrap();
+    let batch_loss = batch_trainer
+        .train_batch(&mut batch_model, &[&sequence, &sequence])
+        .unwrap();
+
+    assert!((single_loss - batch_loss).abs() < 1e-12);
+    assert_eq!(single_trainer.step(), 1);
+    assert_eq!(batch_trainer.step(), 1);
+    assert_eq!(
+        single_model.forward(&sequence[..sequence.len() - 1]).unwrap(),
+        batch_model.forward(&sequence[..sequence.len() - 1]).unwrap()
+    );
+}
+
+#[test]
+fn decoder_trainer_batch_rejects_empty_and_invalid_input_transactionally() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let mut model = DecoderModel::new(654, DecoderConfig { context_length: 8 }).unwrap();
+    let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
+    let before = model.forward(&[42, 43, 44]).unwrap();
+
+    assert_eq!(trainer.train_batch(&mut model, &[]), Err(ModelError::EmptyInput));
+    assert_eq!(
+        trainer.train_batch(&mut model, &[&[42, 43], &[42, 256]]),
+        Err(ModelError::TokenOutOfRange)
+    );
+    assert_eq!(trainer.step(), 0);
+    assert_eq!(model.forward(&[42, 43, 44]).unwrap(), before);
+}
+
+#[test]
 fn decoder_model_exposes_exact_trainable_parameter_count() {
     let model = DecoderModel::new(1, DecoderConfig::default()).unwrap();
     assert_eq!(model.parameter_count(), 70_080);

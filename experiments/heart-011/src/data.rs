@@ -65,9 +65,7 @@ impl std::fmt::Display for DataPipelineError {
             Self::IncompleteReview => {
                 "every similarity candidate requires exactly one curator decision"
             }
-            Self::ReviewAuditMismatch => {
-                "curator review does not match the current corpus audit"
-            }
+            Self::ReviewAuditMismatch => "curator review does not match the current corpus audit",
             Self::ReviewQuarantinesAllDocuments => {
                 "curator review quarantines every source document"
             }

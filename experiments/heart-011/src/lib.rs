@@ -842,7 +842,7 @@ impl DecoderModel {
             }
         }
         if logits.iter().flatten().any(|value| !value.is_finite()) {
-            return Err(ModelError::InvalidConfiguration);
+            return Err(ModelError::InvalidLogits);
         }
 
         let cache = if capture_cache {
@@ -2161,5 +2161,20 @@ mod greedy_generation_tests {
             Err(ModelError::TokenOutOfRange)
         );
         assert_eq!(model.generate_greedy(&[1, 2], 0), Ok(Vec::new()));
+    }
+}
+
+
+#[cfg(test)]
+mod forward_error_tests {
+    use super::{DecoderConfig, DecoderModel, ModelError};
+
+    #[test]
+    fn forward_reports_non_finite_model_output_as_invalid_logits() {
+        let mut model =
+            DecoderModel::new(0x4845_4152_5401, DecoderConfig { context_length: 4 }).unwrap();
+        model.output[0] = f64::NAN;
+
+        assert_eq!(model.forward(&[83]), Err(ModelError::InvalidLogits));
     }
 }

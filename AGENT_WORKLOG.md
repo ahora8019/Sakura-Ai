@@ -2052,3 +2052,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Files changed:** `crates/sakura-core/src/process_worker.rs`, `crates/sakura-core/tests/process_worker.rs`, `crates/sakura-core/src/model_package.rs`, `crates/sakura-model-adapter/tests/model_package_contract.rs`, `docs/FIVE_STAGE_DELIVERY_PLAN.md`.
 - **Verification:** Existing PR #7 run `49412384410` passed before these changes. No local Cargo command was run. Do not claim new changes pass until CI on the hardening branch reports success.
 - **Scope:** No merge, force-push, model promotion, or main-branch change. Product Owner approval remains required for merge/release.
+
+
+### SAKURA-CORE-SESSION-001 — Bounded session identity — 2026-12-15
+
+- **Status:** Implemented on `delivery/five-stage-readiness`; CI verification pending.
+- **Test-first:** Added a regression test requiring session identifiers over 128 UTF-8 bytes to be rejected, then added the matching Core validation.
+- **Reason:** Session identifiers crossing component boundaries are limited to 128 bytes by RequestEnvelope/ComponentId conventions; SessionContext previously accepted unbounded identifiers.
+- **Files:** `crates/sakura-core/tests/session_context_contract.rs`, `crates/sakura-core/src/session_context.rs`, `docs/FIVE_STAGE_DELIVERY_PLAN.md`.
+- **Verification:** No local Cargo run. Await hosted GitHub Actions on PR #8 before claiming the new test passes.

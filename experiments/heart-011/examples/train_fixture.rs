@@ -1,7 +1,7 @@
 use heart011_transformer::corpus_io::{
     load_training_dataset, CorpusSourceManifest, CorpusSourceRecord,
 };
-use heart011_transformer::data::{CorpusBuildConfig, TrainingDataset, TrainingSample};
+use heart011_transformer::data::{CorpusBuildConfig, TrainingSample};
 use heart011_transformer::run_manifest::encode_training_run_checkpoint;
 use heart011_transformer::{AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer};
 use sha2::Digest;

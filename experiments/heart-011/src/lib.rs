@@ -1095,11 +1095,7 @@ fn utf8_prefix_remaining(bytes: &[u8]) -> Option<usize> {
 
 /// Appends one byte only when it keeps a valid UTF-8 prefix that can be
 /// completed within the remaining generation budget.
-fn next_utf8_pending(
-    pending: &[u8],
-    next_byte: u8,
-    remaining_after: usize,
-) -> Option<Vec<u8>> {
+fn next_utf8_pending(pending: &[u8], next_byte: u8, remaining_after: usize) -> Option<Vec<u8>> {
     let mut candidate = Vec::with_capacity(4);
     candidate.extend_from_slice(pending);
     candidate.push(next_byte);

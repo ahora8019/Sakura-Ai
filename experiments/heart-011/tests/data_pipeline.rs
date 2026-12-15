@@ -4,7 +4,10 @@ use heart011_transformer::data::{
 use heart011_transformer::run_manifest::{
     decode_training_run_checkpoint, encode_training_run_checkpoint,
 };
-use heart011_transformer::{AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer};
+use heart011_transformer::{
+    AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer, HEART009_BYTE_TOKENIZER_ID,
+    HEART009_BYTE_TOKENIZER_PROFILE, HEART009_BYTE_TOKENIZER_SHA256,
+};
 
 fn documents() -> Vec<CorpusDocument> {
     (0..10)
@@ -140,6 +143,9 @@ fn generated_run_manifest_contains_real_corpus_and_split_digests() {
         "fnv1a-seeded-splitmix64-key-sort-v1"
     );
     assert_eq!(manifest.split_seed, config().split_seed);
+    assert_eq!(manifest.tokenizer_id, HEART009_BYTE_TOKENIZER_ID);
+    assert_eq!(manifest.tokenizer_profile, HEART009_BYTE_TOKENIZER_PROFILE);
+    assert_eq!(manifest.tokenizer_sha256, HEART009_BYTE_TOKENIZER_SHA256);
     assert_eq!(manifest.shuffle_algorithm, SHUFFLE_ALGORITHM);
     assert_eq!(manifest.data_loader_version, 1);
     assert_eq!(
@@ -357,6 +363,18 @@ fn source_manifest_fingerprint_is_part_of_dataset_resume_identity() {
         unbound.epoch_batcher(&manifest),
         Err(DataPipelineError::InvalidManifest)
     ));
+}
+
+#[test]
+fn resume_rejects_a_different_tokenizer_artifact_identity() {
+    let dataset = TrainingDataset::build(documents(), config()).unwrap();
+    let mut manifest = dataset.run_manifest(4, false, 2026).unwrap();
+    manifest.tokenizer_sha256[0] ^= 0x01;
+
+    assert_eq!(
+        dataset.epoch_batcher(&manifest),
+        Err(DataPipelineError::InvalidManifest)
+    );
 }
 
 #[test]

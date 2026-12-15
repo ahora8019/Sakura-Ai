@@ -61,6 +61,16 @@ impl std::fmt::Display for DataPipelineError {
             Self::SimilarityBudgetExceeded => {
                 "near-duplicate review exceeded its bounded document or shingle budget"
             }
+            Self::InvalidReviewRecord => "curator review record is invalid",
+            Self::IncompleteReview => {
+                "every similarity candidate requires exactly one curator decision"
+            }
+            Self::ReviewAuditMismatch => {
+                "curator review does not match the current corpus audit"
+            }
+            Self::ReviewQuarantinesAllDocuments => {
+                "curator review quarantines every source document"
+            }
         };
         formatter.write_str(message)
     }

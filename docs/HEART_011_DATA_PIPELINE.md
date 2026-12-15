@@ -69,3 +69,41 @@ After each successful optimizer update, the caller updates the manifest progress
 ## Rights and ingestion boundary
 
 The loader records and fingerprints curator-supplied source/license assertions, but it does not independently verify source terms, copyright status, personal-data obligations, consent, or model-training permissions. No real corpus has been selected or downloaded by this module. The smoke example uses synthetic text only. Evaluation on a rights-cleared real corpus, reviewer evidence, held-out metrics, and streaming ingestion remain open tasks.
+
+
+## Curator near-duplicate and overlap audit
+
+Before assigning source documents to train/validation/test, callers can run
+`data::audit_near_duplicate_documents`. It is an opt-in review report and does
+not mutate documents, alter their exact UTF-8 bytes, or automatically reject a
+dataset.
+
+The deterministic audit:
+- tokenizes Unicode letters and numbers, lowercases them, ignores common
+  combining-mark ranges, and maps common Arabic letter variants to Persian
+  forms (`ي/ى → ی`, `ك → ک`, Arabic alef variants to `ا`, and `ة → ه`);
+- treats punctuation, whitespace, and zero-width non-joiners as word boundaries;
+- builds SHA-256 word-shingle fingerprints (five words by default);
+- reports a pair when at least two informative shingles are shared and either
+  Jaccard similarity or smaller-document coverage reaches the configured
+  parts-per-million threshold (800,000 by default);
+- ignores shingles appearing in more than 64 documents to reduce matches caused
+  by corpus-wide boilerplate; and
+- sorts documents and result pairs by stable document ID so input ordering does
+  not change the report.
+
+The audit is bounded to 2,048 documents, 32 MiB total source text, 8,192
+distinct shingles per document, and 250,000 distinct shingles across the
+corpus. It returns a typed budget error rather than consuming unbounded memory.
+The reported similarities are calculated over informative shingles after
+high-frequency shingles are excluded. The report includes the number of
+ignored common shingles so this exclusion is visible to the curator.
+
+This is lexical overlap detection, not semantic paraphrase detection, a legal
+license check, or proof of dataset rights. It can miss translations, paraphrases,
+reordered passages, and overlaps that do not retain enough contiguous word
+shingles. It can also surface legitimate quotations or boilerplate that still
+require human judgment. Exact duplicate text remains rejected by the dataset
+builder; the audit can report exact copies when it is run before dataset
+construction. Curators must review candidates and record accepted/quarantined
+decisions outside this helper before training.

@@ -961,7 +961,9 @@ fn decoder_trainer_duplicate_sequence_batch_matches_one_single_sequence_update()
     let mut batch_trainer = DecoderTrainer::new(&batch_model, optimizer);
     let sequence = [97, 98, 97, 98, 97, 98];
 
-    let single_loss = single_trainer.train_step(&mut single_model, &sequence).unwrap();
+    let single_loss = single_trainer
+        .train_step(&mut single_model, &sequence)
+        .unwrap();
     let batch_loss = batch_trainer
         .train_batch(&mut batch_model, &[&sequence, &sequence])
         .unwrap();
@@ -986,7 +988,10 @@ fn decoder_trainer_batch_rejects_empty_and_invalid_input_transactionally() {
     let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
     let before = model.forward(&[42, 43, 44]).unwrap();
 
-    assert_eq!(trainer.train_batch(&mut model, &[]), Err(ModelError::EmptyInput));
+    assert_eq!(
+        trainer.train_batch(&mut model, &[]),
+        Err(ModelError::EmptyInput)
+    );
     assert_eq!(
         trainer.train_batch(&mut model, &[&[42, 43], &[42, 256]]),
         Err(ModelError::TokenOutOfRange)

@@ -2125,3 +2125,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - The HEART-011 decoder contract suite passed 40/40 tests, including the new composed parity test.
 - GitHub Actions run 49442711062 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `1393e526cfc027465907646e7c1dbb1085382184`. No local Cargo run is claimed.
 - Stage 4 research gates still open: rights-cleared Persian/English corpus, reproducible held-out next-token evaluation, HEART-011 vs GRU-24 baseline comparison, and target-device RAM/latency/throughput/thermal measurements.
+
+### HEART-011 — resumable training checkpoint — 2026-12-15
+
+- Added `DecoderTrainer::to_training_checkpoint_bytes` and `DecoderTrainer::from_training_checkpoint_bytes`.
+- The versioned container stores the model-weight checkpoint, optimizer hyperparameters, both AdamW moments for all 12 parameter groups, and the shared trainer/optimizer step.
+- Restore verifies the model payload, exact group lengths, finite moment values, matching per-group steps, zero-state consistency, truncation, and trailing bytes before returning a model/trainer pair.
+- Added tests proving that a restored trainer produces the same next-batch loss, model parameters, step counter, and complete serialized optimizer state as uninterrupted training. Truncated, trailing, bad-magic, and non-finite-moment containers are rejected.
+- GitHub Actions run 49443700508 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `cad7525cb990446727a0977035bfcce012140448`. The HEART-011 decoder contract suite passed 42/42 tests. No local Cargo run is claimed.
+- Remaining persistence work is run metadata: corpus identity/license, split hashes, shuffle seed, and data-loader position. The checkpoint preserves model/optimizer state but does not independently record or reconstruct a caller-owned dataset iterator.

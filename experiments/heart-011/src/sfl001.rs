@@ -189,7 +189,6 @@ pub fn load_embedded_dataset() -> Result<Dataset, DatasetError> {
     Dataset::parse_tsv(EMBEDDED_CORPUS, MAX_SEQUENCE_BYTES)
 }
 
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CheckpointSelectionError {
     InvalidPatience,
@@ -268,7 +267,8 @@ impl ValidationCheckpointSelector {
     }
 
     pub const fn patience_remaining(&self) -> usize {
-        self.patience.saturating_sub(self.epochs_without_improvement)
+        self.patience
+            .saturating_sub(self.epochs_without_improvement)
     }
 
     pub const fn should_stop(&self) -> bool {

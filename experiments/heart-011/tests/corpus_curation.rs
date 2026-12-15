@@ -206,7 +206,7 @@ fn quarantine_decision_must_name_one_of_the_candidate_documents() {
 }
 
 #[test]
-fn reviewed_dataset_requires_enough_documents_for_disjoint_splits() {
+fn curated_corpus_rejects_mutation_before_dataset_splitting() {
     let documents = source_documents();
     let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
     let review = review_for(
@@ -229,7 +229,7 @@ fn reviewed_dataset_requires_enough_documents_for_disjoint_splits() {
             },
             [0xA5; 32],
         ),
-        Err(DataPipelineError::TooFewDocuments)
+        Err(DataPipelineError::ReviewAuditMismatch)
     );
 }
 

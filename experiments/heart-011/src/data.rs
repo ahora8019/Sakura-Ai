@@ -42,7 +42,9 @@ impl std::fmt::Display for DataPipelineError {
         let message = match self {
             Self::InvalidConfiguration => "invalid corpus or loader configuration",
             Self::TooFewDocuments => "at least three documents are required for disjoint splits",
-            Self::TooFewSplitGroups => "at least three independent curation groups are required for disjoint splits",
+            Self::TooFewSplitGroups => {
+                "at least three independent curation groups are required for disjoint splits"
+            }
             Self::InvalidDocumentId => "document identifier is invalid",
             Self::DuplicateDocumentId => "document identifiers must be unique",
             Self::DuplicateDocumentContent => {

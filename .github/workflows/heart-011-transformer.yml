@@ -44,6 +44,8 @@ jobs:
         run: cargo test --release --manifest-path experiments/heart-011/Cargo.toml
       - name: End-to-end dataset training smoke run
         run: cargo run --release --manifest-path experiments/heart-011/Cargo.toml --example train_fixture -- /tmp/heart011-smoke.skr
+      - name: Reviewed-corpus training and checkpoint smoke run
+        run: cargo run --release --manifest-path experiments/heart-011/Cargo.toml --example train_reviewed_fixture -- /tmp/heart011-reviewed-smoke.skr
       - name: Release trainer benchmark
         run: cargo run --release --manifest-path experiments/heart-011/Cargo.toml --example trainer_bench | tee heart011-benchmark.txt
       - name: Upload benchmark report

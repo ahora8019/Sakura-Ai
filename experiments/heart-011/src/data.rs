@@ -63,9 +63,9 @@ impl AsRef<[u16]> for TrainingSample {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrainingDataset {
-    pub train: Vec<TrainingSample>,
-    pub validation: Vec<TrainingSample>,
-    pub test: Vec<TrainingSample>,
+    train: Vec<TrainingSample>,
+    validation: Vec<TrainingSample>,
+    test: Vec<TrainingSample>,
     corpus_id: String,
     corpus_license: String,
     corpus_sha256: [u8; 32],
@@ -208,6 +208,34 @@ impl TrainingDataset {
         };
         manifest.validate()?;
         Ok(manifest)
+    }
+
+    pub fn train_samples(&self) -> &[TrainingSample] {
+        &self.train
+    }
+
+    pub fn validation_samples(&self) -> &[TrainingSample] {
+        &self.validation
+    }
+
+    pub fn test_samples(&self) -> &[TrainingSample] {
+        &self.test
+    }
+
+    pub fn corpus_sha256(&self) -> [u8; 32] {
+        self.corpus_sha256
+    }
+
+    pub fn train_split_sha256(&self) -> [u8; 32] {
+        self.train_split_sha256
+    }
+
+    pub fn validation_split_sha256(&self) -> [u8; 32] {
+        self.validation_split_sha256
+    }
+
+    pub fn test_split_sha256(&self) -> [u8; 32] {
+        self.test_split_sha256
     }
 
     pub fn split_seed(&self) -> u64 {

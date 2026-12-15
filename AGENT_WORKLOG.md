@@ -2038,3 +2038,17 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Safety:** session context is volatile and bounded; no durable memory, semantic retrieval, user-profile memory, or EventStore reuse is claimed. Byte accounting avoids usize overflow; clearing does not reuse sequence numbers.
 - **Verification:** GitHub Actions run 49412038867 passed rustfmt, Clippy with warnings denied, and the full workspace tests. The new session_context_contract suite passed 9/9.
 - **Next:** add an explicit prompt-formatting contract before flattening role-separated turns into a model input; design durable user-approved memory separately with retention, deletion, provenance, and privacy rules.
+
+
+### SFL-001 — First Learning Loop implementation — 2026-12-15
+
+- **Status:** Implementation staged; hosted Rust verification and the real training run are pending. No learning result is claimed yet.
+- **Branch:** `experiments/sfl-001-first-learning-loop`, created directly from `integration/int-003-current-base-v2` at base SHA `04af4dcfa2522670610ccf711fb4cca7b4531f60`. No main edits, merge, rebase, or force-push.
+- **TDD:** Added `experiments/heart-011/tests/sfl001_dataset_contract.rs` first to specify document-level split isolation, bilingual coverage, parser rejection behavior, and metric validity; then added the implementation module. These tests have not yet been run in this environment.
+- **Dataset:** Added `experiments/heart-011/data/sfl001_corpus.tsv`: 20 train and 10 validation original synthetic records, Persian and English in both splits, maximum 64 UTF-8 bytes per record. The parser rejects malformed rows, duplicate IDs/text, empty/short/over-context records, and missing splits. Validation records never enter the train loop.
+- **Evaluation:** Added train-only byte-unigram baseline with Laplace alpha=1, plus aggregate next-byte cross-entropy and top-1 byte accuracy for model/validation records.
+- **Training harness:** Added `crates/sakura-model-adapter/examples/sfl001_learning_loop.rs`: fixed seed, 60 epochs, fixed-order single-sequence AdamW steps, initial/final train+validation metrics, periodic history, timing, and a gate requiring validation loss improvement over initialization.
+- **Persistence/runtime:** Harness writes the SKH01101 model-weight checkpoint, reloads it from disk, compares fixed-input logits exactly, then calls the actual HEART-009 byte tokenizer → Core GenerationRunner → HEART-011 adapter generation path. Optimizer moments/step are not serialized; training continuation is explicitly not claimed.
+- **Documentation:** Added `experiments/heart-011/SFL001_PROTOCOL.md` and updated HEART-011 README with pending status.
+- **CI:** Dedicated push-triggered workflow is the remaining implementation step; it must run root formatting, Clippy, workspace tests, and the release SFL-001 harness, then upload metrics/history/checkpoint artifacts.
+- **Protected areas:** No edits to `authority_store`, `publication`, `dataset_quality`, or `dataset_import`.

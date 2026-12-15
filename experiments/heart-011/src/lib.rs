@@ -36,8 +36,10 @@ impl Default for DecoderConfig {
 pub struct GenerationConfig {
     /// Positive finite divisor applied to logits before softmax.
     pub temperature: f64,
-    /// Number of highest-scoring tokens retained before sampling (1..=256).
+    /// Number of highest-scoring tokens retained before nucleus filtering (1..=256).
     pub top_k: usize,
+    /// Minimum cumulative probability mass retained after top-k filtering (0, 1].
+    pub top_p: f64,
 }
 
 impl Default for GenerationConfig {
@@ -45,6 +47,7 @@ impl Default for GenerationConfig {
         Self {
             temperature: 1.0,
             top_k: 40,
+            top_p: 1.0,
         }
     }
 }
@@ -685,6 +688,9 @@ impl DecoderModel {
             || generation.temperature <= 0.0
             || generation.top_k == 0
             || generation.top_k > BYTE_VOCAB_SIZE
+            || !generation.top_p.is_finite()
+            || generation.top_p <= 0.0
+            || generation.top_p > 1.0
         {
             return Err(ModelError::InvalidConfiguration);
         }
@@ -731,11 +737,32 @@ impl DecoderModel {
                 return Err(ModelError::InvalidLogits);
             }
 
+            // Keep the shortest highest-probability prefix whose cumulative
+            // probability reaches top_p. Include the crossing token so retained
+            // probability mass is never intentionally below the requested value.
+            let nucleus_target = total_weight * generation.top_p;
+            let mut nucleus_count = 0usize;
+            let mut nucleus_weight = 0.0;
+            for weight in &weights {
+                nucleus_count += 1;
+                nucleus_weight += weight;
+                if nucleus_weight >= nucleus_target {
+                    break;
+                }
+            }
+            if nucleus_count == 0 || !nucleus_weight.is_finite() || nucleus_weight <= 0.0 {
+                return Err(ModelError::InvalidLogits);
+            }
+
             let unit = (rng.next() >> 11) as f64 / ((1u64 << 53) as f64);
-            let threshold = unit * total_weight;
+            let threshold = unit * nucleus_weight;
             let mut cumulative = 0.0;
-            let mut selected = candidates.last().ok_or(ModelError::InvalidLogits)?.0;
-            for ((token, _), weight) in candidates.iter().zip(weights) {
+            let mut selected = candidates[nucleus_count - 1].0;
+            for ((token, _), weight) in candidates
+                .iter()
+                .take(nucleus_count)
+                .zip(weights.iter().take(nucleus_count))
+            {
                 cumulative += weight;
                 if threshold < cumulative {
                     selected = *token;
@@ -778,7 +805,7 @@ impl DecoderModel {
         decode_generated_utf8(&generated)
     }
 
-    /// Generates a UTF-8 text continuation using seeded temperature/top-k decoding.
+    /// Generates a UTF-8 text continuation using seeded temperature/top-k/top-p decoding.
     ///
     /// The prompt is encoded as its exact UTF-8 byte IDs. The method returns only
     /// the generated suffix and fails with InvalidUtf8Output if the suffix cannot
@@ -2263,6 +2290,7 @@ mod utf8_generation_tests {
                 GenerationConfig {
                     temperature: 0.8,
                     top_k: 1,
+                    top_p: 1.0,
                 },
                 42,
             )

@@ -256,12 +256,17 @@ impl NearDuplicateReview {
         }
 
         let mut cursor = 8;
-        let audit_sha256 = take_review(bytes, &mut cursor, 32)?
+        let audit_sha256 = take_review(bytes, &mut cursor, payload_length, 32)?
             .try_into()
             .map_err(|_| DataPipelineError::InvalidReviewRecord)?;
-        let reviewer_id = read_review_string(bytes, &mut cursor, payload_length, MAX_REVIEWER_ID_BYTES)?;
-        let record_id =
-            read_review_string(bytes, &mut cursor, payload_length, MAX_REVIEW_RECORD_ID_BYTES)?;
+        let reviewer_id =
+            read_review_string(bytes, &mut cursor, payload_length, MAX_REVIEWER_ID_BYTES)?;
+        let record_id = read_review_string(
+            bytes,
+            &mut cursor,
+            payload_length,
+            MAX_REVIEW_RECORD_ID_BYTES,
+        )?;
         let decision_count = usize::try_from(read_review_u32(bytes, &mut cursor, payload_length)?)
             .map_err(|_| DataPipelineError::InvalidReviewRecord)?;
         if decision_count > MAX_REVIEW_DECISIONS {
@@ -270,11 +275,9 @@ impl NearDuplicateReview {
 
         let mut decisions = Vec::with_capacity(decision_count);
         for _ in 0..decision_count {
-            let document_id_a =
-                read_review_string(bytes, &mut cursor, payload_length, 512)?;
-            let document_id_b =
-                read_review_string(bytes, &mut cursor, payload_length, 512)?;
-            let resolution = match take_review(bytes, &mut cursor, 1)?[0] {
+            let document_id_a = read_review_string(bytes, &mut cursor, payload_length, 512)?;
+            let document_id_b = read_review_string(bytes, &mut cursor, payload_length, 512)?;
+            let resolution = match take_review(bytes, &mut cursor, payload_length, 1)?[0] {
                 0 => NearDuplicateResolution::KeepBoth,
                 1 => NearDuplicateResolution::QuarantineDocument {
                     document_id: document_id_a.clone(),
@@ -412,14 +415,11 @@ impl CuratedCorpus {
 }
 
 fn valid_review_text(value: &str, maximum_bytes: usize) -> bool {
-    !value.trim().is_empty()
-        && value.len() <= maximum_bytes
-        && !value.chars().any(char::is_control)
+    !value.trim().is_empty() && value.len() <= maximum_bytes && !value.chars().any(char::is_control)
 }
 
 fn append_review_string(bytes: &mut Vec<u8>, value: &str) -> Result<(), DataPipelineError> {
-    let length =
-        u32::try_from(value.len()).map_err(|_| DataPipelineError::InvalidReviewRecord)?;
+    let length = u32::try_from(value.len()).map_err(|_| DataPipelineError::InvalidReviewRecord)?;
     bytes.extend_from_slice(&length.to_le_bytes());
     bytes.extend_from_slice(value.as_bytes());
     Ok(())
@@ -471,7 +471,6 @@ fn read_review_string(
         .map_err(|_| DataPipelineError::InvalidReviewRecord)?;
     Ok(value.to_owned())
 }
-
 
 /// Identify near-duplicate documents and copied passages before train/validation/test
 /// splitting. Documents are compared using deterministic normalized word shingles.

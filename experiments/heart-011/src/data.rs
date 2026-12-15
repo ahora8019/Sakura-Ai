@@ -22,6 +22,26 @@ pub enum DataPipelineError {
     EpochOverflow,
 }
 
+impl std::fmt::Display for DataPipelineError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let message = match self {
+            Self::InvalidConfiguration => "invalid corpus or loader configuration",
+            Self::TooFewDocuments => "at least three documents are required for disjoint splits",
+            Self::InvalidDocumentId => "document identifier is invalid",
+            Self::DuplicateDocumentId => "document identifiers must be unique",
+            Self::EmptyDocument => "documents must contain at least two bytes",
+            Self::SampleCountOverflow => "dataset sample count exceeds the supported range",
+            Self::InvalidManifest => "training manifest does not match this dataset or loader",
+            Self::CursorMismatch => "training cursor is not valid for this batch configuration",
+            Self::EpochOverflow => "training epoch counter overflowed",
+        };
+        formatter.write_str(message)
+    }
+}
+
+impl std::error::Error for DataPipelineError {}
+
+
 impl From<RunManifestError> for DataPipelineError {
     fn from(_: RunManifestError) -> Self {
         Self::InvalidManifest

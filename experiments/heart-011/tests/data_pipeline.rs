@@ -236,12 +236,9 @@ fn resume_rejects_a_different_corpus_with_the_same_sample_count() {
 #[test]
 fn source_manifest_fingerprint_is_part_of_dataset_resume_identity() {
     let documents = documents();
-    let bound = TrainingDataset::build_with_source_manifest_sha256(
-        documents.clone(),
-        config(),
-        [0xA5; 32],
-    )
-    .unwrap();
+    let bound =
+        TrainingDataset::build_with_source_manifest_sha256(documents.clone(), config(), [0xA5; 32])
+            .unwrap();
     let manifest = bound.run_manifest(4, false, 2026).unwrap();
 
     assert_eq!(bound.source_manifest_sha256(), [0xA5; 32]);

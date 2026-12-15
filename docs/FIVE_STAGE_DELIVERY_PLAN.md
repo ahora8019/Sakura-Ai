@@ -15,7 +15,7 @@ This document records the concrete progress from the five-stage delivery plan. S
 | 2. Harden Core contracts | Implemented on this branch; CI pending | Added request-size enforcement for subprocess workers and portable checkpoint path validation, with regression tests committed before implementation. |
 | 3. Prepare controlled main migration | Migration strategy defined; execution gated | Direct comparison reports 1,252 commits ahead and 3 behind relative to `main`; a direct PR from the research-derived branch would import an unsuitable history. |
 | 4. Advance model development | Research gates clarified; model acceptance blocked | HEART-011 is an untrained research prototype. Mini-batch training, full composed gradient parity, representative corpus evaluation, and target-device measurements remain open. |
-| 5. Advance Runtime | Bounded text step-output binding and cooperative direct-child cancellation implemented; CI pending on PR #13 | Agent plans can opt into explicit predecessor-output-to-input bindings with a 32 KiB per-output cap and 1 MiB retained-store cap. Process-tree termination, OS sandboxing, generic structured/binary output, prompt formatting, durable memory, hardware discovery, and end-to-end execution remain open. |
+| 5. Advance Runtime | Bounded text dataflow, explicit prompt formatting, and cooperative cancellation implemented; prompt-format CI pending | Agent plans have opt-in whole-input text bindings (32 KiB per output; 1 MiB retained total). PromptFormatter requires caller-supplied role markers and validates vocabulary/order/context limits. Process-tree termination, OS sandboxing, generic structured/binary outputs, durable memory, hardware discovery, and full end-to-end execution remain open. |
 
 ## Stage 1 — Stabilize integration
 
@@ -108,6 +108,14 @@ Do not promote HEART-008 (its preregistered robustness gate failed) or HEART-011
 - Append-only runtime event storage.
 - Subprocess worker protocol with stdout/stderr retention limits and a direct-child timeout.
 
+### Prompt formatting added in the current delivery branch
+
+- Added `prompt_format::PromptFormatter` and an explicit `PromptFormat` with per-role prefix/suffix IDs plus an inter-turn separator.
+- Core defines no universal role markers. The application supplies all four role contracts for its tokenizer/model pair.
+- Construction checks every role has a prefix and every configured marker token is within the tokenizer vocabulary.
+- Formatting keeps chronological turn order, checks strictly increasing sequence numbers and declared token counts, validates content token IDs, and enforces the tokenizer's context limit without truncating a turn.
+- **Verification pending:** root format, Clippy, and workspace tests on the exact prompt-format branch head.
+
 ### Completed in this delivery batch
 
 - Added a thread-safe CancellationToken and WorkerExecutor::execute_ready_with_cancellation.
@@ -169,3 +177,14 @@ A bounded end-to-end task completes through the real Runtime boundary with polic
 - Regression tests cover successful producer-to-consumer flow, over-limit failure with downstream blocking, and invalid-binding rejection.
 - Verification pending: root CI format, Clippy, and full workspace tests on this branch's exact head. No local Cargo run is claimed.
 - Scope: only UTF-8 text outputs are supported; no generic JSON/binary/streamed output types or limits on memory allocated inside arbitrary custom workers.
+
+
+### SAKURA-RUNTIME-PROMPT-001 — Explicit model-specific prompt formatting — 2026-12-15
+
+- Working branch: integration/runtime-explicit-prompt-format, stacked on integration/runtime-step-output-binding.
+- Added PromptFormat, RoleTokenMarkers, PromptFormatter, FormattedPrompt, and PromptFormatError in the prompt_format module.
+- All System/User/Assistant/Tool role prefixes are mandatory and explicitly supplied by the selected application/model. Core does not assume special token IDs or a training template.
+- Formatter validates marker and content token IDs against the tokenizer vocabulary, strict chronological turn sequence, declared content-token count, and final context limit. It does not silently truncate turns.
+- Regression tests cover role and turn encoding, missing role marker, out-of-vocabulary marker/content, too-long formatted context, mismatched declared token count, and non-monotonic turns.
+- Verification pending: exact-head GitHub Actions format, Clippy, and full workspace tests. No local Cargo run is claimed.
+- Scope boundary: no BOS/EOS, assistant-generation prefix, template registry/versioning, tool-call grammar, or model-specific default format is included. These remain application/model decisions.

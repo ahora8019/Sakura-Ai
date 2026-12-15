@@ -57,8 +57,8 @@ A separate NumPy implementation lives at `oracle/transformer_reference.py`. It i
 
 ## Next milestones
 
-1. Add streaming ingestion for large corpora and persist curator-reviewed source/license evidence alongside the corpus manifest.
+1. Select and independently review a rights-cleared Persian/English corpus; the current source-manifest license and URI fields are curator assertions, not legal verification.
 2. Run the repeatable HEART-011 benchmark on declared target hardware and establish a baseline across multiple runs. Defer a GRU-24 comparison until both models implement the same task and output contract; their current algorithmic-classification and next-byte objectives are not directly comparable.
-3. Add near-duplicate and overlap detection plus curator review evidence for real-corpus ingestion.
+3. Extend the opt-in near-duplicate lexical audit with a curator decision/evidence record and evaluate it against a representative reviewed corpus. The current bounded audit reports candidates only; it does not detect semantic paraphrases or automatically quarantine data.
 4. Evaluate a rights-cleared Persian/English corpus with deterministic train/validation/test splits and held-out next-byte metrics.
 5. Integrate with Sakura Runtime only after training, persistence, and resource tests are stable.

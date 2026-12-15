@@ -113,7 +113,9 @@ fn every_reported_candidate_requires_exactly_one_curator_decision() {
 fn stale_or_modified_source_documents_cannot_reuse_a_review_record() {
     let documents = source_documents();
     let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
-    let review = review_for(&documents, NearDuplicateResolution::QuarantineDocument { document_id: "b-copy".to_owned() });
+    let review = review_for(&documents, NearDuplicateResolution::QuarantineDocument {
+            document_id: "b-copy".to_owned(),
+        });
     let mut changed = documents.clone();
     changed[0].text.push_str(" modified after review");
 
@@ -127,7 +129,9 @@ fn stale_or_modified_source_documents_cannot_reuse_a_review_record() {
 fn quarantine_decision_removes_only_the_selected_document_and_preserves_review_hash() {
     let documents = source_documents();
     let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
-    let review = review_for(&documents, NearDuplicateResolution::QuarantineDocument { document_id: "b-copy".to_owned() });
+    let review = review_for(&documents, NearDuplicateResolution::QuarantineDocument {
+            document_id: "b-copy".to_owned(),
+        });
 
     let curated = CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
 
@@ -199,7 +203,9 @@ fn quarantine_decision_must_name_one_of_the_candidate_documents() {
 fn reviewed_dataset_requires_enough_documents_for_disjoint_splits() {
     let documents = source_documents();
     let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
-    let review = review_for(&documents, NearDuplicateResolution::QuarantineDocument { document_id: "b-copy".to_owned() });
+    let review = review_for(&documents, NearDuplicateResolution::QuarantineDocument {
+            document_id: "b-copy".to_owned(),
+        });
     let mut curated =
         CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
 

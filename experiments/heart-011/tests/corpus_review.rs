@@ -161,7 +161,6 @@ fn audit_rejects_invalid_config_duplicate_ids_and_similarity_budget_overflow() {
     );
 }
 
-
 #[test]
 fn audit_stops_when_pair_update_budget_is_exceeded() {
     let repeated = (0..1_500)

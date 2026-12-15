@@ -985,6 +985,24 @@ fn decoder_trainer_duplicate_sequence_batch_matches_one_single_sequence_update()
 }
 
 #[test]
+fn decoder_trainer_weights_variable_length_sequences_by_target_count() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let mut model = DecoderModel::new(987, DecoderConfig { context_length: 8 }).unwrap();
+    let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
+    let short = [97, 98];
+    let long = [97, 98, 97, 98];
+
+    let short_loss = trainer.loss(&model, &short).unwrap();
+    let long_loss = trainer.loss(&model, &long).unwrap();
+    let expected = (short_loss + long_loss * 3.0) / 4.0;
+    let actual = trainer.train_batch(&mut model, &[&short, &long]).unwrap();
+
+    assert!((actual - expected).abs() < 1e-12);
+    assert_eq!(trainer.step(), 1);
+}
+
+#[test]
 fn decoder_trainer_batch_rejects_empty_and_invalid_input_transactionally() {
     use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
 

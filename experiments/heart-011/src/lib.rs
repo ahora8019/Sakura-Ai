@@ -2579,14 +2579,14 @@ mod utf8_generation_tests {
                 8,
                 GenerationConfig {
                     temperature: 0.8,
-                    top_k: 256,
+                    top_k: 1,
                     top_p: 1.0,
                 },
                 42,
             )
             .unwrap();
 
-        assert_eq!(std::str::from_utf8(continuation.as_bytes()).unwrap(), continuation);
+        assert_eq!(continuation, "\0".repeat(8));
     }
 
     #[test]
@@ -2645,6 +2645,8 @@ mod utf8_generation_tests {
         assert_eq!(next_utf8_pending(&[], 0xed, 2), Some(vec![0xed]));
         assert_eq!(next_utf8_pending(&[0xed], 0xa0, 1), None);
         assert_eq!(next_utf8_pending(&[], 0xe0, 1), None);
+        assert_eq!(next_utf8_pending(&[0xe0], 0x80, 1), None);
+        assert_eq!(next_utf8_pending(&[0xf4], 0x90, 2), None);
     }
 
     #[test]

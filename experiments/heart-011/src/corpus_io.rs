@@ -242,12 +242,12 @@ pub fn load_corpus_documents(
         if declared_total > MAX_TOTAL_SOURCE_BYTES {
             return Err(CorpusIoError::CorpusTooLarge);
         }
-        resolved.push((record, path, metadata.len()));
+        resolved.push((record, metadata.len()));
     }
 
     let mut actual_total = 0u64;
     let mut documents = Vec::with_capacity(resolved.len());
-    for (record, _preflight_path, expected_size) in resolved {
+    for (record, expected_size) in resolved {
         // Re-check path components immediately before opening each file. Only one
         // file descriptor is kept open at a time, even for the maximum manifest.
         let path = checked_source_path(&root, &record.relative_path)?;

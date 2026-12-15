@@ -956,6 +956,10 @@ impl TrainingDataset {
 
         let mut canonical_documents = documents;
         canonical_documents.sort_by(|left, right| left.document_id.cmp(&right.document_id));
+        let canonical_document_ids: HashSet<&str> = canonical_documents
+            .iter()
+            .map(|document| document.document_id.as_str())
+            .collect();
         let corpus_sha256 = digest_documents(&canonical_documents);
 
         // A reviewed KeepBoth pair is one indivisible split group. Validate
@@ -968,9 +972,9 @@ impl TrainingDataset {
             let mut members = group.clone();
             members.sort();
             if members.windows(2).any(|pair| pair[0] == pair[1])
-                || members.iter().any(|document_id| {
-                    !identifiers.contains(document_id.as_str())
-                })
+                || members
+                    .iter()
+                    .any(|document_id| !canonical_document_ids.contains(document_id.as_str()))
             {
                 return Err(DataPipelineError::InvalidSplitGroups);
             }

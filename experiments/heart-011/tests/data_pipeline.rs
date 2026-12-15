@@ -140,9 +140,9 @@ fn resumed_batch_order_matches_uninterrupted_order_exactly() {
     let mut manifest = dataset.run_manifest(4, false, 2026).unwrap();
 
     let mut continuous =
-        EpochBatcher::from_manifest(dataset.train_samples().len(), &manifest).unwrap();
+        dataset.epoch_batcher(&manifest).unwrap();
     let first = continuous
-        .next_batch(dataset.train_samples())
+        .next_batch()
         .unwrap()
         .unwrap();
     let first_ids = first
@@ -181,7 +181,7 @@ fn batcher_enforces_manifest_cursor_and_drop_last_contract() {
     let mut batcher =
         EpochBatcher::from_manifest(dataset.train_samples().len(), &manifest).unwrap();
     while batcher
-        .next_batch(dataset.train_samples())
+        .next_batch()
         .unwrap()
         .is_some()
     {}
@@ -195,7 +195,7 @@ fn batcher_enforces_manifest_cursor_and_drop_last_contract() {
     let mut partial = manifest.clone();
     partial.next_sample_index = 1;
     assert_eq!(
-        EpochBatcher::from_manifest(dataset.train_samples().len(), &partial),
+        dataset.epoch_batcher(&partial),
         Err(DataPipelineError::CursorMismatch)
     );
 }

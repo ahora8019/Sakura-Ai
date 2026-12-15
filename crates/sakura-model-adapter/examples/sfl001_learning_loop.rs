@@ -12,7 +12,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 const SEED: u64 = 0x5346_4C30_3031_2026;
-const EPOCHS: usize = 60;
+const MAX_EPOCHS: usize = 60;
+const EARLY_STOPPING_PATIENCE: usize = 8;
 const LEARNING_RATE: f64 = 1e-3;
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -34,12 +35,24 @@ fn main() -> Result<(), Box<dyn Error>> {
     let initial_train = evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
     let initial_validation =
         evaluate_model(&model, dataset.validation_records()).map_err(as_io_error)?;
-    let baseline = unigram_baseline(dataset.training_records(), dataset.validation_records())
-        .map_err(as_io_error)?;
+    let validation_baseline =
+        unigram_baseline(dataset.training_records(), dataset.validation_records())
+            .map_err(as_io_error)?;
+
+    // Validation selects the checkpoint; the test split is not read until selection is complete.
+    let mut best_model = model.clone();
+    let mut best_validation = initial_validation;
+    let mut best_epoch = 0usize;
+    let mut epochs_without_improvement = 0usize;
+    let mut epochs_completed = 0usize;
 
     let training_started = Instant::now();
-    let mut history = String::from("epoch,train_loss,validation_loss,validation_accuracy\n");
-    for epoch in 1..=EPOCHS {
+    let mut history = String::from(
+        "epoch,train_loss,validation_loss,validation_accuracy,best_epoch,patience_remaining\n",
+    );
+
+    for epoch in 1..=MAX_EPOCHS {
+        epochs_completed = epoch;
         for record in dataset.training_records() {
             let tokens: Vec<u16> = record
                 .text
@@ -52,22 +65,44 @@ fn main() -> Result<(), Box<dyn Error>> {
                 .map_err(as_io_error)?;
         }
 
-        if epoch % 10 == 0 || epoch == EPOCHS {
-            let train_metrics =
-                evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
-            let validation_metrics =
-                evaluate_model(&model, dataset.validation_records()).map_err(as_io_error)?;
-            history.push_str(&format!(
-                "{epoch},{:.8},{:.8},{:.8}\n",
-                train_metrics.mean_loss, validation_metrics.mean_loss, validation_metrics.accuracy
-            ));
+        let train_metrics =
+            evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
+        let validation_metrics =
+            evaluate_model(&model, dataset.validation_records()).map_err(as_io_error)?;
+
+        if validation_metrics.mean_loss < best_validation.mean_loss {
+            best_validation = validation_metrics;
+            best_model = model.clone();
+            best_epoch = epoch;
+            epochs_without_improvement = 0;
+        } else {
+            epochs_without_improvement += 1;
+        }
+
+        history.push_str(&format!(
+            "{epoch},{:.8},{:.8},{:.8},{best_epoch},{}\n",
+            train_metrics.mean_loss,
+            validation_metrics.mean_loss,
+            validation_metrics.accuracy,
+            EARLY_STOPPING_PATIENCE.saturating_sub(epochs_without_improvement)
+        ));
+
+        if epochs_without_improvement >= EARLY_STOPPING_PATIENCE {
+            break;
         }
     }
-    let training_elapsed = training_started.elapsed();
 
-    let final_train = evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
-    let final_validation =
+    let training_elapsed = training_started.elapsed();
+    model = best_model;
+
+    let selected_train = evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
+    let selected_validation =
         evaluate_model(&model, dataset.validation_records()).map_err(as_io_error)?;
+
+    // One-time held-out evaluation after checkpoint selection. No test metric influences training.
+    let held_out_test = evaluate_model(&model, dataset.test_records()).map_err(as_io_error)?;
+    let test_baseline = unigram_baseline(dataset.training_records(), dataset.test_records())
+        .map_err(as_io_error)?;
 
     let output_dir = std::env::var_os("SFL001_OUTPUT_DIR")
         .map(PathBuf::from)
@@ -98,8 +133,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let inference_elapsed = inference_started.elapsed();
 
-    // This prompt is an exact training-prefix whose next byte is a period.
-    // Generation still runs through the real byte tokenizer -> Core runner -> HEART-011 adapter.
+    // The prompt is a prefix of a training record. This remains a one-byte pipeline diagnostic.
     let adapter =
         Heart011ModelAdapter::from_checkpoint_bytes(&checkpoint_from_disk).map_err(as_io_error)?;
     let tokenizer = Heart009TokenizerAdapter::byte_only(4096, 64, 4096)?.into_runner()?;
@@ -107,18 +141,24 @@ fn main() -> Result<(), Box<dyn Error>> {
     let generation = generator.generate_greedy("Small models can learn repeated patterns", 1)?;
 
     let total_elapsed = started.elapsed();
-    let validation_improved = final_validation.mean_loss < initial_validation.mean_loss;
+    let validation_improved = selected_validation.mean_loss < initial_validation.mean_loss;
     let gate_passed =
         validation_improved && checkpoint_round_trip_exact && !generation.text.is_empty();
+
     let report = render_report(
-        &dataset.training_records().len(),
-        &dataset.validation_records().len(),
+        dataset.training_records().len(),
+        dataset.validation_records().len(),
+        dataset.test_records().len(),
         initial_train,
         initial_validation,
-        baseline,
-        final_train,
-        final_validation,
+        validation_baseline,
+        selected_train,
+        selected_validation,
+        held_out_test,
+        test_baseline,
         trainer.step(),
+        epochs_completed,
+        best_epoch,
         training_elapsed.as_secs_f64(),
         inference_elapsed.as_secs_f64(),
         total_elapsed.as_secs_f64(),
@@ -134,20 +174,21 @@ fn main() -> Result<(), Box<dyn Error>> {
     fs::write(output_dir.join("metrics.md"), report)?;
     fs::write(output_dir.join("training_history.csv"), history)?;
 
-    println!(
-        "sfl001_status={}",
-        if gate_passed { "PASS" } else { "FAIL" }
-    );
+    println!("sfl001_status={}", if gate_passed { "PASS" } else { "FAIL" });
     println!("sfl001_training_steps={}", trainer.step());
+    println!("sfl001_epochs_completed={epochs_completed}");
+    println!("sfl001_best_epoch={best_epoch}");
     println!(
         "sfl001_validation_loss_initial={:.8}",
         initial_validation.mean_loss
     );
     println!(
-        "sfl001_validation_loss_final={:.8}",
-        final_validation.mean_loss
+        "sfl001_validation_loss_selected={:.8}",
+        selected_validation.mean_loss
     );
-    println!("sfl001_unigram_baseline_loss={:.8}", baseline.mean_loss);
+    println!("sfl001_validation_unigram_loss={:.8}", validation_baseline.mean_loss);
+    println!("sfl001_test_loss_model={:.8}", held_out_test.mean_loss);
+    println!("sfl001_test_loss_unigram={:.8}", test_baseline.mean_loss);
     println!("sfl001_checkpoint_bytes={}", checkpoint.len());
     println!("sfl001_checkpoint_round_trip_exact={checkpoint_round_trip_exact}");
     println!("sfl001_generation={:?}", generation.text);
@@ -161,14 +202,19 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 #[allow(clippy::too_many_arguments)]
 fn render_report(
-    training_records: &usize,
-    validation_records: &usize,
+    training_records: usize,
+    validation_records: usize,
+    test_records: usize,
     initial_train: ByteMetrics,
     initial_validation: ByteMetrics,
-    baseline: ByteMetrics,
-    final_train: ByteMetrics,
-    final_validation: ByteMetrics,
+    validation_baseline: ByteMetrics,
+    selected_train: ByteMetrics,
+    selected_validation: ByteMetrics,
+    held_out_test: ByteMetrics,
+    test_baseline: ByteMetrics,
     optimizer_steps: u64,
+    epochs_completed: usize,
+    best_epoch: usize,
     training_seconds: f64,
     inference_seconds: f64,
     total_seconds: f64,
@@ -187,15 +233,19 @@ fn render_report(
         .unwrap_or_else(|_| "unknown".into());
 
     format!(
-        "# Sakura First Learning Loop — SFL-001\n\n| Field | Value |\n|---|---|\n| Gate | {} |\n| Code revision | {} |\n| Dataset SHA-256 | {} |\n| Dataset provenance | Original synthetic bilingual micro-corpus; no external or private text |\n| Split | {} training / {} validation records; whole-record split; exact duplicates rejected |\n| Model | HEART-011 decoder-only Transformer; 70,080 parameters at context 64 |\n| Tokenizer | HEART-009 deterministic byte-only artifact; vocabulary 256 |\n| Seed | {} |\n| Context | {} bytes |\n| Epochs | {} |\n| Optimizer | AdamW; learning rate {}; beta1 0.9; beta2 0.999; epsilon 1e-8; weight decay 0 |\n| Training updates | {} |\n| Host | {} / {}; available logical CPUs: {} |\n| Training elapsed | {:.3} s |\n| 256-forward inference elapsed | {:.3} s |\n| Total elapsed | {:.3} s |\n| Checkpoint bytes | {} |\n| Checkpoint round-trip logits exact | {} |\n\n## Validation metrics\n\n| Metric | Initial model | Unigram baseline | Trained model |\n|---|---:|---:|---:|\n| Mean next-byte cross entropy (nats) | {:.6} | {:.6} | {:.6} |\n| Top-1 byte accuracy | {:.4}% | {:.4}% | {:.4}% |\n| Predicted validation bytes | {} | {} | {} |\n\n## Training metrics\n\n| Metric | Initial | Trained |\n|---|---:|---:|\n| Mean next-byte cross entropy (nats) | {:.6} | {:.6} |\n| Top-1 byte accuracy | {:.4}% | {:.4}% |\n\n## End-to-end generation\n\n- Prompt: Small models can learn repeated patterns\n- Generated UTF-8 text: {}\n- Generated byte IDs: {:?}\n- Path: HEART-009 byte tokenizer → Sakura Core GenerationRunner → HEART-011 adapter loaded from the on-disk checkpoint.\n- Inference checksum: {:.9}\n\n## Acceptance\n\n- Validation loss improved over the untrained initial model: **{}**\n- Checkpoint re-load preserves the fixed-input logits exactly: **{}**\n- Real tokenizer-to-model generation returned decodable output: **{}**\n- SFL-001 gate: **{}**\n\n## Limitations\n\n- The unigram model is a simple byte-frequency baseline with Laplace alpha=1, estimated only from training targets. It is reported for context, not used for early stopping.\n- The corpus is deliberately tiny and synthetic; this experiment does not establish language competence or broad generalization.\n- Checkpoint files contain model weights only. AdamW moments, trainer step, and RNG/optimizer resume state are not serialized; exact training continuation is not claimed.\n- The generated sample is a one-byte diagnostic, not a conversational response.\n- Hosted CI timing and hardware are not mobile-device performance measurements.\n",
+        "# Sakura First Learning Loop — SFL-001\n\n| Field | Value |\n|---|---|\n| Gate | {} |\n| Code revision | {} |\n| Dataset SHA-256 | {} |\n| Dataset provenance | Original synthetic bilingual micro-corpus; no external or private text |\n| Split | {} training / {} validation / {} untouched test records; whole-record split; exact duplicates rejected |\n| Model | HEART-011 decoder-only Transformer; 70,080 parameters at context 64 |\n| Tokenizer | HEART-009 deterministic byte-only artifact; vocabulary 256 |\n| Seed | {} |\n| Context | {} bytes |\n| Maximum epochs | {} |\n| Early stopping | validation-loss checkpoint selection; patience {} |\n| Best epoch | {} of {} completed |\n| Optimizer | AdamW; learning rate {}; beta1 0.9; beta2 0.999; epsilon 1e-8; weight decay 0 |\n| Training updates | {} |\n| Host | {} / {}; available logical CPUs: {} |\n| Training elapsed | {:.3} s |\n| 256-forward inference elapsed | {:.3} s |\n| Total elapsed | {:.3} s |\n| Checkpoint bytes | {} |\n| Checkpoint round-trip logits exact | {} |\n\n## Validation metrics (used for checkpoint selection)\n\n| Metric | Initial model | Train-only unigram | Selected model |\n|---|---:|---:|---:|\n| Mean next-byte cross entropy (nats) | {:.6} | {:.6} | {:.6} |\n| Top-1 byte accuracy | {:.4}% | {:.4}% | {:.4}% |\n| Predicted validation bytes | {} | {} | {} |\n\n## Final training metrics\n\n| Metric | Initial | Selected checkpoint |\n|---|---:|---:|\n| Mean next-byte cross entropy (nats) | {:.6} | {:.6} |\n| Top-1 byte accuracy | {:.4}% | {:.4}% |\n\n## Untouched held-out test (evaluated once after selection)\n\n| Metric | Train-only unigram baseline | Selected model |\n|---|---:|---:|\n| Mean next-byte cross entropy (nats) | {:.6} | {:.6} |\n| Top-1 byte accuracy | {:.4}% | {:.4}% |\n| Predicted test bytes | {} | {} |\n\n## End-to-end generation\n\n- Prompt: Small models can learn repeated patterns\n- Generated UTF-8 text: {}\n- Generated byte IDs: {:?}\n- Path: HEART-009 byte tokenizer → Sakura Core GenerationRunner → HEART-011 adapter loaded from the on-disk selected checkpoint.\n- Inference checksum: {:.9}\n\n## Acceptance\n\n- Selected validation loss improved over the untrained initial model: **{}**\n- Checkpoint re-load preserves fixed-input logits exactly: **{}**\n- Real tokenizer-to-model generation returned decodable output: **{}**\n- Test split was not used for training or checkpoint selection: **true**\n- SFL-001 gate: **{}**\n\n## Limitations\n\n- The corpus is deliberately tiny and synthetic; its small held-out test split is only a pipeline sanity check, not a representative language benchmark.\n- Validation is used for early stopping/checkpoint selection; the separate test split is read only after selection.\n- The unigram model is a byte-frequency baseline with Laplace alpha=1, estimated only from training target bytes.\n- The generated sample is a one-byte diagnostic, not a conversational response.\n- Checkpoints contain model weights only. AdamW moments and trainer step are not serialized; exact training continuation is not claimed.\n- Hosted timings and hardware do not represent mobile-device performance.\n",
         if gate_passed { "PASS" } else { "FAIL" },
         revision,
         data_sha,
         training_records,
         validation_records,
+        test_records,
         SEED,
         64,
-        EPOCHS,
+        MAX_EPOCHS,
+        EARLY_STOPPING_PATIENCE,
+        best_epoch,
+        epochs_completed,
         LEARNING_RATE,
         optimizer_steps,
         std::env::consts::OS,
@@ -207,18 +257,24 @@ fn render_report(
         checkpoint_bytes,
         checkpoint_round_trip_exact,
         initial_validation.mean_loss,
-        baseline.mean_loss,
-        final_validation.mean_loss,
+        validation_baseline.mean_loss,
+        selected_validation.mean_loss,
         initial_validation.accuracy * 100.0,
-        baseline.accuracy * 100.0,
-        final_validation.accuracy * 100.0,
+        validation_baseline.accuracy * 100.0,
+        selected_validation.accuracy * 100.0,
         initial_validation.token_count,
-        baseline.token_count,
-        final_validation.token_count,
+        validation_baseline.token_count,
+        selected_validation.token_count,
         initial_train.mean_loss,
-        final_train.mean_loss,
+        selected_train.mean_loss,
         initial_train.accuracy * 100.0,
-        final_train.accuracy * 100.0,
+        selected_train.accuracy * 100.0,
+        test_baseline.mean_loss,
+        held_out_test.mean_loss,
+        test_baseline.accuracy * 100.0,
+        held_out_test.accuracy * 100.0,
+        test_baseline.token_count,
+        held_out_test.token_count,
         generated_text,
         generated_ids,
         inference_checksum,

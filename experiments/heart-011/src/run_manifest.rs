@@ -16,6 +16,31 @@ pub enum RunManifestError {
     TrainingCheckpoint(ModelError),
 }
 
+impl std::fmt::Display for RunManifestError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidManifest => formatter.write_str("training run manifest is invalid"),
+            Self::InvalidFormat => formatter.write_str("training run checkpoint format is invalid"),
+            Self::StepMismatch => {
+                formatter.write_str("manifest update count does not match trainer state")
+            }
+            Self::TrainingCheckpoint(error) => {
+                write!(formatter, "model/optimizer checkpoint error: {error}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for RunManifestError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::TrainingCheckpoint(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
+
 /// Metadata required to reproduce the position and ordering of a training run.
 ///
 /// Hashes are raw SHA-256 digests supplied by the dataset pipeline. This type

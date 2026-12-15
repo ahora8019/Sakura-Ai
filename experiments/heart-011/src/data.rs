@@ -397,11 +397,12 @@ impl CuratedCorpus {
             quarantined.into_iter().map(str::to_owned).collect();
         quarantined_document_ids.sort();
 
+        let curated_documents_sha256 = digest_documents(&curated_documents);
         Ok(Self {
             documents: curated_documents,
             quarantined_document_ids,
             source_documents_sha256: report.source_documents_sha256,
-            curated_documents_sha256: digest_documents(&curated_documents),
+            curated_documents_sha256,
             audit_sha256: report.audit_sha256,
             review_sha256: Sha256::digest(&review_bytes).into(),
         })

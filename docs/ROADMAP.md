@@ -84,6 +84,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Build deterministic whole-document train/validation/test splits, checksummed bounded local-file ingestion, source-manifest fingerprints, and tokenizer identity binding.
 - [x] Add a synthetic file-backed smoke run with validation and held-out test loss reporting, plus a repeatable inference/training benchmark.
 - [x] Add an opt-in bounded lexical near-duplicate/overlap audit that returns stable curator-review candidates.
+- [x] Keep curator-approved `KeepBoth` connected components inside one train/validation/test split and reject reviewed corpora with fewer than three independent split groups.
 - [x] Add a strict, checksummed curator review record requiring one explicit decision per candidate; reject stale source data, incomplete decisions, and quarantine edits made after review.
 - [x] Add a reviewed file-backed dataset loader that verifies source checksums, reapplies the audit, applies quarantine decisions before splitting, and binds source-manifest and review hashes into version-5 run manifests/checkpoints.
 - [ ] Select and independently review a rights-cleared Persian/English corpus. The new decision artifact records curation outcomes, but reviewer identity authentication and legal rights verification remain external; declared source URIs and license strings are not legal verification.

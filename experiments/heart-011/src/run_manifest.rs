@@ -1,11 +1,16 @@
-use crate::{DecoderModel, DecoderTrainer, ModelError};
+use crate::{
+    DecoderModel, DecoderTrainer, ModelError, HEART009_BYTE_TOKENIZER_ID,
+    HEART009_BYTE_TOKENIZER_PROFILE, HEART009_BYTE_TOKENIZER_SHA256,
+};
 
-const MANIFEST_MAGIC: &[u8; 8] = b"SKM01103";
-const RUN_CHECKPOINT_MAGIC: &[u8; 8] = b"SKR01103";
+const MANIFEST_MAGIC: &[u8; 8] = b"SKM01104";
+const RUN_CHECKPOINT_MAGIC: &[u8; 8] = b"SKR01104";
 const MAX_CORPUS_ID_BYTES: usize = 256;
 const MAX_LICENSE_BYTES: usize = 256;
 const MAX_SPLIT_ALGORITHM_BYTES: usize = 128;
 const MAX_SHUFFLE_ALGORITHM_BYTES: usize = 128;
+const MAX_TOKENIZER_ID_BYTES: usize = 128;
+const MAX_TOKENIZER_PROFILE_BYTES: usize = 128;
 
 /// Errors produced while validating or reading reproducible training metadata.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,6 +59,12 @@ pub struct TrainingRunManifest {
     pub corpus_sha256: [u8; 32],
     /// SHA-256 of the curator-supplied file/source manifest; zero means no external manifest.
     pub source_manifest_sha256: [u8; 32],
+    /// Stable identifier for the exact tokenizer artifact used to interpret input bytes.
+    pub tokenizer_id: String,
+    /// Preprocessing profile that maps source text into model token IDs.
+    pub tokenizer_profile: String,
+    /// SHA-256 of the exact serialized tokenizer artifact bytes.
+    pub tokenizer_sha256: [u8; 32],
     /// SHA-256 of the canonical ordered training-split membership.
     pub train_split_sha256: [u8; 32],
     /// SHA-256 of the canonical ordered validation-split membership.
@@ -89,6 +100,9 @@ impl TrainingRunManifest {
     pub fn validate(&self) -> Result<(), RunManifestError> {
         if !valid_text(&self.corpus_id, MAX_CORPUS_ID_BYTES)
             || !valid_text(&self.corpus_license, MAX_LICENSE_BYTES)
+            || !valid_text(&self.tokenizer_id, MAX_TOKENIZER_ID_BYTES)
+            || !valid_text(&self.tokenizer_profile, MAX_TOKENIZER_PROFILE_BYTES)
+            || self.tokenizer_sha256 == [0; 32]
             || !valid_text(&self.split_algorithm, MAX_SPLIT_ALGORITHM_BYTES)
             || !valid_text(&self.shuffle_algorithm, MAX_SHUFFLE_ALGORITHM_BYTES)
             || self.data_loader_version == 0
@@ -111,6 +125,9 @@ impl TrainingRunManifest {
         append_string(&mut bytes, &self.corpus_license)?;
         bytes.extend_from_slice(&self.corpus_sha256);
         bytes.extend_from_slice(&self.source_manifest_sha256);
+        append_string(&mut bytes, &self.tokenizer_id)?;
+        append_string(&mut bytes, &self.tokenizer_profile)?;
+        bytes.extend_from_slice(&self.tokenizer_sha256);
         bytes.extend_from_slice(&self.train_split_sha256);
         bytes.extend_from_slice(&self.validation_split_sha256);
         bytes.extend_from_slice(&self.test_split_sha256);
@@ -140,6 +157,10 @@ impl TrainingRunManifest {
         let corpus_license = read_string(bytes, &mut cursor, MAX_LICENSE_BYTES)?;
         let corpus_sha256 = read_hash(bytes, &mut cursor)?;
         let source_manifest_sha256 = read_hash(bytes, &mut cursor)?;
+        let tokenizer_id = read_string(bytes, &mut cursor, MAX_TOKENIZER_ID_BYTES)?;
+        let tokenizer_profile =
+            read_string(bytes, &mut cursor, MAX_TOKENIZER_PROFILE_BYTES)?;
+        let tokenizer_sha256 = read_hash(bytes, &mut cursor)?;
         let train_split_sha256 = read_hash(bytes, &mut cursor)?;
         let validation_split_sha256 = read_hash(bytes, &mut cursor)?;
         let test_split_sha256 = read_hash(bytes, &mut cursor)?;
@@ -168,6 +189,9 @@ impl TrainingRunManifest {
             corpus_license,
             corpus_sha256,
             source_manifest_sha256,
+            tokenizer_id,
+            tokenizer_profile,
+            tokenizer_sha256,
             train_split_sha256,
             validation_split_sha256,
             test_split_sha256,

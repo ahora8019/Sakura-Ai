@@ -903,7 +903,11 @@ impl DecoderModel {
                     return Err(ModelError::InvalidLogits);
                 }
                 let Some(next_pending) =
-                    next_utf8_pending(&pending_utf8, token as u8, remaining_after)
+                    next_utf8_pending(
+                        &pending_utf8,
+                        u8::try_from(token).map_err(|_| ModelError::InvalidLogits)?,
+                        remaining_after,
+                    )
                 else {
                     continue;
                 };

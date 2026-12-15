@@ -101,7 +101,7 @@ fn run_manifest_parser_rejects_unknown_version_truncation_trailing_data_and_inva
     let encoded = manifest(0).to_bytes().unwrap();
 
     let mut wrong_version = encoded.clone();
-    wrong_version[7] = b'5';
+    wrong_version[7] = b'4';
     assert_eq!(
         TrainingRunManifest::from_bytes(&wrong_version),
         Err(RunManifestError::InvalidFormat)

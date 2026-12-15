@@ -101,7 +101,6 @@ fn zero_token_sampling_still_validates_configuration_and_prompt() {
     );
 }
 
-
 #[test]
 fn greedy_and_sampled_generation_enforce_the_same_output_limit() {
     let model = model();
@@ -113,12 +112,7 @@ fn greedy_and_sampled_generation_enforce_the_same_output_limit() {
         Err(ModelError::GenerationLimitExceeded)
     );
     assert_eq!(
-        model.generate_sampled(
-            &prompt,
-            requested,
-            GenerationConfig::default(),
-            7,
-        ),
+        model.generate_sampled(&prompt, requested, GenerationConfig::default(), 7,),
         Err(ModelError::GenerationLimitExceeded)
     );
 }

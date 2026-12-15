@@ -300,18 +300,16 @@ fn review_rejects_keep_both_and_quarantine_conflicts_for_shared_documents() {
     );
 }
 
-
 #[test]
 fn keep_both_review_candidates_are_kept_in_the_same_train_validation_or_test_split() {
     let documents = source_documents();
     let review = review_for(&documents, NearDuplicateResolution::KeepBoth);
-    let curated =
-        CuratedCorpus::apply_near_duplicate_review(
-            &documents,
-            &audit_near_duplicate_documents(&documents, audit_config()).unwrap(),
-            &review,
-        )
-        .unwrap();
+    let curated = CuratedCorpus::apply_near_duplicate_review(
+        &documents,
+        &audit_near_duplicate_documents(&documents, audit_config()).unwrap(),
+        &review,
+    )
+    .unwrap();
     let dataset = curated
         .build_training_dataset(
             CorpusBuildConfig {
@@ -332,7 +330,11 @@ fn keep_both_review_candidates_are_kept_in_the_same_train_validation_or_test_spl
         ];
         let matching = splits
             .iter()
-            .filter(|(_, samples)| samples.iter().any(|sample| sample.document_id == document_id))
+            .filter(|(_, samples)| {
+                samples
+                    .iter()
+                    .any(|sample| sample.document_id == document_id)
+            })
             .map(|(name, _)| *name)
             .collect::<Vec<_>>();
         assert_eq!(matching.len(), 1);

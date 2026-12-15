@@ -1,6 +1,10 @@
 use heart011_transformer::data::{
     CorpusBuildConfig, CorpusDocument, DataPipelineError, TrainingDataset, SHUFFLE_ALGORITHM,
 };
+use heart011_transformer::run_manifest::{
+    decode_training_run_checkpoint, encode_training_run_checkpoint,
+};
+use heart011_transformer::{AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer};
 
 fn documents() -> Vec<CorpusDocument> {
     (0..10)
@@ -240,5 +244,50 @@ fn changing_split_seed_changes_at_least_one_document_split() {
         first.train_split_sha256() != second.train_split_sha256()
             || first.validation_split_sha256() != second.validation_split_sha256()
             || first.test_split_sha256() != second.test_split_sha256()
+    );
+}
+
+
+#[test]
+fn byte_dataset_trains_decoder_and_restores_the_exact_next_update() {
+    let dataset = TrainingDataset::build(documents(), config()).unwrap();
+    let mut manifest = dataset.run_manifest(2, false, 0x5A4B).unwrap();
+    let mut model = DecoderModel::new(
+        0x5341_4B55_5241,
+        DecoderConfig {
+            context_length: config().context_length,
+        },
+    )
+    .unwrap();
+    let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
+    let mut batcher = dataset.epoch_batcher(&manifest).unwrap();
+
+    let first_batch = batcher.next_batch().unwrap().unwrap();
+    let first_loss = trainer.train_batch(&mut model, &first_batch).unwrap();
+    assert!(first_loss.is_finite());
+    batcher.write_progress(&mut manifest, trainer.step()).unwrap();
+
+    let checkpoint = encode_training_run_checkpoint(&model, &trainer, &manifest).unwrap();
+    let (mut restored_model, mut restored_trainer, restored_manifest) =
+        decode_training_run_checkpoint(&checkpoint).unwrap();
+    assert_eq!(restored_manifest, manifest);
+    assert_eq!(restored_trainer.step(), 1);
+
+    let mut restored_batcher = dataset.epoch_batcher(&restored_manifest).unwrap();
+    let next_continuous = batcher.next_batch().unwrap().unwrap();
+    let next_restored = restored_batcher.next_batch().unwrap().unwrap();
+    let continuous_loss = trainer
+        .train_batch(&mut model, &next_continuous)
+        .unwrap();
+    let restored_loss = restored_trainer
+        .train_batch(&mut restored_model, &next_restored)
+        .unwrap();
+
+    assert_eq!(continuous_loss, restored_loss);
+    assert_eq!(
+        trainer.to_training_checkpoint_bytes(&model).unwrap(),
+        restored_trainer
+            .to_training_checkpoint_bytes(&restored_model)
+            .unwrap()
     );
 }

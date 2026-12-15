@@ -32,7 +32,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
 
     let initial_train = evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
-    let initial_validation = evaluate_model(&model, dataset.validation_records()).map_err(as_io_error)?;
+    let initial_validation =
+        evaluate_model(&model, dataset.validation_records()).map_err(as_io_error)?;
     let baseline = unigram_baseline(dataset.training_records(), dataset.validation_records())
         .map_err(as_io_error)?;
 
@@ -46,11 +47,14 @@ fn main() -> Result<(), Box<dyn Error>> {
                 .iter()
                 .map(|byte| u16::from(*byte))
                 .collect();
-            trainer.train_step(&mut model, &tokens).map_err(as_io_error)?;
+            trainer
+                .train_step(&mut model, &tokens)
+                .map_err(as_io_error)?;
         }
 
         if epoch % 10 == 0 || epoch == EPOCHS {
-            let train_metrics = evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
+            let train_metrics =
+                evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
             let validation_metrics =
                 evaluate_model(&model, dataset.validation_records()).map_err(as_io_error)?;
             history.push_str(&format!(

@@ -1,6 +1,8 @@
 //! Synchronous worker dispatch and structured runtime event contracts.
 
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 use crate::{PolicyEvaluator, Scheduler};
 
@@ -13,6 +15,7 @@ pub enum RuntimeEventKind {
     TaskFailed,
     PolicyEvaluated,
     TaskAwaitingConfirmation,
+    TaskCancelled,
 }
 
 /// One sequenced runtime event suitable for logging or persistence.
@@ -75,6 +78,49 @@ pub trait Worker {
     ) -> Result<String, WorkerFailure> {
         consume_step()?;
         self.execute(request)
+    }
+
+    /// Execute with a shared cancellation signal.
+    ///
+    /// The default checks before calling the legacy step-budget method. Workers
+    /// that can interrupt an active operation must override this method and
+    /// poll the token while that operation is running.
+    fn execute_with_step_budget_and_cancellation(
+        &mut self,
+        request: WorkerRequest,
+        consume_step: &mut dyn FnMut() -> Result<(), WorkerFailure>,
+        cancellation: &CancellationToken,
+    ) -> Result<String, WorkerFailure> {
+        if cancellation.is_cancelled() {
+            return Err(WorkerFailure::new(
+                "executor.cancelled",
+                "worker execution cancelled",
+            ));
+        }
+        self.execute_with_step_budget(request, consume_step)
+    }
+}
+
+/// Thread-safe cooperative cancellation signal shared by the runtime and workers.
+#[derive(Debug, Clone, Default)]
+pub struct CancellationToken {
+    cancelled: Arc<AtomicBool>,
+}
+
+impl CancellationToken {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Request cancellation. Repeated calls are safe and idempotent.
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Release);
+    }
+
+    #[must_use]
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Acquire)
     }
 }
 
@@ -249,6 +295,22 @@ impl WorkerExecutor {
         scheduler: &mut Scheduler,
         sink: &mut impl EventSink,
         policy: &impl PolicyEvaluator,
+    ) -> Vec<WorkerExecution> {
+        let cancellation = CancellationToken::new();
+        self.execute_ready_with_cancellation(scheduler, sink, policy, &cancellation)
+    }
+
+    /// Dispatch work while forwarding a caller-owned cancellation token.
+    ///
+    /// Process workers poll this token while waiting for the child process.
+    /// Other workers must override the cancellation-aware trait method to
+    /// interrupt an operation already in progress.
+    pub fn execute_ready_with_cancellation(
+        &mut self,
+        scheduler: &mut Scheduler,
+        sink: &mut impl EventSink,
+        policy: &impl PolicyEvaluator,
+        cancellation: &CancellationToken,
     ) -> Vec<WorkerExecution> {
         let mut results = Vec::new();
         let available_slots = scheduler.available_slots();
@@ -429,6 +491,25 @@ impl WorkerExecutor {
         // Only the FIFO prefix that passed preflight can now be leased.
         let task_ids = scheduler.dispatch_ready();
         for task_id in task_ids {
+            if cancellation.is_cancelled() {
+                let failure = WorkerFailure::new(
+                    "executor.cancelled",
+                    "task cancelled before worker execution",
+                );
+                let _ = scheduler.cancel(&task_id, failure.message());
+                let result = match self.emit(
+                    sink,
+                    &task_id,
+                    RuntimeEventKind::TaskCancelled,
+                    failure.message(),
+                ) {
+                    Ok(()) => Err(failure),
+                    Err(sink_failure) => Err(sink_failure),
+                };
+                results.push(WorkerExecution { task_id, result });
+                continue;
+            }
+
             let Some(request) = scheduler.work_request(&task_id).cloned() else {
                 let failure = WorkerFailure::new(
                     "executor.missing_request",
@@ -493,7 +574,11 @@ impl WorkerExecutor {
                 self.workers
                     .get_mut(&worker_id)
                     .expect("worker ID came from the registry")
-                    .execute_with_step_budget(request, &mut consume_step)
+                    .execute_with_step_budget_and_cancellation(
+                        request,
+                        &mut consume_step,
+                        cancellation,
+                    )
             };
 
             match execution {
@@ -518,11 +603,21 @@ impl WorkerExecutor {
                     }
                 }
                 Err(worker_failure) => {
-                    let _ = scheduler.fail(&task_id, worker_failure.message());
+                    let cancelled = worker_failure.code() == "executor.cancelled";
+                    if cancelled {
+                        let _ = scheduler.cancel(&task_id, worker_failure.message());
+                    } else {
+                        let _ = scheduler.fail(&task_id, worker_failure.message());
+                    }
+                    let event_kind = if cancelled {
+                        RuntimeEventKind::TaskCancelled
+                    } else {
+                        RuntimeEventKind::TaskFailed
+                    };
                     match self.emit(
                         sink,
                         &task_id,
-                        RuntimeEventKind::TaskFailed,
+                        event_kind,
                         worker_failure.message(),
                     ) {
                         Ok(()) => results.push(WorkerExecution {

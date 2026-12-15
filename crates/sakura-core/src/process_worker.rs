@@ -195,9 +195,12 @@ impl ProcessWorker {
             if overflow.load(Ordering::Relaxed) {
                 let _ = child.kill();
                 let _ = child.wait();
-                let _ = writer.join();
-                let _ = stdout_reader.join();
-                let _ = stderr_reader.join();
+                // Descendants may inherit stdout/stderr and keep the pipes open.
+                // Detach readers so cancellation/timeout remains bounded by the
+                // direct-child kill instead of waiting indefinitely for EOF.
+                drop(writer);
+                drop(stdout_reader);
+                drop(stderr_reader);
                 return Err(WorkerFailure::new(
                     "worker_process.output_too_large",
                     "worker stdout exceeded the configured output limit",
@@ -207,9 +210,12 @@ impl ProcessWorker {
             if cancellation.is_cancelled() {
                 let _ = child.kill();
                 let _ = child.wait();
-                let _ = writer.join();
-                let _ = stdout_reader.join();
-                let _ = stderr_reader.join();
+                // Descendants may inherit stdout/stderr and keep the pipes open.
+                // Detach readers so cancellation/timeout remains bounded by the
+                // direct-child kill instead of waiting indefinitely for EOF.
+                drop(writer);
+                drop(stdout_reader);
+                drop(stderr_reader);
                 return Err(WorkerFailure::new(
                     "executor.cancelled",
                     "worker process cancelled during execution",
@@ -219,9 +225,12 @@ impl ProcessWorker {
             if started.elapsed() >= self.timeout {
                 let _ = child.kill();
                 let _ = child.wait();
-                let _ = writer.join();
-                let _ = stdout_reader.join();
-                let _ = stderr_reader.join();
+                // Descendants may inherit stdout/stderr and keep the pipes open.
+                // Detach readers so cancellation/timeout remains bounded by the
+                // direct-child kill instead of waiting indefinitely for EOF.
+                drop(writer);
+                drop(stdout_reader);
+                drop(stderr_reader);
                 return Err(WorkerFailure::new(
                     "worker_process.timeout",
                     "worker process exceeded its wall-clock time limit",

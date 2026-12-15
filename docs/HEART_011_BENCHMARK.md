@@ -124,3 +124,30 @@ Artifact ID: 16845546843
 | 64 | 8 | 297.769 | 292.183–300.770 | 13.43 | 6,770.35 |
 
 These values are hosted-runner observations. Earlier successful runs show materially different cross-run timing, so do not interpret this sample as a hardware-independent performance claim or a target-device baseline.
+
+## Latest v4-head sample — 2026-12-15
+
+Workflow run: 49472522234  
+Exact code commit: 54784c264ae3de34275fb233274c9d1534502dca  
+Artifact ID: 16846533988
+
+### Inference
+
+| Input tokens | Median ms / 64 requests | Trial min–max ms | Requests/second | Input tokens/second |
+|---:|---:|---:|---:|---:|
+| 16 | 60.441 | 60.254–60.975 | 1,058.88 | 16,942.07 |
+| 32 | 126.104 | 125.954–127.020 | 507.52 | 16,240.55 |
+| 64 | 264.055 | 263.671–264.313 | 242.37 | 15,511.93 |
+
+### Training
+
+| Sequence tokens | Batch size | Median ms / 4 updates | Trial min–max ms | Updates/second | Predicted bytes/second |
+|---:|---:|---:|---:|---:|---:|
+| 16 | 1 | 15.194 | 15.065–15.454 | 263.26 | 3,948.90 |
+| 16 | 8 | 106.027 | 105.445–106.255 | 37.73 | 4,527.13 |
+| 32 | 1 | 28.538 | 28.463–28.570 | 140.16 | 4,345.03 |
+| 32 | 8 | 213.250 | 211.819–214.724 | 18.76 | 4,651.82 |
+| 64 | 1 | 57.352 | 57.062–57.693 | 69.75 | 4,393.95 |
+| 64 | 8 | 440.082 | 438.856–445.389 | 9.09 | 4,580.96 |
+
+These are hosted-runner measurements for the same HEART-011 build protocol. They are not target-device qualification or a cross-architecture performance claim.

@@ -2252,3 +2252,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - Verification on exact code commit daa42b10941e49d4acd3cef8568553729c21b4ad: root workspace run 49471746727 passed Format, Clippy (-D warnings), and full workspace tests. Dedicated HEART-011 run 49471746574 passed NumPy oracles, Format, Clippy, contract tests, synthetic file-backed smoke training, release benchmark, and artifact upload 16847900768. Dedicated suites include 13 corpus-I/O tests, 17 data-pipeline tests, 1 dataset-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, and 2 tokenizer-compatibility tests. No local Cargo run is claimed.
 - This binds the current byte-only tokenizer implementation; no real rights-cleared corpus or natural-language quality claim is made.
 - Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.
+
+
+### HEART-011 — canonical tokenizer identity enforced by run manifest v4 — 2026-12-15
+
+- Strengthened TrainingRunManifest::validate to require the exact canonical HEART-009 byte-only tokenizer ID, preprocessing profile, and SHA-256, not merely non-empty tokenizer fields. This prevents direct checkpoint encoding with a different tokenizer, even when a caller bypasses the dataset batcher.
+- Added regression cases for a noncanonical but non-empty tokenizer ID, profile, and non-matching non-zero digest.
+- Verification on exact PR head 54784c264ae3de34275fb233274c9d1534502dca: root workspace run 49472522236 passed Format, Clippy (-D warnings), and the full workspace test suite. Dedicated HEART-011 run 49472522234 passed both NumPy oracles, Format, Clippy, all contract tests, file-backed synthetic smoke training, release benchmark, and artifact upload 16846533988. Suites: 13 corpus-I/O, 17 data-pipeline, 1 dataset-to-trainer integration, 43 decoder, 6 run-manifest, and 2 tokenizer-compatibility tests.
+- Synthetic smoke result on that exact head: 21 optimizer updates; validation loss 5.815130 -> 3.497476; post-training held-out test loss 3.586322; combined checkpoint 1,633,487 bytes. No real-corpus language-quality conclusion is drawn.
+- Draft PR #18 remains stacked on model/heart-011-run-manifest. No merge or main update was performed.

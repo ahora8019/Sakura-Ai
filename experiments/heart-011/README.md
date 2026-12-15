@@ -49,3 +49,14 @@ A separate NumPy implementation lives at `oracle/transformer_reference.py`. It i
 4. Bind the HEART-009 tokenizer artifact and verify the byte/merge-vocabulary contract.
 5. Evaluate larger deterministic corpora and held-out prediction before making any language-capability claim.
 6. Integrate with Sakura Runtime only after training, persistence, and resource tests are stable.
+
+
+## SFL-001 — First Learning Loop
+
+A separate reproducible experiment has been added on the integration-based SFL-001 branch. It uses a frozen 20-record train / 10-record validation bilingual synthetic corpus, fixed seed and AdamW settings, a train-only Laplace-smoothed byte-unigram baseline, held-out next-byte loss/accuracy, on-disk checkpoint round-trip comparison, and one-token generation through the real Core + HEART-009 + HEART-011 adapter path.
+
+The corpus is original synthetic text with no external or private sources. Whole records are assigned to splits; exact duplicate text is rejected. Validation data is never passed to the trainer.
+
+Protocol: [SFL001_PROTOCOL.md](SFL001_PROTOCOL.md). Data: [data/sfl001_corpus.tsv](data/sfl001_corpus.tsv).
+
+**Status:** implementation staged; hosted CI and actual training output are pending. No learning-loop success or language capability is claimed until the generated metrics artifact is inspected.

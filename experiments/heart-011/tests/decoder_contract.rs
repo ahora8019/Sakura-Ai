@@ -1105,3 +1105,82 @@ fn checkpoint_loader_rejects_non_finite_parameters() {
         ModelError::InvalidCheckpoint
     );
 }
+
+
+#[test]
+fn decoder_trainer_batch_loss_is_token_weighted_and_updates_once() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let mut model = DecoderModel::new(211, DecoderConfig { context_length: 8 }).unwrap();
+    let trainer = DecoderTrainer::new(&model, AdamConfig::default());
+    let first = vec![97, 98, 99, 97];
+    let second = vec![32, 33, 34, 35, 36, 37];
+    let first_loss = trainer.loss(&model, &first).unwrap();
+    let second_loss = trainer.loss(&model, &second).unwrap();
+    let expected = (first_loss * (first.len() - 1) as f64
+        + second_loss * (second.len() - 1) as f64)
+        / ((first.len() + second.len() - 2) as f64);
+
+    let batch = [first.as_slice(), second.as_slice()];
+    let mut trainer = trainer;
+    let before = model.to_checkpoint_bytes().unwrap();
+    let actual = trainer.train_batch(&mut model, &batch).unwrap();
+
+    assert!((actual - expected).abs() < 1e-12);
+    assert_eq!(trainer.step(), 1);
+    assert_ne!(model.to_checkpoint_bytes().unwrap(), before);
+}
+
+#[test]
+fn duplicate_sequence_batch_matches_one_train_step() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let sequence = vec![97, 98, 97, 98, 97, 98];
+    let mut single_model = DecoderModel::new(307, DecoderConfig { context_length: 8 }).unwrap();
+    let mut batch_model = single_model.clone();
+    let mut single_trainer = DecoderTrainer::new(&single_model, AdamConfig::default());
+    let mut batch_trainer = DecoderTrainer::new(&batch_model, AdamConfig::default());
+
+    let single_loss = single_trainer
+        .train_step(&mut single_model, &sequence)
+        .unwrap();
+    let batch = [sequence.as_slice(), sequence.as_slice()];
+    let batch_loss = batch_trainer
+        .train_batch(&mut batch_model, &batch)
+        .unwrap();
+
+    assert!((single_loss - batch_loss).abs() < 1e-12);
+    assert_eq!(
+        single_model.to_checkpoint_bytes().unwrap(),
+        batch_model.to_checkpoint_bytes().unwrap()
+    );
+    assert_eq!(single_trainer.step(), 1);
+    assert_eq!(batch_trainer.step(), 1);
+}
+
+#[test]
+fn decoder_trainer_batch_failure_is_transactional() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let mut model = DecoderModel::new(401, DecoderConfig { context_length: 4 }).unwrap();
+    let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
+    let before = model.to_checkpoint_bytes().unwrap();
+    let valid = [1_u16, 2, 3, 4];
+    let over_context = [5_u16, 6, 7, 8, 9, 10];
+    let batch = [valid.as_slice(), over_context.as_slice()];
+
+    assert_eq!(
+        trainer.train_batch(&mut model, &batch),
+        Err(ModelError::ContextTooLong)
+    );
+    assert_eq!(model.to_checkpoint_bytes().unwrap(), before);
+    assert_eq!(trainer.step(), 0);
+
+    let empty: [&[u16]; 0] = [];
+    assert_eq!(
+        trainer.train_batch(&mut model, &empty),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(model.to_checkpoint_bytes().unwrap(), before);
+    assert_eq!(trainer.step(), 0);
+}

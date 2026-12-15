@@ -47,6 +47,17 @@ fn splits_and_hashes_are_deterministic_and_independent_of_input_order() {
 }
 
 #[test]
+fn exact_duplicate_document_content_is_rejected_before_splitting() {
+    let mut source = documents();
+    source[1].text = source[0].text.clone();
+
+    assert_eq!(
+        TrainingDataset::build(source, config()),
+        Err(DataPipelineError::DuplicateDocumentContent)
+    );
+}
+
+#[test]
 fn documents_are_group_split_and_samples_never_cross_document_boundaries() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();
     let ids = |samples: &[heart011_transformer::data::TrainingSample]| {

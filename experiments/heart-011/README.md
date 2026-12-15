@@ -27,7 +27,7 @@ The model has learned token/position embeddings, Q/K/V/O projections, causal att
 5. Token and position embedding gradient accumulation.
 6. AdamW updates for each parameter group.
 
-The trainer supports token-weighted mini-batches. Each sequence is processed independently against the same pre-update parameters; token gradients are accumulated and normalized by the total number of predicted bytes, followed by exactly one AdamW update. `train_step` remains a compatibility wrapper for a one-sequence batch. The model has a versioned weight checkpoint, and `DecoderTrainer` also provides a versioned training checkpoint that stores model weights, optimizer configuration, all first/second moments for the 12 parameter groups, and the shared trainer/optimizer step. The loader rejects invalid versions, lengths, non-finite moments, inconsistent group steps, truncation, and trailing data. Dataset identity, split hashes, shuffle seed, and data-loader position remain external run metadata; resume requires the caller to continue with the same next-batch order. Learned affine LayerNorm parameters and Runtime integration are also absent.
+The trainer supports token-weighted mini-batches. Each sequence is processed independently against the same pre-update parameters; token gradients are accumulated and normalized by the total number of predicted bytes, followed by exactly one AdamW update. `train_step` remains a compatibility wrapper for a one-sequence batch. The model has a versioned weight checkpoint, and `DecoderTrainer` also provides a versioned training checkpoint that stores model weights, optimizer configuration, all first/second moments for the 12 parameter groups, and the shared trainer/optimizer step. The loader rejects invalid versions, lengths, non-finite moments, inconsistent group steps, truncation, and trailing data. A versioned run manifest now records corpus identity and license reference, corpus/split SHA-256 digests, shuffle algorithm and seed, data-loader version and batching policy, epoch/cursor, and completed optimizer updates. The combined run checkpoint stores this manifest beside the model and AdamW state and rejects a trainer/manifest step mismatch. The caller remains responsible for hashing and reloading the exact corpus, rebuilding the split and shuffle order, and restoring its data-loader cursor. Learned affine LayerNorm parameters and Runtime integration are also absent.
 
 ## Verification
 
@@ -43,7 +43,7 @@ A separate NumPy implementation lives at `oracle/transformer_reference.py`. It i
 
 ## Next milestones
 
-1. Define a durable run manifest containing corpus identity/license, split hashes, shuffle seed, and data-loader position so resumed runs follow the same data order.
+1. Train on a rights-cleared corpus and verify deterministic run-manifest restoration against the actual data-loader implementation.
 2. Benchmark HEART-011 against GRU-24 using identical sequences, hardware, and measurement protocol.
 3. Bind the HEART-009 tokenizer artifact and verify the byte/merge-vocabulary contract.
 4. Evaluate a rights-cleared Persian/English corpus with deterministic train/validation/test splits and held-out next-byte metrics.

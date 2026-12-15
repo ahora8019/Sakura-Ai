@@ -1,6 +1,8 @@
 //! HEART-011: a small, dependency-free, decoder-only Transformer inference prototype.
 //! Token IDs follow HEART-009's byte-level base vocabulary (0..=255).
 
+pub mod run_manifest;
+
 pub const BYTE_VOCAB_SIZE: usize = 256;
 const HIDDEN: usize = 64;
 const HEADS: usize = 4;

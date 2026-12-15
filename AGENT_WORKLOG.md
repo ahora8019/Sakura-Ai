@@ -2085,3 +2085,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - Tests cover successful two-step dataflow, output overflow and downstream blocking, and invalid binding rejection without queue mutation.
 - Verification pending: exact-head GitHub Actions format, Clippy, and full-workspace tests. No local Cargo run was performed.
 - Scope boundary: bounded inter-step text only. It does not limit memory allocated by arbitrary custom workers before returning, and it does not define JSON, binary, streaming, or model-specific prompt formats.
+
+
+### SAKURA-RUNTIME-OUTPUT-001 — Bounded text outputs between agent steps — 2026-12-15
+
+- Working branch: integration/runtime-step-output-binding, stacked on integration/runtime-cancellation-hardening.
+- Introduced StepOutput, StepOutputBinding, and Agent::output_bindings with an empty default for compatibility. Dependency edges remain scheduling constraints only; data moves only when an agent explicitly binds a producer output to a consumer input.
+- Bindings are validated atomically: both step IDs must exist in the plan, producer and consumer must differ, the consumer must explicitly depend on the producer, and only one whole-input text binding is allowed per consumer.
+- WorkerExecutor resolves the bound input before policy evaluation. Scheduler retains the UTF-8 output only while declared consumers need it.
+- Limits: 32 KiB per bound output, 1 MiB aggregate retained output. Oversized outputs fail the producer; dependent steps fail closed through normal dependency propagation. Output references are released on consumer dispatch or when a consumer fails/cancels.
+- Tests cover successful two-step dataflow, output overflow and downstream blocking, and invalid binding rejection without queue mutation.
+- Verification pending: exact-head GitHub Actions format, Clippy, and full-workspace tests. No local Cargo run was performed.
+- Scope boundary: bounded inter-step text only. It does not limit memory allocated by arbitrary custom workers before returning, and it does not define JSON, binary, streaming, or model-specific prompt formats.

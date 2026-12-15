@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::{Worker, WorkerDescriptor, WorkerFailure, WorkerRequest};
+use crate::{CancellationToken, Worker, WorkerDescriptor, WorkerFailure, WorkerRequest};
 
 /// Executes one worker request in a fresh child process.
 pub struct ProcessWorker {
@@ -78,6 +78,32 @@ impl Worker for ProcessWorker {
     }
 
     fn execute(&mut self, request: WorkerRequest) -> Result<String, WorkerFailure> {
+        self.execute_cancellable(request, &CancellationToken::new())
+    }
+
+    fn execute_with_step_budget_and_cancellation(
+        &mut self,
+        request: WorkerRequest,
+        consume_step: &mut dyn FnMut() -> Result<(), WorkerFailure>,
+        cancellation: &CancellationToken,
+    ) -> Result<String, WorkerFailure> {
+        if cancellation.is_cancelled() {
+            return Err(WorkerFailure::new(
+                "executor.cancelled",
+                "worker process cancelled before execution",
+            ));
+        }
+        consume_step()?;
+        self.execute_cancellable(request, cancellation)
+    }
+}
+
+impl ProcessWorker {
+    fn execute_cancellable(
+        &mut self,
+        request: WorkerRequest,
+        cancellation: &CancellationToken,
+    ) -> Result<String, WorkerFailure> {
         if !self
             .descriptor
             .capabilities
@@ -87,6 +113,13 @@ impl Worker for ProcessWorker {
             return Err(WorkerFailure::new(
                 "worker_process.capability_mismatch",
                 "request capability is not declared by this process worker",
+            ));
+        }
+
+        if cancellation.is_cancelled() {
+            return Err(WorkerFailure::new(
+                "executor.cancelled",
+                "worker process cancelled before spawn",
             ));
         }
 
@@ -162,21 +195,42 @@ impl Worker for ProcessWorker {
             if overflow.load(Ordering::Relaxed) {
                 let _ = child.kill();
                 let _ = child.wait();
-                let _ = writer.join();
-                let _ = stdout_reader.join();
-                let _ = stderr_reader.join();
+                // Descendants may inherit stdout/stderr and keep the pipes open.
+                // Detach readers so cancellation/timeout remains bounded by the
+                // direct-child kill instead of waiting indefinitely for EOF.
+                drop(writer);
+                drop(stdout_reader);
+                drop(stderr_reader);
                 return Err(WorkerFailure::new(
                     "worker_process.output_too_large",
                     "worker stdout exceeded the configured output limit",
                 ));
             }
 
+            if cancellation.is_cancelled() {
+                let _ = child.kill();
+                let _ = child.wait();
+                // Descendants may inherit stdout/stderr and keep the pipes open.
+                // Detach readers so cancellation/timeout remains bounded by the
+                // direct-child kill instead of waiting indefinitely for EOF.
+                drop(writer);
+                drop(stdout_reader);
+                drop(stderr_reader);
+                return Err(WorkerFailure::new(
+                    "executor.cancelled",
+                    "worker process cancelled during execution",
+                ));
+            }
+
             if started.elapsed() >= self.timeout {
                 let _ = child.kill();
                 let _ = child.wait();
-                let _ = writer.join();
-                let _ = stdout_reader.join();
-                let _ = stderr_reader.join();
+                // Descendants may inherit stdout/stderr and keep the pipes open.
+                // Detach readers so cancellation/timeout remains bounded by the
+                // direct-child kill instead of waiting indefinitely for EOF.
+                drop(writer);
+                drop(stdout_reader);
+                drop(stderr_reader);
                 return Err(WorkerFailure::new(
                     "worker_process.timeout",
                     "worker process exceeded its wall-clock time limit",

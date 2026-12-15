@@ -2061,3 +2061,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Reason:** Session identifiers crossing component boundaries are limited to 128 bytes by RequestEnvelope/ComponentId conventions; SessionContext previously accepted unbounded identifiers.
 - **Files:** `crates/sakura-core/tests/session_context_contract.rs`, `crates/sakura-core/src/session_context.rs`, `docs/FIVE_STAGE_DELIVERY_PLAN.md`.
 - **Verification:** No local Cargo run. Await hosted GitHub Actions on PR #8 before claiming the new test passes.
+
+
+### SAKURA-RUNTIME-CANCEL-001 — Cooperative active-worker cancellation — 2026-12-15
+
+- Working branch: integration/runtime-cancellation-hardening, based on the verified Core-hardening branch.
+- Added a cloneable thread-safe cancellation token, Executor cancellation-aware entry point, cancellation-aware Worker extension point, and active ProcessWorker polling.
+- ProcessWorker kills and waits for the direct child on cancellation. It detaches writer/reader thread handles on cancellation, timeout, and output-overflow exits so inherited pipes held by descendants cannot block the caller while waiting for EOF.
+- Executor records the task as Cancelled and emits a dedicated TaskCancelled event.
+- Regression coverage includes cancellation during a sleeping child process, cancellation before worker dispatch, and TaskCancelled event-store round trips.
+- Latest head: 93271486228565972c868ef9ecc1773696059215.
+- Verification: GitHub Actions push run 49438202217 and pull_request run 49438210772 passed formatting, Clippy with warnings denied, and full workspace tests on the exact head. No local Cargo run was performed.
+- Not implemented: descendant process-tree termination, OS sandboxing, or forced interruption of arbitrary non-cooperative workers. Detached reader threads can remain until inherited pipe handles close.

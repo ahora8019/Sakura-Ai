@@ -1,7 +1,7 @@
 use sakura_core::{
-    DecisionOutcome, DecisionReason, EventSink, EventSinkError, FileEventStore, InMemoryEventSink,
-    PolicyDecision, PolicyEvaluator, RuntimeConfig, RuntimeEventKind, Scheduler, TaskRecord,
-    TaskStatus, Worker, WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
+    CancellationToken, DecisionOutcome, DecisionReason, EventSink, EventSinkError, FileEventStore,
+    InMemoryEventSink, PolicyDecision, PolicyEvaluator, RuntimeConfig, RuntimeEventKind, Scheduler,
+    TaskRecord, TaskStatus, Worker, WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
 };
 
 struct AllowPolicy;
@@ -536,4 +536,41 @@ fn completion_audit_failure_does_not_reclassify_completed_task_as_failed() {
         TaskStatus::Completed
     );
     assert_eq!(scheduler.task("completion-audit").unwrap().steps_used(), 1);
+}
+
+#[test]
+fn executor_marks_pre_cancelled_dispatched_work_as_cancelled_and_audits_it() {
+    let mut scheduler = scheduler();
+    let mut executor = WorkerExecutor::new();
+    let mut events = InMemoryEventSink::default();
+    executor.register(Box::new(EchoWorker)).unwrap();
+    scheduler
+        .submit_work(
+            task("cancel-before-start"),
+            request("text.transform", "payload"),
+        )
+        .unwrap();
+
+    let cancellation = CancellationToken::new();
+    cancellation.cancel();
+    let results = executor.execute_ready_with_cancellation(
+        &mut scheduler,
+        &mut events,
+        &AllowPolicy,
+        &cancellation,
+    );
+
+    assert_eq!(results.len(), 1);
+    assert_eq!(
+        results[0].result.as_ref().unwrap_err().code(),
+        "executor.cancelled"
+    );
+    assert_eq!(
+        scheduler.task("cancel-before-start").unwrap().status(),
+        TaskStatus::Cancelled
+    );
+    assert_eq!(
+        events.events().last().unwrap().kind,
+        RuntimeEventKind::TaskCancelled
+    );
 }

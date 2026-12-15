@@ -3,7 +3,6 @@ use heart011_transformer::data::{
     DataPipelineError, NearDuplicateConfig, NearDuplicateResolution, NearDuplicateReview,
     NearDuplicateReviewDecision,
 };
-use heart011_transformer::DecoderConfig;
 
 fn document(document_id: &str, text: &str) -> CorpusDocument {
     CorpusDocument {
@@ -20,7 +19,7 @@ fn source_documents() -> Vec<CorpusDocument> {
         ),
         document(
             "b-copy",
-            "a careful assistant builds reliable software systems",
+            "a careful assistant builds reliable software tools",
         ),
         document(
             "c-unique",
@@ -70,7 +69,7 @@ fn review_record_round_trips_and_rejects_corruption_or_trailing_bytes() {
     let documents = source_documents();
     let review = review_for(
         &documents,
-        NearDuplicateResolution::QuarantineB,
+        NearDuplicateResolution::QuarantineDocument { document_id: "b-copy".to_owned() },
     );
     let encoded = review.to_bytes().unwrap();
     let decoded = NearDuplicateReview::from_bytes(&encoded).unwrap();
@@ -217,5 +216,4 @@ fn reviewed_dataset_requires_enough_documents_for_disjoint_splits() {
         ),
         Err(DataPipelineError::TooFewDocuments)
     );
-    let _ = DecoderConfig::default();
 }

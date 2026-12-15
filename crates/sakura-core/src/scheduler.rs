@@ -4,6 +4,67 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::{ConfigError, RuntimeConfig, TaskError, TaskRecord, WorkerRequest};
 
+/// Maximum UTF-8 bytes retained for one plan-step output.
+pub const MAX_STEP_OUTPUT_BYTES: usize = 32 * 1024;
+/// Maximum total output bytes retained while dependent steps are waiting.
+pub const MAX_RETAINED_STEP_OUTPUT_BYTES: usize = 1024 * 1024;
+
+/// Explicitly binds one completed text output to a dependent step's entire input.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StepOutputBinding {
+    producer_task_id: String,
+    consumer_task_id: String,
+    max_bytes: usize,
+}
+
+impl StepOutputBinding {
+    #[must_use]
+    pub fn new(
+        producer_task_id: impl Into<String>,
+        consumer_task_id: impl Into<String>,
+        max_bytes: usize,
+    ) -> Self {
+        Self {
+            producer_task_id: producer_task_id.into(),
+            consumer_task_id: consumer_task_id.into(),
+            max_bytes,
+        }
+    }
+
+    #[must_use]
+    pub fn producer_task_id(&self) -> &str {
+        &self.producer_task_id
+    }
+
+    #[must_use]
+    pub fn consumer_task_id(&self) -> &str {
+        &self.consumer_task_id
+    }
+
+    #[must_use]
+    pub const fn max_bytes(&self) -> usize {
+        self.max_bytes
+    }
+}
+
+/// A bounded UTF-8 text result retained only while dependent steps need it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StepOutput {
+    text: String,
+}
+
+impl StepOutput {
+    #[must_use]
+    pub fn as_text(&self) -> &str {
+        &self.text
+    }
+
+    #[must_use]
+    pub fn byte_len(&self) -> usize {
+        self.text.len()
+    }
+}
+
 /// Coordinates queued and active tasks without spawning threads or processes.
 /// A host runtime owns worker execution and calls the lifecycle methods below.
 #[derive(Debug)]
@@ -15,6 +76,10 @@ pub struct Scheduler {
     tasks: BTreeMap<String, TaskRecord>,
     work_requests: BTreeMap<String, WorkerRequest>,
     dependencies: BTreeMap<String, Vec<String>>,
+    output_bindings: BTreeMap<String, StepOutputBinding>,
+    output_consumers_remaining: BTreeMap<String, usize>,
+    step_outputs: BTreeMap<String, StepOutput>,
+    retained_output_bytes: usize,
 }
 
 impl Scheduler {
@@ -33,6 +98,10 @@ impl Scheduler {
             tasks: BTreeMap::new(),
             work_requests: BTreeMap::new(),
             dependencies: BTreeMap::new(),
+            output_bindings: BTreeMap::new(),
+            output_consumers_remaining: BTreeMap::new(),
+            step_outputs: BTreeMap::new(),
+            retained_output_bytes: 0,
         })
     }
 
@@ -58,6 +127,16 @@ impl Scheduler {
         items: Vec<(TaskRecord, WorkerRequest)>,
         dependencies: BTreeMap<String, Vec<String>>,
     ) -> Result<(), SchedulerError> {
+        self.submit_work_batch_with_output_bindings(items, dependencies, Vec::new())
+    }
+
+    /// Atomically submit a plan with dependency edges and explicit text-output bindings.
+    pub(crate) fn submit_work_batch_with_output_bindings(
+        &mut self,
+        items: Vec<(TaskRecord, WorkerRequest)>,
+        dependencies: BTreeMap<String, Vec<String>>,
+        bindings: Vec<StepOutputBinding>,
+    ) -> Result<(), SchedulerError> {
         let batch_ids: BTreeSet<String> =
             items.iter().map(|(task, _)| task.id().to_owned()).collect();
         for (task_id, prerequisites) in &dependencies {
@@ -77,6 +156,28 @@ impl Scheduler {
                     });
                 }
             }
+        }
+
+        let mut staged_bindings = BTreeMap::new();
+        let mut staged_consumer_counts = BTreeMap::<String, usize>::new();
+        for binding in bindings {
+            let producer = binding.producer_task_id.clone();
+            let consumer = binding.consumer_task_id.clone();
+            let has_dependency = dependencies
+                .get(&consumer)
+                .is_some_and(|prerequisites| prerequisites.iter().any(|id| id == &producer));
+            if producer == consumer
+                || !batch_ids.contains(&producer)
+                || !batch_ids.contains(&consumer)
+                || !has_dependency
+                || binding.max_bytes == 0
+                || binding.max_bytes > MAX_STEP_OUTPUT_BYTES
+                || staged_bindings.contains_key(&consumer)
+            {
+                return Err(SchedulerError::InvalidOutputBinding { task_id: consumer });
+            }
+            staged_bindings.insert(consumer, binding);
+            *staged_consumer_counts.entry(producer).or_default() += 1;
         }
 
         let available = self.max_queued_tasks.saturating_sub(self.queue.len());
@@ -105,6 +206,9 @@ impl Scheduler {
             self.work_requests.insert(id, request);
         }
         self.dependencies.extend(dependencies);
+        self.output_bindings.extend(staged_bindings);
+        self.output_consumers_remaining
+            .extend(staged_consumer_counts);
         Ok(())
     }
 
@@ -144,6 +248,42 @@ impl Scheduler {
     #[must_use]
     pub fn work_request(&self, id: &str) -> Option<&WorkerRequest> {
         self.work_requests.get(id)
+    }
+
+    /// Clone a request with its explicitly bound predecessor output as the input.
+    /// This is a read-only preflight operation; the binding is consumed at dispatch.
+    pub fn resolved_work_request(&self, id: &str) -> Result<Option<WorkerRequest>, SchedulerError> {
+        let Some(mut request) = self.work_requests.get(id).cloned() else {
+            return Ok(None);
+        };
+        if let Some(binding) = self.output_bindings.get(id) {
+            let output = self
+                .step_outputs
+                .get(binding.producer_task_id())
+                .ok_or_else(|| SchedulerError::StepOutputUnavailable {
+                    task_id: binding.producer_task_id().to_owned(),
+                })?;
+            let actual = output.byte_len();
+            if actual > binding.max_bytes() {
+                return Err(SchedulerError::StepOutputTooLarge {
+                    limit: binding.max_bytes(),
+                    actual,
+                });
+            }
+            request.input = output.as_text().to_owned();
+        }
+        Ok(Some(request))
+    }
+
+    /// Consume the output reference after policy preflight and immediately before execution.
+    pub(crate) fn consume_output_binding(&mut self, consumer_task_id: &str) {
+        self.release_output_binding(consumer_task_id);
+    }
+
+    /// Number of bytes currently retained for dependent steps.
+    #[must_use]
+    pub const fn retained_output_bytes(&self) -> usize {
+        self.retained_output_bytes
     }
 
     /// Start queued tasks in FIFO order until the configured active limit is met.
@@ -265,6 +405,7 @@ impl Scheduler {
             .fail(reason)
             .map_err(SchedulerError::Task)?;
         self.queue.retain(|queued_id| queued_id != id);
+        self.release_output_binding(id);
         Ok(())
     }
 
@@ -294,14 +435,87 @@ impl Scheduler {
             .map_err(SchedulerError::Task)
     }
 
-    /// Mark an active task complete and release its execution slot.
+    /// Mark an active task complete when no dependent step requires its output.
     pub fn complete(&mut self, id: &str, reason: impl Into<String>) -> Result<(), SchedulerError> {
         self.ensure_active(id)?;
+        if self
+            .output_consumers_remaining
+            .get(id)
+            .copied()
+            .unwrap_or(0)
+            > 0
+        {
+            return Err(SchedulerError::StepOutputRequired {
+                task_id: id.to_owned(),
+            });
+        }
         self.tasks
             .get_mut(id)
             .ok_or_else(|| SchedulerError::UnknownTask { id: id.to_owned() })?
             .complete(reason)
             .map_err(SchedulerError::Task)?;
+        self.active.remove(id);
+        Ok(())
+    }
+
+    /// Complete a task and retain its UTF-8 output only when declared consumers exist.
+    ///
+    /// Both the per-step and total retained-output limits are enforced before the
+    /// task transition is committed.
+    pub fn complete_with_output(
+        &mut self,
+        id: &str,
+        output: String,
+        reason: impl Into<String>,
+    ) -> Result<(), SchedulerError> {
+        self.ensure_active(id)?;
+        let consumers = self
+            .output_consumers_remaining
+            .get(id)
+            .copied()
+            .unwrap_or(0);
+        if consumers == 0 {
+            return self.complete(id, reason);
+        }
+
+        let limit = self
+            .output_bindings
+            .values()
+            .filter(|binding| binding.producer_task_id() == id)
+            .map(StepOutputBinding::max_bytes)
+            .min()
+            .unwrap_or(MAX_STEP_OUTPUT_BYTES)
+            .min(MAX_STEP_OUTPUT_BYTES);
+        let actual = output.len();
+        if actual > limit {
+            return Err(SchedulerError::StepOutputTooLarge { limit, actual });
+        }
+        let retained = self.retained_output_bytes.checked_add(actual).ok_or(
+            SchedulerError::StepOutputStoreFull {
+                limit: MAX_RETAINED_STEP_OUTPUT_BYTES,
+                actual: usize::MAX,
+            },
+        )?;
+        if retained > MAX_RETAINED_STEP_OUTPUT_BYTES {
+            return Err(SchedulerError::StepOutputStoreFull {
+                limit: MAX_RETAINED_STEP_OUTPUT_BYTES,
+                actual: retained,
+            });
+        }
+        if self.step_outputs.contains_key(id) {
+            return Err(SchedulerError::StepOutputAlreadyStored {
+                task_id: id.to_owned(),
+            });
+        }
+
+        self.tasks
+            .get_mut(id)
+            .ok_or_else(|| SchedulerError::UnknownTask { id: id.to_owned() })?
+            .complete(reason)
+            .map_err(SchedulerError::Task)?;
+        self.step_outputs
+            .insert(id.to_owned(), StepOutput { text: output });
+        self.retained_output_bytes = retained;
         self.active.remove(id);
         Ok(())
     }
@@ -315,6 +529,7 @@ impl Scheduler {
             .fail(reason)
             .map_err(SchedulerError::Task)?;
         self.active.remove(id);
+        self.release_output_binding(id);
         Ok(())
     }
 
@@ -357,6 +572,7 @@ impl Scheduler {
         task.cancel(reason).map_err(SchedulerError::Task)?;
         self.queue.retain(|queued_id| queued_id != id);
         self.active.remove(id);
+        self.release_output_binding(id);
         Ok(())
     }
 
@@ -384,6 +600,24 @@ impl Scheduler {
     #[must_use]
     pub const fn max_queued_tasks(&self) -> usize {
         self.max_queued_tasks
+    }
+
+    fn release_output_binding(&mut self, consumer_task_id: &str) {
+        let Some(binding) = self.output_bindings.remove(consumer_task_id) else {
+            return;
+        };
+        let producer = binding.producer_task_id().to_owned();
+        let Some(remaining) = self.output_consumers_remaining.get_mut(&producer) else {
+            return;
+        };
+        *remaining = remaining.saturating_sub(1);
+        if *remaining == 0 {
+            self.output_consumers_remaining.remove(&producer);
+            if let Some(output) = self.step_outputs.remove(&producer) {
+                self.retained_output_bytes =
+                    self.retained_output_bytes.saturating_sub(output.byte_len());
+            }
+        }
     }
 
     fn ensure_queued(&self, id: &str) -> Result<(), SchedulerError> {
@@ -426,6 +660,26 @@ pub enum SchedulerError {
     InvalidDependency {
         task_id: String,
     },
+    InvalidOutputBinding {
+        task_id: String,
+    },
+    StepOutputRequired {
+        task_id: String,
+    },
+    StepOutputUnavailable {
+        task_id: String,
+    },
+    StepOutputTooLarge {
+        limit: usize,
+        actual: usize,
+    },
+    StepOutputStoreFull {
+        limit: usize,
+        actual: usize,
+    },
+    StepOutputAlreadyStored {
+        task_id: String,
+    },
     CapacityFull,
     UnknownTask {
         id: String,
@@ -449,6 +703,12 @@ impl SchedulerError {
             Self::BatchQueueFull { .. } => "scheduler.batch_queue_full",
             Self::DuplicateTaskId { .. } => "scheduler.duplicate_task_id",
             Self::InvalidDependency { .. } => "scheduler.invalid_dependency",
+            Self::InvalidOutputBinding { .. } => "scheduler.invalid_output_binding",
+            Self::StepOutputRequired { .. } => "scheduler.step_output_required",
+            Self::StepOutputUnavailable { .. } => "scheduler.step_output_unavailable",
+            Self::StepOutputTooLarge { .. } => "scheduler.step_output_too_large",
+            Self::StepOutputStoreFull { .. } => "scheduler.step_output_store_full",
+            Self::StepOutputAlreadyStored { .. } => "scheduler.step_output_already_stored",
             Self::CapacityFull => "scheduler.capacity_full",
             Self::UnknownTask { .. } => "scheduler.unknown_task",
             Self::TaskNotActive { .. } => "scheduler.task_not_active",

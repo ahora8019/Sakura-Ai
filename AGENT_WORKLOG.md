@@ -2073,3 +2073,37 @@ This file preserves concise, factual project continuity across agents and sessio
 - Latest head: 93271486228565972c868ef9ecc1773696059215.
 - Verification: GitHub Actions push run 49438202217 and pull_request run 49438210772 passed formatting, Clippy with warnings denied, and full workspace tests on the exact head. No local Cargo run was performed.
 - Not implemented: descendant process-tree termination, OS sandboxing, or forced interruption of arbitrary non-cooperative workers. Detached reader threads can remain until inherited pipe handles close.
+
+
+### SAKURA-RUNTIME-OUTPUT-001 — Bounded text outputs between agent steps — 2026-12-15
+
+- Working branch: integration/runtime-step-output-binding, stacked on integration/runtime-cancellation-hardening.
+- Introduced StepOutput, StepOutputBinding, and Agent::output_bindings with an empty default for compatibility. Dependency edges remain scheduling constraints only; data moves only when an agent explicitly binds a producer output to a consumer input.
+- Bindings are validated atomically: both step IDs must exist in the plan, producer and consumer must differ, the consumer must explicitly depend on the producer, and only one whole-input text binding is allowed per consumer.
+- WorkerExecutor resolves the bound input before policy evaluation. Scheduler retains the UTF-8 output only while declared consumers need it.
+- Limits: 32 KiB per bound output, 1 MiB aggregate retained output. Oversized outputs fail the producer; dependent steps fail closed through normal dependency propagation. Output references are released on consumer dispatch or when a consumer fails/cancels.
+- Tests cover successful two-step dataflow, output overflow and downstream blocking, and invalid binding rejection without queue mutation.
+- Verification pending: exact-head GitHub Actions format, Clippy, and full-workspace tests. No local Cargo run was performed.
+- Scope boundary: bounded inter-step text only. It does not limit memory allocated by arbitrary custom workers before returning, and it does not define JSON, binary, streaming, or model-specific prompt formats.
+
+
+### SAKURA-RUNTIME-OUTPUT-001 — Bounded text outputs between agent steps — 2026-12-15
+
+- Working branch: integration/runtime-step-output-binding, stacked on integration/runtime-cancellation-hardening.
+- Introduced StepOutput, StepOutputBinding, and Agent::output_bindings with an empty default for compatibility. Dependency edges remain scheduling constraints only; data moves only when an agent explicitly binds a producer output to a consumer input.
+- Bindings are validated atomically: both step IDs must exist in the plan, producer and consumer must differ, the consumer must explicitly depend on the producer, and only one whole-input text binding is allowed per consumer.
+- WorkerExecutor resolves the bound input before policy evaluation. Scheduler retains the UTF-8 output only while declared consumers need it.
+- Limits: 32 KiB per bound output, 1 MiB aggregate retained output. Oversized outputs fail the producer; dependent steps fail closed through normal dependency propagation. Output references are released on consumer dispatch or when a consumer fails/cancels.
+- Tests cover successful two-step dataflow, output overflow and downstream blocking, and invalid binding rejection without queue mutation.
+- Verification pending: exact-head GitHub Actions format, Clippy, and full-workspace tests. No local Cargo run was performed.
+- Scope boundary: bounded inter-step text only. It does not limit memory allocated by arbitrary custom workers before returning, and it does not define JSON, binary, streaming, or model-specific prompt formats.
+
+
+### SAKURA-RUNTIME-PROMPT-001 — Explicit role-aware prompt formatting — 2026-12-15
+
+- Added RoleMarkers and PromptTemplate as an explicit model integration contract. System, user, assistant, and tool roles each require their own non-empty marker; templates also define a turn separator and non-empty assistant generation prefix.
+- PromptTemplate formats TokenizedSessionContext, encodes markers/separators/prefix with the same verified TokenizerRunner, and preserves session ID plus source sequence numbers in FormattedPrompt.
+- Final token count is bounded by the requested prompt budget and tokenizer context; caller-supplied body token IDs are checked against the tokenizer vocabulary.
+- Regression tests cover role distinction and order, generation-prefix placement, invalid templates, prompt-budget overflow, and zero/over-context budgets.
+- No default template is asserted for HEART-011 or any other model. The selected model adapter must supply its reviewed template.
+- Verification pending on the exact PR #13 head; no local Cargo run is claimed.

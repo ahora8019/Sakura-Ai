@@ -1,7 +1,7 @@
 use sakura_core::{
     Agent, AgentDescriptor, AgentExecutor, AgentPlan, AgentStep, AgentTask, CapabilityPolicy,
-    InMemoryEventSink, RuntimeConfig, Scheduler, TaskStatus, Worker, WorkerDescriptor,
-    WorkerExecutor, WorkerFailure, WorkerRequest,
+    InMemoryEventSink, RuntimeConfig, Scheduler, StepOutputBinding, TaskStatus, Worker,
+    WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
 };
 
 struct TwoStepAgent;
@@ -210,4 +210,200 @@ fn every_agent_step_is_independently_policy_gated_before_execution() {
         event.task_id == "pipeline.run-publish"
             && event.kind == sakura_core::RuntimeEventKind::PolicyEvaluated
     }));
+}
+
+struct OutputBindingAgent {
+    declare_dependency: bool,
+    max_output_bytes: usize,
+}
+
+impl Agent for OutputBindingAgent {
+    fn descriptor(&self) -> AgentDescriptor {
+        AgentDescriptor {
+            id: "agent.dataflow".to_owned(),
+            version: "1.0.0".to_owned(),
+            capabilities: vec!["pipeline.dataflow".to_owned()],
+        }
+    }
+
+    fn plan(&self, _task: &AgentTask) -> AgentPlan {
+        AgentPlan {
+            agent_id: "agent.dataflow".to_owned(),
+            agent_version: "1.0.0".to_owned(),
+            steps: vec![
+                AgentStep {
+                    task_id: "flow-prepare".to_owned(),
+                    max_steps: 2,
+                    request: WorkerRequest::new("text.prepare", "original prompt"),
+                },
+                AgentStep {
+                    task_id: "flow-consume".to_owned(),
+                    max_steps: 2,
+                    request: WorkerRequest::new("text.consume", "placeholder must be replaced"),
+                },
+            ],
+        }
+    }
+
+    fn plan_graph(&self, task: &AgentTask) -> sakura_core::AgentPlanGraph {
+        let mut graph = sakura_core::AgentPlanGraph {
+            plan: self.plan(task),
+            dependencies: Vec::new(),
+        };
+        if self.declare_dependency {
+            graph.dependencies.push(sakura_core::AgentDependency::new(
+                "flow-consume",
+                "flow-prepare",
+            ));
+        }
+        graph
+    }
+
+    fn output_bindings(&self, _task: &AgentTask) -> Vec<StepOutputBinding> {
+        vec![StepOutputBinding::new(
+            "flow-prepare",
+            "flow-consume",
+            self.max_output_bytes,
+        )]
+    }
+}
+
+struct DataFlowWorker;
+
+impl Worker for DataFlowWorker {
+    fn descriptor(&self) -> WorkerDescriptor {
+        WorkerDescriptor::new(
+            "dataflow-worker",
+            vec!["text.prepare".to_owned(), "text.consume".to_owned()],
+        )
+    }
+
+    fn execute(&mut self, request: WorkerRequest) -> Result<String, WorkerFailure> {
+        match request.capability.as_str() {
+            "text.prepare" => Ok("prepared:content".to_owned()),
+            "text.consume" => Ok(format!("consumed:{}", request.input)),
+            _ => Err(WorkerFailure::new(
+                "test.unsupported",
+                "unsupported capability",
+            )),
+        }
+    }
+}
+
+fn dataflow_policy() -> CapabilityPolicy {
+    CapabilityPolicy::new(
+        "dataflow-policy-v1",
+        vec!["text.prepare".to_owned(), "text.consume".to_owned()],
+        vec![],
+        vec![],
+    )
+    .unwrap()
+}
+
+#[test]
+fn dependent_agent_step_receives_bounded_predecessor_text_output() {
+    let mut scheduler = scheduler(8);
+    let agent = OutputBindingAgent {
+        declare_dependency: true,
+        max_output_bytes: 64,
+    };
+    AgentExecutor::new()
+        .plan_and_submit(
+            &agent,
+            &AgentTask {
+                capability: "pipeline.dataflow".to_owned(),
+            },
+            &mut scheduler,
+        )
+        .unwrap();
+
+    let mut executor = WorkerExecutor::new();
+    executor.register(Box::new(DataFlowWorker)).unwrap();
+    let mut events = InMemoryEventSink::default();
+    let policy = dataflow_policy();
+
+    let first = executor.execute_ready(&mut scheduler, &mut events, &policy);
+    assert_eq!(first.len(), 1);
+    assert_eq!(first[0].task_id, "flow-prepare");
+    assert_eq!(first[0].result.as_deref(), Ok("prepared:content"));
+    assert_eq!(scheduler.retained_output_bytes(), "prepared:content".len());
+    assert_eq!(
+        scheduler.task("flow-consume").unwrap().status(),
+        TaskStatus::Queued
+    );
+
+    let second = executor.execute_ready(&mut scheduler, &mut events, &policy);
+    assert_eq!(second.len(), 1);
+    assert_eq!(second[0].task_id, "flow-consume");
+    assert_eq!(second[0].result.as_deref(), Ok("consumed:prepared:content"));
+    assert_eq!(scheduler.retained_output_bytes(), 0);
+    assert_eq!(
+        scheduler.task("flow-consume").unwrap().status(),
+        TaskStatus::Completed
+    );
+}
+
+#[test]
+fn oversized_step_output_fails_closed_and_blocks_dependent_work() {
+    let mut scheduler = scheduler(8);
+    let agent = OutputBindingAgent {
+        declare_dependency: true,
+        max_output_bytes: 5,
+    };
+    AgentExecutor::new()
+        .plan_and_submit(
+            &agent,
+            &AgentTask {
+                capability: "pipeline.dataflow".to_owned(),
+            },
+            &mut scheduler,
+        )
+        .unwrap();
+
+    let mut executor = WorkerExecutor::new();
+    executor.register(Box::new(DataFlowWorker)).unwrap();
+    let mut events = InMemoryEventSink::default();
+    let policy = dataflow_policy();
+
+    let first = executor.execute_ready(&mut scheduler, &mut events, &policy);
+    assert_eq!(first.len(), 1);
+    assert_eq!(
+        first[0].result.as_ref().unwrap_err().code(),
+        "scheduler.step_output_too_large"
+    );
+    assert_eq!(
+        scheduler.task("flow-prepare").unwrap().status(),
+        TaskStatus::Failed
+    );
+    assert_eq!(scheduler.retained_output_bytes(), 0);
+
+    let second = executor.execute_ready(&mut scheduler, &mut events, &policy);
+    assert_eq!(second.len(), 1);
+    assert_eq!(
+        scheduler.task("flow-consume").unwrap().status(),
+        TaskStatus::Failed
+    );
+}
+
+#[test]
+fn output_binding_without_matching_dependency_is_rejected_atomically() {
+    let mut scheduler = scheduler(8);
+    let agent = OutputBindingAgent {
+        declare_dependency: false,
+        max_output_bytes: 64,
+    };
+    let error = AgentExecutor::new()
+        .plan_and_submit(
+            &agent,
+            &AgentTask {
+                capability: "pipeline.dataflow".to_owned(),
+            },
+            &mut scheduler,
+        )
+        .unwrap_err();
+
+    assert_eq!(error.code(), "agent.scheduler_rejected_plan");
+    assert_eq!(scheduler.queued_count(), 0);
+    assert!(scheduler.task("flow-prepare").is_none());
+    assert!(scheduler.task("flow-consume").is_none());
 }

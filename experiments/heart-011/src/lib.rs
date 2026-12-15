@@ -38,6 +38,26 @@ pub enum ModelError {
 
 impl std::fmt::Display for ModelError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let message = match self {
+            Self::EmptyInput => "input must not be empty",
+            Self::ContextTooLong => "input exceeds the configured context length",
+            Self::TokenOutOfRange => "token ID is outside the byte vocabulary",
+            Self::InvalidConfiguration => "invalid decoder configuration",
+            Self::InsufficientSequence => "at least two tokens are required",
+            Self::ShapeMismatch => "tensor or target dimensions do not match",
+            Self::TargetOutOfRange => "target ID is outside the output vocabulary",
+            Self::InvalidLogits => "model produced non-finite logits",
+            Self::InvalidCheckpoint => "checkpoint format or contents are invalid",
+        };
+        formatter.write_str(message)
+    }
+}
+
+impl std::error::Error for ModelError {}
+
+
+impl std::fmt::Display for ModelError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(formatter, "{self:?}")
     }
 }

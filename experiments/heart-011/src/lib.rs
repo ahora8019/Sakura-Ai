@@ -1367,8 +1367,16 @@ impl DecoderOptimizerStates {
         gradients: &DecoderParameterGradients,
         config: AdamConfig,
     ) -> Result<(), ModelError> {
-        self.token_embedding.update(&mut model.token_embedding, &gradients.token_embedding, config)?;
-        self.position_embedding.update(&mut model.position_embedding, &gradients.position_embedding, config)?;
+        self.token_embedding.update(
+            &mut model.token_embedding,
+            &gradients.token_embedding,
+            config,
+        )?;
+        self.position_embedding.update(
+            &mut model.position_embedding,
+            &gradients.position_embedding,
+            config,
+        )?;
         self.wq.update(&mut model.wq, &gradients.wq, config)?;
         self.wk.update(&mut model.wk, &gradients.wk, config)?;
         self.wv.update(&mut model.wv, &gradients.wv, config)?;
@@ -1377,8 +1385,10 @@ impl DecoderOptimizerStates {
         self.b1.update(&mut model.b1, &gradients.b1, config)?;
         self.w2.update(&mut model.w2, &gradients.w2, config)?;
         self.b2.update(&mut model.b2, &gradients.b2, config)?;
-        self.output.update(&mut model.output, &gradients.output, config)?;
-        self.output_bias.update(&mut model.output_bias, &gradients.output_bias, config)?;
+        self.output
+            .update(&mut model.output, &gradients.output, config)?;
+        self.output_bias
+            .update(&mut model.output_bias, &gradients.output_bias, config)?;
         Ok(())
     }
 }
@@ -1440,8 +1450,7 @@ impl DecoderTrainer {
         let mut weighted_loss = 0.0_f64;
 
         for tokens in sequences {
-            let (loss, target_count, gradients) =
-                sequence_parameter_gradients(model, tokens)?;
+            let (loss, target_count, gradients) = sequence_parameter_gradients(model, tokens)?;
             total_targets = total_targets
                 .checked_add(target_count)
                 .ok_or(ModelError::ShapeMismatch)?;
@@ -1539,12 +1548,8 @@ fn sequence_parameter_gradients(
         },
     )?;
 
-    let gradients = DecoderParameterGradients::from_components(
-        embedding,
-        attention,
-        feed_forward,
-        output_head,
-    );
+    let gradients =
+        DecoderParameterGradients::from_components(embedding, attention, feed_forward, output_head);
     if gradients.is_finite() {
         Ok((loss, targets.len(), gradients))
     } else {

@@ -1004,7 +1004,8 @@ impl TrainingDataset {
                 }
             }
         } else {
-            let groups = curation_split_groups(&canonical_documents, keep_both_pairs, config.split_seed)?;
+            let groups =
+                curation_split_groups(&canonical_documents, keep_both_pairs, config.split_seed)?;
             if groups.len() < 3 {
                 return Err(DataPipelineError::TooFewSplitGroups);
             }

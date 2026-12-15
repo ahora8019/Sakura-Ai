@@ -1471,3 +1471,88 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
         },
     );
 }
+
+
+#[test]
+fn decoder_training_checkpoint_round_trip_resumes_identically() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let config = DecoderConfig { context_length: 8 };
+    let optimizer = AdamConfig {
+        learning_rate: 7e-4,
+        weight_decay: 1e-3,
+        ..AdamConfig::default()
+    };
+    let mut model = DecoderModel::new(613, config).unwrap();
+    let mut trainer = DecoderTrainer::new(&model, optimizer);
+    let first_batch = [vec![65_u16, 66, 67, 68], vec![70_u16, 71, 72]];
+    trainer.train_batch(&mut model, &first_batch).unwrap();
+
+    let checkpoint = trainer.to_training_checkpoint_bytes(&model).unwrap();
+    let (mut restored_model, mut restored_trainer) =
+        DecoderTrainer::from_training_checkpoint_bytes(&checkpoint).unwrap();
+
+    assert_eq!(trainer.step(), restored_trainer.step());
+    assert_eq!(
+        model.to_checkpoint_bytes().unwrap(),
+        restored_model.to_checkpoint_bytes().unwrap()
+    );
+
+    let next_batch = [vec![68_u16, 69, 70, 71], vec![80_u16, 81, 82, 83]];
+    let original_loss = trainer.train_batch(&mut model, &next_batch).unwrap();
+    let restored_loss = restored_trainer
+        .train_batch(&mut restored_model, &next_batch)
+        .unwrap();
+
+    assert!((original_loss - restored_loss).abs() < 1e-12);
+    assert_eq!(trainer.step(), restored_trainer.step());
+    assert_eq!(
+        model.to_checkpoint_bytes().unwrap(),
+        restored_model.to_checkpoint_bytes().unwrap()
+    );
+    assert_eq!(
+        trainer.to_training_checkpoint_bytes(&model).unwrap(),
+        restored_trainer
+            .to_training_checkpoint_bytes(&restored_model)
+            .unwrap()
+    );
+}
+
+#[test]
+fn decoder_training_checkpoint_rejects_truncation_trailing_bytes_and_bad_moments() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let mut model = DecoderModel::new(617, DecoderConfig { context_length: 8 }).unwrap();
+    let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
+    trainer
+        .train_step(&mut model, &[65_u16, 66, 67, 68])
+        .unwrap();
+    let checkpoint = trainer.to_training_checkpoint_bytes(&model).unwrap();
+
+    assert!(matches!(
+        DecoderTrainer::from_training_checkpoint_bytes(&checkpoint[..checkpoint.len() - 1]),
+        Err(ModelError::InvalidCheckpoint)
+    ));
+    let mut trailing = checkpoint.clone();
+    trailing.push(0);
+    assert!(matches!(
+        DecoderTrainer::from_training_checkpoint_bytes(&trailing),
+        Err(ModelError::InvalidCheckpoint)
+    ));
+    let mut bad_magic = checkpoint.clone();
+    bad_magic[0] ^= 0xff;
+    assert!(matches!(
+        DecoderTrainer::from_training_checkpoint_bytes(&bad_magic),
+        Err(ModelError::InvalidCheckpoint)
+    ));
+
+    let model_length = u64::from_le_bytes(checkpoint[8..16].try_into().unwrap()) as usize;
+    let first_moment_offset = 16 + model_length + 8 + 5 * 8 + 8 + 8;
+    let mut non_finite_moment = checkpoint;
+    non_finite_moment[first_moment_offset..first_moment_offset + 8]
+        .copy_from_slice(&f64::NAN.to_le_bytes());
+    assert!(matches!(
+        DecoderTrainer::from_training_checkpoint_bytes(&non_finite_moment),
+        Err(ModelError::InvalidCheckpoint)
+    ));
+}

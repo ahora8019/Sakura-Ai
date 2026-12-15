@@ -138,6 +138,6 @@ A bounded end-to-end task completes through the real Runtime boundary with polic
 - Repository state was inspected through GitHub APIs and file contents.
 - Hardening changes are on `integration/hardening-five-stage-readiness`; the main snapshot is on `release/main-snapshot-candidate-2026-12-15`. `main` itself was not modified.
 - PR #9 head `e5c9c2ff3f5d2979148a4419f509cecc6c48763c` passed GitHub Actions run `49436437188` (push) and `49436446570` (pull_request): formatting, Clippy with warnings denied, and full workspace tests.
-- Snapshot PR #10 head `9cb49fe86cb83833e9a630d01ef3452b26944285` passed GitHub Actions run `49436736500` (pull_request): formatting, Clippy with warnings denied, and full workspace tests. A documentation-only governance update is being added after this run, so final branch-head CI must be checked again.
+- Snapshot PR #10 final reviewed head `e03298535ef0d6d0b532bc36cfb6d7710b21cc20` passed GitHub Actions run `49436919519` (pull_request): formatting, Clippy with warnings denied, and full workspace tests. The release branch is 5 commits ahead and 0 behind `main`; the PR remains Draft and unmerged.
 - Earlier CI runs correctly caught formatting and Clippy issues; those were corrected before the successful run.
 - Local `cargo fmt`, Clippy, and test commands were not run in this environment.

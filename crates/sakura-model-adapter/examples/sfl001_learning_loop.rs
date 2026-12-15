@@ -33,10 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let initial_train = evaluate_model(&model, dataset.training_records())?;
     let initial_validation = evaluate_model(&model, dataset.validation_records())?;
-    let baseline = unigram_baseline(
-        dataset.training_records(),
-        dataset.validation_records(),
-    )?;
+    let baseline = unigram_baseline(dataset.training_records(), dataset.validation_records())?;
 
     let training_started = Instant::now();
     let mut history = String::from("epoch,train_loss,validation_loss,validation_accuracy\n");
@@ -56,9 +53,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             let validation_metrics = evaluate_model(&model, dataset.validation_records())?;
             history.push_str(&format!(
                 "{epoch},{:.8},{:.8},{:.8}\n",
-                train_metrics.mean_loss,
-                validation_metrics.mean_loss,
-                validation_metrics.accuracy
+                train_metrics.mean_loss, validation_metrics.mean_loss, validation_metrics.accuracy
             ));
         }
     }
@@ -78,7 +73,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     let checkpoint_from_disk = fs::read(&checkpoint_path)?;
     let restored_model = DecoderModel::from_checkpoint_bytes(&checkpoint_from_disk)?;
 
-    let probe: Vec<u16> = b"Sakura first learning loop".iter().map(|byte| u16::from(*byte)).collect();
+    let probe: Vec<u16> = b"Sakura first learning loop"
+        .iter()
+        .map(|byte| u16::from(*byte))
+        .collect();
     let before_reload_logits = model.forward(&probe)?;
     let after_reload_logits = restored_model.forward(&probe)?;
     let checkpoint_round_trip_exact = before_reload_logits == after_reload_logits;
@@ -97,14 +95,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let adapter = Heart011ModelAdapter::from_checkpoint_bytes(&checkpoint_from_disk)?;
     let tokenizer = Heart009TokenizerAdapter::byte_only(4096, 64, 4096)?.into_runner()?;
     let generator = GenerationRunner::new(adapter, tokenizer)?;
-    let generation = generator.generate_greedy(
-        "Small models can learn repeated patterns",
-        1,
-    )?;
+    let generation = generator.generate_greedy("Small models can learn repeated patterns", 1)?;
 
     let total_elapsed = started.elapsed();
     let validation_improved = final_validation.mean_loss < initial_validation.mean_loss;
-    let gate_passed = validation_improved && checkpoint_round_trip_exact && !generation.text.is_empty();
+    let gate_passed =
+        validation_improved && checkpoint_round_trip_exact && !generation.text.is_empty();
     let report = render_report(
         &dataset.training_records().len(),
         &dataset.validation_records().len(),
@@ -129,7 +125,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     fs::write(output_dir.join("metrics.md"), report)?;
     fs::write(output_dir.join("training_history.csv"), history)?;
 
-    println!("sfl001_status={}", if gate_passed { "PASS" } else { "FAIL" });
+    println!(
+        "sfl001_status={}",
+        if gate_passed { "PASS" } else { "FAIL" }
+    );
     println!("sfl001_training_steps={}", trainer.step());
     println!(
         "sfl001_validation_loss_initial={:.8}",

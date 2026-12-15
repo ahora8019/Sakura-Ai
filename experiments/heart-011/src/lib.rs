@@ -2294,6 +2294,7 @@ mod utf8_generation_tests {
                 GenerationConfig {
                     temperature: 0.8,
                     top_k: 1,
+                    top_p: 1.0,
                 },
                 42,
             )

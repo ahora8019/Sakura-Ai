@@ -8,12 +8,14 @@ on:
       - 'milestones/**'
       - experiments/heart-007-gru
       - 'integration/**'
+      - 'model/**'
   pull_request:
     branches:
       - main
       - foundation/architecture-v0.1
       - experiments/heart-007-gru
       - 'integration/**'
+      - 'model/**'
 
 permissions:
   contents: read

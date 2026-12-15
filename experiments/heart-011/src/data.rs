@@ -40,7 +40,9 @@ impl std::fmt::Display for DataPipelineError {
             Self::InvalidManifest => "training manifest does not match this dataset or loader",
             Self::CursorMismatch => "training cursor is not valid for this batch configuration",
             Self::ProgressRegression => "completed optimizer step count cannot move backwards",
-            Self::ProgressStateMismatch => "manifest progress does not match the batcher's last persisted state",
+            Self::ProgressStateMismatch => {
+                "manifest progress does not match the batcher's last persisted state"
+            }
             Self::EpochOverflow => "training epoch counter overflowed",
         };
         formatter.write_str(message)

@@ -15,7 +15,7 @@ This document records the concrete progress from the five-stage delivery plan. S
 | 2. Harden Core contracts | Implemented on this branch; CI pending | Added request-size enforcement for subprocess workers and portable checkpoint path validation, with regression tests committed before implementation. |
 | 3. Prepare controlled main migration | Migration strategy defined; execution gated | Direct comparison reports 1,252 commits ahead and 3 behind relative to `main`; a direct PR from the research-derived branch would import an unsuitable history. |
 | 4. Advance model development | Research gates clarified; model acceptance blocked | HEART-011 is an untrained research prototype. Mini-batch training, full composed gradient parity, representative corpus evaluation, and target-device measurements remain open. |
-| 5. Advance Runtime | Bounded text step-output binding and cooperative direct-child cancellation implemented; CI pending on this branch | Agent plans can opt into explicit predecessor-output-to-input bindings with a 32 KiB per-output cap and 1 MiB retained-store cap. Process-tree termination, OS sandboxing, generic structured/binary output, prompt formatting, durable memory, hardware discovery, and end-to-end execution remain open. |
+| 5. Advance Runtime | Bounded text step-output binding and cooperative direct-child cancellation implemented; CI pending on PR #13 | Agent plans can opt into explicit predecessor-output-to-input bindings with a 32 KiB per-output cap and 1 MiB retained-store cap. Process-tree termination, OS sandboxing, generic structured/binary output, prompt formatting, durable memory, hardware discovery, and end-to-end execution remain open. |
 
 ## Stage 1 — Stabilize integration
 

@@ -344,7 +344,6 @@ fn keep_both_review_candidates_are_kept_in_the_same_train_validation_or_test_spl
     assert_eq!(split_for("a-original"), split_for("b-copy"));
 }
 
-
 #[test]
 fn transitive_keep_both_components_are_never_split_across_evaluation_sets() {
     let mut documents = source_documents();
@@ -367,8 +366,7 @@ fn transitive_keep_both_components_are_never_split_across_evaluation_sets() {
             })
             .collect(),
     };
-    let curated =
-        CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
+    let curated = CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
     let dataset = curated
         .build_training_dataset(
             CorpusBuildConfig {

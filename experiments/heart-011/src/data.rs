@@ -78,7 +78,9 @@ impl std::fmt::Display for DataPipelineError {
             Self::TooFewSplitGroups => {
                 "near-duplicate grouping leaves fewer than three disjoint dataset splits"
             }
-            Self::InvalidSplitGroups => "reviewed split groups do not match unique source documents",
+            Self::InvalidSplitGroups => {
+                "reviewed split groups do not match unique source documents"
+            }
         };
         formatter.write_str(message)
     }
@@ -1005,9 +1007,7 @@ impl TrainingDataset {
         });
 
         let document_count = canonical_documents.len();
-        let train_target_count = ((document_count * 80) / 100)
-            .max(1)
-            .min(document_count - 2);
+        let train_target_count = ((document_count * 80) / 100).max(1).min(document_count - 2);
         let validation_target_count = ((document_count * 10) / 100)
             .max(1)
             .min(document_count - train_target_count - 1);
@@ -1023,13 +1023,9 @@ impl TrainingDataset {
 
         for (rank, (_, member_indices)) in split_groups.iter().enumerate() {
             let remaining_groups = split_groups.len() - rank;
-            let destination = if train_document_count < train_target_count
-                && remaining_groups > 2
-            {
+            let destination = if train_document_count < train_target_count && remaining_groups > 2 {
                 0
-            } else if validation_document_count < validation_target_count
-                && remaining_groups > 1
-            {
+            } else if validation_document_count < validation_target_count && remaining_groups > 1 {
                 1
             } else {
                 2

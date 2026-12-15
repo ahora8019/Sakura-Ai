@@ -144,7 +144,6 @@ fn greedy_and_sampled_generation_enforce_the_same_output_limit() {
     );
 }
 
-
 #[test]
 fn low_top_p_keeps_only_the_highest_probability_token() {
     let model = model();

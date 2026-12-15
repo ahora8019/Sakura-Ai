@@ -343,3 +343,87 @@ fn keep_both_review_candidates_are_kept_in_the_same_train_validation_or_test_spl
 
     assert_eq!(split_for("a-original"), split_for("b-copy"));
 }
+
+
+#[test]
+fn transitive_keep_both_components_are_never_split_across_evaluation_sets() {
+    let mut documents = source_documents();
+    documents[2].text = "a careful assistant builds reliable software platforms".to_owned();
+    let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
+    assert_eq!(report.candidates.len(), 3);
+
+    let review = NearDuplicateReview {
+        audit_sha256: report.audit_sha256,
+        reviewer_id: "curator-test-04".to_owned(),
+        record_id: "review-run-transitive-001".to_owned(),
+        decisions: report
+            .candidates
+            .iter()
+            .map(|pair| NearDuplicateReviewDecision {
+                document_id_a: pair.document_id_a.clone(),
+                document_id_b: pair.document_id_b.clone(),
+                resolution: NearDuplicateResolution::KeepBoth,
+                rationale: "All three synthetic source records are retained together.".to_owned(),
+            })
+            .collect(),
+    };
+    let curated =
+        CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
+    let dataset = curated
+        .build_training_dataset(
+            CorpusBuildConfig {
+                corpus_id: "transitive-reviewed-fixture-v1".to_owned(),
+                corpus_license: "synthetic-test-data".to_owned(),
+                split_seed: 31,
+                context_length: 16,
+            },
+            [0x31; 32],
+        )
+        .unwrap();
+
+    let split_for = |document_id: &str| {
+        let splits = [
+            ("train", dataset.train_samples()),
+            ("validation", dataset.validation_samples()),
+            ("test", dataset.test_samples()),
+        ];
+        let matching = splits
+            .iter()
+            .filter(|(_, samples)| {
+                samples
+                    .iter()
+                    .any(|sample| sample.document_id == document_id)
+            })
+            .map(|(name, _)| *name)
+            .collect::<Vec<_>>();
+        assert_eq!(matching.len(), 1);
+        matching[0]
+    };
+
+    let original_split = split_for("a-original");
+    assert_eq!(original_split, split_for("b-copy"));
+    assert_eq!(original_split, split_for("c-unique"));
+}
+
+#[test]
+fn reviewed_dataset_rejects_fewer_than_three_independent_split_groups() {
+    let mut documents = source_documents();
+    documents.truncate(3);
+    let review = review_for(&documents, NearDuplicateResolution::KeepBoth);
+    let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
+    let curated =
+        CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
+
+    assert_eq!(
+        curated.build_training_dataset(
+            CorpusBuildConfig {
+                corpus_id: "too-few-groups-v1".to_owned(),
+                corpus_license: "synthetic-test-data".to_owned(),
+                split_seed: 17,
+                context_length: 16,
+            },
+            [0x17; 32],
+        ),
+        Err(DataPipelineError::TooFewSplitGroups)
+    );
+}

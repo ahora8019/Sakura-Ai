@@ -23,14 +23,32 @@ pub struct Dataset {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DatasetError {
     InvalidMaximumLength,
-    MalformedLine { line: usize },
-    InvalidSplit { line: usize },
-    EmptyId { line: usize },
-    DuplicateId { line: usize },
-    DuplicateText { line: usize },
-    EmptyText { line: usize },
-    SequenceTooShort { line: usize },
-    SequenceTooLong { line: usize, bytes: usize, maximum: usize },
+    MalformedLine {
+        line: usize,
+    },
+    InvalidSplit {
+        line: usize,
+    },
+    EmptyId {
+        line: usize,
+    },
+    DuplicateId {
+        line: usize,
+    },
+    DuplicateText {
+        line: usize,
+    },
+    EmptyText {
+        line: usize,
+    },
+    SequenceTooShort {
+        line: usize,
+    },
+    SequenceTooLong {
+        line: usize,
+        bytes: usize,
+        maximum: usize,
+    },
     MissingTraining,
     MissingValidation,
 }
@@ -45,9 +63,18 @@ impl Display for DatasetError {
             Self::DuplicateId { line } => write!(formatter, "dataset.duplicate_id:{line}"),
             Self::DuplicateText { line } => write!(formatter, "dataset.duplicate_text:{line}"),
             Self::EmptyText { line } => write!(formatter, "dataset.empty_text:{line}"),
-            Self::SequenceTooShort { line } => write!(formatter, "dataset.sequence_too_short:{line}"),
-            Self::SequenceTooLong { line, bytes, maximum } => {
-                write!(formatter, "dataset.sequence_too_long:{line}:{bytes}:{maximum}")
+            Self::SequenceTooShort { line } => {
+                write!(formatter, "dataset.sequence_too_short:{line}")
+            }
+            Self::SequenceTooLong {
+                line,
+                bytes,
+                maximum,
+            } => {
+                write!(
+                    formatter,
+                    "dataset.sequence_too_long:{line}:{bytes}:{maximum}"
+                )
             }
             Self::MissingTraining => formatter.write_str("dataset.missing_training_split"),
             Self::MissingValidation => formatter.write_str("dataset.missing_validation_split"),
@@ -77,9 +104,15 @@ impl Dataset {
             }
 
             let mut fields = raw_line.splitn(3, '\t');
-            let split = fields.next().ok_or(DatasetError::MalformedLine { line: line_number })?;
-            let id = fields.next().ok_or(DatasetError::MalformedLine { line: line_number })?;
-            let text = fields.next().ok_or(DatasetError::MalformedLine { line: line_number })?;
+            let split = fields
+                .next()
+                .ok_or(DatasetError::MalformedLine { line: line_number })?;
+            let id = fields
+                .next()
+                .ok_or(DatasetError::MalformedLine { line: line_number })?;
+            let text = fields
+                .next()
+                .ok_or(DatasetError::MalformedLine { line: line_number })?;
 
             if id.trim().is_empty() {
                 return Err(DatasetError::EmptyId { line: line_number });
@@ -163,7 +196,12 @@ pub fn evaluate_model(
     let mut token_count = 0usize;
 
     for record in records {
-        let tokens: Vec<u16> = record.text.as_bytes().iter().map(|byte| u16::from(*byte)).collect();
+        let tokens: Vec<u16> = record
+            .text
+            .as_bytes()
+            .iter()
+            .map(|byte| u16::from(*byte))
+            .collect();
         if tokens.len() < 2 {
             return Err(ModelError::InsufficientSequence);
         }

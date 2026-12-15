@@ -1,4 +1,6 @@
-use crate::data::CorpusDocument;
+use crate::data::{
+    CorpusBuildConfig, CorpusDocument, DataPipelineError, TrainingDataset,
+};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::fs::{self, File};
@@ -93,6 +95,35 @@ impl std::fmt::Display for CorpusIoError {
 
 impl std::error::Error for CorpusIoError {}
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CorpusDatasetError {
+    Source(CorpusIoError),
+    Dataset(DataPipelineError),
+    IdentityMismatch,
+}
+
+impl std::fmt::Display for CorpusDatasetError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Source(error) => write!(formatter, "corpus source error: {error}"),
+            Self::Dataset(error) => write!(formatter, "dataset build error: {error}"),
+            Self::IdentityMismatch => formatter.write_str(
+                "dataset corpus ID/license do not match the source manifest",
+            ),
+        }
+    }
+}
+
+impl std::error::Error for CorpusDatasetError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Source(error) => Some(error),
+            Self::Dataset(error) => Some(error),
+            Self::IdentityMismatch => None,
+        }
+    }
+}
+
 impl CorpusSourceManifest {
     /// Return a canonical SHA-256 fingerprint of the complete source/provenance manifest.
     ///
@@ -145,6 +176,35 @@ impl CorpusSourceManifest {
 fn update_length_prefixed(hasher: &mut Sha256, bytes: &[u8]) {
     hasher.update((bytes.len() as u64).to_le_bytes());
     hasher.update(bytes);
+}
+
+/// Load a verified file-backed corpus and build the corresponding training dataset.
+///
+/// Corpus ID and license must match between the caller's build configuration and
+/// source manifest. The source-manifest SHA-256 is computed and bound into the
+/// dataset/run manifest automatically, avoiding a manually supplied fingerprint.
+pub fn load_training_dataset(
+    corpus_root: impl AsRef<Path>,
+    source_manifest: &CorpusSourceManifest,
+    config: CorpusBuildConfig,
+) -> Result<TrainingDataset, CorpusDatasetError> {
+    if config.corpus_id != source_manifest.corpus_id
+        || config.corpus_license != source_manifest.corpus_license
+    {
+        return Err(CorpusDatasetError::IdentityMismatch);
+    }
+
+    let source_manifest_sha256 = source_manifest
+        .sha256()
+        .map_err(CorpusDatasetError::Source)?;
+    let documents =
+        load_corpus_documents(corpus_root, source_manifest).map_err(CorpusDatasetError::Source)?;
+    TrainingDataset::build_with_source_manifest_sha256(
+        documents,
+        config,
+        source_manifest_sha256,
+    )
+    .map_err(CorpusDatasetError::Dataset)
 }
 
 /// Load and verify all files named by a caller-supplied provenance manifest.

@@ -227,6 +227,7 @@ pub struct EpochBatcher {
     cursor: usize,
     batch_size: usize,
     drop_last: bool,
+    shuffle_seed: u64,
     epoch: u64,
 }
 
@@ -254,21 +255,14 @@ impl EpochBatcher {
             return Err(DataPipelineError::CursorMismatch);
         }
 
-        let mut order: Vec<usize> = (0..sample_count).collect();
-        let epoch_seed = manifest
-            .shuffle_seed
-            .wrapping_add(manifest.epoch.wrapping_mul(SPLITMIX_INCREMENT));
-        let mut random = SplitMix64(epoch_seed);
-        for index in (1..order.len()).rev() {
-            let selected = (random.next() % (index as u64 + 1)) as usize;
-            order.swap(index, selected);
-        }
+        let order = shuffled_indices(sample_count, manifest.shuffle_seed, manifest.epoch);
 
         Ok(Self {
             order,
             cursor,
             batch_size,
             drop_last: manifest.drop_last,
+            shuffle_seed: manifest.shuffle_seed,
             epoch: manifest.epoch,
         })
     }
@@ -314,6 +308,7 @@ impl EpochBatcher {
             || usize::try_from(manifest.train_sample_count).ok() != Some(self.order.len())
             || usize::try_from(manifest.batch_size).ok() != Some(self.batch_size)
             || manifest.drop_last != self.drop_last
+            || manifest.shuffle_seed != self.shuffle_seed
         {
             return Err(DataPipelineError::InvalidManifest);
         }
@@ -335,15 +330,7 @@ impl EpochBatcher {
             .checked_add(1)
             .ok_or(DataPipelineError::EpochOverflow)?;
         self.cursor = 0;
-        let mut random = SplitMix64(
-            // The original seed is stored in the batcher through its current order;
-            // an epoch transition is reconstructed by the caller from the manifest.
-            self.epoch.wrapping_mul(SPLITMIX_INCREMENT),
-        );
-        for index in (1..self.order.len()).rev() {
-            let selected = (random.next() % (index as u64 + 1)) as usize;
-            self.order.swap(index, selected);
-        }
+        self.order = shuffled_indices(self.order.len(), self.shuffle_seed, self.epoch);
         Ok(())
     }
 
@@ -354,6 +341,17 @@ impl EpochBatcher {
     pub fn epoch(&self) -> u64 {
         self.epoch
     }
+}
+
+fn shuffled_indices(sample_count: usize, seed: u64, epoch: u64) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..sample_count).collect();
+    let epoch_seed = seed.wrapping_add(epoch.wrapping_mul(SPLITMIX_INCREMENT));
+    let mut random = SplitMix64(epoch_seed);
+    for index in (1..order.len()).rev() {
+        let selected = (random.next() % (index as u64 + 1)) as usize;
+        order.swap(index, selected);
+    }
+    order
 }
 
 fn build_samples(

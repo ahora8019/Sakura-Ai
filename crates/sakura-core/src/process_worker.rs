@@ -77,7 +77,6 @@ impl Worker for ProcessWorker {
         self.descriptor.clone()
     }
 
-
     fn execute(&mut self, request: WorkerRequest) -> Result<String, WorkerFailure> {
         self.execute_cancellable(request, &CancellationToken::new())
     }
@@ -288,7 +287,6 @@ impl ProcessWorker {
         Ok(response)
     }
 }
-
 
 fn read_bounded<R: Read>(
     mut reader: R,

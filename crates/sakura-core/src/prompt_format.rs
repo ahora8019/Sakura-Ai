@@ -92,8 +92,17 @@ impl PromptTemplate {
         let assistant_prefix = tokenizer.encode(&self.assistant_prefix)?;
         let mut token_ids = Vec::new();
         let mut source_sequences = Vec::with_capacity(context.turns.len());
+        let mut actual_content_tokens = 0_usize;
+        let mut previous_sequence = None;
 
         for turn in &context.turns {
+            if previous_sequence.is_some_and(|previous| turn.sequence <= previous) {
+                return Err(PromptFormatError::NonMonotonicTurnSequence);
+            }
+            previous_sequence = Some(turn.sequence);
+            actual_content_tokens = actual_content_tokens
+                .checked_add(turn.token_ids.len())
+                .ok_or(PromptFormatError::TokenCountOverflow)?;
             let marker = tokenizer.encode(self.role_markers.for_role(turn.role))?;
             append_bounded(&mut token_ids, &marker, max_prompt_tokens)?;
             append_bounded(&mut token_ids, &turn.token_ids, max_prompt_tokens)?;
@@ -101,6 +110,12 @@ impl PromptTemplate {
             source_sequences.push(turn.sequence);
         }
 
+        if actual_content_tokens != context.total_tokens {
+            return Err(PromptFormatError::TokenCountMismatch {
+                declared: context.total_tokens,
+                actual: actual_content_tokens,
+            });
+        }
         append_bounded(&mut token_ids, &assistant_prefix, max_prompt_tokens)?;
 
         Ok(FormattedPrompt {
@@ -145,6 +160,9 @@ pub enum PromptFormatError {
     ZeroTokenBudget,
     BudgetExceedsContext { limit: usize, actual: usize },
     PromptTooLong { limit: usize, actual: usize },
+    NonMonotonicTurnSequence,
+    TokenCountMismatch { declared: usize, actual: usize },
+    TokenCountOverflow,
     Tokenizer(TokenizerError),
 }
 
@@ -156,6 +174,9 @@ impl PromptFormatError {
             Self::ZeroTokenBudget => "prompt_format.zero_token_budget",
             Self::BudgetExceedsContext { .. } => "prompt_format.budget_exceeds_context",
             Self::PromptTooLong { .. } => "prompt_format.prompt_too_long",
+            Self::NonMonotonicTurnSequence => "prompt_format.non_monotonic_turn_sequence",
+            Self::TokenCountMismatch { .. } => "prompt_format.token_count_mismatch",
+            Self::TokenCountOverflow => "prompt_format.token_count_overflow",
             Self::Tokenizer(error) => error.code(),
         }
     }

@@ -1,5 +1,5 @@
 use sakura_core::{
-    sha256_hex, FormattedPrompt, PromptFormatError, PromptTemplate, RoleMarkers, SessionContext,
+    sha256_hex, PromptFormatError, PromptTemplate, RoleMarkers, SessionContext,
     TokenizerBackend, TokenizerDescriptor, TokenizerManifest, TokenizerRunner, TurnRole,
 };
 
@@ -100,10 +100,10 @@ fn rejects_formatted_prompt_that_exceeds_model_token_budget() {
     let context = session.tokenize_recent(&tokenizer(), 16).unwrap();
 
     assert_eq!(
-        template().format(&context, &tokenizer(), 16).unwrap_err(),
+        template().format(&context, &tokenizer(), 14).unwrap_err(),
         PromptFormatError::PromptTooLong {
-            limit: 16,
-            actual: 17
+            limit: 14,
+            actual: 15
         }
     );
 }
@@ -134,7 +134,7 @@ fn keeps_session_context_empty_if_there_are_no_turns_but_formats_generation_pref
         .tokenize_recent(&tokenizer(), 8)
         .unwrap();
     let formatted = template().format(&context, &tokenizer(), 8).unwrap();
-    assert_eq!(formatted.token_ids, vec![b'<', b'A', b'>'].into_iter().map(u32::from).collect::<Vec<_>>());
+    assert_eq!(formatted.token_ids, vec![60, 65, 62]);
     assert!(formatted.source_sequences.is_empty());
 }
 

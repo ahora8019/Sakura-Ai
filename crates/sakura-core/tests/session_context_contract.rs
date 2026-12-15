@@ -185,4 +185,3 @@ fn rejects_session_ids_longer_than_the_cross_component_identity_limit() {
         SessionContextError::InvalidSessionId
     );
 }
-

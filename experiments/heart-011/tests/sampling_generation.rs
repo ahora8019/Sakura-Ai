@@ -1,4 +1,6 @@
-use heart011_transformer::{DecoderConfig, DecoderModel, GenerationConfig, ModelError};
+use heart011_transformer::{
+    DecoderConfig, DecoderModel, GenerationConfig, ModelError, MAX_GENERATION_TOKENS,
+};
 
 fn model() -> DecoderModel {
     DecoderModel::new(0x5341_4B55_5241, DecoderConfig { context_length: 4 }).unwrap()
@@ -96,5 +98,27 @@ fn zero_token_sampling_still_validates_configuration_and_prompt() {
     assert_eq!(
         model.generate_sampled(&[1, 2], 0, GenerationConfig::default(), 99),
         Ok(Vec::new())
+    );
+}
+
+
+#[test]
+fn greedy_and_sampled_generation_enforce_the_same_output_limit() {
+    let model = model();
+    let prompt = [83_u16, 97, 107, 117];
+    let requested = MAX_GENERATION_TOKENS + 1;
+
+    assert_eq!(
+        model.generate_greedy(&prompt, requested),
+        Err(ModelError::GenerationLimitExceeded)
+    );
+    assert_eq!(
+        model.generate_sampled(
+            &prompt,
+            requested,
+            GenerationConfig::default(),
+            7,
+        ),
+        Err(ModelError::GenerationLimitExceeded)
     );
 }

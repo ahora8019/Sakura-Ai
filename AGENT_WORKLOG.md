@@ -2151,3 +2151,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - PR #16 also refactors `train_batch` to use that shared helper; resumable optimizer/model checkpoint support from PR #15 remains intact.
 - Exact-head CI is pending for the combined PR #16 branch. No local Cargo run is claimed.
 - The full numerical parity gate is covered by PR #15. Remaining Stage 4 work is real-corpus training/evaluation, a deterministic run manifest, baselines, and target-device measurements.
+
+
+### HEART-011 — reproducible run manifest and combined resume checkpoint — 2026-12-15
+
+- Added a versioned TrainingRunManifest for immutable corpus identity, license reference, corpus and ordered split SHA-256 digests, shuffle algorithm/seed, data-loader version, batch policy, epoch/cursor, and completed optimizer updates.
+- Added strict validation for bounded non-empty identifiers, loader/batch versions, sample-count bounds, invalid UTF-8, unknown format versions, truncation, and trailing bytes.
+- Added a combined SKR01101 run-checkpoint container that stores the existing model/AdamW checkpoint and the SKM01101 manifest together. Encoding and restore reject a mismatch between manifest.completed_steps and DecoderTrainer::step().
+- Added deterministic-resume tests that restore the combined artifact and prove the next batch yields the same loss and byte-identical model/optimizer checkpoint as uninterrupted training.
+- The manifest stores caller-supplied SHA-256 digests; it does not compute corpus hashes, validate license grants, or reconstruct an external data loader. Resume still requires the caller to verify the data and rebuild the declared shuffle/batch order.
+- Verification: pending exact-head GitHub Actions. No local Cargo run is claimed.
+- Branch: model/heart-011-run-manifest, stacked on model/heart-011-composed-gradient-parity (PR #16). No merge or main update was performed.

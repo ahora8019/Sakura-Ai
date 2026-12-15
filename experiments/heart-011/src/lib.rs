@@ -6,6 +6,8 @@ pub mod data;
 pub mod run_manifest;
 
 pub const BYTE_VOCAB_SIZE: usize = 256;
+/// Maximum number of bytes that one generation request may append.
+pub const MAX_GENERATION_TOKENS: usize = 1024;
 pub const HEART009_BYTE_TOKENIZER_ID: &str = "heart009.byte-only.v1";
 pub const HEART009_BYTE_TOKENIZER_PROFILE: &str = "utf8-byte-bpe-v1";
 pub const HEART009_BYTE_TOKENIZER_SHA256: [u8; 32] = [
@@ -58,6 +60,7 @@ pub enum ModelError {
     TargetOutOfRange,
     InvalidLogits,
     InvalidCheckpoint,
+    GenerationLimitExceeded,
 }
 
 impl std::fmt::Display for ModelError {
@@ -72,6 +75,7 @@ impl std::fmt::Display for ModelError {
             Self::TargetOutOfRange => "target ID is outside the output vocabulary",
             Self::InvalidLogits => "model produced non-finite logits",
             Self::InvalidCheckpoint => "checkpoint format or contents are invalid",
+            Self::GenerationLimitExceeded => "requested generation exceeds the configured output limit",
         };
         formatter.write_str(message)
     }
@@ -633,13 +637,17 @@ impl DecoderModel {
         if prompt.iter().any(|&id| usize::from(id) >= BYTE_VOCAB_SIZE) {
             return Err(ModelError::TokenOutOfRange);
         }
+        if max_new_tokens > MAX_GENERATION_TOKENS {
+            return Err(ModelError::GenerationLimitExceeded);
+        }
 
-        let mut sequence = prompt.to_vec();
-        let mut generated = Vec::new();
+        // Retain only the active context window: a very long prompt must not be
+        // copied wholesale or retained throughout autoregressive generation.
+        let context_start = prompt.len().saturating_sub(self.config.context_length);
+        let mut sequence = prompt[context_start..].to_vec();
+        let mut generated = Vec::with_capacity(max_new_tokens);
         for _ in 0..max_new_tokens {
-            let context_start = sequence.len().saturating_sub(self.config.context_length);
-            let context = &sequence[context_start..];
-            let logits = self.forward(context)?;
+            let logits = self.forward(&sequence)?;
             let final_logits = logits.last().ok_or(ModelError::EmptyInput)?;
             let mut best_token = 0usize;
             for (token, &score) in final_logits.iter().enumerate().skip(1) {
@@ -649,6 +657,9 @@ impl DecoderModel {
             }
             let next_token = u16::try_from(best_token).map_err(|_| ModelError::InvalidLogits)?;
             sequence.push(next_token);
+            if sequence.len() > self.config.context_length {
+                sequence.remove(0);
+            }
             generated.push(next_token);
         }
         Ok(generated)
@@ -679,13 +690,16 @@ impl DecoderModel {
         if prompt.iter().any(|&id| usize::from(id) >= BYTE_VOCAB_SIZE) {
             return Err(ModelError::TokenOutOfRange);
         }
+        if max_new_tokens > MAX_GENERATION_TOKENS {
+            return Err(ModelError::GenerationLimitExceeded);
+        }
 
         let mut rng = SplitMix64(seed);
-        let mut sequence = prompt.to_vec();
+        let context_start = prompt.len().saturating_sub(self.config.context_length);
+        let mut sequence = prompt[context_start..].to_vec();
         let mut generated = Vec::with_capacity(max_new_tokens);
         for _ in 0..max_new_tokens {
-            let context_start = sequence.len().saturating_sub(self.config.context_length);
-            let logits = self.forward(&sequence[context_start..])?;
+            let logits = self.forward(&sequence)?;
             let final_logits = logits.last().ok_or(ModelError::EmptyInput)?;
             let mut candidates = final_logits
                 .iter()
@@ -727,6 +741,9 @@ impl DecoderModel {
 
             let next_token = u16::try_from(selected).map_err(|_| ModelError::InvalidLogits)?;
             sequence.push(next_token);
+            if sequence.len() > self.config.context_length {
+                sequence.remove(0);
+            }
             generated.push(next_token);
         }
         Ok(generated)

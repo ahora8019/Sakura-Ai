@@ -93,10 +93,13 @@ HEART-011 is a one-block decoder-only Transformer research implementation with a
 - Added regression coverage for token-weighted batch loss, one-update semantics, duplicate-sequence parity, empty batches, and rollback when a later sequence fails.
 - Batch processing is sequential and does not pad or concatenate independent sequences, so attention and positional indices remain isolated per sequence.
 - Added a composed finite-difference test spanning token/position embedding lookup, both FFN layers, layer normalization, and the output head. It checks every parameter in the embedding tables, FFN weights/biases, and output weights/biases against numerical gradients.
-- Verified the mini-batch and composed-gradient work with GitHub Actions run 49442711062 on commit 1393e526cfc027465907646e7c1dbb1085382184: formatting, Clippy, and full workspace tests passed; the HEART-011 decoder contract suite passed 40/40 tests.
+- Added a versioned training checkpoint that stores model weights, optimizer configuration, all first/second AdamW moments across 12 parameter groups, and the shared trainer/optimizer step. Restore validates format, exact group lengths, finite values, consistent steps, truncation, and trailing data.
+- Added round-trip/resume coverage: after restoring, the next batch produces the same loss, model weights, trainer step, and serialized optimizer state as uninterrupted training. Corrupted moments and malformed containers are rejected.
+- GitHub Actions run 49443700508 passed formatting, Clippy, and full workspace tests on code commit cad7525cb990446727a0977035bfcce012140448; the HEART-011 decoder contract suite passed 42/42 tests.
 
 ### Remaining research gates
 - Approve and document a representative, rights-cleared Persian/English corpus; synthetic fixtures cannot establish language quality.
+- Persist corpus identity/license, split hashes, shuffle seed, and data-loader position as a run manifest so interrupted runs can restore the same data order.
 - Run reproducible held-out next-token evaluations with seeds, data splits, and baselines.
 - Compare HEART-011 and GRU-24 with an identical workload and hardware protocol.
 - Measure RAM, latency, throughput, and thermal/resource behavior on the declared target device before device claims.

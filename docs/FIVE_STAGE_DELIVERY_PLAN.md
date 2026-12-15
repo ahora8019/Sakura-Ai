@@ -14,7 +14,7 @@ This document records the concrete progress from the five-stage delivery plan. S
 | 1. Stabilize integration | In progress | PR #7 is the current integration candidate; it is 37 commits ahead and 0 behind the inspected HEART-007 base. It remains Draft pending review. |
 | 2. Harden Core contracts | Implemented on this branch; CI pending | Added request-size enforcement for subprocess workers and portable checkpoint path validation, with regression tests committed before implementation. |
 | 3. Prepare controlled main migration | Migration strategy defined; execution gated | Direct comparison reports 1,252 commits ahead and 3 behind relative to `main`; a direct PR from the research-derived branch would import an unsuitable history. |
-| 4. Advance model development | Research gates clarified; model acceptance blocked | HEART-011 is an untrained research prototype. Mini-batch training, full composed gradient parity, representative corpus evaluation, and target-device measurements remain open. |
+| 4. Advance model development | Mini-batch trainer implemented and workspace CI verified; model acceptance blocked | HEART-011 remains untrained. Full-path gradient parity is under test; rights-cleared corpus evaluation, held-out baselines, and target-device measurements remain open. |
 | 5. Advance Runtime | Cooperative direct-child cancellation, bounded text step-output binding, and explicit role-aware prompt formatting implemented; CI pending on PR #13 | Step outputs are opt-in, dependency-bound, and capped at 32 KiB each / 1 MiB retained total. Prompt templates explicitly encode all four roles and a generation prefix within the model token budget. Process-tree termination, OS sandboxing, durable memory, hardware admission, and end-to-end execution remain open. |
 
 ## Stage 1 — Stabilize integration
@@ -94,8 +94,8 @@ HEART-011 is a one-block decoder-only Transformer research implementation with a
 - Batch processing is sequential and does not pad or concatenate independent sequences, so attention and positional indices remain isolated per sequence.
 
 ### Remaining research gates
-- Verify the mini-batch path on the exact branch head with formatting, Clippy, and full workspace tests.
-- Complete independent gradient parity through the composed FFN, output head, and embedding path; existing independent parity is partial.
+- Mini-batch training implementation is verified on PR #15 head `3a88fb1ea6da09b30f4775efb608273c2c37f6ce` by CI run `49441977895` (format, Clippy, and full workspace tests).
+- Verify the new composed finite-difference test across representative parameters in all 12 trainable groups; it exercises output head → FFN → causal attention → token/position embeddings as one loss path. This tests selected parameters, not every scalar parameter.
 - Approve and document a representative, rights-cleared Persian/English corpus; synthetic fixtures cannot establish language quality.
 - Run reproducible held-out next-token evaluations with seeds, data splits, and baselines.
 - Compare HEART-011 and GRU-24 with an identical workload and hardware protocol.

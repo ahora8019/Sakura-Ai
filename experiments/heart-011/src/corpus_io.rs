@@ -1,6 +1,4 @@
-use crate::data::{
-    CorpusBuildConfig, CorpusDocument, DataPipelineError, TrainingDataset,
-};
+use crate::data::{CorpusBuildConfig, CorpusDocument, DataPipelineError, TrainingDataset};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::fs::{self, File};
@@ -107,9 +105,9 @@ impl std::fmt::Display for CorpusDatasetError {
         match self {
             Self::Source(error) => write!(formatter, "corpus source error: {error}"),
             Self::Dataset(error) => write!(formatter, "dataset build error: {error}"),
-            Self::IdentityMismatch => formatter.write_str(
-                "dataset corpus ID/license do not match the source manifest",
-            ),
+            Self::IdentityMismatch => {
+                formatter.write_str("dataset corpus ID/license do not match the source manifest")
+            }
         }
     }
 }
@@ -199,12 +197,8 @@ pub fn load_training_dataset(
         .map_err(CorpusDatasetError::Source)?;
     let documents =
         load_corpus_documents(corpus_root, source_manifest).map_err(CorpusDatasetError::Source)?;
-    TrainingDataset::build_with_source_manifest_sha256(
-        documents,
-        config,
-        source_manifest_sha256,
-    )
-    .map_err(CorpusDatasetError::Dataset)
+    TrainingDataset::build_with_source_manifest_sha256(documents, config, source_manifest_sha256)
+        .map_err(CorpusDatasetError::Dataset)
 }
 
 /// Load and verify all files named by a caller-supplied provenance manifest.

@@ -2134,3 +2134,10 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added tests proving that a restored trainer produces the same next-batch loss, model parameters, step counter, and complete serialized optimizer state as uninterrupted training. Truncated, trailing, bad-magic, and non-finite-moment containers are rejected.
 - GitHub Actions run 49443700508 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `cad7525cb990446727a0977035bfcce012140448`. The HEART-011 decoder contract suite passed 42/42 tests. No local Cargo run is claimed.
 - Remaining persistence work is run metadata: corpus identity/license, split hashes, shuffle seed, and data-loader position. The checkpoint preserves model/optimizer state but does not independently record or reconstruct a caller-owned dataset iterator.
+
+
+### HEART-011 — final attention parity branch integration — 2026-12-15
+
+- Preserved the latest PR #15 resumable-training-checkpoint documentation and work log.
+- PR #16 adds the selected Q/K/V/O finite-difference checks and shared sequence-gradient refactor on top of the checkpoint-enabled trainer.
+- The combined branch requires a fresh exact-head CI run; previous PR #16 CI run `49443962310` passed before the latest worklog-only base update. No local Cargo run is claimed.

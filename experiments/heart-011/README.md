@@ -66,8 +66,8 @@ A separate NumPy implementation lives at `oracle/transformer_reference.py`. It i
 
 ## Inference decoding
 
-In addition to deterministic greedy decoding, HEART-011 supports seeded temperature/top-k sampling. The same prompt, `GenerationConfig`, and seed produce the same continuation. This controls decoding diversity; it does not improve the underlying model or establish language quality. See [the benchmark protocol](../../docs/HEART_011_BENCHMARK.md#seeded-top-k-sampling).
+In addition to deterministic greedy decoding, HEART-011 supports seeded temperature, top-k, and top-p (nucleus) sampling. Top-k caps the candidate pool; top-p then keeps the shortest highest-probability prefix whose cumulative mass reaches the requested threshold. The same prompt, configuration, and seed produce the same continuation. These controls affect decoding diversity, not the model's learned quality. See [the benchmark protocol](../../docs/HEART_011_BENCHMARK.md#seeded-top-k-sampling).
 
 ## Generation resource limits
 
-Both greedy and seeded top-k decoding reject requests above `MAX_GENERATION_TOKENS` (1,024 byte tokens). The decoder also keeps only the active context window while generating; long prompts are validated but only their final context window is copied into the working sequence. These limits bound output allocation and retained prompt memory.
+Both greedy and seeded top-k/top-p decoding reject requests above `MAX_GENERATION_TOKENS` (1,024 byte tokens). The decoder also keeps only the active context window while generating; long prompts are validated but only their final context window is copied into the working sequence. These limits bound output allocation and retained prompt memory.

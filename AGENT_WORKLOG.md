@@ -2267,7 +2267,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 ### HEART-011 — deterministic curator overlap review — 2026-12-15
 
-- **Status:** Implemented and CI-verified on `model/heart-011-corpus-review`.
+- **Status:** Implemented and CI-verified on `model/heart-011-corpus-review`; a follow-up pair-comparison budget hardening is in progress.
 - **Test-first:** Added `tests/corpus_review.rs` before the implementation, covering Arabic/Persian character normalization, copied passages embedded in longer documents, stable input-order-independent output, unrelated text, high-frequency boilerplate, invalid settings, and explicit budget rejection.
 - **Implementation:** Added `audit_near_duplicate_documents` to `experiments/heart-011/src/data.rs`. It uses deterministic SHA-256 word-shingle fingerprints, a Jaccard score plus smaller-side coverage to catch embedded passages, stable ID ordering, and a document-frequency cap to suppress corpus-wide boilerplate.
 - **Normalization:** Lowercase, common Arabic-to-Persian letter mappings, selected combining-mark removal, and punctuation/whitespace token boundaries. Source document contents remain unchanged.
@@ -2276,3 +2276,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Files:** `experiments/heart-011/src/data.rs`, `experiments/heart-011/tests/corpus_review.rs`, `docs/HEART_011_DATA_PIPELINE.md`, `experiments/heart-011/README.md`, and this worklog.
 - **Branch:** `model/heart-011-corpus-review`, based on `model/heart-011-benchmark-protocol` at `807dcc8fd6d14bba168515d758f4a02e9be165fe`. No merge, model promotion, or `main` change.
 - **Verification:** Exact code head `cc9f5bc0b7c9783a8ca1e108fca6a32a3efb59eb` passed root CI run `49556245669` (formatting, Clippy, full workspace tests) and dedicated HEART-011 run `49556245601` (both NumPy oracles, formatting, Clippy, all contract suites including 6 corpus-review tests, synthetic file-backed smoke training, release benchmark, and artifact upload). No local Cargo run is claimed.
+
+
+### HEART-011 — bounded corpus audit pair-comparison work — 2026-12-15
+
+- Added `MAX_REVIEW_PAIR_UPDATES = 2,000,000` to cap the total inverted-index pair increments, complementing the existing document, input-byte, per-document-shingle, and total-shingle bounds.
+- Added a regression test with 64 documents sharing many shingles; the audit must return `SimilarityBudgetExceeded` rather than perform unbounded pairwise work.
+- **Status:** Implemented on `model/heart-011-corpus-review`; exact-head CI pending after formatting correction.
+- **Verification:** Earlier code head `cc9f5bc0b7c9783a8ca1e108fca6a32a3efb59eb` passed root run `49556245669` and dedicated run `49556245601`; those runs predate this pair-update cap.

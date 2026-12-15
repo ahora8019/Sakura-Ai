@@ -35,11 +35,11 @@ fn fixture_corpus(root: &TempCorpus) -> Result<CorpusSourceManifest, Box<dyn std
     let source_texts = [
         (
             "a-original",
-            "Sakura assistant builds reliable systems with careful testing. فارسی English.",
+            "Sakura assistant builds reliable systems with careful فارسی English testing",
         ),
         (
             "b-near-copy",
-            "Sakura assistant builds reliable systems with careful reviews. فارسی English.",
+            "Sakura assistant builds reliable systems with careful فارسی English reviews",
         ),
         (
             "c-astronomy",

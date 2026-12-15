@@ -2,7 +2,10 @@ use heart011_transformer::run_manifest::{
     decode_training_run_checkpoint, encode_training_run_checkpoint, RunManifestError,
     TrainingRunManifest,
 };
-use heart011_transformer::{AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer};
+use heart011_transformer::{
+    AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer, HEART009_BYTE_TOKENIZER_ID,
+    HEART009_BYTE_TOKENIZER_PROFILE, HEART009_BYTE_TOKENIZER_SHA256,
+};
 
 fn manifest(completed_steps: u64) -> TrainingRunManifest {
     TrainingRunManifest {
@@ -10,6 +13,9 @@ fn manifest(completed_steps: u64) -> TrainingRunManifest {
         corpus_license: "CC0-1.0".to_owned(),
         corpus_sha256: [1; 32],
         source_manifest_sha256: [5; 32],
+        tokenizer_id: HEART009_BYTE_TOKENIZER_ID.to_owned(),
+        tokenizer_profile: HEART009_BYTE_TOKENIZER_PROFILE.to_owned(),
+        tokenizer_sha256: HEART009_BYTE_TOKENIZER_SHA256,
         train_split_sha256: [2; 32],
         validation_split_sha256: [3; 32],
         test_split_sha256: [4; 32],
@@ -46,6 +52,18 @@ fn run_manifest_rejects_missing_or_invalid_identity_and_loader_fields() {
     assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
 
     let mut invalid = manifest(0);
+    invalid.tokenizer_id.clear();
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
+
+    let mut invalid = manifest(0);
+    invalid.tokenizer_profile.clear();
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
+
+    let mut invalid = manifest(0);
+    invalid.tokenizer_sha256 = [0; 32];
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
+
+    let mut invalid = manifest(0);
     invalid.split_algorithm.clear();
     assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
 
@@ -71,7 +89,7 @@ fn run_manifest_parser_rejects_unknown_version_truncation_trailing_data_and_inva
     let encoded = manifest(0).to_bytes().unwrap();
 
     let mut wrong_version = encoded.clone();
-    wrong_version[7] = b'4';
+    wrong_version[7] = b'5';
     assert_eq!(
         TrainingRunManifest::from_bytes(&wrong_version),
         Err(RunManifestError::InvalidFormat)

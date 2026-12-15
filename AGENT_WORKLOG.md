@@ -2302,3 +2302,13 @@ This file preserves concise, factual project continuity across agents and sessio
   - HEART-011 suite counts: 18 corpus-I/O, 12 curator-corpus, 7 lexical-audit, 17 data-pipeline, 1 data-training integration, 43 decoder, 1 reviewed-training integration, 6 run-manifest, and 2 tokenizer compatibility tests (107 total).
 - **Remaining boundaries:** No rights-cleared real corpus was added or evaluated. Reviewer ID remains attribution metadata, not authenticated identity/signature. Source URIs and license strings remain caller assertions; legal rights, consent, and provenance authentication are not proved here. Semantic paraphrase/translation detection and natural-language capability evaluation remain open.
 - **Branch/PR:** `model/heart-011-corpus-review`, Draft PR #19 stacked on Draft PR #18 (`model/heart-011-benchmark-protocol`). No merge, model promotion, or change to `main`.
+
+
+### HEART-011 — rebased deterministic sampling and bounded generation — 2026-12-15
+
+- Rebased the seeded temperature/top-k sampler and generation resource hardening directly on the latest reviewed-corpus branch head, avoiding duplicated curation/split changes.
+- Added deterministic SplitMix64 sampling, stable softmax, token-ID tie-breaking, finite-positive temperature validation, and top-k validation.
+- Preserved greedy decoding; top-k=1 produces the same continuation.
+- Both decoding modes now cap generated output at 1,024 byte tokens and retain only the active context window while generating, including for very long prompts.
+- Added generation-limit and sampling regression tests. No real corpus training or model promotion is implied.
+- Exact-base verification: pending on `model/heart-011-sampling-rebased`.

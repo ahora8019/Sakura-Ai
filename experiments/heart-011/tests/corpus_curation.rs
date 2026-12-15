@@ -232,3 +232,31 @@ fn reviewed_dataset_requires_enough_documents_for_disjoint_splits() {
         Err(DataPipelineError::TooFewDocuments)
     );
 }
+
+#[test]
+fn curated_documents_cannot_be_modified_after_review_before_training() {
+    let documents = source_documents();
+    let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
+    let review = review_for(
+        &documents,
+        NearDuplicateResolution::QuarantineDocument {
+            document_id: "b-copy".to_owned(),
+        },
+    );
+    let mut curated =
+        CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
+    curated.documents[0].text.push_str(" unreviewed mutation");
+
+    assert_eq!(
+        curated.build_training_dataset(
+            CorpusBuildConfig {
+                corpus_id: "reviewed-fixture-v1".to_owned(),
+                corpus_license: "synthetic-test-data".to_owned(),
+                split_seed: 17,
+                context_length: 16,
+            },
+            [0xA5; 32],
+        ),
+        Err(DataPipelineError::ReviewAuditMismatch)
+    );
+}

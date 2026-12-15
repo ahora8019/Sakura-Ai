@@ -1181,3 +1181,330 @@ fn decoder_trainer_batch_failure_is_transactional() {
     assert_eq!(model.to_checkpoint_bytes().unwrap(), before);
     assert_eq!(trainer.step(), 0);
 }
+
+
+fn test_embedding_lookup(
+    tokens: &[u16],
+    token_embeddings: &[f64],
+    position_embeddings: &[f64],
+    hidden_size: usize,
+) -> Vec<Vec<f64>> {
+    tokens
+        .iter()
+        .enumerate()
+        .map(|(position, token)| {
+            let token_start = usize::from(*token) * hidden_size;
+            let position_start = position * hidden_size;
+            (0..hidden_size)
+                .map(|dimension| {
+                    token_embeddings[token_start + dimension]
+                        + position_embeddings[position_start + dimension]
+                })
+                .collect()
+        })
+        .collect()
+}
+
+fn test_feed_forward_forward(
+    inputs: &[Vec<f64>],
+    w1: &[f64],
+    b1: &[f64],
+    w2: &[f64],
+    b2: &[f64],
+) -> Vec<Vec<f64>> {
+    let hidden_size = inputs[0].len();
+    let ffn_size = b1.len();
+    inputs
+        .iter()
+        .map(|input| {
+            let normalized = heart011_transformer::layer_norm(input);
+            let activated: Vec<f64> = (0..ffn_size)
+                .map(|output_dimension| {
+                    let value = b1[output_dimension]
+                        + (0..hidden_size)
+                            .map(|input_dimension| {
+                                normalized[input_dimension]
+                                    * w1[input_dimension * ffn_size + output_dimension]
+                            })
+                            .sum::<f64>();
+                    let scaled =
+                        0.797_884_560_8 * (value + 0.044_715 * value.powi(3));
+                    0.5 * value * (1.0 + scaled.tanh())
+                })
+                .collect();
+            (0..hidden_size)
+                .map(|output_dimension| {
+                    input[output_dimension]
+                        + b2[output_dimension]
+                        + (0..ffn_size)
+                            .map(|input_dimension| {
+                                activated[input_dimension]
+                                    * w2[input_dimension * hidden_size + output_dimension]
+                            })
+                            .sum::<f64>()
+                })
+                .collect()
+        })
+        .collect()
+}
+
+fn composed_embedding_ffn_output_objective(
+    tokens: &[u16],
+    token_embeddings: &[f64],
+    position_embeddings: &[f64],
+    w1: &[f64],
+    b1: &[f64],
+    w2: &[f64],
+    b2: &[f64],
+    output_weights: &[f64],
+    output_bias: &[f64],
+    upstream: &[Vec<f64>],
+    hidden_size: usize,
+    output_size: usize,
+) -> f64 {
+    let embeddings = test_embedding_lookup(
+        tokens,
+        token_embeddings,
+        position_embeddings,
+        hidden_size,
+    );
+    let feed_forward = test_feed_forward_forward(&embeddings, w1, b1, w2, b2);
+    output_head_objective_with_bias(
+        &feed_forward,
+        output_weights,
+        upstream,
+        output_bias,
+        output_size,
+    )
+}
+
+fn assert_gradient_matches_finite_differences<F>(
+    name: &str,
+    parameters: &[f64],
+    analytic: &[f64],
+    mut objective: F,
+) where
+    F: FnMut(&[f64]) -> f64,
+{
+    assert_eq!(parameters.len(), analytic.len(), "{name} gradient shape");
+    let epsilon = 1e-5;
+    for index in 0..parameters.len() {
+        let mut plus = parameters.to_vec();
+        let mut minus = parameters.to_vec();
+        plus[index] += epsilon;
+        minus[index] -= epsilon;
+        let numerical = (objective(&plus) - objective(&minus)) / (2.0 * epsilon);
+        assert!(
+            (analytic[index] - numerical).abs() < 2e-5,
+            "{name} gradient mismatch at {index}: analytic={}, numerical={numerical}",
+            analytic[index]
+        );
+    }
+}
+
+#[test]
+fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences() {
+    use heart011_transformer::{
+        embedding_backward, feed_forward_backward, output_head_backward, EmbeddingConfig,
+        FeedForwardConfig,
+    };
+
+    let tokens = [1_u16, 2_u16];
+    let hidden_size = 3;
+    let ffn_size = 2;
+    let output_size = 4;
+    let token_embeddings = vec![
+        0.1, -0.2, 0.3, 0.4, 0.2, -0.1, -0.3, 0.5, 0.2, 0.7, -0.4, 0.1,
+    ];
+    let position_embeddings = vec![
+        0.01, 0.02, -0.03, -0.02, 0.04, 0.01, 0.05, -0.01, 0.02,
+    ];
+    let w1 = vec![0.2, -0.3, 0.1, 0.4, -0.2, 0.5];
+    let b1 = vec![0.05, -0.03];
+    let w2 = vec![0.4, -0.2, 0.3, -0.6, 0.7, 0.1];
+    let b2 = vec![0.02, -0.04, 0.06];
+    let output_weights = vec![
+        0.2, -0.1, 0.3, 0.4, -0.5, 0.6, 0.1, -0.2, 0.7, 0.2, -0.3, 0.5,
+    ];
+    let output_bias = vec![0.01, -0.02, 0.03, -0.01];
+    let upstream = vec![
+        vec![0.6, -0.2, 0.4, 0.1],
+        vec![-0.3, 0.7, 0.2, -0.5],
+    ];
+
+    let embeddings = test_embedding_lookup(
+        &tokens,
+        &token_embeddings,
+        &position_embeddings,
+        hidden_size,
+    );
+    let feed_forward_states =
+        test_feed_forward_forward(&embeddings, &w1, &b1, &w2, &b2);
+    let output_gradients =
+        output_head_backward(&feed_forward_states, &output_weights, &upstream, output_size)
+            .unwrap();
+    let feed_forward_gradients = feed_forward_backward(
+        &embeddings,
+        &w1,
+        &b1,
+        &w2,
+        &b2,
+        &output_gradients.hidden_states,
+        FeedForwardConfig {
+            hidden_size,
+            ffn_size,
+        },
+    )
+    .unwrap();
+    let embedding_gradients = embedding_backward(
+        &tokens,
+        &feed_forward_gradients.inputs,
+        EmbeddingConfig {
+            vocab_size: 4,
+            hidden_size,
+            context_length: 3,
+        },
+    )
+    .unwrap();
+
+    let objective = |token_table: &[f64],
+                     position_table: &[f64],
+                     first_weights: &[f64],
+                     first_bias: &[f64],
+                     second_weights: &[f64],
+                     second_bias: &[f64],
+                     head_weights: &[f64],
+                     head_bias: &[f64]| {
+        composed_embedding_ffn_output_objective(
+            &tokens,
+            token_table,
+            position_table,
+            first_weights,
+            first_bias,
+            second_weights,
+            second_bias,
+            head_weights,
+            head_bias,
+            &upstream,
+            hidden_size,
+            output_size,
+        )
+    };
+
+    assert_gradient_matches_finite_differences(
+        "token embeddings",
+        &token_embeddings,
+        &embedding_gradients.token_embeddings,
+        |values| {
+            objective(
+                values,
+                &position_embeddings,
+                &w1,
+                &b1,
+                &w2,
+                &b2,
+                &output_weights,
+                &output_bias,
+            )
+        },
+    );
+    assert_gradient_matches_finite_differences(
+        "position embeddings",
+        &position_embeddings,
+        &embedding_gradients.position_embeddings,
+        |values| {
+            objective(
+                &token_embeddings,
+                values,
+                &w1,
+                &b1,
+                &w2,
+                &b2,
+                &output_weights,
+                &output_bias,
+            )
+        },
+    );
+    assert_gradient_matches_finite_differences("FFN W1", &w1, &feed_forward_gradients.w1, |values| {
+        objective(
+            &token_embeddings,
+            &position_embeddings,
+            values,
+            &b1,
+            &w2,
+            &b2,
+            &output_weights,
+            &output_bias,
+        )
+    });
+    assert_gradient_matches_finite_differences("FFN b1", &b1, &feed_forward_gradients.b1, |values| {
+        objective(
+            &token_embeddings,
+            &position_embeddings,
+            &w1,
+            values,
+            &w2,
+            &b2,
+            &output_weights,
+            &output_bias,
+        )
+    });
+    assert_gradient_matches_finite_differences("FFN W2", &w2, &feed_forward_gradients.w2, |values| {
+        objective(
+            &token_embeddings,
+            &position_embeddings,
+            &w1,
+            &b1,
+            values,
+            &b2,
+            &output_weights,
+            &output_bias,
+        )
+    });
+    assert_gradient_matches_finite_differences("FFN b2", &b2, &feed_forward_gradients.b2, |values| {
+        objective(
+            &token_embeddings,
+            &position_embeddings,
+            &w1,
+            &b1,
+            &w2,
+            values,
+            &output_weights,
+            &output_bias,
+        )
+    });
+    assert_gradient_matches_finite_differences(
+        "output weights",
+        &output_weights,
+        &output_gradients.output_weights,
+        |values| {
+            objective(
+                &token_embeddings,
+                &position_embeddings,
+                &w1,
+                &b1,
+                &w2,
+                &b2,
+                values,
+                &output_bias,
+            )
+        },
+    );
+    assert_gradient_matches_finite_differences(
+        "output bias",
+        &output_bias,
+        &output_gradients.output_bias,
+        |values| {
+            objective(
+                &token_embeddings,
+                &position_embeddings,
+                &w1,
+                &b1,
+                &w2,
+                &b2,
+                &output_weights,
+                values,
+            )
+        },
+    );
+}

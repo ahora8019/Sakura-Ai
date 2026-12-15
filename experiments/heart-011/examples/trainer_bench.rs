@@ -52,11 +52,12 @@ fn run_inference_case(sequence_length: usize) {
     let mut checksum = 0.0;
     for _ in 0..INFERENCE_TRIALS {
         let started = Instant::now();
-        for _ in 0..INFERENCE_REQUESTS_PER_TRIAL {
+        for request in 0..INFERENCE_REQUESTS_PER_TRIAL {
             let logits = model
                 .forward(black_box(input.as_slice()))
                 .expect("inference");
-            checksum += black_box(logits[0][0]);
+            let final_position = logits.last().expect("non-empty input");
+            checksum += black_box(final_position[request % final_position.len()]);
             black_box(logits);
         }
         durations.push(started.elapsed().as_secs_f64());

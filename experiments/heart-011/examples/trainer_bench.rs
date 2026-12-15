@@ -37,17 +37,14 @@ fn distribution_seconds(samples: &[f64]) -> (f64, f64, f64) {
 }
 
 fn run_inference_case(sequence_length: usize) {
-    let model = DecoderModel::new(
-        SEED,
-        DecoderConfig {
-            context_length: 64,
-        },
-    )
-    .expect("valid decoder configuration");
+    let model = DecoderModel::new(SEED, DecoderConfig { context_length: 64 })
+        .expect("valid decoder configuration");
     let input = sequence(sequence_length, 0);
 
     for _ in 0..INFERENCE_WARMUP {
-        let logits = model.forward(black_box(input.as_slice())).expect("warm-up inference");
+        let logits = model
+            .forward(black_box(input.as_slice()))
+            .expect("warm-up inference");
         black_box(logits);
     }
 
@@ -56,7 +53,9 @@ fn run_inference_case(sequence_length: usize) {
     for _ in 0..INFERENCE_TRIALS {
         let started = Instant::now();
         for _ in 0..INFERENCE_REQUESTS_PER_TRIAL {
-            let logits = model.forward(black_box(input.as_slice())).expect("inference");
+            let logits = model
+                .forward(black_box(input.as_slice()))
+                .expect("inference");
             checksum += black_box(logits[0][0]);
             black_box(logits);
         }
@@ -91,13 +90,8 @@ fn run_training_case(sequence_length: usize, batch_size: usize) {
     // Every trial starts from the same seeded weights and receives one warm-up update.
     // Model/trainer construction and warm-up are deliberately outside the timed region.
     for _ in 0..TRAINING_TRIALS {
-        let mut model = DecoderModel::new(
-            SEED,
-            DecoderConfig {
-                context_length: 64,
-            },
-        )
-        .expect("valid decoder configuration");
+        let mut model = DecoderModel::new(SEED, DecoderConfig { context_length: 64 })
+            .expect("valid decoder configuration");
         let mut trainer = DecoderTrainer::new(&model, config);
 
         for _ in 0..TRAINING_WARMUP_UPDATES {
@@ -120,8 +114,7 @@ fn run_training_case(sequence_length: usize, batch_size: usize) {
 
     let (median_seconds, minimum, maximum) = distribution_seconds(&durations);
     let updates_per_second = TRAINING_UPDATES_PER_TRIAL as f64 / median_seconds;
-    let examples_per_second =
-        (TRAINING_UPDATES_PER_TRIAL * batch_size) as f64 / median_seconds;
+    let examples_per_second = (TRAINING_UPDATES_PER_TRIAL * batch_size) as f64 / median_seconds;
     let predicted_bytes = TRAINING_UPDATES_PER_TRIAL * batch_size * (sequence_length - 1);
     let predicted_bytes_per_second = predicted_bytes as f64 / median_seconds;
 
@@ -134,8 +127,8 @@ fn run_training_case(sequence_length: usize, batch_size: usize) {
 }
 
 fn main() {
-    let model = DecoderModel::new(SEED, DecoderConfig::default())
-        .expect("valid decoder configuration");
+    let model =
+        DecoderModel::new(SEED, DecoderConfig::default()).expect("valid decoder configuration");
 
     println!("benchmark=heart011-repeatable-v1");
     println!("architecture=decoder-only-transformer");

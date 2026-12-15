@@ -46,6 +46,8 @@ impl TokenizerBackend for ByteTokenizer {
 fn tokenizer() -> TokenizerRunner<ByteTokenizer> {
     let artifact = b"session-context-test-v1".to_vec();
     let manifest = TokenizerManifest {
+        tokenizer_id: "test.bytes".into(),
+        tokenizer_version: "1.0.0".into(),
         artifact_format_version: 1,
         artifact_sha256: sha256_hex(&artifact),
         vocabulary_size: 256,

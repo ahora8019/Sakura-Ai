@@ -1,6 +1,5 @@
 use heart011_transformer::data::{
-    CorpusBuildConfig, CorpusDocument, DataPipelineError, EpochBatcher, TrainingDataset,
-    SHUFFLE_ALGORITHM,
+    CorpusBuildConfig, CorpusDocument, DataPipelineError, TrainingDataset, SHUFFLE_ALGORITHM,
 };
 
 fn documents() -> Vec<CorpusDocument> {
@@ -139,12 +138,8 @@ fn resumed_batch_order_matches_uninterrupted_order_exactly() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();
     let mut manifest = dataset.run_manifest(4, false, 2026).unwrap();
 
-    let mut continuous =
-        dataset.epoch_batcher(&manifest).unwrap();
-    let first = continuous
-        .next_batch()
-        .unwrap()
-        .unwrap();
+    let mut continuous = dataset.epoch_batcher(&manifest).unwrap();
+    let first = continuous.next_batch().unwrap().unwrap();
     let first_ids = first
         .iter()
         .map(|sample| sample.to_vec())
@@ -152,16 +147,9 @@ fn resumed_batch_order_matches_uninterrupted_order_exactly() {
     assert_eq!(first_ids.len(), 4);
     continuous.write_progress(&mut manifest, 1).unwrap();
 
-    let mut resumed =
-        EpochBatcher::from_manifest(dataset.train_samples().len(), &manifest).unwrap();
-    let next_continuous = continuous
-        .next_batch(dataset.train_samples())
-        .unwrap()
-        .unwrap();
-    let next_resumed = resumed
-        .next_batch(dataset.train_samples())
-        .unwrap()
-        .unwrap();
+    let mut resumed = dataset.epoch_batcher(&manifest).unwrap();
+    let next_continuous = continuous.next_batch().unwrap().unwrap();
+    let next_resumed = resumed.next_batch().unwrap().unwrap();
     assert_eq!(
         next_continuous
             .iter()
@@ -178,13 +166,8 @@ fn resumed_batch_order_matches_uninterrupted_order_exactly() {
 fn batcher_enforces_manifest_cursor_and_drop_last_contract() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();
     let mut manifest = dataset.run_manifest(4, true, 99).unwrap();
-    let mut batcher =
-        EpochBatcher::from_manifest(dataset.train_samples().len(), &manifest).unwrap();
-    while batcher
-        .next_batch()
-        .unwrap()
-        .is_some()
-    {}
+    let mut batcher = dataset.epoch_batcher(&manifest).unwrap();
+    while batcher.next_batch().unwrap().is_some() {}
     assert_eq!(batcher.cursor(), dataset.train_samples().len());
     batcher.write_progress(&mut manifest, 7).unwrap();
     assert_eq!(
@@ -204,28 +187,22 @@ fn batcher_enforces_manifest_cursor_and_drop_last_contract() {
 fn next_epoch_shuffle_is_stable_after_checkpoint_restore() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();
     let mut manifest = dataset.run_manifest(4, false, 0xCAFE).unwrap();
-    let mut continuous =
-        EpochBatcher::from_manifest(dataset.train_samples().len(), &manifest).unwrap();
+    let mut continuous = dataset.epoch_batcher(&manifest).unwrap();
 
-    while continuous
-        .next_batch(dataset.train_samples())
-        .unwrap()
-        .is_some()
-    {}
+    while continuous.next_batch().unwrap().is_some() {}
     continuous.advance_epoch().unwrap();
     continuous.write_progress(&mut manifest, 11).unwrap();
 
-    let mut restored =
-        EpochBatcher::from_manifest(dataset.train_samples().len(), &manifest).unwrap();
+    let mut restored = dataset.epoch_batcher(&manifest).unwrap();
     let expected = continuous
-        .next_batch(dataset.train_samples())
+        .next_batch()
         .unwrap()
         .unwrap()
         .iter()
         .map(|sample| sample.to_vec())
         .collect::<Vec<_>>();
     let actual = restored
-        .next_batch(dataset.train_samples())
+        .next_batch()
         .unwrap()
         .unwrap()
         .iter()
@@ -235,6 +212,22 @@ fn next_epoch_shuffle_is_stable_after_checkpoint_restore() {
     assert_eq!(continuous.epoch(), 1);
     assert_eq!(manifest.epoch, 1);
     assert_eq!(expected, actual);
+}
+
+#[test]
+fn resume_rejects_a_different_corpus_with_the_same_sample_count() {
+    let original = TrainingDataset::build(documents(), config()).unwrap();
+    let manifest = original.run_manifest(4, false, 2026).unwrap();
+
+    let mut changed_documents = documents();
+    changed_documents[0].text = changed_documents[0].text.replacen("Sakura", "Sakuxa", 1);
+    let different = TrainingDataset::build(changed_documents, config()).unwrap();
+
+    assert_eq!(original.train_samples().len(), different.train_samples().len());
+    assert!(matches!(
+        different.epoch_batcher(&manifest),
+        Err(DataPipelineError::InvalidManifest)
+    ));
 }
 
 #[test]

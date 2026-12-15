@@ -20,6 +20,8 @@ pub enum DataPipelineError {
     SampleCountOverflow,
     InvalidManifest,
     CursorMismatch,
+    ProgressRegression,
+    ProgressStateMismatch,
     EpochOverflow,
 }
 
@@ -37,6 +39,8 @@ impl std::fmt::Display for DataPipelineError {
             Self::SampleCountOverflow => "dataset sample count exceeds the supported range",
             Self::InvalidManifest => "training manifest does not match this dataset or loader",
             Self::CursorMismatch => "training cursor is not valid for this batch configuration",
+            Self::ProgressRegression => "completed optimizer step count cannot move backwards",
+            Self::ProgressStateMismatch => "manifest progress does not match the batcher's last persisted state",
             Self::EpochOverflow => "training epoch counter overflowed",
         };
         formatter.write_str(message)
@@ -312,6 +316,9 @@ pub struct EpochBatcher<'a> {
     drop_last: bool,
     shuffle_seed: u64,
     epoch: u64,
+    persisted_epoch: u64,
+    persisted_cursor: usize,
+    persisted_completed_steps: u64,
 }
 
 impl<'a> EpochBatcher<'a> {
@@ -358,6 +365,9 @@ impl<'a> EpochBatcher<'a> {
             drop_last: manifest.drop_last,
             shuffle_seed: manifest.shuffle_seed,
             epoch: manifest.epoch,
+            persisted_epoch: manifest.epoch,
+            persisted_cursor: cursor,
+            persisted_completed_steps: manifest.completed_steps,
         })
     }
 
@@ -387,7 +397,7 @@ impl<'a> EpochBatcher<'a> {
     }
 
     pub fn write_progress(
-        &self,
+        &mut self,
         manifest: &mut TrainingRunManifest,
         completed_steps: u64,
     ) -> Result<(), DataPipelineError> {
@@ -409,11 +419,32 @@ impl<'a> EpochBatcher<'a> {
         {
             return Err(DataPipelineError::InvalidManifest);
         }
+        if manifest.epoch != self.persisted_epoch
+            || usize::try_from(manifest.next_sample_index).ok() != Some(self.persisted_cursor)
+            || manifest.completed_steps != self.persisted_completed_steps
+        {
+            return Err(DataPipelineError::ProgressStateMismatch);
+        }
+        if completed_steps < self.persisted_completed_steps {
+            return Err(DataPipelineError::ProgressRegression);
+        }
+
+        let same_epoch_progress =
+            self.epoch == self.persisted_epoch && self.cursor >= self.persisted_cursor;
+        let next_epoch_progress = self.persisted_epoch.checked_add(1) == Some(self.epoch);
+        if !same_epoch_progress && !next_epoch_progress {
+            return Err(DataPipelineError::ProgressStateMismatch);
+        }
+
         manifest.epoch = self.epoch;
         manifest.next_sample_index =
             u64::try_from(self.cursor).map_err(|_| DataPipelineError::SampleCountOverflow)?;
         manifest.completed_steps = completed_steps;
         manifest.validate()?;
+
+        self.persisted_epoch = manifest.epoch;
+        self.persisted_cursor = self.cursor;
+        self.persisted_completed_steps = manifest.completed_steps;
         Ok(())
     }
 

@@ -2052,3 +2052,5 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Documentation:** Added `experiments/heart-011/SFL001_PROTOCOL.md` and updated HEART-011 README with pending status.
 - **CI:** Dedicated push-triggered workflow is the remaining implementation step; it must run root formatting, Clippy, workspace tests, and the release SFL-001 harness, then upload metrics/history/checkpoint artifacts.
 - **Protected areas:** No edits to `authority_store`, `publication`, `dataset_quality`, or `dataset_import`.
+
+- **CI orchestration added:** `.github/workflows/sfl001-learning-loop.yml` runs root formatting, Clippy, full workspace tests, and the release SFL-001 training/persistence/runtime harness on this branch; it uploads report, history, and checkpoint artifacts even when a later gate fails. Workflow dispatch is available, and push trigger is scoped to this branch.

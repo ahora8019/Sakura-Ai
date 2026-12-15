@@ -13,7 +13,7 @@ train	tr-en-07	Save the weights before closing the program.
 train	tr-en-08	A fixed seed makes this experiment repeatable.
 train	tr-en-09	Reliable results need a separate validation set.
 train	tr-en-10	Careful experiments are better than large claims.
-train	-fa-01	داده باید پاک باشد.
+train	tr-fa-01	داده باید پاک باشد.
 train	tr-fa-02	مدل وزن‌ها را می‌آموزد.
 train	tr-fa-03	آزمون باید تکرارپذیر باشد.
 train	tr-fa-04	این نتیجه قابل سنجش است.

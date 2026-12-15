@@ -1,0 +1,35 @@
+# SFL-001 micro-corpus v1
+# Provenance: original short synthetic sentences authored for this repository experiment.
+# External sources: none. Private/user-provided text: none. Texts are whole-record split.
+# Format: split<TAB>record_id<TAB>UTF-8 text
+# The 20/10 split is frozen; do not move records between splits after seeing validation results.
+train	tr-en-01	Small models can learn repeated patterns.
+train	tr-en-02	A clear plan makes difficult work manageable.
+train	tr-en-03	Data must be separated before training begins.
+train	tr-en-04	Good tests protect useful behavior from regressions.
+train	tr-en-05	The model predicts the next byte from context.
+train	tr-en-06	Learning should be measured on unseen examples.
+train	tr-en-07	Save the weights before closing the program.
+train	tr-en-08	A fixed seed makes this experiment repeatable.
+train	tr-en-09	Reliable results need a separate validation set.
+train	tr-en-10	Careful experiments are better than large claims.
+train	-fa-01	داده باید پاک باشد.
+train	tr-fa-02	مدل وزن‌ها را می‌آموزد.
+train	tr-fa-03	آزمون باید تکرارپذیر باشد.
+train	tr-fa-04	این نتیجه قابل سنجش است.
+train	tr-fa-05	آموزش و ارزیابی جدا هستند.
+train	tr-fa-06	وزن‌ها دوباره بارگذاری شدند.
+train	tr-fa-07	امروز هوا آرام است.
+train	tr-fa-08	یادگیری نیازمند ارزیابی است.
+train	tr-fa-09	این مدل کوچک است.
+train	tr-fa-10	پیشرفت را اندازه بگیر.
+validation	val-en-01	A small model should be judged with evidence.
+validation	val-en-02	Validation examples must remain unseen during updates.
+validation	val-en-03	Repeatable work records its seed and settings.
+validation	val-en-04	Checkpoint loading should preserve model predictions.
+validation	val-en-05	The morning light enters through the open window.
+validation	val-fa-01	نتیجهٔ خوب بدون خط مبنا کافی نیست.
+validation	val-fa-02	پس از بارگذاری مدل ثابت می‌ماند.
+validation	val-fa-03	آزمون دقیق، خطا را نشان می‌دهد.
+validation	val-fa-04	یک نتیجهٔ خوب نیازمند شواهد است.
+validation	val-fa-05	پیشرفت را باید اندازه گرفت.

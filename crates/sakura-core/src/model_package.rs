@@ -175,11 +175,43 @@ fn is_sha256(value: &str) -> bool {
 }
 
 fn is_safe_relative_path(value: &str) -> bool {
-    if value.is_empty() || value.starts_with('/') || value.contains('\\') {
+    if value.is_empty() || value.starts_with('/') || value.contains(char::from(92)) {
         return false;
     }
 
-    value
-        .split('/')
-        .all(|component| !component.is_empty() && component != "." && component != "..")
+    value.split('/').all(is_safe_path_component)
+}
+
+/// Enforce portable relative-path rules before a host platform joins this
+/// manifest value to a package directory. Reject Windows drive prefixes and
+/// NTFS alternate data stream separators even when validating on Unix.
+fn is_safe_path_component(component: &str) -> bool {
+    if component.is_empty()
+        || component == "."
+        || component == ".."
+        || component.ends_with('.')
+        || component.ends_with(' ')
+        || component.chars().any(|character| {
+            character.is_control() || matches!(character, '<' | '>' | ':' | '"' | '|' | '?' | '*')
+        })
+    {
+        return false;
+    }
+
+    let device_name = component
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches(|character| character == ' ' || character == '.')
+        .to_ascii_uppercase();
+    if matches!(device_name.as_str(), "CON" | "PRN" | "AUX" | "NUL") {
+        return false;
+    }
+
+    let numbered_device = device_name
+        .strip_prefix("COM")
+        .or_else(|| device_name.strip_prefix("LPT"))
+        .is_some_and(|suffix| matches!(suffix, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"));
+
+    !numbered_device
 }

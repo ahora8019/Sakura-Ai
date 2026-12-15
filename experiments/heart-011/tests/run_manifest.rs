@@ -9,6 +9,7 @@ fn manifest(completed_steps: u64) -> TrainingRunManifest {
         corpus_id: "sakura-toy-corpus/2026-12-v1".to_owned(),
         corpus_license: "CC0-1.0".to_owned(),
         corpus_sha256: [1; 32],
+        source_manifest_sha256: [5; 32],
         train_split_sha256: [2; 32],
         validation_split_sha256: [3; 32],
         test_split_sha256: [4; 32],
@@ -70,7 +71,7 @@ fn run_manifest_parser_rejects_unknown_version_truncation_trailing_data_and_inva
     let encoded = manifest(0).to_bytes().unwrap();
 
     let mut wrong_version = encoded.clone();
-    wrong_version[7] = b'3';
+    wrong_version[7] = b'4';
     assert_eq!(
         TrainingRunManifest::from_bytes(&wrong_version),
         Err(RunManifestError::InvalidFormat)

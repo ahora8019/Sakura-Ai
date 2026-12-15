@@ -2283,4 +2283,12 @@ mod utf8_generation_tests {
             Err(ModelError::InvalidUtf8Output)
         );
     }
+
+    #[test]
+    fn text_generation_accepts_prompts_longer_than_the_model_context() {
+        let model = model_predicting_byte(b'Z');
+        let prompt = "あ".repeat(10_000);
+
+        assert_eq!(model.generate_text_greedy(&prompt, 3).unwrap(), "ZZZ");
+    }
 }

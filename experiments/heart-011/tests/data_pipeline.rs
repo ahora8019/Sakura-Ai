@@ -234,6 +234,28 @@ fn resume_rejects_a_different_corpus_with_the_same_sample_count() {
 }
 
 #[test]
+fn source_manifest_fingerprint_is_part_of_dataset_resume_identity() {
+    let documents = documents();
+    let bound = TrainingDataset::build_with_source_manifest_sha256(
+        documents.clone(),
+        config(),
+        [0xA5; 32],
+    )
+    .unwrap();
+    let manifest = bound.run_manifest(4, false, 2026).unwrap();
+
+    assert_eq!(bound.source_manifest_sha256(), [0xA5; 32]);
+    assert_eq!(manifest.source_manifest_sha256, [0xA5; 32]);
+
+    let unbound = TrainingDataset::build(documents, config()).unwrap();
+    assert_eq!(unbound.corpus_sha256(), bound.corpus_sha256());
+    assert!(matches!(
+        unbound.epoch_batcher(&manifest),
+        Err(DataPipelineError::InvalidManifest)
+    ));
+}
+
+#[test]
 fn changing_split_seed_changes_at_least_one_document_split() {
     let first = TrainingDataset::build(documents(), config()).unwrap();
     let mut next_config = config();

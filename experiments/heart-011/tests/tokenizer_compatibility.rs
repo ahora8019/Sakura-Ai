@@ -1,6 +1,7 @@
 use heart009_tokenizer::{BpeConfig, BpeTokenizer};
 use heart011_transformer::{
     next_byte_targets, DecoderConfig, DecoderModel, ModelError, BYTE_VOCAB_SIZE,
+    HEART009_BYTE_TOKENIZER_ID, HEART009_BYTE_TOKENIZER_PROFILE, HEART009_BYTE_TOKENIZER_SHA256,
 };
 use sha2::{Digest, Sha256};
 
@@ -25,9 +26,9 @@ fn canonical_heart009_byte_artifact_matches_heart011_input_and_output_contract()
         "../../../artifacts/tokenizers/heart009-byte-only-v1.json"
     ))
     .unwrap();
-    assert_eq!(artifact["artifact_id"], "heart009.byte-only.v1");
+    assert_eq!(artifact["artifact_id"], HEART009_BYTE_TOKENIZER_ID);
     assert_eq!(artifact["format_version"].as_u64(), Some(1));
-    assert_eq!(artifact["preprocessing_profile"], "utf8-byte-bpe-v1");
+    assert_eq!(artifact["preprocessing_profile"], HEART009_BYTE_TOKENIZER_PROFILE);
     assert_eq!(artifact["vocabulary_size"].as_u64(), Some(256));
     assert_eq!(artifact["merge_count"].as_u64(), Some(0));
     assert_eq!(
@@ -46,6 +47,8 @@ fn canonical_heart009_byte_artifact_matches_heart011_input_and_output_contract()
         sha256_hex(&serialized),
         artifact["artifact_sha256"].as_str().unwrap()
     );
+    let tokenizer_digest: [u8; 32] = Sha256::digest(&serialized).into();
+    assert_eq!(tokenizer_digest, HEART009_BYTE_TOKENIZER_SHA256);
     let tokenizer = BpeTokenizer::from_bytes(&serialized).unwrap();
     assert_eq!(tokenizer.format_version(), 1);
     assert_eq!(tokenizer.vocab_size(), BYTE_VOCAB_SIZE);

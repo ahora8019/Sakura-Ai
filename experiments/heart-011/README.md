@@ -41,7 +41,7 @@ Run the reproducible fixture pipeline (this uses synthetic data only, not an ext
 cargo run --release --manifest-path experiments/heart-011/Cargo.toml --example train_fixture
 ```
 
-An optional first argument selects the combined run-checkpoint output path. The example creates a temporary synthetic corpus, loads it through load_training_dataset and its checksum-verifying source manifest, builds document-level splits, trains one epoch, computes validation loss before and after the epoch, and computes test loss only after training. It writes a checkpoint containing model weights, AdamW state, and the run manifest. These synthetic-fixture metrics verify the pipeline; they are not evidence of useful language modeling or generalization.
+An optional first argument selects the combined run-checkpoint output path. The example creates a temporary synthetic corpus, loads it through load_training_dataset and its checksum-verifying source manifest, builds document-level splits, trains one epoch, computes validation loss before and after the epoch, and computes test loss only after training. It reports target-byte counts, natural-log loss per byte, bits per byte, and byte perplexity for each held-out evaluation. These are byte-level diagnostics; they are not word-level perplexity or evidence of useful language modeling. It writes a checkpoint containing model weights, AdamW state, and the run manifest. These synthetic-fixture metrics verify the pipeline; they are not evidence of useful language modeling or generalization.
 
 ## Verification
 

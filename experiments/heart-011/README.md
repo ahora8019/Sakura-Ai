@@ -27,11 +27,11 @@ The model has learned token/position embeddings, Q/K/V/O projections, causal att
 5. Token and position embedding gradient accumulation.
 6. AdamW updates for each parameter group.
 
-The trainer supports token-weighted mini-batches. Each sequence is processed independently against the same pre-update parameters; token gradients are accumulated and normalized by the total number of predicted bytes, followed by exactly one AdamW update. `train_step` remains a compatibility wrapper for a one-sequence batch. Model-weight checkpoints use a versioned format, but the trainer's optimizer moments, step counter, and dataset/split metadata are not yet persisted, so exact training resumption is not implemented. Learned affine LayerNorm parameters and Runtime integration are also absent.
+The trainer supports token-weighted mini-batches. Each sequence is processed independently against the same pre-update parameters; token gradients are accumulated and normalized by the total number of predicted bytes, followed by exactly one AdamW update. `train_step` remains a compatibility wrapper for a one-sequence batch. The model has a versioned weight checkpoint, and `DecoderTrainer` also provides a versioned training checkpoint that stores model weights, optimizer configuration, all first/second moments for the 12 parameter groups, and the shared trainer/optimizer step. The loader rejects invalid versions, lengths, non-finite moments, inconsistent group steps, truncation, and trailing data. Dataset identity, split hashes, shuffle seed, and data-loader position remain external run metadata; resume requires the caller to continue with the same next-batch order. Learned affine LayerNorm parameters and Runtime integration are also absent.
 
 ## Verification
 
-The root workspace GitHub Actions workflow runs formatting, Clippy with warnings denied, and the complete workspace test suite. On the currently verified HEART-011 revision, the decoder contract suite contains 40 passing tests. Coverage includes token-weighted mini-batch loss, single-update semantics, rollback, composed embedding-to-FFN-to-output finite-difference parity, separate attention finite-difference and NumPy-oracle checks, invalid-input rejection, checkpoint corruption handling, and tiny-corpus loss reduction. The dedicated HEART-011 benchmark workflow remains a separate release benchmark path.
+The root workspace GitHub Actions workflow runs formatting, Clippy with warnings denied, and the complete workspace test suite. On the currently verified HEART-011 revision, the decoder contract suite contains 42 passing tests. Coverage includes token-weighted mini-batch loss, single-update semantics, rollback, composed embedding-to-FFN-to-output finite-difference parity, separate attention finite-difference and NumPy-oracle checks, resumable training-checkpoint round-trip with an identical subsequent update, malformed-checkpoint rejection, and tiny-corpus loss reduction. The dedicated HEART-011 benchmark workflow remains a separate release benchmark path.
 
 Latest hosted-runner sample (release build, 32-byte inference input, 33-byte training sequence): 256 inference calls in 499.260 ms (**512.76 calls/s**) and 32 training updates in 233.825 ms (**136.85 steps/s**). Parameter count: 70,080. This is a single CI-host sample, not a statistically rigorous benchmark and **not a mobile-device measurement**. It is not yet a direct comparison with GRU-24.
 
@@ -43,7 +43,7 @@ A separate NumPy implementation lives at `oracle/transformer_reference.py`. It i
 
 ## Next milestones
 
-1. Persist trainer state (AdamW moments, step, seed, and run metadata) so interrupted training can resume exactly from a checkpoint.
+1. Define a durable run manifest containing corpus identity/license, split hashes, shuffle seed, and data-loader position so resumed runs follow the same data order.
 2. Benchmark HEART-011 against GRU-24 using identical sequences, hardware, and measurement protocol.
 3. Bind the HEART-009 tokenizer artifact and verify the byte/merge-vocabulary contract.
 4. Evaluate a rights-cleared Persian/English corpus with deterministic train/validation/test splits and held-out next-byte metrics.

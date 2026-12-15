@@ -1472,7 +1472,6 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
     );
 }
 
-
 #[test]
 fn decoder_training_checkpoint_round_trip_resumes_identically() {
     use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};

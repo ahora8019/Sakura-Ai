@@ -15,7 +15,7 @@ This document records the concrete progress from the five-stage delivery plan. S
 | 2. Harden Core contracts | Implemented on this branch; CI pending | Added request-size enforcement for subprocess workers and portable checkpoint path validation, with regression tests committed before implementation. |
 | 3. Prepare controlled main migration | Migration strategy defined; execution gated | Direct comparison reports 1,252 commits ahead and 3 behind relative to `main`; a direct PR from the research-derived branch would import an unsuitable history. |
 | 4. Advance model development | Research gates clarified; model acceptance blocked | HEART-011 is an untrained research prototype. Mini-batch training, full composed gradient parity, representative corpus evaluation, and target-device measurements remain open. |
-| 5. Advance Runtime | Partial hardening implemented; major gaps open | ProcessWorker input is now bounded. Cancellation propagation, process-tree termination, OS sandboxing, hardware discovery, and durable conversational memory remain outstanding. |
+| 5. Advance Runtime | Partial hardening implemented; cancellation CI pending | ProcessWorker input is bounded and cooperative cancellation now reaches active child processes on this branch. Process-tree termination, OS sandboxing, typed step outputs, prompt formatting, durable memory, hardware discovery, and end-to-end execution remain open. |
 
 ## Stage 1 — Stabilize integration
 
@@ -108,6 +108,14 @@ Do not promote HEART-008 (its preregistered robustness gate failed) or HEART-011
 - Append-only runtime event storage.
 - Subprocess worker protocol with stdout/stderr retention limits and a direct-child timeout.
 
+### Completed in this delivery batch
+
+- Added a thread-safe CancellationToken and WorkerExecutor::execute_ready_with_cancellation.
+- Added a cancellation-aware Worker extension point while preserving the existing execution API.
+- ProcessWorker polls cancellation while waiting for its child, kills and waits for the direct child, joins its I/O threads, and returns the stable executor.cancelled code.
+- Executor transitions cancelled work to TaskStatus::Cancelled and emits RuntimeEventKind::TaskCancelled.
+- The implementation is cooperative: custom workers must override the cancellation-aware method to stop an operation already in progress. Process-tree termination and OS sandboxing are not implemented by this change.
+
 ### Remaining Runtime gates
 1. Propagate cooperative cancellation into active worker execution.
 2. Terminate process trees, not only direct child processes.
@@ -127,3 +135,13 @@ A bounded end-to-end task completes through the real Runtime boundary with polic
 - The working changes are on `delivery/five-stage-readiness`; `main` was not modified.
 - The pre-existing PR #7 CI result is not evidence that the new hardening changes pass.
 - Local `cargo fmt`, Clippy, and test commands were not run in this environment. Only GitHub Actions on the new PR can verify the changed source.
+
+
+### SAKURA-RUNTIME-CANCEL-001 — Cooperative active-worker cancellation — 2026-12-15
+
+- Added a thread-safe CancellationToken and a cancellation-aware Executor entry point without removing the existing execute_ready API.
+- Extended the Worker contract so cooperative workers can observe cancellation; ProcessWorker checks the token during its wait loop, terminates and waits for its direct child, joins request/output threads, and returns executor.cancelled.
+- Executor records cancelled tasks as TaskStatus::Cancelled and persists a distinct TaskCancelled runtime event rather than misclassifying cancellation as a generic failure.
+- Regression tests cover cancellation of a running ProcessWorker and cancellation before a dispatched task begins.
+- Limits: this does not terminate grandchildren/process trees, enforce an OS sandbox, or forcibly interrupt custom workers that do not implement cooperative cancellation.
+- Verification: GitHub Actions on this branch is required before this change is considered verified; no local Cargo run is claimed.

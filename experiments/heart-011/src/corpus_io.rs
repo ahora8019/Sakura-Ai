@@ -43,6 +43,30 @@ pub enum CorpusIoError {
     Io(String),
 }
 
+impl std::fmt::Display for CorpusIoError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidManifest => formatter.write_str("corpus source manifest is invalid"),
+            Self::InvalidDocumentId => formatter.write_str("corpus document identifier is invalid"),
+            Self::DuplicateDocumentId => formatter.write_str("corpus document identifiers are not unique"),
+            Self::InvalidRelativePath => formatter.write_str("corpus path must remain inside the source root"),
+            Self::SymlinkNotAllowed => formatter.write_str("symbolic links are not allowed in corpus paths"),
+            Self::NotRegularFile => formatter.write_str("corpus source is not a regular file"),
+            Self::DocumentTooLarge => formatter.write_str("corpus document exceeds the configured byte limit"),
+            Self::ChecksumMismatch { document_id } => {
+                write!(formatter, "SHA-256 mismatch for corpus document {document_id}")
+            }
+            Self::InvalidUtf8 { document_id } => {
+                write!(formatter, "corpus document {document_id} is not valid UTF-8")
+            }
+            Self::Io(message) => write!(formatter, "corpus file I/O error: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for CorpusIoError {}
+
+
 /// Load and verify all files named by a caller-supplied provenance manifest.
 ///
 /// The loader checks relative-path containment, rejects symlinks, enforces a

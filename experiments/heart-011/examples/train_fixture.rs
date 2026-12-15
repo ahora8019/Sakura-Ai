@@ -31,10 +31,9 @@ fn fixture_corpus(root: &TempCorpus) -> Result<Vec<CorpusDocument>, Box<dyn std:
     for index in 0..12 {
         let document_id = format!("fixture-{index:02}");
         let relative_path = format!("{document_id}.txt");
-        let text = format!(
-            "Sakura byte-model fixture {index}. فارسی و English training sample {index}. "
-        )
-        .repeat(4);
+        let text =
+            format!("Sakura byte-model fixture {index}. فارسی و English training sample {index}. ")
+                .repeat(4);
         let bytes = text.as_bytes();
         std::fs::write(root.0.join(&relative_path), bytes)?;
 

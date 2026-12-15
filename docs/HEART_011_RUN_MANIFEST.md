@@ -29,17 +29,16 @@ The decoders reject unknown magic/version values, invalid UTF-8, invalid field v
 
 ## Dataset and resume contract
 
-For file-backed corpora, CorpusSourceManifest::sha256 computes a canonical fingerprint of all curator-declared source and license metadata. load_corpus_documents validates each file's path, size, exact bytes, checksum, and UTF-8 decoding. TrainingDataset::build_with_source_manifest_sha256 attaches that fingerprint to the dataset and its run manifest. TrainingDataset::epoch_batcher and EpochBatcher::write_progress compare the fingerprint alongside the corpus ID/license, corpus hash, all split hashes, split algorithm/seed, loader version, and sample count.
+For file-backed corpora, load_training_dataset(root, source_manifest, config) is the preferred construction API. It first requires matching corpus ID/license fields, computes the canonical CorpusSourceManifest::sha256 fingerprint, validates each file's path, size, exact bytes, checksum, and UTF-8 decoding, and then attaches the fingerprint to the dataset and run manifest. TrainingDataset::epoch_batcher and EpochBatcher::write_progress compare the fingerprint alongside the corpus ID/license, corpus hash, all split hashes, split algorithm/seed, loader version, and sample count.
 
 For an in-memory corpus created with TrainingDataset::build, source_manifest_sha256 is all-zero. This records that no external source manifest was provided; it must not be interpreted as provenance evidence.
 
 For a training loop, the caller should:
-1. Load the approved source documents and compute the source-manifest fingerprint.
-2. Build the dataset with build_with_source_manifest_sha256.
-3. Obtain the next batch from the dataset-bound batcher.
-4. Call DecoderTrainer::train_batch.
-5. Only after the update succeeds, call EpochBatcher::write_progress with the trainer's current step.
-6. Serialize model, trainer, and updated manifest together with encode_training_run_checkpoint.
+1. Obtain the curator-reviewed source manifest and call load_training_dataset with its source root and matching corpus configuration.
+2. Obtain the next batch from the dataset-bound batcher.
+3. Call DecoderTrainer::train_batch.
+4. Only after the update succeeds, call EpochBatcher::write_progress with the trainer's current step.
+5. Serialize model, trainer, and updated manifest together with encode_training_run_checkpoint.
 
 A crash before the combined checkpoint is durably written leaves the previous checkpoint as the recovery point. A caller must not persist progress metadata ahead of the model/optimizer state it describes.
 

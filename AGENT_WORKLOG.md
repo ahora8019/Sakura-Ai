@@ -2069,3 +2069,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **CI corrections:** run `49436232067` caught rustfmt differences; run `49436347458` caught one Clippy `manual_pattern_char_comparison` warning. Both were corrected, then the exact final head passed all gates.
 - **Stage 3 snapshot:** created `release/main-snapshot-candidate-2026-12-15` from commit `f28763272f913cb404bcc1035c3e8d8b716a08cc`, whose direct parent is `main` SHA `d11e1dae577dfaa3c54c054316654069244c96da`. Comparison is 1 commit ahead / 0 behind and contains 158 file changes. The snapshot uses the audited integration tree and an updated public README.
 - **Scope:** this is a review candidate only. `main` itself has not been changed; no merge, force-push, or model promotion occurred.
+
+
+### SAKURA-RELEASE-GOVERNANCE-001 — Main branch protection audit — 2026-12-15
+
+- **Finding:** GitHub reports `main.protected = false`; the repository rulesets endpoint returned an empty list.
+- **Action:** Recorded branch protection as a pre-merge gate in `docs/FIVE_STAGE_DELIVERY_PLAN.md` and PR #10. No settings were changed.
+- **Risk:** The public default branch currently lacks required-PR/status-check enforcement. The Product Owner should approve a ruleset before merging the release snapshot or explicitly accept the risk.
+- **Verification:** Snapshot PR #10 head `9cb49fe86cb83833e9a630d01ef3452b26944285` passed run `49436736500` before this documentation-only update. Recheck CI on the updated PR head before handoff.

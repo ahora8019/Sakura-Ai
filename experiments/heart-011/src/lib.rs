@@ -1272,7 +1272,11 @@ impl DecoderParameterGradients {
         output_head: &OutputHeadGradients,
         scale: f64,
     ) -> Result<(), ModelError> {
-        add_scaled_gradient(&mut self.token_embedding, &embedding.token_embeddings, scale)?;
+        add_scaled_gradient(
+            &mut self.token_embedding,
+            &embedding.token_embeddings,
+            scale,
+        )?;
         add_scaled_gradient(
             &mut self.position_embedding,
             &embedding.position_embeddings,
@@ -1496,13 +1500,7 @@ impl DecoderTrainer {
                 },
             )?;
 
-            gradients.accumulate(
-                &embedding,
-                &attention,
-                &feed_forward,
-                &output_head,
-                1.0,
-            )?;
+            gradients.accumulate(&embedding, &attention, &feed_forward, &output_head, 1.0)?;
         }
 
         let loss = weighted_loss / total_targets as f64;

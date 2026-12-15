@@ -1106,7 +1106,6 @@ fn checkpoint_loader_rejects_non_finite_parameters() {
     );
 }
 
-
 #[test]
 fn decoder_trainer_batch_loss_is_token_weighted_and_updates_once() {
     use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
@@ -1145,9 +1144,7 @@ fn duplicate_sequence_batch_matches_one_train_step() {
         .train_step(&mut single_model, &sequence)
         .unwrap();
     let batch = [sequence.as_slice(), sequence.as_slice()];
-    let batch_loss = batch_trainer
-        .train_batch(&mut batch_model, &batch)
-        .unwrap();
+    let batch_loss = batch_trainer.train_batch(&mut batch_model, &batch).unwrap();
 
     assert!((single_loss - batch_loss).abs() < 1e-12);
     assert_eq!(

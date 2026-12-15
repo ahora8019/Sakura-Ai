@@ -40,7 +40,6 @@ impl std::error::Error for RunManifestError {
     }
 }
 
-
 /// Metadata required to reproduce the position and ordering of a training run.
 ///
 /// Hashes are raw SHA-256 digests supplied by the dataset pipeline. This type

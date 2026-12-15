@@ -1,7 +1,8 @@
 # Sakura AI — Five-Stage Delivery Execution Plan
 
 **Date:** 2026-12-15  
-**Working branch:** `delivery/five-stage-readiness`  
+**Hardening branch:** `integration/hardening-five-stage-readiness`  
+**Release snapshot branch:** `release/main-snapshot-candidate-2026-12-15`  
 **Integration baseline:** `integration/int-003-current-base-v2` at `04af4dcfa2522670610ccf711fb4cca7b4531f60`  
 **Authority:** The Product Owner retains final approval for merges, releases, model promotion, and security-sensitive scope.
 
@@ -12,7 +13,7 @@ This document records the concrete progress from the five-stage delivery plan. S
 | Stage | Status | Evidence / remaining gate |
 |---|---|---|
 | 1. Stabilize integration | In progress | PR #7 is the current integration candidate; it is 37 commits ahead and 0 behind the inspected HEART-007 base. It remains Draft pending review. |
-| 2. Harden Core contracts | Implemented on this branch; CI pending | Added request-size enforcement for subprocess workers and portable checkpoint path validation, with regression tests committed before implementation. |
+| 2. Harden Core contracts | Implemented and CI-verified on Linux | Added request-size enforcement, portable checkpoint paths, and bounded session identifiers; PR #9 passed format, Clippy, and workspace tests. |
 | 3. Prepare controlled main migration | Migration strategy defined; execution gated | Direct comparison reports 1,252 commits ahead and 3 behind relative to `main`; a direct PR from the research-derived branch would import an unsuitable history. |
 | 4. Advance model development | Research gates clarified; model acceptance blocked | HEART-011 is an untrained research prototype. Mini-batch training, full composed gradient parity, representative corpus evaluation, and target-device measurements remain open. |
 | 5. Advance Runtime | Partial hardening implemented; major gaps open | ProcessWorker input is now bounded. Cancellation propagation, process-tree termination, OS sandboxing, hardware discovery, and durable conversational memory remain outstanding. |
@@ -63,7 +64,14 @@ The inspected comparison from `main` to this research-derived delivery line repo
 - 3 commits behind relative to `main`.
 - A large source-tree delta, including Core, experiments, workflows, data fixtures, tests, and documentation.
 
-A direct PR from the research-derived branch to `main` would therefore carry a noisy and misleading history. This does not mean the code tree must be discarded; it means the branch ancestry is not a suitable release mechanism.
+A direct PR from the research-derived branch to `main` would carry a noisy and misleading history. A clean snapshot branch was therefore created from the current `main` parent, using the reviewed source tree and a corrected public-facing README.
+
+### Prepared migration candidate
+- Snapshot branch: `release/main-snapshot-candidate-2026-12-15`.
+- Snapshot commit: `f28763272f913cb404bcc1035c3e8d8b716a08cc`.
+- Parent: `main` at `d11e1dae577dfaa3c54c054316654069244c96da`.
+- Comparison: 1 commit ahead / 0 behind; 158 changed files.
+- README was refreshed to remove stale private-repository labels and distinguish research prototypes from an accepted production model.
 
 ### Recommended migration method
 1. Complete review and integration of PR #7 against the chosen HEART-007 research base.
@@ -124,6 +132,7 @@ A bounded end-to-end task completes through the real Runtime boundary with polic
 ## Evidence and limitations
 
 - Repository state was inspected through GitHub APIs and file contents.
-- The working changes are on `delivery/five-stage-readiness`; `main` was not modified.
-- The pre-existing PR #7 CI result is not evidence that the new hardening changes pass.
-- Local `cargo fmt`, Clippy, and test commands were not run in this environment. Only GitHub Actions on the new PR can verify the changed source.
+- Hardening changes are on `integration/hardening-five-stage-readiness`; the main snapshot is on `release/main-snapshot-candidate-2026-12-15`. `main` itself was not modified.
+- PR #9 head `e5c9c2ff3f5d2979148a4419f509cecc6c48763c` passed GitHub Actions run `49436437188` (push) and `49436446570` (pull_request): formatting, Clippy with warnings denied, and full workspace tests.
+- Earlier CI runs correctly caught formatting and Clippy issues; those were corrected before the successful run.
+- Local `cargo fmt`, Clippy, and test commands were not run in this environment.

@@ -15,6 +15,7 @@ pub enum DataPipelineError {
     TooFewDocuments,
     InvalidDocumentId,
     DuplicateDocumentId,
+    DuplicateDocumentContent,
     EmptyDocument,
     SampleCountOverflow,
     InvalidManifest,
@@ -29,6 +30,9 @@ impl std::fmt::Display for DataPipelineError {
             Self::TooFewDocuments => "at least three documents are required for disjoint splits",
             Self::InvalidDocumentId => "document identifier is invalid",
             Self::DuplicateDocumentId => "document identifiers must be unique",
+            Self::DuplicateDocumentContent => {
+                "documents must not contain exact duplicate UTF-8 content"
+            }
             Self::EmptyDocument => "documents must contain at least two bytes",
             Self::SampleCountOverflow => "dataset sample count exceeds the supported range",
             Self::InvalidManifest => "training manifest does not match this dataset or loader",
@@ -130,6 +134,7 @@ impl TrainingDataset {
         }
 
         let mut identifiers = HashSet::with_capacity(documents.len());
+        let mut unique_contents = HashSet::with_capacity(documents.len());
         for document in &documents {
             if document.document_id.trim().is_empty()
                 || document.document_id.len() > 512
@@ -142,6 +147,9 @@ impl TrainingDataset {
             }
             if document.text.len() < 2 {
                 return Err(DataPipelineError::EmptyDocument);
+            }
+            if !unique_contents.insert(document.text.as_str()) {
+                return Err(DataPipelineError::DuplicateDocumentContent);
             }
         }
 

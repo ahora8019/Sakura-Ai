@@ -1,0 +1,9 @@
+[package]
+name = "heart010-gru24-rust-benchmark"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+heart008-benchmark = { path = "../heart-008" }
+
+[workspace]

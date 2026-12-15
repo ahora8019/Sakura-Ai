@@ -1,0 +1,31 @@
+name: HEART-009 Tokenizer CI
+
+on:
+  push:
+    branches:
+      - experiments/heart-007-gru
+    paths:
+      - "experiments/heart-009/**"
+      - ".github/workflows/heart-009-tokenizer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tokenizer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --manifest-path experiments/heart-009/Cargo.toml --all -- --check
+      - name: Run Clippy
+        run: cargo clippy --manifest-path experiments/heart-009/Cargo.toml --all-targets -- -D warnings
+      - name: Run tests
+        run: cargo test --manifest-path experiments/heart-009/Cargo.toml --all-targets
+      - name: Run release microbenchmark
+        run: cargo run --release --manifest-path experiments/heart-009/Cargo.toml --example tokenizer_bench

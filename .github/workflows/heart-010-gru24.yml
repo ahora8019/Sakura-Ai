@@ -1,0 +1,34 @@
+name: HEART-010 Python vs Rust GRU-24
+
+on:
+  push:
+    branches: [experiments/heart-007-gru]
+    paths:
+      - "experiments/heart-010/**"
+      - "experiments/heart-008/src/**"
+      - ".github/workflows/heart-010-gru24.yml"
+      - "AGENT_WORKLOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rust formatting
+        run: cargo fmt --manifest-path experiments/heart-010/Cargo.toml -- --check
+      - name: Rust Clippy
+        run: cargo clippy --release --manifest-path experiments/heart-010/Cargo.toml --all-targets -- -D warnings
+      - name: Rust benchmark
+        run: cargo run --release --manifest-path experiments/heart-010/Cargo.toml
+      - name: Python correctness tests
+        run: python3 -m unittest discover -s experiments/heart-010 -p "test_*.py" -v
+      - name: Python benchmark
+        run: python3 experiments/heart-010/gru24.py

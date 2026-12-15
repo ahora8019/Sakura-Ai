@@ -65,9 +65,18 @@ fn audit_detects_a_short_document_repeated_inside_a_longer_document() {
 #[test]
 fn audit_is_order_independent_and_returns_candidates_in_stable_id_order() {
     let source = vec![
-        document("z-copy", "a careful assistant builds reliable software systems"),
-        document("a-original", "a careful assistant builds reliable software systems"),
-        document("m-unrelated", "ocean astronomy botanical garden ancient architecture"),
+        document(
+            "z-copy",
+            "a careful assistant builds reliable software systems",
+        ),
+        document(
+            "a-original",
+            "a careful assistant builds reliable software systems",
+        ),
+        document(
+            "m-unrelated",
+            "ocean astronomy botanical garden ancient architecture",
+        ),
     ];
     let mut reversed = source.clone();
     reversed.reverse();

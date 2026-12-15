@@ -1,4 +1,7 @@
 use crate::run_manifest::{RunManifestError, TrainingRunManifest};
+use crate::{
+    HEART009_BYTE_TOKENIZER_ID, HEART009_BYTE_TOKENIZER_PROFILE, HEART009_BYTE_TOKENIZER_SHA256,
+};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 
@@ -252,6 +255,9 @@ impl TrainingDataset {
             corpus_license: self.corpus_license.clone(),
             corpus_sha256: self.corpus_sha256,
             source_manifest_sha256: self.source_manifest_sha256,
+            tokenizer_id: HEART009_BYTE_TOKENIZER_ID.to_owned(),
+            tokenizer_profile: HEART009_BYTE_TOKENIZER_PROFILE.to_owned(),
+            tokenizer_sha256: HEART009_BYTE_TOKENIZER_SHA256,
             train_split_sha256: self.train_split_sha256,
             validation_split_sha256: self.validation_split_sha256,
             test_split_sha256: self.test_split_sha256,
@@ -342,6 +348,9 @@ impl<'a> EpochBatcher<'a> {
             || manifest.corpus_license != dataset.corpus_license
             || manifest.corpus_sha256 != dataset.corpus_sha256
             || manifest.source_manifest_sha256 != dataset.source_manifest_sha256
+            || manifest.tokenizer_id != HEART009_BYTE_TOKENIZER_ID
+            || manifest.tokenizer_profile != HEART009_BYTE_TOKENIZER_PROFILE
+            || manifest.tokenizer_sha256 != HEART009_BYTE_TOKENIZER_SHA256
             || manifest.train_split_sha256 != dataset.train_split_sha256
             || manifest.validation_split_sha256 != dataset.validation_split_sha256
             || manifest.test_split_sha256 != dataset.test_split_sha256
@@ -421,6 +430,9 @@ impl<'a> EpochBatcher<'a> {
             || manifest.corpus_license != self.dataset.corpus_license
             || manifest.corpus_sha256 != self.dataset.corpus_sha256
             || manifest.source_manifest_sha256 != self.dataset.source_manifest_sha256
+            || manifest.tokenizer_id != HEART009_BYTE_TOKENIZER_ID
+            || manifest.tokenizer_profile != HEART009_BYTE_TOKENIZER_PROFILE
+            || manifest.tokenizer_sha256 != HEART009_BYTE_TOKENIZER_SHA256
             || manifest.train_split_sha256 != self.dataset.train_split_sha256
             || manifest.validation_split_sha256 != self.dataset.validation_split_sha256
             || manifest.test_split_sha256 != self.dataset.test_split_sha256

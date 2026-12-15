@@ -97,6 +97,7 @@ HEART-011 is a one-block decoder-only Transformer research implementation with a
 - Added round-trip/resume coverage: after restoring, the next batch produces the same loss, model weights, trainer step, and serialized optimizer state as uninterrupted training. Corrupted moments and malformed containers are rejected.
 - Added a full decoder finite-difference test covering token/position embeddings → initial LayerNorm → causal multi-head attention (Q/K/V/O) → residual → FFN → final LayerNorm/output head. It compares all 12 trainable parameter groups against numerical gradients.
 - GitHub Actions run 49444661936 passed formatting, Clippy, and full workspace tests on code commit 33711ed0cf0d43f291cc8dbed65e5ce326f70c75; the HEART-011 decoder contract suite passed 43/43 tests.
+- PR #16 additionally checks selected Q/K/V/O gradients from the shared `decoder_sequence_gradients` function used by `DecoderTrainer::train_batch`, against the complete decoder loss. This complements the independent all-parameter test and verifies the trainer's actual gradient helper.
 
 ### Remaining research gates
 - Approve and document a representative, rights-cleared Persian/English corpus; synthetic fixtures cannot establish language quality.

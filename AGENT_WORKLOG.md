@@ -2142,3 +2142,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - Numerical gradients are compared against analytic gradients for all 12 trainable groups: token/position embeddings, WQ/WK/WV/WO, FFN W1/b1/W2/b2, and output weights/bias.
 - GitHub Actions run 49444661936 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `33711ed0cf0d43f291cc8dbed65e5ce326f70c75`. The HEART-011 decoder contract suite passed 43/43 tests. No local Cargo run is claimed.
 - This closes the composed backward-gradient verification gate for the current one-block architecture. It does not establish language quality; the rights-cleared corpus, data/run manifest, held-out evaluation, GRU-24 comparison, and target-device measurements remain open.
+
+
+### HEART-011 — trainer-path attention gradient check — 2026-12-15
+
+- PR #15's full composed finite-difference contract now checks all 12 trainable parameter groups, and CI run `49444661936` passed Format, Clippy, and the full workspace on code commit `33711ed0cf0d43f291cc8dbed65e5ce326f70c75`. The HEART-011 decoder contract suite passed 43/43 tests.
+- PR #16 retains a focused complementary test against the shared `decoder_sequence_gradients` helper actually used by `DecoderTrainer::train_batch`, checking selected Q/K/V/O entries through the full next-byte loss.
+- PR #16 also refactors `train_batch` to use that shared helper; resumable optimizer/model checkpoint support from PR #15 remains intact.
+- Exact-head CI is pending for the combined PR #16 branch. No local Cargo run is claimed.
+- The full numerical parity gate is covered by PR #15. Remaining Stage 4 work is real-corpus training/evaluation, a deterministic run manifest, baselines, and target-device measurements.

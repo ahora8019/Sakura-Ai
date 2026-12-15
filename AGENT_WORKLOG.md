@@ -2160,5 +2160,5 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added a combined SKR01101 run-checkpoint container that stores the existing model/AdamW checkpoint and the SKM01101 manifest together. Encoding and restore reject a mismatch between manifest.completed_steps and DecoderTrainer::step().
 - Added deterministic-resume tests that restore the combined artifact and prove the next batch yields the same loss and byte-identical model/optimizer checkpoint as uninterrupted training.
 - The manifest stores caller-supplied SHA-256 digests; it does not compute corpus hashes, validate license grants, or reconstruct an external data loader. Resume still requires the caller to verify the data and rebuild the declared shuffle/batch order.
-- Verification: pending exact-head GitHub Actions. No local Cargo run is claimed.
+- Verification: GitHub Actions run `49456933841` passed formatting, Clippy with `-D warnings`, and `cargo test --workspace` on exact code commit `e637f84bb6f685ae28b89e223a541c7fe327403f`. No local Cargo run is claimed.
 - Branch: model/heart-011-run-manifest, stacked on model/heart-011-composed-gradient-parity (PR #16). No merge or main update was performed.

@@ -1,6 +1,4 @@
-use heart011_transformer::sfl001::{
-    CheckpointSelectionError, ValidationCheckpointSelector,
-};
+use heart011_transformer::sfl001::{CheckpointSelectionError, ValidationCheckpointSelector};
 
 #[test]
 fn selector_keeps_the_best_validation_epoch_and_ignores_regressions() {

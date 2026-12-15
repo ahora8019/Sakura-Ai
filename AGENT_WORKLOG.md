@@ -2198,3 +2198,15 @@ This file preserves concise, factual project continuity across agents and sessio
 - Scope remains bounded local ingestion, not streaming or remote download. Source URI/license declarations are curator assertions and are not legal verification.
 - Verification: pending exact-head root workspace and dedicated HEART-011 CI. No local Cargo run is claimed.
 - Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest. No merge or main update was performed.
+
+
+### HEART-011 — source-bound dataset API, split leakage defense, and held-out smoke metrics — 2026-12-15
+
+- Added load_training_dataset(root, source_manifest, config) as the preferred file-backed entry point. It requires the dataset corpus ID/license to match the curator source manifest, computes the canonical source-manifest SHA-256, verifies source files, and builds a TrainingDataset already bound to that provenance digest.
+- Added CorpusDatasetError to preserve typed source, dataset, and identity-mismatch failures across the combined loader API. Updated the smoke example to use this single entry point instead of calculating and passing a digest manually.
+- Added exact duplicate UTF-8 content rejection independent of document IDs. Two identical files under different paths or IDs can no longer be assigned across train/validation/test. Near-duplicates and paraphrases are not detected and remain corpus-curation work.
+- Added regression tests for source-manifest-bound dataset construction, corpus ID/license mismatch, exact duplicate-content rejection, and symlink path rejection.
+- Extended the synthetic smoke run to report held-out test loss after training only; the test split is never used by the optimizer. The synthetic fixture produced 81 train samples, 9 validation samples, 18 test samples, and 21 optimizer updates. Validation loss moved from 5.815130 before training to 3.497476 after; held-out test loss after training was 3.586322. The combined model/AdamW/run-manifest checkpoint was 1,633,410 bytes.
+- Verification on exact code commit cc6836d6bd7b7e9b27440e35ff8e71b892b631d8: root workspace run 49467387052 passed Format, Clippy (-D warnings), and the full workspace tests. Dedicated HEART-011 run 49467387040 passed both NumPy oracles, Format, Clippy, 13 corpus-I/O tests, 12 data-pipeline tests, 1 dataset-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, end-to-end smoke training, release benchmark, and artifact upload 16845546843. No local Cargo run is claimed.
+- Scope remains synthetic training only. No real rights-cleared corpus has been selected or trained on; source URI/license records are curator assertions, not independent legal verification. Streaming/remote ingestion, near-duplicate filtering, held-out real-corpus evaluation, same-task GRU-24 comparison, and target-device performance qualification remain open.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.

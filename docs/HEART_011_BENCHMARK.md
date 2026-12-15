@@ -97,3 +97,30 @@ Artifact ID: 16844715933
 | 64 | 8 | 440.865 | 440.212–446.436 | 9.07 | 4,572.83 |
 
 As before, these are hosted-runner observations and not target-device results. The repeated trials inside this run are relatively tight, while allocations across separate workflow runs can differ materially.
+
+## Latest verified protocol sample — 2026-12-15
+
+Workflow run: 49467387040  
+Exact code commit: cc6836d6bd7b7e9b27440e35ff8e71b892b631d8  
+Artifact ID: 16845546843
+
+### Inference
+
+| Input tokens | Median ms / 64 requests | Trial min–max ms | Requests/second | Input tokens/second |
+|---:|---:|---:|---:|---:|
+| 16 | 35.836 | 35.540–36.896 | 1,785.91 | 28,574.51 |
+| 32 | 73.846 | 73.317–77.998 | 866.67 | 27,733.36 |
+| 64 | 153.479 | 152.764–155.544 | 417.00 | 26,687.74 |
+
+### Training
+
+| Sequence tokens | Batch size | Median ms / 4 updates | Trial min–max ms | Updates/second | Predicted bytes/second |
+|---:|---:|---:|---:|---:|---:|
+| 16 | 1 | 10.628 | 10.398–10.803 | 376.35 | 5,645.28 |
+| 16 | 8 | 70.774 | 70.612–71.771 | 56.52 | 6,782.14 |
+| 32 | 1 | 19.571 | 19.420–20.803 | 204.39 | 6,336.05 |
+| 32 | 8 | 140.743 | 139.640–141.720 | 28.42 | 7,048.28 |
+| 64 | 1 | 38.462 | 38.061–38.968 | 104.00 | 6,551.85 |
+| 64 | 8 | 297.769 | 292.183–300.770 | 13.43 | 6,770.35 |
+
+These values are hosted-runner observations. Earlier successful runs show materially different cross-run timing, so do not interpret this sample as a hardware-independent performance claim or a target-device baseline.

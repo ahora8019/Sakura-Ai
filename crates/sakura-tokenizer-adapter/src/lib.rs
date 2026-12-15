@@ -94,6 +94,8 @@ impl Heart009TokenizerAdapter {
     #[must_use]
     pub fn manifest(&self) -> TokenizerManifest {
         TokenizerManifest {
+            tokenizer_id: self.descriptor.id.clone(),
+            tokenizer_version: self.descriptor.version.clone(),
             artifact_format_version: self.descriptor.format_version,
             artifact_sha256: sha256_hex(&self.artifact),
             vocabulary_size: self.descriptor.vocabulary_size,

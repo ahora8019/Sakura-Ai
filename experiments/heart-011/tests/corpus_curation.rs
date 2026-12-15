@@ -261,7 +261,6 @@ fn curated_documents_cannot_be_modified_after_review_before_training() {
     );
 }
 
-
 #[test]
 fn review_rejects_keep_both_and_quarantine_conflicts_for_shared_documents() {
     let documents = vec![

@@ -53,10 +53,23 @@ A separate NumPy implementation lives at `oracle/transformer_reference.py`. It i
 
 ## SFL-001 — First Learning Loop
 
-A separate reproducible experiment has been added on the integration-based SFL-001 branch. It uses a frozen 20-record train / 10-record validation bilingual synthetic corpus, fixed seed and AdamW settings, a train-only Laplace-smoothed byte-unigram baseline, held-out next-byte loss/accuracy, on-disk checkpoint round-trip comparison, and one-token generation through the real Core + HEART-009 + HEART-011 adapter path.
+**Status: Verified** on 2026-12-15 by [GitHub Actions run 49433578959](https://github.com/ahora8019/Sakura-Ai/actions/runs/49433578959).
 
-The corpus is original synthetic text with no external or private sources. Whole records are assigned to splits; exact duplicate text is rejected. Validation data is never passed to the trainer.
+The completed loop uses a frozen synthetic bilingual corpus with 20 training, 10 validation, and 4 untouched test records; fixed-seed HEART-011 training; a train-only Laplace-smoothed byte-unigram baseline; validation checkpoint selection with patience-based early stopping; one-time held-out test evaluation; on-disk checkpoint round-trip; and one-byte generation through the real HEART-009 → Core → HEART-011 adapter path.
+
+| Result | Value |
+|---|---:|
+| Best epoch / epochs completed | 8 / 16 |
+| Training updates | 320 |
+| Validation loss: initial → selected | 5.560869 → 2.747418 |
+| Validation unigram baseline loss | 3.728585 |
+| Test loss: model / unigram baseline | 2.606083 / 3.580431 |
+| Test accuracy: model / unigram baseline | 34.0541% / 17.2973% |
+| Checkpoint round-trip logits | Exact |
+| One-byte end-to-end output | `t` |
+
+The first fixed-epoch run exposed overfitting; the verified run now retains the best validation checkpoint and stops after 8 epochs without improvement. The 4-record test split is only a pipeline sanity check. These results do not establish conversational ability or broad language generalization.
+
+The corpus is original synthetic text, with no external/private sources. Records are assigned to whole-document splits and exact duplicate text is rejected. Test data is not read until checkpoint selection is complete.
 
 Protocol: [SFL001_PROTOCOL.md](SFL001_PROTOCOL.md). Data: [data/sfl001_corpus.tsv](data/sfl001_corpus.tsv).
-
-**Status:** implementation staged; hosted CI and actual training output are pending. No learning-loop success or language capability is claimed until the generated metrics artifact is inspected.

@@ -811,7 +811,11 @@ impl DecoderModel {
                     return Err(ModelError::InvalidLogits);
                 }
                 let Some(next_pending) =
-                    next_utf8_pending(&pending_utf8, token as u8, remaining_after)
+                    next_utf8_pending(
+                        &pending_utf8,
+                        u8::try_from(token).map_err(|_| ModelError::InvalidLogits)?,
+                        remaining_after,
+                    )
                 else {
                     continue;
                 };
@@ -2513,6 +2517,7 @@ mod forward_error_tests {
 mod utf8_generation_tests {
     use super::{
         next_utf8_pending, DecoderConfig, DecoderModel, GenerationConfig, ModelError,
+        MAX_GENERATION_TOKENS,
     };
 
     fn model_predicting_byte(byte: u8) -> DecoderModel {
@@ -2652,7 +2657,7 @@ mod utf8_generation_tests {
 
         assert_eq!(model.generate_text_greedy("", 0), Err(ModelError::EmptyInput));
         assert_eq!(
-            model.generate_text_greedy("x", super::super::MAX_GENERATION_TOKENS + 1),
+            model.generate_text_greedy("x", MAX_GENERATION_TOKENS + 1),
             Err(ModelError::GenerationLimitExceeded)
         );
     }

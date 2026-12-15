@@ -35,6 +35,11 @@ fn canonical_heart009_byte_artifact_matches_heart011_input_and_output_contract()
         Some(BYTE_VOCAB_SIZE as u64)
     );
     assert_eq!(artifact["special_tokens"].as_array().unwrap().len(), 0);
+    assert_eq!(artifact["limits"]["max_context_tokens"].as_u64(), Some(64));
+    assert_eq!(
+        artifact["compatible_model_contract"]["max_context_tokens"].as_u64(),
+        Some(64)
+    );
 
     let serialized = decode_hex(artifact["artifact_bytes_hex"].as_str().unwrap());
     assert_eq!(
@@ -81,13 +86,17 @@ fn merged_heart009_tokens_are_rejected_by_the_byte_only_decoder() {
     assert!(tokenizer.vocab_size() > BYTE_VOCAB_SIZE);
 
     let merged_ids = tokenizer.encode("abababababab").unwrap();
-    assert!(merged_ids
+    let merged_token = merged_ids
         .iter()
-        .any(|token| *token >= BYTE_VOCAB_SIZE as u32));
+        .copied()
+        .find(|token| *token >= BYTE_VOCAB_SIZE as u32)
+        .expect("the trained BPE must emit at least one merge token");
+    let merged_token = u16::try_from(merged_token).unwrap();
+
     assert_eq!(
         DecoderModel::new(0x4845_4152_5409, DecoderConfig::default())
             .unwrap()
-            .forward(&[BYTE_VOCAB_SIZE as u16]),
+            .forward(&[merged_token]),
         Err(ModelError::TokenOutOfRange)
     );
 }

@@ -146,3 +146,8 @@ The `reviewer_id` and `record_id` fields are curator-declared metadata. This cod
 The synthetic end-to-end fixture reports validation loss before training, validation loss after the training epoch, and test loss after training. Each report includes the number of predicted target bytes, mean natural-log cross-entropy per byte, bits per byte (loss divided by ln(2)), and byte perplexity (exp(loss)). The test split is evaluated only after the training epoch and is not used for updates.
 
 These metrics make the unit and denominator explicit. Byte perplexity is not word perplexity, and byte-level scores should only be compared across runs with the same byte vocabulary, preprocessing, split policy, and evaluation implementation. Synthetic-fixture values verify instrumentation and execution only; they do not establish natural-language quality. A rights-cleared reviewed corpus and independently checked held-out evaluation remain required.
+
+
+## Keep-both curation groups and split isolation
+
+A curator's `KeepBoth` decision now creates a split-isolation edge between the two document IDs. Connected components of these edges are assigned as indivisible groups to train, validation, or test, so a reviewed near-duplicate pair cannot leak across evaluation boundaries. Group assignment is deterministic under the recorded split seed; it uses a versioned split algorithm identity. If the curation graph leaves fewer than three independent groups, dataset construction fails rather than silently producing overlapping or empty evaluation splits. Quarantined documents remain excluded before splitting.

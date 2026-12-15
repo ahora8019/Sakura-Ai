@@ -675,7 +675,7 @@ mod tests {
 
         assert_eq!(error, CorpusIoError::DuplicateDocumentId);
     }
- 
+
     #[test]
     fn reviewed_file_backed_training_binds_source_manifest_and_curator_record() {
         use crate::data::{
@@ -685,11 +685,26 @@ mod tests {
 
         let root = TempCorpus::new();
         let source_texts = [
-            ("a-original", "a careful assistant builds reliable software systems"),
-            ("b-copy", "a careful assistant builds reliable software tools"),
-            ("c-stars", "astronomy telescopes galaxies stars and distant nebulae"),
-            ("d-plants", "botanical gardens preserve rare plants and old trees"),
-            ("e-history", "ancient pottery reveals trade routes and daily life"),
+            (
+                "a-original",
+                "a careful assistant builds reliable software systems",
+            ),
+            (
+                "b-copy",
+                "a careful assistant builds reliable software tools",
+            ),
+            (
+                "c-stars",
+                "astronomy telescopes galaxies stars and distant nebulae",
+            ),
+            (
+                "d-plants",
+                "botanical gardens preserve rare plants and old trees",
+            ),
+            (
+                "e-history",
+                "ancient pottery reveals trade routes and daily life",
+            ),
         ];
         let mut records = Vec::new();
         for (document_id, text) in source_texts {
@@ -803,5 +818,4 @@ mod tests {
         )
         .is_err());
     }
-
 }

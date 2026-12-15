@@ -1,0 +1,71 @@
+# HEART-011 — Deterministic Byte Corpus Pipeline
+
+## Model input contract
+
+HEART-011 has exactly 256 output classes. Training input uses UTF-8 bytes directly as token IDs 0–255. Every version-4 run manifest pins tokenizer ID `heart009.byte-only.v1`, preprocessing profile `utf8-byte-bpe-v1`, and SHA-256 `c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c`; resume rejects a different tokenizer identity. The BPE tokenizer's merged vocabulary is not used by this model; adding merged token IDs would require changing the model vocabulary, embeddings, output projection, and checkpoint compatibility.
+
+## HEART-009 byte-artifact handshake
+
+The pinned artifact is `artifacts/tokenizers/heart009-byte-only-v1.json`:
+
+- Artifact ID: `heart009.byte-only.v1`; format version 1.
+- SHA-256 of the exact serialized bytes: `c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c`.
+- Vocabulary size 256, zero merge rules, and no special tokens.
+- IDs 0–255 map directly to byte values under the `utf8-byte-bpe-v1` profile. ID 0 is NUL data, not padding or BOS.
+
+The HEART-011 tokenizer-compatibility suite loads this canonical artifact through the HEART-009 tokenizer implementation, verifies its serialized digest and metadata, and checks that Persian, English, emoji, combining marks, and NUL encode to the exact original UTF-8 bytes and round-trip. It also trains a small merged BPE vocabulary and verifies that an emitted merge ID (256 or higher) is rejected by HEART-011's 256-logit input contract.
+
+A future model using BPE merges or special tokens must change its vocabulary/embedding/output contract and checkpoint identity, then retrain or perform an explicitly validated embedding remap. The current HEART-011 remains byte-only.
+
+
+## File-backed corpus source manifest
+
+A caller-authored CorpusSourceManifest lists the corpus ID/license and, for every document, a unique document ID, relative path, source URI, per-document license reference, and SHA-256 of the exact file bytes.
+
+CorpusSourceManifest::sha256 computes a canonical fingerprint over the corpus ID/license and the sorted source records. The fingerprint includes each document ID, relative path, source URI, per-document license reference, and expected file digest. Input record order does not affect the result. The fingerprint is stored in the version-4 training run manifest and checked whenever a dataset-bound batcher is restored.
+
+This fingerprint binds a checkpoint to the declared source manifest. It does not verify the truth of a source URI or the legal adequacy of a license reference. Curator review and provenance approval remain external.
+
+## Bounded local file ingestion
+
+load_corpus_documents(root, manifest) accepts a caller-provided local directory and checks:
+- at most 2,048 source records;
+- each file is at most 16 MiB;
+- all files together are at most 32 MiB;
+- paths are relative, contain no parent traversal, and remain under the canonical source root;
+- symlinks and non-regular files are rejected;
+- exact file bytes match their declared SHA-256 before UTF-8 decoding.
+
+The preflight pass checks every path and declared size without retaining open file descriptors. The content pass rechecks each path and opens only one file at a time; each read is capped at one byte beyond the per-file limit to handle file growth between metadata checks. Documents are returned in stable document-ID order. This is bounded local ingestion, not a streaming importer or remote downloader.
+
+## In-memory data path
+
+TrainingDataset::build accepts caller-supplied CorpusDocument { document_id, text } values. Its source-manifest digest is all-zero, explicitly indicating that no external source manifest was attached.
+
+For file-backed data, prefer load_training_dataset(root, source_manifest, config). This single entry point requires the config's corpus ID and license to match the source manifest, computes the canonical source-manifest fingerprint, verifies and loads the files, then attaches the fingerprint to the TrainingDataset and run checkpoint. The run manifest also embeds the fixed tokenizer ID/profile/SHA-256 above, and dataset-bound resume checks all three fields. The lower-level TrainingDataset::build_with_source_manifest_sha256 remains available when a caller has already loaded and independently verified the source documents.
+
+The builder rejects duplicate/invalid document identifiers, exact duplicate UTF-8 document contents (even under different IDs), and documents shorter than two bytes. Exact duplicate rejection prevents identical files from being assigned to separate train/validation/test splits. It does not detect near-duplicates, paraphrases, or overlapping passages; corpus curation must address those. The builder preserves exact UTF-8 bytes; it does not trim, normalize, tokenize, or rewrite text.
+
+## Deterministic splits
+
+Whole documents are assigned to exactly one of train, validation, or test. Split ordering uses stable ID hashing and sorting with a caller-provided seed. The identifier fnv1a-seeded-splitmix64-key-sort-v1 and seed are stored in the run manifest, together with split digests. Corpus and split digests are SHA-256 over length-prefixed document IDs and exact UTF-8 text, in canonical ID order.
+
+The split is document-level, not random chunk-level, so windows from one source document cannot leak across splits. For small document counts, each split receives at least one document; ordinary corpus sizes approach the intended 80/10/10 proportions.
+
+## Next-byte sample construction
+
+For context length C, each sample contains at most C + 1 raw bytes. DecoderTrainer uses all but the last byte as input and the remaining bytes as next-byte targets, so the model's actual context never exceeds C.
+
+Adjacent chunks overlap by one byte: the last byte of one sample is the first byte of the next. Consequently all consecutive within-document next-byte pairs are represented exactly once. No sample spans two documents.
+
+## Deterministic mini-batch order and resume
+
+EpochBatcher reconstructs an epoch-specific Fisher–Yates order using the manifest's shuffle seed and epoch. It records the cursor as the number of positions consumed from the shuffled list. drop_last behavior is part of the manifest contract; an incomplete tail is marked consumed when dropped.
+
+The batcher is tied to a TrainingDataset and checks the source-manifest fingerprint, corpus identity/license, corpus hash, all split hashes, split algorithm/seed, loader version, and sample count before returning any batch. This prevents a checkpoint from silently resuming against the same-sized but differently sourced dataset.
+
+After each successful optimizer update, the caller updates the manifest progress using write_progress. The batcher counts batches returned to the caller and requires completed_steps to increase by exactly that count before it persists the new cursor. It also rejects a stale or mutated manifest, cursor/epoch rollback, skipped epoch transitions, and decreasing optimizer steps. A tail discarded by drop_last advances the epoch but does not require an optimizer update. Model weights, AdamW moments, and that manifest must be written as one combined training checkpoint.
+
+## Rights and ingestion boundary
+
+The loader records and fingerprints curator-supplied source/license assertions, but it does not independently verify source terms, copyright status, personal-data obligations, consent, or model-training permissions. No real corpus has been selected or downloaded by this module. The smoke example uses synthetic text only. Evaluation on a rights-cleared real corpus, reviewer evidence, held-out metrics, and streaming ingestion remain open tasks.

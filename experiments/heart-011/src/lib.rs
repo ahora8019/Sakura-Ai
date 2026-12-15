@@ -1,9 +1,17 @@
 //! HEART-011: a small, dependency-free, decoder-only Transformer inference prototype.
 //! Token IDs follow HEART-009's byte-level base vocabulary (0..=255).
 
+pub mod corpus_io;
+pub mod data;
 pub mod run_manifest;
 
 pub const BYTE_VOCAB_SIZE: usize = 256;
+pub const HEART009_BYTE_TOKENIZER_ID: &str = "heart009.byte-only.v1";
+pub const HEART009_BYTE_TOKENIZER_PROFILE: &str = "utf8-byte-bpe-v1";
+pub const HEART009_BYTE_TOKENIZER_SHA256: [u8; 32] = [
+    0xc6, 0xb6, 0x93, 0x71, 0x29, 0xe7, 0x2e, 0x5c, 0xca, 0x14, 0x69, 0x35, 0x77, 0x44, 0x13, 0x9c,
+    0x91, 0xdd, 0x96, 0x20, 0x5a, 0x0d, 0x92, 0x2f, 0xd8, 0x10, 0xdd, 0x3c, 0x1d, 0x7f, 0xa9, 0x9c,
+];
 const HIDDEN: usize = 64;
 const HEADS: usize = 4;
 const FFN: usize = 128;
@@ -33,6 +41,25 @@ pub enum ModelError {
     InvalidLogits,
     InvalidCheckpoint,
 }
+
+impl std::fmt::Display for ModelError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let message = match self {
+            Self::EmptyInput => "input must not be empty",
+            Self::ContextTooLong => "input exceeds the configured context length",
+            Self::TokenOutOfRange => "token ID is outside the byte vocabulary",
+            Self::InvalidConfiguration => "invalid decoder configuration",
+            Self::InsufficientSequence => "at least two tokens are required",
+            Self::ShapeMismatch => "tensor or target dimensions do not match",
+            Self::TargetOutOfRange => "target ID is outside the output vocabulary",
+            Self::InvalidLogits => "model produced non-finite logits",
+            Self::InvalidCheckpoint => "checkpoint format or contents are invalid",
+        };
+        formatter.write_str(message)
+    }
+}
+
+impl std::error::Error for ModelError {}
 
 /// Builds next-byte labels from a byte-token sequence.
 pub fn next_byte_targets(tokens: &[u16]) -> Result<Vec<u16>, ModelError> {
@@ -569,6 +596,44 @@ impl DecoderModel {
     pub fn forward(&self, tokens: &[u16]) -> Result<Vec<Vec<f64>>, ModelError> {
         self.forward_internal(tokens, false)
             .map(|(logits, _)| logits)
+    }
+
+    /// Generates a deterministic greedy continuation from a byte-token prompt.
+    ///
+    /// The returned vector contains only newly generated tokens, not the prompt.
+    /// When the prompt or growing sequence exceeds the configured context, only
+    /// the most recent context_length tokens are used for the next prediction.
+    /// Ties are resolved in favor of the lowest token ID.
+    pub fn generate_greedy(
+        &self,
+        prompt: &[u16],
+        max_new_tokens: usize,
+    ) -> Result<Vec<u16>, ModelError> {
+        if prompt.is_empty() {
+            return Err(ModelError::EmptyInput);
+        }
+        if prompt.iter().any(|&id| usize::from(id) >= BYTE_VOCAB_SIZE) {
+            return Err(ModelError::TokenOutOfRange);
+        }
+
+        let mut sequence = prompt.to_vec();
+        let mut generated = Vec::new();
+        for _ in 0..max_new_tokens {
+            let context_start = sequence.len().saturating_sub(self.config.context_length);
+            let context = &sequence[context_start..];
+            let logits = self.forward(context)?;
+            let final_logits = logits.last().ok_or(ModelError::EmptyInput)?;
+            let mut best_token = 0usize;
+            for (token, &score) in final_logits.iter().enumerate().skip(1) {
+                if score > final_logits[best_token] {
+                    best_token = token;
+                }
+            }
+            let next_token = u16::try_from(best_token).map_err(|_| ModelError::InvalidLogits)?;
+            sequence.push(next_token);
+            generated.push(next_token);
+        }
+        Ok(generated)
     }
 
     fn forward_with_cache(
@@ -1926,5 +1991,60 @@ mod composed_gradient_tests {
             |model| &mut model.wo,
             "wo",
         );
+    }
+}
+
+#[cfg(test)]
+mod greedy_generation_tests {
+    use super::{DecoderConfig, DecoderModel, ModelError};
+
+    #[test]
+    fn greedy_generation_is_deterministic_and_returns_only_the_continuation() {
+        let model =
+            DecoderModel::new(0x5341_4B55_5241, DecoderConfig { context_length: 4 }).unwrap();
+        let prompt = [83_u16, 97, 107, 117];
+
+        let first = model.generate_greedy(&prompt, 8).unwrap();
+        let second = model.generate_greedy(&prompt, 8).unwrap();
+
+        assert_eq!(first.len(), 8);
+        assert_eq!(first, second);
+        assert!(first.iter().all(|token| *token < 256));
+    }
+
+    #[test]
+    fn greedy_generation_uses_the_most_recent_context_window() {
+        let model =
+            DecoderModel::new(0x5341_4B55_5241, DecoderConfig { context_length: 3 }).unwrap();
+        let prompt = [1_u16, 2, 3, 4, 5];
+        let expected = model.forward(&[3, 4, 5]).unwrap();
+        let expected_token = expected[2]
+            .iter()
+            .enumerate()
+            .fold((0usize, f64::NEG_INFINITY), |best, (index, score)| {
+                if *score > best.1 {
+                    (index, *score)
+                } else {
+                    best
+                }
+            })
+            .0 as u16;
+
+        assert_eq!(
+            model.generate_greedy(&prompt, 1).unwrap(),
+            vec![expected_token]
+        );
+    }
+
+    #[test]
+    fn greedy_generation_validates_prompt_even_for_zero_new_tokens() {
+        let model = DecoderModel::new(1, DecoderConfig { context_length: 4 }).unwrap();
+
+        assert_eq!(model.generate_greedy(&[], 0), Err(ModelError::EmptyInput));
+        assert_eq!(
+            model.generate_greedy(&[256], 0),
+            Err(ModelError::TokenOutOfRange)
+        );
+        assert_eq!(model.generate_greedy(&[1, 2], 0), Ok(Vec::new()));
     }
 }

@@ -2162,3 +2162,102 @@ This file preserves concise, factual project continuity across agents and sessio
 - The manifest stores caller-supplied SHA-256 digests; it does not compute corpus hashes, validate license grants, or reconstruct an external data loader. Resume still requires the caller to verify the data and rebuild the declared shuffle/batch order.
 - Verification: GitHub Actions run `49456933841` passed formatting, Clippy with `-D warnings`, and `cargo test --workspace` on exact code commit `e637f84bb6f685ae28b89e223a541c7fe327403f`. No local Cargo run is claimed.
 - Branch: model/heart-011-run-manifest, stacked on model/heart-011-composed-gradient-parity (PR #16). No merge or main update was performed.
+
+
+### HEART-011 — repeatable inference/training benchmark protocol — 2026-12-15
+
+- Replaced the single timing sample with fixed-seed inference trials at 16/32/64 byte-token lengths: 8 warm-up requests, seven timed trials, 64 requests per trial, median/min/max latency, requests/second, and input tokens/second.
+- Added training trials for 16/32/64 token sequences at batch sizes 1 and 8: one warm-up update, five independent timed trials, four updates per trial, median/min/max latency, updates/second, examples/second, and predicted target bytes/second. Initialization and warm-up are excluded from timed intervals.
+- Extended the dedicated HEART-011 workflow to run for model branches and model-targeted pull requests; the benchmark output is uploaded with the workflow run.
+- Documented the measurement protocol and explicitly deferred a direct HEART-011/GRU-24 comparison: HEART-011 currently performs 256-way next-byte prediction while GRU-24 performs 8-class algorithmic classification. Their current objectives are not directly comparable.
+- Verification: exact-head root workspace run `49462615514` and dedicated HEART-011 release run `49462615545` both passed on `527652460fd63f796b3d02fc1d63c525368e6fc5`. This includes Format, Clippy with `-D warnings`, workspace tests, both NumPy oracles, HEART-011 contract tests, release benchmark execution, and artifact upload `16842533306`. No local Cargo run is claimed.
+- Branch: model/heart-011-benchmark-protocol, based on model/heart-011-run-manifest. No merge or main update was performed.
+
+
+### HEART-011 — deterministic corpus preparation and dataset-bound resume — 2026-12-15
+
+- Added an in-memory UTF-8 corpus builder for caller-supplied documents with unique IDs and explicit corpus/license references.
+- Added deterministic whole-document train/validation/test assignment using fnv1a-seeded-splitmix64-key-sort-v1; canonical corpus and split SHA-256 digests are computed from length-prefixed IDs and exact UTF-8 text bytes.
+- Added bounded byte-level next-token chunks with one-byte overlap. Samples never cross document boundaries; for each document, all within-document next-byte targets are retained.
+- Added dataset-bound EpochBatcher with deterministic epoch-specific shuffle, batch size/drop-last handling, cursor restoration, and rejection when corpus IDs, license references, corpus/split hashes, split algorithm/seed, loader version, or train sample count do not match the manifest.
+- Upgraded run-manifest and combined run-checkpoint formats to SKM01102 and SKR01102; version 2 records both split assignment algorithm/seed and mini-batch shuffle algorithm/seed.
+- Added data-pipeline tests for deterministic/order-independent splits, group isolation, byte-window coverage, manifest digests, within-epoch resume parity, epoch transition parity, drop-last/cursor validation, seed sensitivity, and same-size different-corpus rejection.
+- Scope: the builder accepts documents already loaded in memory. File-backed/streaming ingestion, source provenance verification, license validation, real corpus selection/download, and actual model training remain open.
+- Verification: root workspace GitHub Actions run `49464611970` and dedicated HEART-011 run `49464611929` both passed on exact code commit `35d9c4fc82ef3db2a9e2f7fdb1f95d2cef32cf3a`. Root Format/Clippy/workspace tests passed. Dedicated Format, Clippy, both NumPy oracles, 43 decoder tests, 6 manifest tests, 10 data-pipeline tests, 1 dataset-to-trainer integration test, release benchmark, and artifact upload `16844715933` all passed. No local Cargo run is claimed.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest. No merge or main update was performed.
+
+
+### HEART-011 — bounded corpus ingestion and source-manifest-bound checkpoints — 2026-12-15
+
+- Bounded local file ingestion to 2,048 documents, 16 MiB per file, and 32 MiB total corpus bytes. The loader checks all declared sizes before reading, holds the verified file handle, caps each read at one byte beyond the per-file limit, and re-checks actual aggregate bytes.
+- Added a canonical SHA-256 fingerprint for the full source manifest, covering corpus ID/license and sorted records containing document ID, relative path, source URI, per-document license reference, and expected file SHA-256.
+- Upgraded the run-manifest/combined-checkpoint schema to v3 (SKM01103 / SKR01103) with source_manifest_sha256. All-zero explicitly means that an in-memory dataset had no external source manifest.
+- Added TrainingDataset::build_with_source_manifest_sha256; the dataset-bound batcher and progress writer now reject a checkpoint whose source-manifest fingerprint differs, even when corpus bytes and sample counts are identical.
+- Updated the file-backed smoke example to compute and persist the source-manifest fingerprint through the training checkpoint.
+- Added tests for canonical source-manifest hashing, sensitivity to URI/license/file digest changes, document-count and aggregate-byte limits, per-file limit, and source-manifest mismatch on resume.
+- Scope remains bounded local ingestion, not streaming or remote download. Source URI/license declarations are curator assertions and are not legal verification.
+- Verification: pending exact-head root workspace and dedicated HEART-011 CI. No local Cargo run is claimed.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest. No merge or main update was performed.
+
+
+### HEART-011 — source-bound dataset API, split leakage defense, and held-out smoke metrics — 2026-12-15
+
+- Added load_training_dataset(root, source_manifest, config) as the preferred file-backed entry point. It requires the dataset corpus ID/license to match the curator source manifest, computes the canonical source-manifest SHA-256, verifies source files, and builds a TrainingDataset already bound to that provenance digest.
+- Added CorpusDatasetError to preserve typed source, dataset, and identity-mismatch failures across the combined loader API. Updated the smoke example to use this single entry point instead of calculating and passing a digest manually.
+- Added exact duplicate UTF-8 content rejection independent of document IDs. Two identical files under different paths or IDs can no longer be assigned across train/validation/test. Near-duplicates and paraphrases are not detected and remain corpus-curation work.
+- Added regression tests for source-manifest-bound dataset construction, corpus ID/license mismatch, exact duplicate-content rejection, and symlink path rejection.
+- Extended the synthetic smoke run to report held-out test loss after training only; the test split is never used by the optimizer. The synthetic fixture produced 81 train samples, 9 validation samples, 18 test samples, and 21 optimizer updates. Validation loss moved from 5.815130 before training to 3.497476 after; held-out test loss after training was 3.586322. The combined model/AdamW/run-manifest checkpoint was 1,633,410 bytes.
+- Verification on exact code commit cc6836d6bd7b7e9b27440e35ff8e71b892b631d8: root workspace run 49467387052 passed Format, Clippy (-D warnings), and the full workspace tests. Dedicated HEART-011 run 49467387040 passed both NumPy oracles, Format, Clippy, 13 corpus-I/O tests, 12 data-pipeline tests, 1 dataset-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, end-to-end smoke training, release benchmark, and artifact upload 16845546843. No local Cargo run is claimed.
+- Scope remains synthetic training only. No real rights-cleared corpus has been selected or trained on; source URI/license records are curator assertions, not independent legal verification. Streaming/remote ingestion, near-duplicate filtering, held-out real-corpus evaluation, same-task GRU-24 comparison, and target-device performance qualification remain open.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.
+
+
+### HEART-011 — bounded corpus file-descriptor usage — 2026-12-15
+
+- Changed file-backed corpus preflight to inspect canonical paths and file sizes without retaining open file handles for the full manifest.
+- The content pass rechecks each source path and opens one file at a time, preventing a valid manifest near the 2,048-document cap from exhausting the process file-descriptor limit.
+- Existing per-file and aggregate byte caps, SHA-256 verification, UTF-8 decoding, and symlink checks remain in place.
+- Verification: exact-head root workspace and dedicated HEART-011 CI pending on the updated loader. No local Cargo run is claimed.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.
+
+
+### HEART-011 — batch-to-optimizer progress coupling — 2026-12-15
+
+- Added a pending-batch counter to EpochBatcher. Each batch returned by next_batch must correspond to exactly one successful DecoderTrainer optimizer update before write_progress can persist the cursor.
+- write_progress now rejects a step delta that does not equal the number of pending returned batches, stale/tampered manifest state, cursor/epoch rollback, skipped epochs, and decreasing optimizer-step counters.
+- A batch tail discarded by drop_last is consumed in the cursor but is not counted as a returned batch, so an epoch transition does not fabricate an optimizer update.
+- Added regression coverage for step rollback, a returned batch without a matching optimizer update, stale manifest state, and drop_last epoch transition.
+- Verification on exact code commit ff98b4bcd7dd2562c0c23496ab11dc76e6a3ff70: root workspace run 49469039245 passed Format, Clippy (-D warnings), and full workspace tests. Dedicated HEART-011 run 49469039222 passed both NumPy oracles, Format, Clippy, 13 corpus-I/O tests, 16 data-pipeline tests, 1 data-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, synthetic file-backed smoke training, release benchmark, and artifact upload 16846501034. No local Cargo run is claimed.
+- Scope remains synthetic training only; rights-cleared corpus training, streaming/remote ingestion, near-duplicate filtering, target-device qualification, and runtime integration remain open.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.
+
+
+### HEART-011 — canonical HEART-009 byte-tokenizer compatibility gate — 2026-12-15
+
+- Added HEART-009 as a HEART-011 dev dependency and loaded the canonical artifact at artifacts/tokenizers/heart009-byte-only-v1.json in a dedicated integration test.
+- Verified exact artifact metadata and SHA-256 c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c: format v1, vocabulary 256, zero merges, no special tokens, utf8-byte-bpe-v1 profile.
+- Tested exact raw UTF-8 byte IDs and lossless round-trip with NUL, Persian, English, emoji, and a combining mark; sent the resulting byte IDs into DecoderModel and verified the 256-logit output shape.
+- Added a real merged-BPE test: the HEART-009 tokenizer emits an ID >=256, and HEART-011 rejects that token with TokenOutOfRange.
+- Verification on exact code commit 46dbdbac21f34751a1554ffdc6d5fb3b6d257c26: root workspace run 49470289244 passed Format, Clippy (-D warnings), and full workspace tests. Dedicated HEART-011 run 49470289265 passed both NumPy oracles, Format, Clippy, all contract tests, synthetic file-backed smoke training, release benchmark, and artifact upload 16846267201. Dedicated suites include 13 corpus-I/O tests, 16 data-pipeline tests, 1 dataset-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, and 2 tokenizer-compatibility tests. No local Cargo run is claimed.
+- This pins the existing byte-only tokenizer contract only. Merged BPE vocabularies are incompatible with the current decoder. No real corpus or language-quality claim is included.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.
+
+
+### HEART-011 — tokenizer identity pinned in run manifest v4 — 2026-12-15
+
+- Added mandatory tokenizer_id, tokenizer_profile, and tokenizer_sha256 fields to the run manifest. The exact canonical HEART-009 byte-only artifact identity is heart009.byte-only.v1 / utf8-byte-bpe-v1 / c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c.
+- Upgraded the run-manifest and combined run-checkpoint magic to SKM01104 / SKR01104. The decoder rejects blank tokenizer ID/profile and zero tokenizer digests; v3 checkpoints are not silently interpreted as v4.
+- TrainingDataset::run_manifest writes the pinned tokenizer identity, and dataset-bound batcher creation/progress writes reject identity mismatches. A regression test mutates the artifact digest and verifies resume is rejected.
+- Extended the canonical artifact compatibility test to compare actual serialized bytes against the model's pinned tokenizer SHA-256.
+- Verification on exact code commit daa42b10941e49d4acd3cef8568553729c21b4ad: root workspace run 49471746727 passed Format, Clippy (-D warnings), and full workspace tests. Dedicated HEART-011 run 49471746574 passed NumPy oracles, Format, Clippy, contract tests, synthetic file-backed smoke training, release benchmark, and artifact upload 16847900768. Dedicated suites include 13 corpus-I/O tests, 17 data-pipeline tests, 1 dataset-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, and 2 tokenizer-compatibility tests. No local Cargo run is claimed.
+- This binds the current byte-only tokenizer implementation; no real rights-cleared corpus or natural-language quality claim is made.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.
+
+
+### HEART-011 — canonical tokenizer identity enforced by run manifest v4 — 2026-12-15
+
+- Strengthened TrainingRunManifest::validate to require the exact canonical HEART-009 byte-only tokenizer ID, preprocessing profile, and SHA-256, not merely non-empty tokenizer fields. This prevents direct checkpoint encoding with a different tokenizer, even when a caller bypasses the dataset batcher.
+- Added regression cases for a noncanonical but non-empty tokenizer ID, profile, and non-matching non-zero digest.
+- Verification on exact PR head 54784c264ae3de34275fb233274c9d1534502dca: root workspace run 49472522236 passed Format, Clippy (-D warnings), and the full workspace test suite. Dedicated HEART-011 run 49472522234 passed both NumPy oracles, Format, Clippy, all contract tests, file-backed synthetic smoke training, release benchmark, and artifact upload 16846533988. Suites: 13 corpus-I/O, 17 data-pipeline, 1 dataset-to-trainer integration, 43 decoder, 6 run-manifest, and 2 tokenizer-compatibility tests.
+- Synthetic smoke result on that exact head: 21 optimizer updates; validation loss 5.815130 -> 3.497476; post-training held-out test loss 3.586322; combined checkpoint 1,633,487 bytes. No real-corpus language-quality conclusion is drawn.
+- Draft PR #18 remains stacked on model/heart-011-run-manifest. No merge or main update was performed.

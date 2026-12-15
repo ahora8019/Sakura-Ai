@@ -1575,7 +1575,6 @@ struct FullDecoderTestParameters<'a> {
     hidden_size: usize,
     heads: usize,
     vocab_size: usize,
-    context_length: usize,
 }
 
 fn test_linear_projection(rows: &[Vec<f64>], weights: &[f64], output_size: usize) -> Vec<Vec<f64>> {
@@ -1746,7 +1745,6 @@ fn full_decoder_embedding_attention_ffn_and_output_gradients_match_finite_differ
         hidden_size,
         heads,
         vocab_size,
-        context_length,
     };
 
     let embeddings = test_embedding_lookup(

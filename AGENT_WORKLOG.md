@@ -4,9 +4,11 @@ This file preserves concise, factual project continuity across agents and sessio
 
 ## Current project state
 
-- Repository: `ahora8019/Sakura-Ai` (private).
+- Repository: `ahora8019/Sakura-Ai` (public GitHub repository; project remains owner-operated).
 - Default branch: `main`; latest inspected HEAD: `d11e1dae577dfaa3c54c054316654069244c96da`. No changes made to `main`.
-- Active experiment branch: `experiments/heart-007-gru`; HEART-009 implementation CI was verified on `7cabe67b929eff170f7e2ae69e7ef2e33904e8a4` (dedicated run #48 and root run #891 passed). Subsequent benchmark/README/worklog-only commits are recorded below; scaling benchmark verification is pending.
+- Active HEART-011 review line: `model/heart-011-corpus-review`, currently stacked on `model/heart-011-benchmark-protocol`; current verified code head before this continuity update: `cc9f5bc0b7c9783a8ca1e108fca6a32a3efb59eb`.
+- Open draft review chain: PR #18 (`model/heart-011-benchmark-protocol` → `model/heart-011-run-manifest`) and PR #19 (`model/heart-011-corpus-review` → `model/heart-011-benchmark-protocol`). Neither is merged; do not merge or promote without Product Owner approval.
+- Exact HEART-011 code head `cc9f5bc0b7c9783a8ca1e108fca6a32a3efb59eb`: root CI run `49556245669` and dedicated HEART-011 run `49556245601` both passed. The dedicated workflow includes both NumPy oracles, formatting, Clippy, contract tests, synthetic file-backed smoke training, release benchmark, and artifact upload.
 - Product direction: Rust-first, Linux primary, Windows secondary; local-first execution is the long-term goal. No mobile/GPU/SSD-as-VRAM performance qualification has been established.
 - Completed foundation milestones: HEART-001 through HEART-004 are recorded as completed in their milestone history. HEART-003 deferred Burn Flex from production based on its tiny fixed-workload comparison; pure Rust remains provisional.
 - Open milestone: HEART-005 remains **OPEN / NOT COMPLETE** because the stricter per-pattern held-out generalization gate failed. Its isolated experiments do not supersede that result.
@@ -2265,7 +2267,7 @@ This file preserves concise, factual project continuity across agents and sessio
 
 ### HEART-011 — deterministic curator overlap review — 2026-12-15
 
-- **Status:** Implemented on `model/heart-011-corpus-review`; exact-head CI pending.
+- **Status:** Implemented and CI-verified on `model/heart-011-corpus-review`.
 - **Test-first:** Added `tests/corpus_review.rs` before the implementation, covering Arabic/Persian character normalization, copied passages embedded in longer documents, stable input-order-independent output, unrelated text, high-frequency boilerplate, invalid settings, and explicit budget rejection.
 - **Implementation:** Added `audit_near_duplicate_documents` to `experiments/heart-011/src/data.rs`. It uses deterministic SHA-256 word-shingle fingerprints, a Jaccard score plus smaller-side coverage to catch embedded passages, stable ID ordering, and a document-frequency cap to suppress corpus-wide boilerplate.
 - **Normalization:** Lowercase, common Arabic-to-Persian letter mappings, selected combining-mark removal, and punctuation/whitespace token boundaries. Source document contents remain unchanged.
@@ -2273,4 +2275,4 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Review boundary:** Candidate generation only. It does not prove licensing/provenance, detect semantic paraphrases or translations, or automatically reject/quarantine documents. A human curator must review candidates before dataset construction.
 - **Files:** `experiments/heart-011/src/data.rs`, `experiments/heart-011/tests/corpus_review.rs`, `docs/HEART_011_DATA_PIPELINE.md`, `experiments/heart-011/README.md`, and this worklog.
 - **Branch:** `model/heart-011-corpus-review`, based on `model/heart-011-benchmark-protocol` at `807dcc8fd6d14bba168515d758f4a02e9be165fe`. No merge, model promotion, or `main` change.
-- **Verification:** Pending latest exact-head root CI and dedicated HEART-011 workflow. No local Cargo run is claimed.
+- **Verification:** Exact code head `cc9f5bc0b7c9783a8ca1e108fca6a32a3efb59eb` passed root CI run `49556245669` (formatting, Clippy, full workspace tests) and dedicated HEART-011 run `49556245601` (both NumPy oracles, formatting, Clippy, all contract suites including 6 corpus-review tests, synthetic file-backed smoke training, release benchmark, and artifact upload). No local Cargo run is claimed.

@@ -44,7 +44,7 @@ TrainingDataset::build accepts caller-supplied CorpusDocument { document_id, tex
 
 For file-backed data, prefer load_training_dataset(root, source_manifest, config). This single entry point requires the config's corpus ID and license to match the source manifest, computes the canonical source-manifest fingerprint, verifies and loads the files, then attaches the fingerprint to the TrainingDataset and run checkpoint. The run manifest also embeds the fixed tokenizer ID/profile/SHA-256 above, and dataset-bound resume checks all three fields. The lower-level TrainingDataset::build_with_source_manifest_sha256 remains available when a caller has already loaded and independently verified the source documents.
 
-The builder rejects duplicate/invalid document identifiers, exact duplicate UTF-8 document contents (even under different IDs), and documents shorter than two bytes. Exact duplicate rejection prevents identical files from being assigned to separate train/validation/test splits. It does not detect near-duplicates, paraphrases, or overlapping passages; corpus curation must address those. The builder preserves exact UTF-8 bytes; it does not trim, normalize, tokenize, or rewrite text.
+The builder rejects duplicate/invalid document identifiers, exact duplicate UTF-8 document contents (even under different IDs), and documents shorter than two bytes. Exact duplicate rejection prevents identical files from being assigned to separate train/validation/test splits. The separate opt-in curator audit detects bounded lexical near-duplicates and copied passages; semantic paraphrases and translations remain outside its scope. The builder preserves exact UTF-8 bytes; it does not trim, normalize, tokenize, or rewrite text.
 
 ## Deterministic splits
 
@@ -108,3 +108,20 @@ require human judgment. Exact duplicate text remains rejected by the dataset
 builder; the audit can report exact copies when it is run before dataset
 construction. Curators must review candidates and record accepted/quarantined
 decisions outside this helper before training.
+
+
+## Explicit curator review and reviewed file-backed loading
+
+The optional `data::audit_near_duplicate_documents` report is deterministic and includes:
+- a digest of the exact source document IDs and UTF-8 bytes;
+- the audit configuration and stable candidate pairs;
+- Jaccard similarity and smaller-document coverage; and
+- a digest over the source digest, configuration, counters, and ordered candidate results.
+
+A `NearDuplicateReview` records a reviewer ID, review-record ID, exact audit digest, and one explicit decision per candidate pair. A decision either keeps both documents or quarantines one of the two named documents. The binary review record has a version marker, bounded field lengths/count, canonical pair order, and a SHA-256 integrity checksum. Decoding rejects malformed UTF-8, unknown decisions, truncation, checksum mismatch, and trailing data.
+
+`CuratedCorpus::apply_near_duplicate_review` reruns the audit over the current source documents, requires the report and audit digest to match exactly, and rejects missing, duplicate, or unrelated candidate decisions. Quarantine decisions are applied before document-level train/validation/test splitting. The curated source, curated result, audit, and review each have independently tracked digests. Mutating the curated documents after review is rejected before dataset construction.
+
+For file-backed corpora, `corpus_io::load_reviewed_training_dataset` is the explicit reviewed path. It verifies source-manifest identity and exact file checksums, loads the current files, reruns the requested audit, applies the curator decisions, and only then builds the training dataset. The version-5 run manifest stores both `source_manifest_sha256` and `curation_review_sha256`; the former identifies all declared original source files, while the latter identifies the review artifact. The corpus digest and split digests describe the post-curation dataset actually used for training. Resume compares the curation digest along with the source and split identities.
+
+The review record's reviewer ID is an attribution field, not a cryptographic identity or signature. This HEART-011 experiment does not authenticate that reviewer. The source URI and license references are also caller assertions, not legal verification. Quarantining a document is an explicit recorded curation choice, not a judgment that the document is unlawful. Human review remains mandatory; no source is automatically removed by the lexical audit itself.

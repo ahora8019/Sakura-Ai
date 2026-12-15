@@ -2322,3 +2322,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Kept the raw byte-token APIs intact for lower-level callers.
 - Added deterministic internal tests for Persian/emoji and Japanese prompts, valid ASCII continuations, sampled top-k=1 output, and invalid-byte rejection.
 - Exact CI verification pending on the updated sampling branch.
+
+
+### HEART-011 — top-p nucleus sampling — 2026-12-15
+
+- Extended `GenerationConfig` with `top_p`, a finite cumulative-probability threshold in (0, 1], defaulting to 1.0 so existing top-k behavior remains the default.
+- Added deterministic nucleus filtering after temperature scaling and top-k truncation. The shortest high-probability prefix reaching the threshold is retained, including the crossing token.
+- Preserved seeded SplitMix64 generation, stable-softmax weights, deterministic lower-token-ID tie-breaking, the 1,024-token generation cap, and active-context memory bound.
+- Added tests for invalid top-p values, deterministic output, top-p=1 retaining the complete top-k candidate mass, and a tiny nucleus collapsing to greedy output.
+- Updated generation API, README, and benchmark protocol documentation. This is decoding-only functionality, not model training or a language-quality claim.
+- Verification: pending on `model/heart-011-nucleus-sampling-next`.

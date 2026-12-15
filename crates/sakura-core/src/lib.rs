@@ -43,7 +43,7 @@ pub use dataset_quality::{
 pub use dataset_store::{DatasetStore, DatasetStoreError, DEFAULT_MAX_JSONL_RECORD_BYTES};
 pub use event_store::{EventStoreError, FileEventStore};
 pub use executor::{
-    EventSink, EventSinkError, InMemoryEventSink, RuntimeEvent, RuntimeEventKind, Worker,
+    CancellationToken, EventSink, EventSinkError, InMemoryEventSink, RuntimeEvent, RuntimeEventKind, Worker,
     WorkerDescriptor, WorkerExecution, WorkerExecutor, WorkerFailure, WorkerRegistryError,
     WorkerRequest,
 };

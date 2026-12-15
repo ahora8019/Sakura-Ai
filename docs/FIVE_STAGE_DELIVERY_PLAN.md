@@ -1,7 +1,7 @@
 # Sakura AI — Five-Stage Delivery Execution Plan
 
 **Date:** 2026-12-15  
-**Working branch:** `delivery/five-stage-readiness`  
+**Working branch:** `integration/runtime-step-output-binding`  
 **Integration baseline:** `integration/int-003-current-base-v2` at `04af4dcfa2522670610ccf711fb4cca7b4531f60`  
 **Authority:** The Product Owner retains final approval for merges, releases, model promotion, and security-sensitive scope.
 
@@ -15,7 +15,7 @@ This document records the concrete progress from the five-stage delivery plan. S
 | 2. Harden Core contracts | Implemented on this branch; CI pending | Added request-size enforcement for subprocess workers and portable checkpoint path validation, with regression tests committed before implementation. |
 | 3. Prepare controlled main migration | Migration strategy defined; execution gated | Direct comparison reports 1,252 commits ahead and 3 behind relative to `main`; a direct PR from the research-derived branch would import an unsuitable history. |
 | 4. Advance model development | Research gates clarified; model acceptance blocked | HEART-011 is an untrained research prototype. Mini-batch training, full composed gradient parity, representative corpus evaluation, and target-device measurements remain open. |
-| 5. Advance Runtime | Bounded text step-output binding and cooperative direct-child cancellation implemented; CI pending on PR #13 | Agent plans can opt into explicit predecessor-output-to-input bindings with a 32 KiB per-output cap and 1 MiB retained-store cap. Process-tree termination, OS sandboxing, generic structured/binary output, prompt formatting, durable memory, hardware discovery, and end-to-end execution remain open. |
+| 5. Advance Runtime | Cooperative direct-child cancellation, bounded text step-output binding, and explicit role-aware prompt formatting implemented; CI pending on PR #13 | Step outputs are opt-in, dependency-bound, and capped at 32 KiB each / 1 MiB retained total. Prompt templates explicitly encode all four roles and a generation prefix within the model token budget. Process-tree termination, OS sandboxing, durable memory, hardware admission, and end-to-end execution remain open. |
 
 ## Stage 1 — Stabilize integration
 
@@ -126,14 +126,17 @@ Do not promote HEART-008 (its preregistered robustness gate failed) or HEART-011
 - Regression tests cover successful dataflow, output-limit failure and downstream blocking, and rejection of a binding without a dependency edge.
 - **Scope:** this bounds retained inter-step UTF-8 text, not the memory a custom worker may allocate before returning. It does not provide generic JSON/binary/streamed output contracts.
 
+### Completed Runtime contracts in this delivery line
+- Cooperative cancellation is propagated to active workers; ProcessWorker terminates and waits for its direct child. Process-tree termination remains open.
+- Agent steps may explicitly bind predecessor UTF-8 output to the consumer's full input. Bindings require a dependency edge, cap each output at 32 KiB, cap retained output at 1 MiB, and release data when consumers dispatch or terminate.
+- PromptTemplate explicitly defines role markers for system, user, assistant, and tool, a turn separator, and an assistant generation prefix. It assembles token IDs with the same verified tokenizer and enforces the final model context budget. It does not infer a model-specific template or claim any particular model uses these markers.
+
 ### Remaining Runtime gates
 1. Terminate process trees, not only direct child processes.
 2. Add OS-level sandboxing and enforceable filesystem, network, identity, and resource boundaries before untrusted workers are enabled.
-4. Add typed, size-bounded outputs between dependent plan steps.
-5. Define an explicit role/prompt formatting contract before flattening session turns into model input.
-6. Design durable, user-controlled memory with retention, deletion, provenance, and isolation rules; volatile session context is not durable memory.
-7. Add hardware discovery and measured resource admission before dynamic placement or offloading.
-8. Add end-to-end tests from request envelope through policy, tokenizer, model, memory, and a permissioned tool.
+3. Design durable, user-controlled memory with retention, deletion, provenance, and isolation rules; volatile session context is not durable memory.
+4. Add hardware discovery and measured resource admission before dynamic placement or offloading.
+5. Add end-to-end tests from request envelope through policy, tokenizer, model, memory, and a permissioned tool.
 
 ### Exit criteria
 A bounded end-to-end task completes through the real Runtime boundary with policy and permissions enforced, cancellation and failure surfaced, resource limits enforced, audit evidence persisted, and no unsupported model-capability claims.
@@ -169,3 +172,14 @@ A bounded end-to-end task completes through the real Runtime boundary with polic
 - Regression tests cover successful producer-to-consumer flow, over-limit failure with downstream blocking, and invalid-binding rejection.
 - Verification pending: root CI format, Clippy, and full workspace tests on this branch's exact head. No local Cargo run is claimed.
 - Scope: only UTF-8 text outputs are supported; no generic JSON/binary/streamed output types or limits on memory allocated inside arbitrary custom workers.
+
+
+### SAKURA-RUNTIME-PROMPT-001 — Explicit role-aware prompt formatting — 2026-12-15
+
+- Added RoleMarkers and PromptTemplate. Every template must provide non-empty markers for system, user, assistant, and tool roles, plus a non-empty assistant generation prefix.
+- Prompt formatting operates on TokenizedSessionContext. Role markers, turn separators, and generation prefix are encoded using the same verified TokenizerRunner; turn body token IDs remain separate from role markers until assembly.
+- FormattedPrompt retains the session ID and source turn sequence numbers for auditability.
+- The final assembled prompt is checked against the requested token budget and tokenizer context limit. Caller-supplied token IDs are checked against the tokenizer vocabulary before use.
+- Tests cover all four roles and ordering, generation-prefix placement, invalid templates, final prompt overflow, and zero/over-context budgets.
+- Verification pending on exact PR #13 head; no local Cargo run is claimed.
+- Scope: this is a generic explicit template contract, not a hard-coded format for HEART-011 or any other model. The selected model integration must provide its reviewed template.

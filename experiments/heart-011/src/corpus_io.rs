@@ -48,9 +48,15 @@ impl std::fmt::Display for CorpusIoError {
         match self {
             Self::InvalidManifest => formatter.write_str("corpus source manifest is invalid"),
             Self::InvalidDocumentId => formatter.write_str("corpus document identifier is invalid"),
-            Self::DuplicateDocumentId => formatter.write_str("corpus document identifiers are not unique"),
-            Self::InvalidRelativePath => formatter.write_str("corpus path must remain inside the source root"),
-            Self::SymlinkNotAllowed => formatter.write_str("symbolic links are not allowed in corpus paths"),
+            Self::DuplicateDocumentId => {
+                formatter.write_str("corpus document identifiers are not unique")
+            }
+            Self::InvalidRelativePath => {
+                formatter.write_str("corpus path must remain inside the source root")
+            }
+            Self::SymlinkNotAllowed => {
+                formatter.write_str("symbolic links are not allowed in corpus paths")
+            }
             Self::NotRegularFile => formatter.write_str("corpus source is not a regular file"),
             Self::DocumentTooLarge => formatter.write_str("corpus document exceeds the configured byte limit"),
             Self::ChecksumMismatch { document_id } => {
@@ -65,7 +71,6 @@ impl std::fmt::Display for CorpusIoError {
 }
 
 impl std::error::Error for CorpusIoError {}
-
 
 /// Load and verify all files named by a caller-supplied provenance manifest.
 ///

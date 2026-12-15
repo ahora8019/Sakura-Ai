@@ -16,6 +16,7 @@ fn seeded_sampling_is_reproducible_and_returns_only_new_byte_ids() {
     let config = GenerationConfig {
         temperature: 0.85,
         top_k: 12,
+        top_p: 1.0,
     };
 
     let first = model
@@ -42,6 +43,7 @@ fn top_k_one_is_equivalent_to_greedy_decoding() {
             GenerationConfig {
                 temperature: 0.7,
                 top_k: 1,
+                top_p: 1.0,
             },
             123,
         )
@@ -58,22 +60,47 @@ fn sampling_validates_temperature_top_k_and_prompt() {
         GenerationConfig {
             temperature: 0.0,
             top_k: 4,
+            top_p: 1.0,
         },
         GenerationConfig {
             temperature: f64::NAN,
             top_k: 4,
+            top_p: 1.0,
         },
         GenerationConfig {
             temperature: f64::INFINITY,
             top_k: 4,
+            top_p: 1.0,
         },
         GenerationConfig {
             temperature: 1.0,
             top_k: 0,
+            top_p: 1.0,
         },
         GenerationConfig {
             temperature: 1.0,
             top_k: 257,
+            top_p: 1.0,
+        },
+        GenerationConfig {
+            temperature: 1.0,
+            top_k: 4,
+            top_p: 0.0,
+        },
+        GenerationConfig {
+            temperature: 1.0,
+            top_k: 4,
+            top_p: f64::NAN,
+        },
+        GenerationConfig {
+            temperature: 1.0,
+            top_k: 4,
+            top_p: f64::INFINITY,
+        },
+        GenerationConfig {
+            temperature: 1.0,
+            top_k: 4,
+            top_p: 1.000_001,
         },
     ] {
         assert_eq!(
@@ -115,4 +142,39 @@ fn greedy_and_sampled_generation_enforce_the_same_output_limit() {
         model.generate_sampled(&prompt, requested, GenerationConfig::default(), 7,),
         Err(ModelError::GenerationLimitExceeded)
     );
+}
+
+#[test]
+fn low_top_p_keeps_only_the_highest_probability_token() {
+    let model = model();
+    let prompt = [83_u16, 97, 107, 117, 114, 97];
+    let sampled = model
+        .generate_sampled(
+            &prompt,
+            20,
+            GenerationConfig {
+                temperature: 1.0,
+                top_k: 256,
+                top_p: 0.000_001,
+            },
+            91,
+        )
+        .unwrap();
+
+    assert_eq!(sampled, model.generate_greedy(&prompt, 20).unwrap());
+}
+
+#[test]
+fn top_p_one_preserves_full_top_k_candidate_mass() {
+    let model = model();
+    let prompt = [83_u16, 97, 107, 117, 114, 97];
+    let config = GenerationConfig {
+        temperature: 0.85,
+        top_k: 12,
+        top_p: 1.0,
+    };
+
+    let first = model.generate_sampled(&prompt, 24, config, 0xC0FFEE).unwrap();
+    let second = model.generate_sampled(&prompt, 24, config, 0xC0FFEE).unwrap();
+    assert_eq!(first, second);
 }

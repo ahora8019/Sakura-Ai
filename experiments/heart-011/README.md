@@ -62,3 +62,12 @@ A separate NumPy implementation lives at `oracle/transformer_reference.py`. It i
 3. Extend the opt-in near-duplicate lexical audit with a curator decision/evidence record and evaluate it against a representative reviewed corpus. The current bounded audit reports candidates only; it does not detect semantic paraphrases or automatically quarantine data.
 4. Evaluate a rights-cleared Persian/English corpus with deterministic train/validation/test splits and held-out next-byte metrics.
 5. Integrate with Sakura Runtime only after training, persistence, and resource tests are stable.
+
+
+## Inference decoding
+
+In addition to deterministic greedy decoding, HEART-011 supports seeded temperature/top-k sampling. The same prompt, `GenerationConfig`, and seed produce the same continuation. This controls decoding diversity; it does not improve the underlying model or establish language quality. See [the benchmark protocol](../../docs/HEART_011_BENCHMARK.md#seeded-top-k-sampling).
+
+## Generation resource limits
+
+Both greedy and seeded top-k decoding reject requests above `MAX_GENERATION_TOKENS` (1,024 byte tokens). The decoder also keeps only the active context window while generating; long prompts are validated but only their final context window is copied into the working sequence. These limits bound output allocation and retained prompt memory.

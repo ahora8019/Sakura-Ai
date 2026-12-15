@@ -1,7 +1,7 @@
 use sakura_core::{
     Agent, AgentDescriptor, AgentExecutor, AgentPlan, AgentStep, AgentTask, CapabilityPolicy,
-    InMemoryEventSink, RuntimeConfig, Scheduler, TaskStatus, Worker, WorkerDescriptor,
-    StepOutputBinding, WorkerExecutor, WorkerFailure, WorkerRequest,
+    InMemoryEventSink, RuntimeConfig, Scheduler, StepOutputBinding, TaskStatus, Worker,
+    WorkerDescriptor, WorkerExecutor, WorkerFailure, WorkerRequest,
 };
 
 struct TwoStepAgent;
@@ -212,7 +212,6 @@ fn every_agent_step_is_independently_policy_gated_before_execution() {
     }));
 }
 
-
 struct OutputBindingAgent {
     declare_dependency: bool,
     max_output_bytes: usize,
@@ -283,7 +282,10 @@ impl Worker for DataFlowWorker {
         match request.capability.as_str() {
             "text.prepare" => Ok("prepared:content".to_owned()),
             "text.consume" => Ok(format!("consumed:{}", request.input)),
-            _ => Err(WorkerFailure::new("test.unsupported", "unsupported capability")),
+            _ => Err(WorkerFailure::new(
+                "test.unsupported",
+                "unsupported capability",
+            )),
         }
     }
 }
@@ -324,10 +326,7 @@ fn dependent_agent_step_receives_bounded_predecessor_text_output() {
     assert_eq!(first.len(), 1);
     assert_eq!(first[0].task_id, "flow-prepare");
     assert_eq!(first[0].result.as_deref(), Ok("prepared:content"));
-    assert_eq!(
-        scheduler.retained_output_bytes(),
-        "prepared:content".len()
-    );
+    assert_eq!(scheduler.retained_output_bytes(), "prepared:content".len());
     assert_eq!(
         scheduler.task("flow-consume").unwrap().status(),
         TaskStatus::Queued

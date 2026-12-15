@@ -2342,3 +2342,25 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added tests for invalid top-p values, deterministic output, top-p=1 retaining the complete top-k candidate mass, and a tiny nucleus collapsing to greedy output.
 - Updated generation API, README, and benchmark protocol documentation. This is decoding-only functionality, not model training or a language-quality claim.
 - Verification: pending on `model/heart-011-nucleus-sampling-v2`.
+
+
+### HEART-011 — UTF-8-constrained text generation — 2026-12-15
+
+- Reworked `generate_text_greedy` and `generate_text_sampled` to enforce valid UTF-8 during token selection instead of generating arbitrary bytes and rejecting the completed suffix afterward.
+- Added a bounded prefix-state validator for UTF-8 lead bytes, continuation bytes, overlong encodings, surrogate ranges, maximum code point, and incomplete sequences.
+- A partial code point is accepted only when the remaining token budget is sufficient to complete it; this prevents a final truncated character.
+- Greedy decoding masks invalid candidates before argmax. Sampled decoding masks invalid candidates before top-k/top-p so candidate probabilities are normalized over valid UTF-8 transitions.
+- Preserved unrestricted raw-byte APIs, deterministic tie-breaking, seeded sampling, and generation/context bounds.
+- Added regression coverage for invalid lead/continuation bytes, multibyte completion, insufficient output budget, raw-byte compatibility, greedy fallback, and sampled validity.
+- Verification: pending on `model/heart-011-utf8-constrained-generation`.
+
+
+### HEART-011 — UTF-8-constrained text generation — verified — 2026-12-15
+
+- String-facing greedy and sampled generation now mask invalid UTF-8 transitions before selecting each byte. The raw byte-token APIs remain unrestricted and unchanged.
+- The incremental validator holds at most the unfinished suffix of one Unicode scalar value, rejects malformed lead/continuation combinations (including overlong, surrogate, and out-of-range forms), and permits a partial character only when the remaining output-token budget can complete it.
+- Sampled decoding filters candidates before top-k and top-p, so the probability mass is renormalized over valid next-byte choices.
+- Regression tests cover UTF-8 prefix state/budget handling, greedy fallback from a high-scoring invalid byte, sampled masking before top-k, complete four-byte scalar generation, insufficient final budget, raw-byte compatibility, and long prompts.
+- **Verification on exact code commit `f144d82f2ded9ffd1147d4f81e33759738abed4b`:** root Rust CI run `49574729940` passed formatting, Clippy, and the full workspace test suite. Dedicated HEART-011 run `49574729842` passed both NumPy oracles, formatting, Clippy, all contract suites, synthetic training, reviewed-corpus training/checkpoint smoke run, release benchmark, and artifact upload.
+- Scope: text-facing inference only. No model weights, training data, or `main` branch changes.
+- Branch/PR: `model/heart-011-utf8-constrained-generation`, Draft PR #22, stacked on Draft PR #21. No merge or model promotion.

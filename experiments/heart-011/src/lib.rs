@@ -770,26 +770,85 @@ impl DecoderModel {
         bytes[start..].iter().map(|byte| u16::from(*byte)).collect()
     }
 
-    /// Generates a UTF-8 text continuation using greedy byte decoding.
+    /// Generates a UTF-8 continuation using greedy decoding constrained to valid UTF-8.
     ///
-    /// The prompt is encoded as its exact UTF-8 byte IDs. The method returns only
-    /// the generated suffix and fails with InvalidUtf8Output if the suffix cannot
-    /// be appended to the valid prompt as UTF-8.
+    /// Invalid byte transitions are excluded before choosing the next token. A
+    /// partial multi-byte sequence is allowed only when the remaining output
+    /// budget is sufficient to complete it.
     pub fn generate_text_greedy(
         &self,
         prompt: &str,
         max_new_tokens: usize,
     ) -> Result<String, ModelError> {
-        let prompt_tokens = self.encode_text_prompt(prompt);
-        let generated = self.generate_greedy(&prompt_tokens, max_new_tokens)?;
+        let generated = self.generate_utf8_greedy_tokens(prompt, max_new_tokens)?;
         decode_generated_utf8(&generated)
     }
 
-    /// Generates a UTF-8 text continuation using seeded temperature/top-k/top-p decoding.
+    fn generate_utf8_greedy_tokens(
+        &self,
+        prompt: &str,
+        max_new_tokens: usize,
+    ) -> Result<Vec<u16>, ModelError> {
+        let prompt_tokens = self.encode_text_prompt(prompt);
+        if prompt_tokens.is_empty() {
+            return Err(ModelError::EmptyInput);
+        }
+        if max_new_tokens > MAX_GENERATION_TOKENS {
+            return Err(ModelError::GenerationLimitExceeded);
+        }
+
+        let mut sequence = prompt_tokens;
+        let mut pending_utf8 = Vec::with_capacity(3);
+        let mut generated = Vec::with_capacity(max_new_tokens);
+        for position in 0..max_new_tokens {
+            let logits = self.forward(&sequence)?;
+            let final_logits = logits.last().ok_or(ModelError::EmptyInput)?;
+            let remaining_after = max_new_tokens - position - 1;
+            let mut selected: Option<(usize, f64, Vec<u8>)> = None;
+
+            for (token, &score) in final_logits.iter().enumerate() {
+                if !score.is_finite() {
+                    return Err(ModelError::InvalidLogits);
+                }
+                let Some(next_pending) = next_utf8_pending(
+                    &pending_utf8,
+                    u8::try_from(token).map_err(|_| ModelError::InvalidLogits)?,
+                    remaining_after,
+                ) else {
+                    continue;
+                };
+                let is_better = match &selected {
+                    None => true,
+                    Some((best_token, best_score, _)) => {
+                        score > *best_score || (score == *best_score && token < *best_token)
+                    }
+                };
+                if is_better {
+                    selected = Some((token, score, next_pending));
+                }
+            }
+
+            let (token, _, next_pending) = selected.ok_or(ModelError::InvalidUtf8Output)?;
+            pending_utf8 = next_pending;
+            let next_token = u16::try_from(token).map_err(|_| ModelError::InvalidLogits)?;
+            sequence.push(next_token);
+            if sequence.len() > self.config.context_length {
+                sequence.remove(0);
+            }
+            generated.push(next_token);
+        }
+
+        if !pending_utf8.is_empty() {
+            return Err(ModelError::InvalidUtf8Output);
+        }
+        Ok(generated)
+    }
+
+    /// Generates a UTF-8 continuation using seeded temperature/top-k/top-p decoding.
     ///
-    /// The prompt is encoded as its exact UTF-8 byte IDs. The method returns only
-    /// the generated suffix and fails with InvalidUtf8Output if the suffix cannot
-    /// be appended to the valid prompt as UTF-8.
+    /// UTF-8-invalid transitions are excluded before top-k and nucleus filtering.
+    /// A partial multi-byte sequence is allowed only when the remaining output
+    /// budget is sufficient to complete it.
     pub fn generate_text_sampled(
         &self,
         prompt: &str,
@@ -797,9 +856,104 @@ impl DecoderModel {
         generation: GenerationConfig,
         seed: u64,
     ) -> Result<String, ModelError> {
-        let prompt_tokens = self.encode_text_prompt(prompt);
-        let generated = self.generate_sampled(&prompt_tokens, max_new_tokens, generation, seed)?;
+        let generated =
+            self.generate_utf8_sampled_tokens(prompt, max_new_tokens, generation, seed)?;
         decode_generated_utf8(&generated)
+    }
+
+    fn generate_utf8_sampled_tokens(
+        &self,
+        prompt: &str,
+        max_new_tokens: usize,
+        generation: GenerationConfig,
+        seed: u64,
+    ) -> Result<Vec<u16>, ModelError> {
+        if !generation.temperature.is_finite()
+            || generation.temperature <= 0.0
+            || generation.top_k == 0
+            || generation.top_k > BYTE_VOCAB_SIZE
+            || !generation.top_p.is_finite()
+            || generation.top_p <= 0.0
+            || generation.top_p > 1.0
+        {
+            return Err(ModelError::InvalidConfiguration);
+        }
+        let prompt_tokens = self.encode_text_prompt(prompt);
+        if prompt_tokens.is_empty() {
+            return Err(ModelError::EmptyInput);
+        }
+        if max_new_tokens > MAX_GENERATION_TOKENS {
+            return Err(ModelError::GenerationLimitExceeded);
+        }
+
+        let mut rng = SplitMix64(seed);
+        let mut sequence = prompt_tokens;
+        let mut pending_utf8 = Vec::with_capacity(3);
+        let mut generated = Vec::with_capacity(max_new_tokens);
+        for position in 0..max_new_tokens {
+            let logits = self.forward(&sequence)?;
+            let final_logits = logits.last().ok_or(ModelError::EmptyInput)?;
+            let remaining_after = max_new_tokens - position - 1;
+            let mut candidates = Vec::with_capacity(BYTE_VOCAB_SIZE);
+
+            for (token, &score) in final_logits.iter().enumerate() {
+                if !score.is_finite() {
+                    return Err(ModelError::InvalidLogits);
+                }
+                let Some(next_pending) = next_utf8_pending(
+                    &pending_utf8,
+                    u8::try_from(token).map_err(|_| ModelError::InvalidLogits)?,
+                    remaining_after,
+                ) else {
+                    continue;
+                };
+                candidates.push((token, score / generation.temperature, next_pending));
+            }
+            if candidates.is_empty() {
+                return Err(ModelError::InvalidUtf8Output);
+            }
+
+            candidates.sort_by(|left, right| {
+                right
+                    .1
+                    .total_cmp(&left.1)
+                    .then_with(|| left.0.cmp(&right.0))
+            });
+            candidates.truncate(generation.top_k);
+
+            let maximum = candidates[0].1;
+            let weights = candidates
+                .iter()
+                .map(|(_, score, _)| (score - maximum).exp())
+                .collect::<Vec<_>>();
+            let (nucleus_count, nucleus_weight) = nucleus_prefix(&weights, generation.top_p)?;
+
+            let unit = (rng.next() >> 11) as f64 / ((1u64 << 53) as f64);
+            let threshold = unit * nucleus_weight;
+            let mut cumulative = 0.0;
+            let mut selected_index = nucleus_count - 1;
+            for (index, weight) in weights.iter().take(nucleus_count).enumerate() {
+                cumulative += weight;
+                if threshold < cumulative {
+                    selected_index = index;
+                    break;
+                }
+            }
+
+            let (token, _, next_pending) = &candidates[selected_index];
+            pending_utf8.clone_from(next_pending);
+            let next_token = u16::try_from(*token).map_err(|_| ModelError::InvalidLogits)?;
+            sequence.push(next_token);
+            if sequence.len() > self.config.context_length {
+                sequence.remove(0);
+            }
+            generated.push(next_token);
+        }
+
+        if !pending_utf8.is_empty() {
+            return Err(ModelError::InvalidUtf8Output);
+        }
+        Ok(generated)
     }
 
     fn forward_with_cache(
@@ -906,6 +1060,45 @@ impl DecoderModel {
             None
         };
         Ok((logits, cache))
+    }
+}
+
+/// Returns the number of continuation bytes needed by a valid UTF-8 prefix.
+fn utf8_prefix_remaining(bytes: &[u8]) -> Option<usize> {
+    if bytes.is_empty() {
+        return Some(0);
+    }
+    match std::str::from_utf8(bytes) {
+        Ok(_) => Some(0),
+        Err(error) if error.error_len().is_none() => {
+            let suffix = bytes.get(error.valid_up_to()..)?;
+            let lead = *suffix.first()?;
+            let expected: usize = match lead {
+                0xC2..=0xDF => 2,
+                0xE0..=0xEF => 3,
+                0xF0..=0xF4 => 4,
+                _ => return None,
+            };
+            expected.checked_sub(suffix.len())
+        }
+        Err(_) => None,
+    }
+}
+
+/// Appends one byte only when it keeps a valid UTF-8 prefix that can be
+/// completed within the remaining generation budget.
+fn next_utf8_pending(pending: &[u8], next_byte: u8, remaining_after: usize) -> Option<Vec<u8>> {
+    let mut candidate = Vec::with_capacity(4);
+    candidate.extend_from_slice(pending);
+    candidate.push(next_byte);
+    let remaining = utf8_prefix_remaining(&candidate)?;
+    if remaining > remaining_after {
+        return None;
+    }
+    if remaining == 0 {
+        Some(Vec::new())
+    } else {
+        Some(candidate)
     }
 }
 
@@ -2314,7 +2507,10 @@ mod forward_error_tests {
 
 #[cfg(test)]
 mod utf8_generation_tests {
-    use super::{DecoderConfig, DecoderModel, GenerationConfig, ModelError};
+    use super::{
+        next_utf8_pending, DecoderConfig, DecoderModel, GenerationConfig, ModelError,
+        MAX_GENERATION_TOKENS,
+    };
 
     fn model_predicting_byte(byte: u8) -> DecoderModel {
         let mut model =
@@ -2355,13 +2551,93 @@ mod utf8_generation_tests {
     }
 
     #[test]
-    fn text_generation_rejects_an_invalid_utf8_continuation() {
+    fn greedy_text_generation_masks_invalid_bytes_instead_of_returning_invalid_utf8() {
         let model = model_predicting_byte(0xff);
 
+        assert_eq!(model.generate_greedy(&[b'p' as u16], 1).unwrap(), vec![255]);
+        assert_eq!(model.generate_text_greedy("prompt", 1).unwrap(), "\0");
+    }
+
+    #[test]
+    fn sampled_text_generation_masks_invalid_bytes_before_top_k_and_top_p() {
+        let model = model_predicting_byte(0xff);
+        let continuation = model
+            .generate_text_sampled(
+                "prompt",
+                8,
+                GenerationConfig {
+                    temperature: 0.8,
+                    top_k: 1,
+                    top_p: 1.0,
+                },
+                42,
+            )
+            .unwrap();
+
+        assert_eq!(continuation, "\0".repeat(8));
+    }
+
+    #[test]
+    fn greedy_text_generation_completes_a_multibyte_character_within_budget() {
+        let model = model_predicting_byte(0xf0);
+
         assert_eq!(
-            model.generate_text_greedy("prompt", 1),
-            Err(ModelError::InvalidUtf8Output)
+            model.generate_text_greedy("prompt", 4).unwrap(),
+            "\u{10000}"
         );
+    }
+
+    #[test]
+    fn text_generation_never_starts_a_character_it_cannot_finish() {
+        let model = model_predicting_byte(0xf0);
+
+        assert_eq!(model.generate_text_greedy("prompt", 3).unwrap(), "\0\0\0");
+    }
+
+    #[test]
+    fn sampled_text_generation_completes_a_multibyte_character_with_top_k_one() {
+        let model = model_predicting_byte(0xf0);
+        let continuation = model
+            .generate_text_sampled(
+                "prompt",
+                4,
+                GenerationConfig {
+                    temperature: 1.0,
+                    top_k: 1,
+                    top_p: 1.0,
+                },
+                77,
+            )
+            .unwrap();
+
+        assert_eq!(continuation, "\u{10000}");
+    }
+
+    #[test]
+    fn utf8_prefix_validator_tracks_multibyte_sequences_and_budget() {
+        assert_eq!(next_utf8_pending(&[], 0xf0, 3), Some(vec![0xf0]));
+        assert_eq!(next_utf8_pending(&[0xf0], 0x90, 2), Some(vec![0xf0, 0x90]));
+        assert_eq!(
+            next_utf8_pending(&[0xf0, 0x90], 0x80, 1),
+            Some(vec![0xf0, 0x90, 0x80])
+        );
+        assert_eq!(
+            next_utf8_pending(&[0xf0, 0x90, 0x80], 0x80, 0),
+            Some(Vec::new())
+        );
+        assert_eq!(next_utf8_pending(&[], 0xf0, 2), None);
+    }
+
+    #[test]
+    fn utf8_prefix_validator_rejects_invalid_leads_and_continuations() {
+        assert_eq!(next_utf8_pending(&[], 0x80, 3), None);
+        assert_eq!(next_utf8_pending(&[], 0xff, 3), None);
+        assert_eq!(next_utf8_pending(&[0xf0], 0x28, 2), None);
+        assert_eq!(next_utf8_pending(&[], 0xed, 2), Some(vec![0xed]));
+        assert_eq!(next_utf8_pending(&[0xed], 0xa0, 1), None);
+        assert_eq!(next_utf8_pending(&[], 0xe0, 1), None);
+        assert_eq!(next_utf8_pending(&[0xe0], 0x80, 1), None);
+        assert_eq!(next_utf8_pending(&[0xf4], 0x90, 2), None);
     }
 
     #[test]
@@ -2370,5 +2646,19 @@ mod utf8_generation_tests {
         let prompt = "あ".repeat(10_000);
 
         assert_eq!(model.generate_text_greedy(&prompt, 3).unwrap(), "ZZZ");
+    }
+
+    #[test]
+    fn text_generation_validates_empty_prompt_and_generation_limit() {
+        let model = model_predicting_byte(b'Z');
+
+        assert_eq!(
+            model.generate_text_greedy("", 0),
+            Err(ModelError::EmptyInput)
+        );
+        assert_eq!(
+            model.generate_text_greedy("x", MAX_GENERATION_TOKENS + 1),
+            Err(ModelError::GenerationLimitExceeded)
+        );
     }
 }

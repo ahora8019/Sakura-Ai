@@ -2000,8 +2000,8 @@ mod greedy_generation_tests {
 
     #[test]
     fn greedy_generation_is_deterministic_and_returns_only_the_continuation() {
-        let model = DecoderModel::new(0x5341_4B55_5241, DecoderConfig { context_length: 4 })
-            .unwrap();
+        let model =
+            DecoderModel::new(0x5341_4B55_5241, DecoderConfig { context_length: 4 }).unwrap();
         let prompt = [83_u16, 97, 107, 117];
 
         let first = model.generate_greedy(&prompt, 8).unwrap();
@@ -2014,19 +2014,26 @@ mod greedy_generation_tests {
 
     #[test]
     fn greedy_generation_uses_the_most_recent_context_window() {
-        let model = DecoderModel::new(0x5341_4B55_5241, DecoderConfig { context_length: 3 })
-            .unwrap();
+        let model =
+            DecoderModel::new(0x5341_4B55_5241, DecoderConfig { context_length: 3 }).unwrap();
         let prompt = [1_u16, 2, 3, 4, 5];
         let expected = model.forward(&[3, 4, 5]).unwrap();
         let expected_token = expected[2]
             .iter()
             .enumerate()
             .fold((0usize, f64::NEG_INFINITY), |best, (index, score)| {
-                if *score > best.1 { (index, *score) } else { best }
+                if *score > best.1 {
+                    (index, *score)
+                } else {
+                    best
+                }
             })
             .0 as u16;
 
-        assert_eq!(model.generate_greedy(&prompt, 1).unwrap(), vec![expected_token]);
+        assert_eq!(
+            model.generate_greedy(&prompt, 1).unwrap(),
+            vec![expected_token]
+        );
     }
 
     #[test]

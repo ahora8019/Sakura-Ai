@@ -3,7 +3,7 @@
 This roadmap is milestone-based, not calendar-based. A phase is complete only when its deliverables and acceptance criteria are met.
 
 ## F0 — Repository foundation
-- [x] Confirm private GitHub repository and default branch.
+- [x] Confirm public GitHub repository and default branch.
 - [x] Establish architecture and project conventions.
 - [ ] Review this draft with the Product Owner.
 - [x] Record unresolved decisions as Architecture Decision Records (ADRs).
@@ -113,6 +113,7 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Add bounded AgentPlan production and atomic FIFO submission of multi-request plans; each submitted request remains independently policy-gated.
 - [x] Validate AgentPlan dependency DAGs and gate scheduler dispatch on successful prerequisite completion; propagate prerequisite failures without blocking independent steps.
 - [x] Add explicit typed, size-bounded text output bindings from completed prerequisite steps into dependent WorkerRequests (32 KiB per output; 1 MiB aggregate retained output).
+- [x] Add role-aware prompt formatting with explicit system/user/assistant/tool markers and a bounded assistant-generation prefix.
 - [ ] Add dependency-aware durable plan persistence/replay and retry/idempotency contracts before introducing recovery or parallel execution.
 - [ ] Add OS-level sandboxing, process-tree termination, and resource/permission restrictions for untrusted workloads.
 

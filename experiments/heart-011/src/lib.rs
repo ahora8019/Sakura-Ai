@@ -1294,6 +1294,22 @@ impl DecoderParameterGradients {
         add_scaled_gradient(&mut self.output_bias, &output_head.output_bias, scale)?;
         Ok(())
     }
+
+    fn add_assign(&mut self, incoming: &Self) -> Result<(), ModelError> {
+        add_scaled_gradient(&mut self.token_embedding, &incoming.token_embedding, 1.0)?;
+        add_scaled_gradient(&mut self.position_embedding, &incoming.position_embedding, 1.0)?;
+        add_scaled_gradient(&mut self.wq, &incoming.wq, 1.0)?;
+        add_scaled_gradient(&mut self.wk, &incoming.wk, 1.0)?;
+        add_scaled_gradient(&mut self.wv, &incoming.wv, 1.0)?;
+        add_scaled_gradient(&mut self.wo, &incoming.wo, 1.0)?;
+        add_scaled_gradient(&mut self.w1, &incoming.w1, 1.0)?;
+        add_scaled_gradient(&mut self.b1, &incoming.b1, 1.0)?;
+        add_scaled_gradient(&mut self.w2, &incoming.w2, 1.0)?;
+        add_scaled_gradient(&mut self.b2, &incoming.b2, 1.0)?;
+        add_scaled_gradient(&mut self.output, &incoming.output, 1.0)?;
+        add_scaled_gradient(&mut self.output_bias, &incoming.output_bias, 1.0)?;
+        Ok(())
+    }
 }
 
 fn add_scaled_gradient(
@@ -1315,6 +1331,76 @@ fn add_scaled_gradient(
     } else {
         Err(ModelError::InvalidLogits)
     }
+}
+
+
+fn decoder_sequence_gradients(
+    model: &DecoderModel,
+    tokens: &[u16],
+    normalization: f64,
+) -> Result<(f64, DecoderParameterGradients), ModelError> {
+    if !normalization.is_finite() || normalization <= 0.0 {
+        return Err(ModelError::InvalidConfiguration);
+    }
+    let targets = next_byte_targets(tokens)?;
+    let input_tokens = &tokens[..tokens.len() - 1];
+    let (logits, cache) = model.forward_with_cache(input_tokens)?;
+    let loss = next_byte_cross_entropy(&logits, &targets)?;
+
+    let mut logit_gradients = Vec::with_capacity(logits.len());
+    for (row, &target) in logits.iter().zip(&targets) {
+        let mut gradient = softmax_cross_entropy_gradient(row, target)?;
+        for value in &mut gradient {
+            *value *= normalization;
+        }
+        logit_gradients.push(gradient);
+    }
+
+    let output_head = output_head_backward(
+        &cache.final_hidden_states,
+        &model.output,
+        &logit_gradients,
+        BYTE_VOCAB_SIZE,
+    )?;
+    let feed_forward = feed_forward_backward(
+        &cache.attention_states,
+        &model.w1,
+        &model.b1,
+        &model.w2,
+        &model.b2,
+        &output_head.hidden_states,
+        FeedForwardConfig {
+            hidden_size: HIDDEN,
+            ffn_size: FFN,
+        },
+    )?;
+    let attention = causal_attention_backward(
+        &cache.embedding_states,
+        AttentionParameters {
+            wq: &model.wq,
+            wk: &model.wk,
+            wv: &model.wv,
+            wo: &model.wo,
+        },
+        &feed_forward.inputs,
+        AttentionConfig {
+            hidden_size: HIDDEN,
+            heads: HEADS,
+        },
+    )?;
+    let embedding = embedding_backward(
+        input_tokens,
+        &attention.inputs,
+        EmbeddingConfig {
+            vocab_size: BYTE_VOCAB_SIZE,
+            hidden_size: HIDDEN,
+            context_length: model.config.context_length,
+        },
+    )?;
+
+    let mut gradients = DecoderParameterGradients::new(model);
+    gradients.accumulate(&embedding, &attention, &feed_forward, &output_head, 1.0)?;
+    Ok((loss, gradients))
 }
 
 impl DecoderOptimizerStates {
@@ -1423,67 +1509,13 @@ impl DecoderTrainer {
         let mut gradients = DecoderParameterGradients::new(model);
 
         for tokens in sequences {
-            let targets = next_byte_targets(tokens)?;
-            let input_tokens = &tokens[..tokens.len() - 1];
-            let (logits, cache) = model.forward_with_cache(input_tokens)?;
-            let sequence_loss = next_byte_cross_entropy(&logits, &targets)?;
-            weighted_loss += sequence_loss * targets.len() as f64;
+            let (sequence_loss, sequence_gradients) =
+                decoder_sequence_gradients(model, tokens, normalization)?;
+            weighted_loss += sequence_loss * (tokens.len() - 1) as f64;
             if !weighted_loss.is_finite() {
                 return Err(ModelError::InvalidLogits);
             }
-
-            let mut logit_gradients = Vec::with_capacity(logits.len());
-            for (row, &target) in logits.iter().zip(&targets) {
-                let mut gradient = softmax_cross_entropy_gradient(row, target)?;
-                for value in &mut gradient {
-                    *value *= normalization;
-                }
-                logit_gradients.push(gradient);
-            }
-
-            let output_head = output_head_backward(
-                &cache.final_hidden_states,
-                &model.output,
-                &logit_gradients,
-                BYTE_VOCAB_SIZE,
-            )?;
-            let feed_forward = feed_forward_backward(
-                &cache.attention_states,
-                &model.w1,
-                &model.b1,
-                &model.w2,
-                &model.b2,
-                &output_head.hidden_states,
-                FeedForwardConfig {
-                    hidden_size: HIDDEN,
-                    ffn_size: FFN,
-                },
-            )?;
-            let attention = causal_attention_backward(
-                &cache.embedding_states,
-                AttentionParameters {
-                    wq: &model.wq,
-                    wk: &model.wk,
-                    wv: &model.wv,
-                    wo: &model.wo,
-                },
-                &feed_forward.inputs,
-                AttentionConfig {
-                    hidden_size: HIDDEN,
-                    heads: HEADS,
-                },
-            )?;
-            let embedding = embedding_backward(
-                input_tokens,
-                &attention.inputs,
-                EmbeddingConfig {
-                    vocab_size: BYTE_VOCAB_SIZE,
-                    hidden_size: HIDDEN,
-                    context_length: model.config.context_length,
-                },
-            )?;
-
-            gradients.accumulate(&embedding, &attention, &feed_forward, &output_head, 1.0)?;
+            gradients.add_assign(&sequence_gradients)?;
         }
 
         let loss = weighted_loss / total_targets as f64;

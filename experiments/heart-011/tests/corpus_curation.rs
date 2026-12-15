@@ -69,7 +69,9 @@ fn review_record_round_trips_and_rejects_corruption_or_trailing_bytes() {
     let documents = source_documents();
     let review = review_for(
         &documents,
-        NearDuplicateResolution::QuarantineDocument { document_id: "b-copy".to_owned() },
+        NearDuplicateResolution::QuarantineDocument {
+            document_id: "b-copy".to_owned(),
+        },
     );
     let encoded = review.to_bytes().unwrap();
     let decoded = NearDuplicateReview::from_bytes(&encoded).unwrap();
@@ -111,7 +113,7 @@ fn every_reported_candidate_requires_exactly_one_curator_decision() {
 fn stale_or_modified_source_documents_cannot_reuse_a_review_record() {
     let documents = source_documents();
     let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
-    let review = review_for(&documents, NearDuplicateResolution::QuarantineB);
+    let review = review_for(&documents, NearDuplicateResolution::QuarantineDocument { document_id: "b-copy".to_owned() });
     let mut changed = documents.clone();
     changed[0].text.push_str(" modified after review");
 
@@ -125,10 +127,9 @@ fn stale_or_modified_source_documents_cannot_reuse_a_review_record() {
 fn quarantine_decision_removes_only_the_selected_document_and_preserves_review_hash() {
     let documents = source_documents();
     let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
-    let review = review_for(&documents, NearDuplicateResolution::QuarantineB);
+    let review = review_for(&documents, NearDuplicateResolution::QuarantineDocument { document_id: "b-copy".to_owned() });
 
-    let curated =
-        CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
+    let curated = CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
 
     assert_eq!(curated.documents.len(), 4);
     assert!(!curated
@@ -146,8 +147,7 @@ fn keep_both_is_a_recorded_resolution_and_dataset_manifest_binds_the_review() {
     let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
     let review = review_for(&documents, NearDuplicateResolution::KeepBoth);
 
-    let curated =
-        CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
+    let curated = CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
     assert!(curated.quarantined_document_ids.is_empty());
     assert_eq!(curated.documents.len(), documents.len());
 
@@ -199,7 +199,7 @@ fn quarantine_decision_must_name_one_of_the_candidate_documents() {
 fn reviewed_dataset_requires_enough_documents_for_disjoint_splits() {
     let documents = source_documents();
     let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
-    let review = review_for(&documents, NearDuplicateResolution::QuarantineB);
+    let review = review_for(&documents, NearDuplicateResolution::QuarantineDocument { document_id: "b-copy".to_owned() });
     let mut curated =
         CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
 

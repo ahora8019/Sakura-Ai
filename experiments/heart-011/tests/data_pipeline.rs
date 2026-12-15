@@ -219,7 +219,10 @@ fn resume_rejects_a_different_corpus_with_the_same_sample_count() {
     changed_documents[0].text = changed_documents[0].text.replacen("Sakura", "Sakuxa", 1);
     let different = TrainingDataset::build(changed_documents, config()).unwrap();
 
-    assert_eq!(original.train_samples().len(), different.train_samples().len());
+    assert_eq!(
+        original.train_samples().len(),
+        different.train_samples().len()
+    );
     assert!(matches!(
         different.epoch_batcher(&manifest),
         Err(DataPipelineError::InvalidManifest)

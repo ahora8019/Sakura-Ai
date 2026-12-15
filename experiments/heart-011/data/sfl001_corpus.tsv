@@ -2,7 +2,7 @@
 # Provenance: original short synthetic sentences authored for this repository experiment.
 # External sources: none. Private/user-provided text: none. Texts are whole-record split.
 # Format: split<TAB>record_id<TAB>UTF-8 text
-# The 20/10 split is frozen; do not move records between splits after seeing validation results.
+# The 20/10/4 train/validation/test split is frozen. Test records remain unseen until checkpoint selection is complete.
 train	tr-en-01	Small models can learn repeated patterns.
 train	tr-en-02	A clear plan makes difficult work manageable.
 train	tr-en-03	Data must be separated before training begins.
@@ -33,3 +33,4 @@ validation	val-fa-02	پس از بارگذاری مدل ثابت می‌ماند.
 validation	val-fa-03	آزمون دقیق، خطا را نشان می‌دهد.
 validation	val-fa-04	یک نتیجهٔ خوب نیازمند شواهد است.
 validation	val-fa-05	پیشرفت را باید اندازه گرفت.
+test\tte-en-01\tA tiny network needs honest evaluation.\ntest\tte-en-02\tWeights persist after the program ends.\ntest\tte-fa-01\tمدل باید داده تازه را بسنجد.\ntest\tte-fa-02\tذخیره وزن با ادامه آموزش فرق دارد.\n

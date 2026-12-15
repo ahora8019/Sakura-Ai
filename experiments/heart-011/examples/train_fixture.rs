@@ -25,7 +25,9 @@ impl Drop for TempCorpus {
     }
 }
 
-fn fixture_corpus(root: &TempCorpus) -> Result<CorpusSourceManifest, Box<dyn std::error::Error>> {
+fn fixture_corpus(
+    root: &TempCorpus,
+) -> Result<CorpusSourceManifest, Box<dyn std::error::Error>> {
     let mut records = Vec::new();
 
     for index in 0..12 {

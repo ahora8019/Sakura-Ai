@@ -158,8 +158,7 @@ impl TrainingRunManifest {
         let corpus_sha256 = read_hash(bytes, &mut cursor)?;
         let source_manifest_sha256 = read_hash(bytes, &mut cursor)?;
         let tokenizer_id = read_string(bytes, &mut cursor, MAX_TOKENIZER_ID_BYTES)?;
-        let tokenizer_profile =
-            read_string(bytes, &mut cursor, MAX_TOKENIZER_PROFILE_BYTES)?;
+        let tokenizer_profile = read_string(bytes, &mut cursor, MAX_TOKENIZER_PROFILE_BYTES)?;
         let tokenizer_sha256 = read_hash(bytes, &mut cursor)?;
         let train_split_sha256 = read_hash(bytes, &mut cursor)?;
         let validation_split_sha256 = read_hash(bytes, &mut cursor)?;

@@ -1,0 +1,73 @@
+name: SFL-001 First Learning Loop
+
+on:
+  push:
+    branches:
+      - experiments/sfl-001-first-learning-loop
+    paths:
+      - "experiments/heart-011/**"
+      - "crates/sakura-model-adapter/examples/sfl001_learning_loop.rs"
+      - ".github/workflows/sfl001-learning-loop.yml"
+      - "AGENT_WORKLOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sfl001:
+    name: Train, evaluate, persist, and generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Record run provenance
+        shell: bash
+        run: |
+          echo "SFL001_CODE_REV=$GITHUB_SHA" >> "$GITHUB_ENV"
+          DATASET_SHA=$(sha256sum experiments/heart-011/data/sfl001_corpus.tsv | awk '{print $1}')
+          echo "SFL001_DATASET_SHA256=$DATASET_SHA" >> "$GITHUB_ENV"
+          echo "dataset_sha256=$DATASET_SHA"
+          rustc --version
+          cargo --version
+          uname -a
+          getconf _NPROCESSORS_ONLN || true
+          lscpu | grep -E 'Model name|Architecture|CPU\(s\)' || true
+
+      - name: Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Full workspace tests
+        run: cargo test --workspace
+
+      - name: Execute SFL-001 training and end-to-end generation
+        env:
+          SFL001_CODE_REV: ${{ github.sha }}
+          SFL001_OUTPUT_DIR: target/sfl001-run
+        run: cargo run --release -p sakura-model-adapter --example sfl001_learning_loop
+
+      - name: Hash checkpoint
+        if: always()
+        shell: bash
+        run: |
+          if [ -f target/sfl001-run/checkpoint.skh011 ]; then
+            sha256sum target/sfl001-run/checkpoint.skh011 > target/sfl001-run/checkpoint.sha256
+            cat target/sfl001-run/checkpoint.sha256
+          fi
+
+      - name: Upload SFL-001 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sfl-001-learning-loop-${{ github.run_id }}
+          path: target/sfl001-run/
+          if-no-files-found: warn
+          retention-days: 30

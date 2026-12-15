@@ -176,3 +176,13 @@ fn tokenized_context_rejects_zero_budget() {
         SessionContextError::ZeroTokenBudget
     );
 }
+
+
+#[test]
+fn rejects_session_ids_longer_than_the_cross_component_identity_limit() {
+    let long_session_id = "s".repeat(129);
+    assert_eq!(
+        SessionContext::new(long_session_id, 4, 128).unwrap_err(),
+        SessionContextError::InvalidSessionId
+    );
+}

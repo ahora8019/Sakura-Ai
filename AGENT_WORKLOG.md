@@ -2185,3 +2185,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - Scope: the builder accepts documents already loaded in memory. File-backed/streaming ingestion, source provenance verification, license validation, real corpus selection/download, and actual model training remain open.
 - Verification: root workspace GitHub Actions run `49464611970` and dedicated HEART-011 run `49464611929` both passed on exact code commit `35d9c4fc82ef3db2a9e2f7fdb1f95d2cef32cf3a`. Root Format/Clippy/workspace tests passed. Dedicated Format, Clippy, both NumPy oracles, 43 decoder tests, 6 manifest tests, 10 data-pipeline tests, 1 dataset-to-trainer integration test, release benchmark, and artifact upload `16844715933` all passed. No local Cargo run is claimed.
 - Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest. No merge or main update was performed.
+
+
+### HEART-011 — bounded corpus ingestion and source-manifest-bound checkpoints — 2026-12-15
+
+- Bounded local file ingestion to 2,048 documents, 16 MiB per file, and 32 MiB total corpus bytes. The loader checks all declared sizes before reading, holds the verified file handle, caps each read at one byte beyond the per-file limit, and re-checks actual aggregate bytes.
+- Added a canonical SHA-256 fingerprint for the full source manifest, covering corpus ID/license and sorted records containing document ID, relative path, source URI, per-document license reference, and expected file SHA-256.
+- Upgraded the run-manifest/combined-checkpoint schema to v3 (SKM01103 / SKR01103) with source_manifest_sha256. All-zero explicitly means that an in-memory dataset had no external source manifest.
+- Added TrainingDataset::build_with_source_manifest_sha256; the dataset-bound batcher and progress writer now reject a checkpoint whose source-manifest fingerprint differs, even when corpus bytes and sample counts are identical.
+- Updated the file-backed smoke example to compute and persist the source-manifest fingerprint through the training checkpoint.
+- Added tests for canonical source-manifest hashing, sensitivity to URI/license/file digest changes, document-count and aggregate-byte limits, per-file limit, and source-manifest mismatch on resume.
+- Scope remains bounded local ingestion, not streaming or remote download. Source URI/license declarations are curator assertions and are not legal verification.
+- Verification: pending exact-head root workspace and dedicated HEART-011 CI. No local Cargo run is claimed.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest. No merge or main update was performed.

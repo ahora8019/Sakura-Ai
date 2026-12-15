@@ -1556,7 +1556,6 @@ fn decoder_training_checkpoint_rejects_truncation_trailing_bytes_and_bad_moments
     ));
 }
 
-
 #[derive(Clone, Copy)]
 struct FullDecoderTestParameters<'a> {
     tokens: &'a [u16],
@@ -1612,8 +1611,7 @@ fn test_full_attention_forward(
                 .map(|prior| {
                     (0..head_dim)
                         .map(|dimension| {
-                            query[position][start + dimension]
-                                * key[prior][start + dimension]
+                            query[position][start + dimension] * key[prior][start + dimension]
                         })
                         .sum::<f64>()
                         / (head_dim as f64).sqrt()
@@ -1682,9 +1680,8 @@ fn full_decoder_test_objective(parameters: FullDecoderTestParameters<'_>) -> f64
 #[test]
 fn full_decoder_embedding_attention_ffn_and_output_gradients_match_finite_differences() {
     use heart011_transformer::{
-        causal_attention_backward, embedding_backward, feed_forward_backward,
-        output_head_backward, AttentionConfig, AttentionParameters, EmbeddingConfig,
-        FeedForwardConfig,
+        causal_attention_backward, embedding_backward, feed_forward_backward, output_head_backward,
+        AttentionConfig, AttentionParameters, EmbeddingConfig, FeedForwardConfig,
     };
 
     let tokens = [1_u16, 2, 3];
@@ -1694,29 +1691,23 @@ fn full_decoder_embedding_attention_ffn_and_output_gradients_match_finite_differ
     let vocab_size = 8;
     let context_length = 3;
     let token_embeddings = vec![
-        0.1, -0.2, 0.3, 0.4, 0.4, 0.2, -0.1, -0.3, -0.3, 0.5, 0.2, 0.1, 0.7,
-        -0.4, 0.1, 0.2, -0.2, 0.1, 0.3, -0.5, 0.6, 0.2, -0.1, 0.4, 0.05, -0.2,
-        0.15, 0.3, -0.1, 0.25, 0.4, -0.05,
+        0.1, -0.2, 0.3, 0.4, 0.4, 0.2, -0.1, -0.3, -0.3, 0.5, 0.2, 0.1, 0.7, -0.4, 0.1, 0.2, -0.2,
+        0.1, 0.3, -0.5, 0.6, 0.2, -0.1, 0.4, 0.05, -0.2, 0.15, 0.3, -0.1, 0.25, 0.4, -0.05,
     ];
     let position_embeddings = vec![
-        0.01, 0.02, -0.03, 0.04, -0.02, 0.04, 0.01, -0.03, 0.05, -0.01, 0.02,
-        0.03,
+        0.01, 0.02, -0.03, 0.04, -0.02, 0.04, 0.01, -0.03, 0.05, -0.01, 0.02, 0.03,
     ];
     let wq = vec![
-        0.2, -0.1, 0.3, 0.4, -0.5, 0.6, 0.1, -0.2, 0.7, 0.2, -0.3, 0.5, 0.4,
-        -0.6, 0.8, -0.1,
+        0.2, -0.1, 0.3, 0.4, -0.5, 0.6, 0.1, -0.2, 0.7, 0.2, -0.3, 0.5, 0.4, -0.6, 0.8, -0.1,
     ];
     let wk = vec![
-        -0.2, 0.3, 0.1, -0.4, 0.6, 0.2, -0.5, 0.7, 0.1, -0.3, 0.8, 0.2, -0.4,
-        0.5, 0.3, 0.6,
+        -0.2, 0.3, 0.1, -0.4, 0.6, 0.2, -0.5, 0.7, 0.1, -0.3, 0.8, 0.2, -0.4, 0.5, 0.3, 0.6,
     ];
     let wv = vec![
-        0.5, 0.1, -0.2, 0.3, -0.4, 0.7, 0.2, -0.1, 0.6, -0.5, 0.4, 0.2, 0.3,
-        0.8, -0.6, 0.1,
+        0.5, 0.1, -0.2, 0.3, -0.4, 0.7, 0.2, -0.1, 0.6, -0.5, 0.4, 0.2, 0.3, 0.8, -0.6, 0.1,
     ];
     let wo = vec![
-        0.1, 0.2, -0.3, 0.4, -0.5, 0.6, 0.7, -0.2, 0.3, -0.4, 0.5, 0.1, -0.6,
-        0.2, 0.8, -0.1,
+        0.1, 0.2, -0.3, 0.4, -0.5, 0.6, 0.7, -0.2, 0.3, -0.4, 0.5, 0.1, -0.6, 0.2, 0.8, -0.1,
     ];
     let w1 = vec![
         0.2, -0.3, 0.1, 0.4, -0.2, 0.5, -0.1, 0.3, 0.2, 0.15, -0.25, 0.35,
@@ -1727,9 +1718,8 @@ fn full_decoder_embedding_attention_ffn_and_output_gradients_match_finite_differ
     ];
     let b2 = vec![0.02, -0.04, 0.06, -0.01];
     let output_weights = vec![
-        0.2, -0.1, 0.3, 0.4, -0.5, 0.6, 0.1, -0.2, 0.7, 0.2, -0.3, 0.5, 0.4,
-        -0.6, 0.8, -0.1, -0.2, 0.3, 0.1, -0.4, 0.6, 0.2, -0.5, 0.7, 0.1, -0.3,
-        0.8, 0.2, -0.4, 0.5, 0.3, 0.6,
+        0.2, -0.1, 0.3, 0.4, -0.5, 0.6, 0.1, -0.2, 0.7, 0.2, -0.3, 0.5, 0.4, -0.6, 0.8, -0.1, -0.2,
+        0.3, 0.1, -0.4, 0.6, 0.2, -0.5, 0.7, 0.1, -0.3, 0.8, 0.2, -0.4, 0.5, 0.3, 0.6,
     ];
     let output_bias = vec![0.01, -0.02, 0.03, -0.01, 0.025, -0.015, 0.005, -0.03];
     let upstream = vec![
@@ -1806,10 +1796,7 @@ fn full_decoder_embedding_attention_ffn_and_output_gradients_match_finite_differ
             wo: &wo,
         },
         &feed_forward_gradients.inputs,
-        AttentionConfig {
-            hidden_size,
-            heads,
-        },
+        AttentionConfig { hidden_size, heads },
     )
     .unwrap();
     let embedding_gradients = embedding_backward(

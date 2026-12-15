@@ -2164,7 +2164,6 @@ mod greedy_generation_tests {
     }
 }
 
-
 #[cfg(test)]
 mod forward_error_tests {
     use super::{DecoderConfig, DecoderModel, ModelError};

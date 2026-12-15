@@ -2,7 +2,7 @@ name: HEART-011 Decoder Transformer
 
 on:
   push:
-    branches: [experiments/heart-007-gru]
+    branches: [experiments/heart-007-gru, 'integration/**', 'release/**']
     paths:
       - "experiments/heart-011/**"
       - ".github/workflows/heart-011-transformer.yml"

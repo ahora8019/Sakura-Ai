@@ -4,6 +4,20 @@
 
 HEART-011 has exactly 256 output classes. Training input uses UTF-8 bytes directly as token IDs 0–255. The BPE tokenizer's merged vocabulary is not used by this model; adding merged token IDs would require changing the model vocabulary, embeddings, output projection, and checkpoint compatibility.
 
+## HEART-009 byte-artifact handshake
+
+The pinned artifact is `artifacts/tokenizers/heart009-byte-only-v1.json`:
+
+- Artifact ID: `heart009.byte-only.v1`; format version 1.
+- SHA-256 of the exact serialized bytes: `c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c`.
+- Vocabulary size 256, zero merge rules, and no special tokens.
+- IDs 0–255 map directly to byte values under the `utf8-byte-bpe-v1` profile. ID 0 is NUL data, not padding or BOS.
+
+The HEART-011 tokenizer-compatibility suite loads this canonical artifact through the HEART-009 tokenizer implementation, verifies its serialized digest and metadata, and checks that Persian, English, emoji, combining marks, and NUL encode to the exact original UTF-8 bytes and round-trip. It also trains a small merged BPE vocabulary and verifies that an emitted merge ID (256 or higher) is rejected by HEART-011's 256-logit input contract.
+
+A future model using BPE merges or special tokens must change its vocabulary/embedding/output contract and checkpoint identity, then retrain or perform an explicitly validated embedding remap. The current HEART-011 remains byte-only.
+
+
 ## File-backed corpus source manifest
 
 A caller-authored CorpusSourceManifest lists the corpus ID/license and, for every document, a unique document ID, relative path, source URI, per-document license reference, and SHA-256 of the exact file bytes.

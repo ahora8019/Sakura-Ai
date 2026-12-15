@@ -2230,3 +2230,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - Verification on exact code commit ff98b4bcd7dd2562c0c23496ab11dc76e6a3ff70: root workspace run 49469039245 passed Format, Clippy (-D warnings), and full workspace tests. Dedicated HEART-011 run 49469039222 passed both NumPy oracles, Format, Clippy, 13 corpus-I/O tests, 16 data-pipeline tests, 1 data-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, synthetic file-backed smoke training, release benchmark, and artifact upload 16846501034. No local Cargo run is claimed.
 - Scope remains synthetic training only; rights-cleared corpus training, streaming/remote ingestion, near-duplicate filtering, target-device qualification, and runtime integration remain open.
 - Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.
+
+
+### HEART-011 — canonical HEART-009 byte-tokenizer compatibility gate — 2026-12-15
+
+- Added HEART-009 as a HEART-011 dev dependency and loaded the canonical artifact at artifacts/tokenizers/heart009-byte-only-v1.json in a dedicated integration test.
+- Verified exact artifact metadata and SHA-256 c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c: format v1, vocabulary 256, zero merges, no special tokens, utf8-byte-bpe-v1 profile.
+- Tested exact raw UTF-8 byte IDs and lossless round-trip with NUL, Persian, English, emoji, and a combining mark; sent the resulting byte IDs into DecoderModel and verified the 256-logit output shape.
+- Added a real merged-BPE test: the HEART-009 tokenizer emits an ID >=256, and HEART-011 rejects that token with TokenOutOfRange.
+- Verification on exact code commit 46dbdbac21f34751a1554ffdc6d5fb3b6d257c26: root workspace run 49470289244 passed Format, Clippy (-D warnings), and full workspace tests. Dedicated HEART-011 run 49470289265 passed both NumPy oracles, Format, Clippy, all contract tests, synthetic file-backed smoke training, release benchmark, and artifact upload 16846267201. Dedicated suites include 13 corpus-I/O tests, 16 data-pipeline tests, 1 dataset-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, and 2 tokenizer-compatibility tests. No local Cargo run is claimed.
+- This pins the existing byte-only tokenizer contract only. Merged BPE vocabularies are incompatible with the current decoder. No real corpus or language-quality claim is included.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.

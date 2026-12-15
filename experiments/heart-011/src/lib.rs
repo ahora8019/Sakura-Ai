@@ -1317,8 +1317,6 @@ fn add_scaled_gradient(
     }
 }
 
-
-
 impl DecoderOptimizerStates {
     fn new(model: &DecoderModel) -> Self {
         Self {

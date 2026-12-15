@@ -195,6 +195,66 @@ fn batcher_enforces_manifest_cursor_and_drop_last_contract() {
 }
 
 #[test]
+fn progress_writer_rejects_optimizer_step_rollback() {
+    let dataset = TrainingDataset::build(documents(), config()).unwrap();
+    let mut manifest = dataset.run_manifest(4, false, 77).unwrap();
+    let mut batcher = dataset.epoch_batcher(&manifest).unwrap();
+
+    batcher.next_batch().unwrap().unwrap();
+    batcher.write_progress(&mut manifest, 1).unwrap();
+    let persisted = manifest.clone();
+
+    batcher.next_batch().unwrap().unwrap();
+    assert_eq!(
+        batcher.write_progress(&mut manifest, 0),
+        Err(DataPipelineError::ProgressRegression)
+    );
+    assert_eq!(manifest, persisted);
+}
+
+#[test]
+fn progress_writer_rejects_a_stale_or_mutated_manifest() {
+    let dataset = TrainingDataset::build(documents(), config()).unwrap();
+    let mut manifest = dataset.run_manifest(4, false, 78).unwrap();
+    let mut batcher = dataset.epoch_batcher(&manifest).unwrap();
+
+    batcher.next_batch().unwrap().unwrap();
+    batcher.write_progress(&mut manifest, 1).unwrap();
+    batcher.next_batch().unwrap().unwrap();
+
+    manifest.completed_steps = 99;
+    assert_eq!(
+        batcher.write_progress(&mut manifest, 100),
+        Err(DataPipelineError::ProgressStateMismatch)
+    );
+}
+
+#[test]
+fn progress_writer_allows_drop_last_epoch_transition_without_an_extra_update() {
+    let dataset = TrainingDataset::build(documents(), config()).unwrap();
+    let mut manifest = dataset.run_manifest(7, true, 79).unwrap();
+    let mut batcher = dataset.epoch_batcher(&manifest).unwrap();
+    let mut completed_steps = 0u64;
+
+    while batcher.next_batch().unwrap().is_some() {
+        completed_steps += 1;
+        batcher
+            .write_progress(&mut manifest, completed_steps)
+            .unwrap();
+    }
+
+    assert_eq!(batcher.cursor(), dataset.train_samples().len());
+    batcher.advance_epoch().unwrap();
+    batcher
+        .write_progress(&mut manifest, completed_steps)
+        .unwrap();
+
+    assert_eq!(manifest.epoch, 1);
+    assert_eq!(manifest.next_sample_index, 0);
+    assert_eq!(manifest.completed_steps, completed_steps);
+}
+
+#[test]
 fn next_epoch_shuffle_is_stable_after_checkpoint_restore() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();
     let mut manifest = dataset.run_manifest(4, false, 0xCAFE).unwrap();

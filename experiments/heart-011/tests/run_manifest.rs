@@ -152,8 +152,5 @@ fn combined_run_checkpoint_rejects_corruption_and_trailing_data() {
         Err(RunManifestError::InvalidFormat)
     ));
 
-    assert!(matches!(
-        DecoderTrainer::from_training_checkpoint_bytes(b"not-a-checkpoint"),
-        Err(_)
-    ));
+    assert!(DecoderTrainer::from_training_checkpoint_bytes(b"not-a-checkpoint").is_err());
 }

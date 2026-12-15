@@ -50,7 +50,7 @@ The builder rejects duplicate/invalid document identifiers, exact duplicate UTF-
 
 Whole documents are assigned to exactly one of train, validation, or test. Split ordering uses stable ID hashing and sorting with a caller-provided seed. The identifier fnv1a-seeded-splitmix64-key-sort-v1 and seed are stored in the run manifest, together with split digests. Corpus and split digests are SHA-256 over length-prefixed document IDs and exact UTF-8 text, in canonical ID order.
 
-The split is document-level, not random chunk-level, so windows from one source document cannot leak across splits. For small document counts, each split receives at least one document; ordinary corpus sizes approach the intended 80/10/10 proportions.
+Splitting is document-level, not random chunk-level, so windows from one source document cannot leak across splits. For reviewed corpora, documents connected by one or more `KeepBoth` decisions are treated as an indivisible connected component and stay together in the same split; this prevents a curator-approved near-duplicate from appearing in train and held-out evaluation simultaneously. Quarantined documents are removed before grouping and splitting. Singleton documents remain individual groups. The group ordering uses `fnv1a-seeded-splitmix64-group-key-sort-v2`, and the run manifest records data-loader version 2. At least three independent groups are required to populate train, validation, and test; small or heavily grouped corpora may be rejected rather than leaking a group across splits. For ordinary ungrouped corpora, group-level ordering is equivalent to the previous document-ID ordering.
 
 ## Next-byte sample construction
 
@@ -146,8 +146,3 @@ The `reviewer_id` and `record_id` fields are curator-declared metadata. This cod
 The synthetic end-to-end fixture reports validation loss before training, validation loss after the training epoch, and test loss after training. Each report includes the number of predicted target bytes, mean natural-log cross-entropy per byte, bits per byte (loss divided by ln(2)), and byte perplexity (exp(loss)). The test split is evaluated only after the training epoch and is not used for updates.
 
 These metrics make the unit and denominator explicit. Byte perplexity is not word perplexity, and byte-level scores should only be compared across runs with the same byte vocabulary, preprocessing, split policy, and evaluation implementation. Synthetic-fixture values verify instrumentation and execution only; they do not establish natural-language quality. A rights-cleared reviewed corpus and independently checked held-out evaluation remain required.
-
-
-## Keep-both curation groups and split isolation
-
-A curator's `KeepBoth` decision now creates a split-isolation edge between the two document IDs. Connected components of these edges are assigned as indivisible groups to train, validation, or test, so a reviewed near-duplicate pair cannot leak across evaluation boundaries. Group assignment is deterministic under the recorded split seed; it uses a versioned split algorithm identity. If the curation graph leaves fewer than three independent groups, dataset construction fails rather than silently producing overlapping or empty evaluation splits. Quarantined documents remain excluded before splitting.

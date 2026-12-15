@@ -140,14 +140,14 @@ fn generated_run_manifest_contains_real_corpus_and_split_digests() {
     assert_ne!(manifest.test_split_sha256, [0; 32]);
     assert_eq!(
         manifest.split_algorithm,
-        "fnv1a-seeded-splitmix64-curation-group-sort-v2"
+        "fnv1a-seeded-splitmix64-group-key-sort-v2"
     );
     assert_eq!(manifest.split_seed, config().split_seed);
     assert_eq!(manifest.tokenizer_id, HEART009_BYTE_TOKENIZER_ID);
     assert_eq!(manifest.tokenizer_profile, HEART009_BYTE_TOKENIZER_PROFILE);
     assert_eq!(manifest.tokenizer_sha256, HEART009_BYTE_TOKENIZER_SHA256);
     assert_eq!(manifest.shuffle_algorithm, SHUFFLE_ALGORITHM);
-    assert_eq!(manifest.data_loader_version, 1);
+    assert_eq!(manifest.data_loader_version, 2);
     assert_eq!(
         manifest.train_sample_count as usize,
         dataset.train_samples().len()

@@ -1603,3 +1603,148 @@ impl SplitMix64 {
         (unit * 2.0 - 1.0) * bound
     }
 }
+
+
+#[cfg(test)]
+mod composed_gradient_tests {
+    use super::{next_byte_cross_entropy, next_byte_targets, DecoderConfig, DecoderModel};
+    use super::{decoder_sequence_gradients, HIDDEN};
+
+    type ParameterAccessor = for<'a> fn(&'a mut DecoderModel) -> &'a mut Vec<f64>;
+
+    fn objective(model: &DecoderModel, tokens: &[u16]) -> f64 {
+        let targets = next_byte_targets(tokens).unwrap();
+        let logits = model.forward(&tokens[..tokens.len() - 1]).unwrap();
+        next_byte_cross_entropy(&logits, &targets).unwrap()
+    }
+
+    fn assert_parameter_gradient(
+        model: &DecoderModel,
+        tokens: &[u16],
+        analytic: f64,
+        index: usize,
+        access: ParameterAccessor,
+        label: &str,
+    ) {
+        let epsilon = 1e-5;
+        let mut plus = model.clone();
+        let mut minus = model.clone();
+        access(&mut plus)[index] += epsilon;
+        access(&mut minus)[index] -= epsilon;
+        let numerical = (objective(&plus, tokens) - objective(&minus, tokens))
+            / (2.0 * epsilon);
+        let tolerance = 3e-4 * (1.0 + numerical.abs());
+        assert!(
+            (analytic - numerical).abs() <= tolerance,
+            "{label}[{index}] gradient mismatch: analytic={analytic}, numerical={numerical}, tolerance={tolerance}"
+        );
+    }
+
+    #[test]
+    fn composed_decoder_gradients_match_finite_differences_across_all_parameter_groups() {
+        let tokens = [7_u16, 9, 7, 11];
+        let model = DecoderModel::new(0x4845_4152_5401, DecoderConfig { context_length: 8 })
+            .unwrap();
+        let (_, gradients) =
+            decoder_sequence_gradients(&model, &tokens, 1.0 / (tokens.len() - 1) as f64)
+                .unwrap();
+
+        // Repeated token 7 exercises scatter-add accumulation in its embedding row.
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.token_embedding[7 * HIDDEN + 3],
+            7 * HIDDEN + 3,
+            |model| &mut model.token_embedding,
+            "token_embedding",
+        );
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.position_embedding[2 * HIDDEN + 5],
+            2 * HIDDEN + 5,
+            |model| &mut model.position_embedding,
+            "position_embedding",
+        );
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.wq[13],
+            13,
+            |model| &mut model.wq,
+            "wq",
+        );
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.wk[28],
+            28,
+            |model| &mut model.wk,
+            "wk",
+        );
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.wv[5],
+            5,
+            |model| &mut model.wv,
+            "wv",
+        );
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.wo[19],
+            19,
+            |model| &mut model.wo,
+            "wo",
+        );
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.w1[7],
+            7,
+            |model| &mut model.w1,
+            "w1",
+        );
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.b1[11],
+            11,
+            |model| &mut model.b1,
+            "b1",
+        );
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.w2[17],
+            17,
+            |model| &mut model.w2,
+            "w2",
+        );
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.b2[5],
+            5,
+            |model| &mut model.b2,
+            "b2",
+        );
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.output[37],
+            37,
+            |model| &mut model.output,
+            "output",
+        );
+        assert_parameter_gradient(
+            &model,
+            &tokens,
+            gradients.output_bias[11],
+            11,
+            |model| &mut model.output_bias,
+            "output_bias",
+        );
+    }
+}

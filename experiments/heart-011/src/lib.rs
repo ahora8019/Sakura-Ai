@@ -753,6 +753,19 @@ impl DecoderModel {
         Ok(generated)
     }
 
+    /// Encodes only the active context window of a valid UTF-8 prompt.
+    ///
+    /// Bytes before this window cannot affect the next prediction and need not be
+    /// copied into the model's temporary token buffer.
+    fn encode_text_prompt(&self, prompt: &str) -> Vec<u16> {
+        let bytes = prompt.as_bytes();
+        let start = bytes.len().saturating_sub(self.config.context_length);
+        bytes[start..]
+            .iter()
+            .map(|byte| u16::from(*byte))
+            .collect()
+    }
+
     /// Generates a UTF-8 text continuation using greedy byte decoding.
     ///
     /// The prompt is encoded as its exact UTF-8 byte IDs. The method returns only
@@ -763,13 +776,9 @@ impl DecoderModel {
         prompt: &str,
         max_new_tokens: usize,
     ) -> Result<String, ModelError> {
-        let prompt_tokens = prompt
-            .as_bytes()
-            .iter()
-            .map(|byte| u16::from(*byte))
-            .collect::<Vec<_>>();
+        let prompt_tokens = self.encode_text_prompt(prompt);
         let generated = self.generate_greedy(&prompt_tokens, max_new_tokens)?;
-        decode_utf8_continuation(prompt, &generated)
+        decode_generated_utf8(&generated)
     }
 
     /// Generates a UTF-8 text continuation using seeded temperature/top-k decoding.
@@ -784,13 +793,9 @@ impl DecoderModel {
         generation: GenerationConfig,
         seed: u64,
     ) -> Result<String, ModelError> {
-        let prompt_tokens = prompt
-            .as_bytes()
-            .iter()
-            .map(|byte| u16::from(*byte))
-            .collect::<Vec<_>>();
+        let prompt_tokens = self.encode_text_prompt(prompt);
         let generated = self.generate_sampled(&prompt_tokens, max_new_tokens, generation, seed)?;
-        decode_utf8_continuation(prompt, &generated)
+        decode_generated_utf8(&generated)
     }
 
     fn forward_with_cache(
@@ -900,18 +905,12 @@ impl DecoderModel {
     }
 }
 
-fn decode_utf8_continuation(prompt: &str, generated: &[u16]) -> Result<String, ModelError> {
-    let capacity = prompt
-        .len()
-        .checked_add(generated.len())
-        .ok_or(ModelError::InvalidConfiguration)?;
-    let mut bytes = Vec::with_capacity(capacity);
-    bytes.extend_from_slice(prompt.as_bytes());
+fn decode_generated_utf8(generated: &[u16]) -> Result<String, ModelError> {
+    let mut bytes = Vec::with_capacity(generated.len());
     for token in generated {
         bytes.push(u8::try_from(*token).map_err(|_| ModelError::TokenOutOfRange)?);
     }
-    let decoded = String::from_utf8(bytes).map_err(|_| ModelError::InvalidUtf8Output)?;
-    Ok(decoded[prompt.len()..].to_owned())
+    String::from_utf8(bytes).map_err(|_| ModelError::InvalidUtf8Output)
 }
 
 #[derive(Debug, Clone)]

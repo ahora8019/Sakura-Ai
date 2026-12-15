@@ -36,8 +36,10 @@ impl Default for DecoderConfig {
 pub struct GenerationConfig {
     /// Positive finite divisor applied to logits before softmax.
     pub temperature: f64,
-    /// Number of highest-scoring tokens retained before sampling (1..=256).
+    /// Number of highest-scoring tokens retained before nucleus filtering (1..=256).
     pub top_k: usize,
+    /// Minimum cumulative probability mass retained after top-k filtering (0, 1].
+    pub top_p: f64,
 }
 
 impl Default for GenerationConfig {
@@ -45,6 +47,7 @@ impl Default for GenerationConfig {
         Self {
             temperature: 1.0,
             top_k: 40,
+            top_p: 1.0,
         }
     }
 }
@@ -685,6 +688,9 @@ impl DecoderModel {
             || generation.temperature <= 0.0
             || generation.top_k == 0
             || generation.top_k > BYTE_VOCAB_SIZE
+            || !generation.top_p.is_finite()
+            || generation.top_p <= 0.0
+            || generation.top_p > 1.0
         {
             return Err(ModelError::InvalidConfiguration);
         }
@@ -726,16 +732,17 @@ impl DecoderModel {
                 .iter()
                 .map(|(_, score)| (score - maximum).exp())
                 .collect::<Vec<_>>();
-            let total_weight: f64 = weights.iter().sum();
-            if !total_weight.is_finite() || total_weight <= 0.0 {
-                return Err(ModelError::InvalidLogits);
-            }
+            let (nucleus_count, nucleus_weight) = nucleus_prefix(&weights, generation.top_p)?;
 
             let unit = (rng.next() >> 11) as f64 / ((1u64 << 53) as f64);
-            let threshold = unit * total_weight;
+            let threshold = unit * nucleus_weight;
             let mut cumulative = 0.0;
-            let mut selected = candidates.last().ok_or(ModelError::InvalidLogits)?.0;
-            for ((token, _), weight) in candidates.iter().zip(weights) {
+            let mut selected = candidates[nucleus_count - 1].0;
+            for ((token, _), weight) in candidates
+                .iter()
+                .take(nucleus_count)
+                .zip(weights.iter().take(nucleus_count))
+            {
                 cumulative += weight;
                 if threshold < cumulative {
                     selected = *token;
@@ -778,7 +785,7 @@ impl DecoderModel {
         decode_generated_utf8(&generated)
     }
 
-    /// Generates a UTF-8 text continuation using seeded temperature/top-k decoding.
+    /// Generates a UTF-8 text continuation using seeded temperature/top-k/top-p decoding.
     ///
     /// The prompt is encoded as its exact UTF-8 byte IDs. The method returns only
     /// the generated suffix and fails with InvalidUtf8Output if the suffix cannot
@@ -2063,6 +2070,41 @@ fn gelu(value: f64) -> f64 {
     0.5 * value * (1.0 + scaled.tanh())
 }
 
+/// Returns the shortest non-empty prefix that reaches the requested probability mass.
+fn nucleus_prefix(weights: &[f64], top_p: f64) -> Result<(usize, f64), ModelError> {
+    if !top_p.is_finite() || top_p <= 0.0 || top_p > 1.0 {
+        return Err(ModelError::InvalidConfiguration);
+    }
+    if weights.is_empty()
+        || weights
+            .iter()
+            .any(|weight| !weight.is_finite() || *weight < 0.0)
+    {
+        return Err(ModelError::InvalidLogits);
+    }
+
+    let total_weight: f64 = weights.iter().sum();
+    if !total_weight.is_finite() || total_weight <= 0.0 {
+        return Err(ModelError::InvalidLogits);
+    }
+
+    let target_weight = total_weight * top_p;
+    let mut retained_count = 0usize;
+    let mut retained_weight = 0.0;
+    for weight in weights {
+        retained_count += 1;
+        retained_weight += weight;
+        if retained_weight >= target_weight {
+            break;
+        }
+    }
+
+    if retained_count == 0 || !retained_weight.is_finite() || retained_weight <= 0.0 {
+        return Err(ModelError::InvalidLogits);
+    }
+    Ok((retained_count, retained_weight))
+}
+
 struct SplitMix64(u64);
 
 impl SplitMix64 {
@@ -2077,6 +2119,46 @@ impl SplitMix64 {
     fn symmetric(&mut self, bound: f64) -> f64 {
         let unit = (self.next() >> 11) as f64 / ((1u64 << 53) as f64);
         (unit * 2.0 - 1.0) * bound
+    }
+}
+
+#[cfg(test)]
+mod nucleus_filter_tests {
+    use super::{nucleus_prefix, ModelError};
+
+    #[test]
+    fn keeps_the_shortest_prefix_reaching_the_probability_threshold() {
+        let weights = [1.0, 0.5, 0.25, 0.125];
+
+        assert_eq!(nucleus_prefix(&weights, 0.25), Ok((1, 1.0)));
+        assert_eq!(nucleus_prefix(&weights, 0.6), Ok((2, 1.5)));
+        assert_eq!(nucleus_prefix(&weights, 0.8), Ok((2, 1.5)));
+        assert_eq!(nucleus_prefix(&weights, 1.0), Ok((4, 1.875)));
+    }
+
+    #[test]
+    fn rejects_invalid_probability_thresholds_and_weights() {
+        let weights = [1.0, 0.5];
+        for top_p in [0.0, -0.1, f64::NAN, f64::INFINITY, 1.000_001] {
+            assert_eq!(
+                nucleus_prefix(&weights, top_p),
+                Err(ModelError::InvalidConfiguration)
+            );
+        }
+
+        assert_eq!(nucleus_prefix(&[], 0.9), Err(ModelError::InvalidLogits));
+        assert_eq!(
+            nucleus_prefix(&[1.0, f64::NAN], 0.9),
+            Err(ModelError::InvalidLogits)
+        );
+        assert_eq!(
+            nucleus_prefix(&[1.0, -0.1], 0.9),
+            Err(ModelError::InvalidLogits)
+        );
+        assert_eq!(
+            nucleus_prefix(&[0.0, 0.0], 0.9),
+            Err(ModelError::InvalidLogits)
+        );
     }
 }
 
@@ -2263,6 +2345,7 @@ mod utf8_generation_tests {
                 GenerationConfig {
                     temperature: 0.8,
                     top_k: 1,
+                    top_p: 1.0,
                 },
                 42,
             )

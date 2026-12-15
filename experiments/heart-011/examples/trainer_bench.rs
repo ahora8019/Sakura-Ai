@@ -23,7 +23,7 @@ fn median(values: &[f64]) -> f64 {
     let mut ordered = values.to_vec();
     ordered.sort_by(f64::total_cmp);
     let middle = ordered.len() / 2;
-    if ordered.len() % 2 == 0 {
+    if ordered.len() & 1 == 0 {
         (ordered[middle - 1] + ordered[middle]) / 2.0
     } else {
         ordered[middle]

@@ -67,3 +67,6 @@ A separate NumPy implementation lives at `oracle/transformer_reference.py`. It i
 ## Inference decoding
 
 In addition to deterministic greedy decoding, HEART-011 supports seeded temperature/top-k sampling. The same prompt, `GenerationConfig`, and seed produce the same continuation. This controls decoding diversity; it does not improve the underlying model or establish language quality. See [the benchmark protocol](../../docs/HEART_011_BENCHMARK.md#seeded-top-k-sampling).
+
+
+Curator `KeepBoth` decisions are also split constraints: connected reviewed groups are assigned together to one of train/validation/test. The split algorithm is versioned, seeded, and fails closed if fewer than three independent groups remain.

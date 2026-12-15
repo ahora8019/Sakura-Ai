@@ -3,7 +3,7 @@ use std::process;
 use std::thread;
 use std::time::Duration;
 
-use sakura_core::{ProcessWorker, Worker, WorkerRequest};
+use sakura_core::{CancellationToken, ProcessWorker, Worker, WorkerRequest};
 
 #[test]
 fn subprocess_worker_fixture() {
@@ -136,4 +136,27 @@ fn subprocess_worker_rejects_input_over_configured_limit_before_spawning() {
         .unwrap_err();
 
     assert_eq!(failure.code(), "worker_process.input_too_large");
+}
+
+
+#[test]
+fn subprocess_worker_terminates_when_cancellation_is_requested() {
+    let cancellation = CancellationToken::new();
+    let worker_cancellation = cancellation.clone();
+    let execution = thread::spawn(move || {
+        let mut worker = fixture("sleep", Duration::from_secs(3), 4096);
+        let mut consume_step = || Ok(());
+        worker.execute_with_step_budget_and_cancellation(
+            WorkerRequest::new("test.echo", "ignored"),
+            &mut consume_step,
+            &worker_cancellation,
+        )
+    });
+
+    thread::sleep(Duration::from_millis(50));
+    cancellation.cancel();
+
+    let failure = execution.join().unwrap().unwrap_err();
+    assert_eq!(failure.code(), "executor.cancelled");
+    assert!(cancellation.is_cancelled());
 }

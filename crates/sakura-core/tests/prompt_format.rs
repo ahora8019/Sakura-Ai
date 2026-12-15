@@ -142,7 +142,6 @@ fn keeps_session_context_empty_if_there_are_no_turns_but_formats_generation_pref
     assert!(formatted.source_sequences.is_empty());
 }
 
-
 #[test]
 fn rejects_non_monotonic_turn_sequences_and_inconsistent_token_counts() {
     let mut session = SessionContext::new("prompt-session", 8, 1024).unwrap();

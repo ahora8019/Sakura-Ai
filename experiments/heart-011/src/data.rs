@@ -337,6 +337,7 @@ pub struct CuratedCorpus {
     pub documents: Vec<CorpusDocument>,
     pub quarantined_document_ids: Vec<String>,
     pub source_documents_sha256: [u8; 32],
+    pub curated_documents_sha256: [u8; 32],
     pub audit_sha256: [u8; 32],
     pub review_sha256: [u8; 32],
 }
@@ -402,6 +403,7 @@ impl CuratedCorpus {
             documents: curated_documents,
             quarantined_document_ids,
             source_documents_sha256: report.source_documents_sha256,
+            curated_documents_sha256: digest_documents(&curated_documents),
             audit_sha256: report.audit_sha256,
             review_sha256: Sha256::digest(&review_bytes).into(),
         })
@@ -414,6 +416,13 @@ impl CuratedCorpus {
         config: CorpusBuildConfig,
         source_manifest_sha256: [u8; 32],
     ) -> Result<TrainingDataset, DataPipelineError> {
+        if self.review_sha256 == [0; 32]
+            || self.audit_sha256 == [0; 32]
+            || self.source_documents_sha256 == [0; 32]
+            || digest_documents(&self.documents) != self.curated_documents_sha256
+        {
+            return Err(DataPipelineError::ReviewAuditMismatch);
+        }
         let mut dataset = TrainingDataset::build_with_source_manifest_sha256(
             self.documents,
             config,

@@ -1,9 +1,10 @@
 use crate::{DecoderModel, DecoderTrainer, ModelError};
 
-const MANIFEST_MAGIC: &[u8; 8] = b"SKM01101";
-const RUN_CHECKPOINT_MAGIC: &[u8; 8] = b"SKR01101";
+const MANIFEST_MAGIC: &[u8; 8] = b"SKM01102";
+const RUN_CHECKPOINT_MAGIC: &[u8; 8] = b"SKR01102";
 const MAX_CORPUS_ID_BYTES: usize = 256;
 const MAX_LICENSE_BYTES: usize = 256;
+const MAX_SPLIT_ALGORITHM_BYTES: usize = 128;
 const MAX_SHUFFLE_ALGORITHM_BYTES: usize = 128;
 
 /// Errors produced while validating or reading reproducible training metadata.
@@ -33,7 +34,11 @@ pub struct TrainingRunManifest {
     pub validation_split_sha256: [u8; 32],
     /// SHA-256 of the canonical ordered test-split membership.
     pub test_split_sha256: [u8; 32],
-    /// Stable identifier for the deterministic shuffle implementation.
+    /// Stable identifier for document-level train/validation/test assignment.
+    pub split_algorithm: String,
+    /// Seed used to assign whole documents to their dataset splits.
+    pub split_seed: u64,
+    /// Stable identifier for the deterministic mini-batch shuffle implementation.
     pub shuffle_algorithm: String,
     /// Seed passed to the selected shuffle implementation.
     pub shuffle_seed: u64,
@@ -58,6 +63,7 @@ impl TrainingRunManifest {
     pub fn validate(&self) -> Result<(), RunManifestError> {
         if !valid_text(&self.corpus_id, MAX_CORPUS_ID_BYTES)
             || !valid_text(&self.corpus_license, MAX_LICENSE_BYTES)
+            || !valid_text(&self.split_algorithm, MAX_SPLIT_ALGORITHM_BYTES)
             || !valid_text(&self.shuffle_algorithm, MAX_SHUFFLE_ALGORITHM_BYTES)
             || self.data_loader_version == 0
             || self.batch_size == 0
@@ -81,6 +87,8 @@ impl TrainingRunManifest {
         bytes.extend_from_slice(&self.train_split_sha256);
         bytes.extend_from_slice(&self.validation_split_sha256);
         bytes.extend_from_slice(&self.test_split_sha256);
+        append_string(&mut bytes, &self.split_algorithm)?;
+        bytes.extend_from_slice(&self.split_seed.to_le_bytes());
         append_string(&mut bytes, &self.shuffle_algorithm)?;
         bytes.extend_from_slice(&self.shuffle_seed.to_le_bytes());
         bytes.extend_from_slice(&self.data_loader_version.to_le_bytes());
@@ -107,6 +115,8 @@ impl TrainingRunManifest {
         let train_split_sha256 = read_hash(bytes, &mut cursor)?;
         let validation_split_sha256 = read_hash(bytes, &mut cursor)?;
         let test_split_sha256 = read_hash(bytes, &mut cursor)?;
+        let split_algorithm = read_string(bytes, &mut cursor, MAX_SPLIT_ALGORITHM_BYTES)?;
+        let split_seed = read_u64(bytes, &mut cursor)?;
         let shuffle_algorithm = read_string(bytes, &mut cursor, MAX_SHUFFLE_ALGORITHM_BYTES)?;
         let shuffle_seed = read_u64(bytes, &mut cursor)?;
         let data_loader_version = read_u32(bytes, &mut cursor)?;
@@ -132,6 +142,8 @@ impl TrainingRunManifest {
             train_split_sha256,
             validation_split_sha256,
             test_split_sha256,
+            split_algorithm,
+            split_seed,
             shuffle_algorithm,
             shuffle_seed,
             data_loader_version,

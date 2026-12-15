@@ -1,7 +1,6 @@
 use sakura_core::{
-    sha256_hex, FormattedPrompt, PromptFormatError, PromptTemplate, RoleMarkers, SessionContext,
-    TokenizedSessionContext, TokenizedTurn, TokenizerBackend, TokenizerDescriptor,
-    TokenizerManifest, TokenizerRunner, TurnRole,
+    sha256_hex, PromptFormatError, PromptTemplate, RoleMarkers, SessionContext, TokenizerBackend,
+    TokenizerDescriptor, TokenizerManifest, TokenizerRunner, TurnRole,
 };
 
 #[derive(Debug)]

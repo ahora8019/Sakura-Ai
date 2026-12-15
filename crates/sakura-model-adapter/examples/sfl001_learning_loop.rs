@@ -177,7 +177,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     fs::write(output_dir.join("metrics.md"), report)?;
     fs::write(output_dir.join("training_history.csv"), history)?;
 
-    println!("sfl001_status={}", if gate_passed { "PASS" } else { "FAIL" });
+    println!(
+        "sfl001_status={}",
+        if gate_passed { "PASS" } else { "FAIL" }
+    );
     println!("sfl001_training_steps={}", trainer.step());
     println!("sfl001_epochs_completed={epochs_completed}");
     println!("sfl001_best_epoch={best_epoch}");
@@ -189,7 +192,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         "sfl001_validation_loss_selected={:.8}",
         selected_validation.mean_loss
     );
-    println!("sfl001_validation_unigram_loss={:.8}", validation_baseline.mean_loss);
+    println!(
+        "sfl001_validation_unigram_loss={:.8}",
+        validation_baseline.mean_loss
+    );
     println!("sfl001_test_loss_model={:.8}", held_out_test.mean_loss);
     println!("sfl001_test_loss_unigram={:.8}", test_baseline.mean_loss);
     println!("sfl001_checkpoint_bytes={}", checkpoint.len());

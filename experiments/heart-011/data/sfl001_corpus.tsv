@@ -33,4 +33,7 @@ validation	val-fa-02	پس از بارگذاری مدل ثابت می‌ماند.
 validation	val-fa-03	آزمون دقیق، خطا را نشان می‌دهد.
 validation	val-fa-04	یک نتیجهٔ خوب نیازمند شواهد است.
 validation	val-fa-05	پیشرفت را باید اندازه گرفت.
-test\tte-en-01\tA tiny network needs honest evaluation.\ntest\tte-en-02\tWeights persist after the program ends.\ntest\tte-fa-01\tمدل باید داده تازه را بسنجد.\ntest\tte-fa-02\tذخیره وزن با ادامه آموزش فرق دارد.\n
+test	te-en-01	A tiny network needs honest evaluation.
+test	te-en-02	Weights persist after the program ends.
+test	te-fa-01	مدل باید داده تازه را بسنجد.
+test	te-fa-02	ذخیره وزن با ادامه آموزش فرق دارد.

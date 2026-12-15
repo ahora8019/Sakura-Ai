@@ -1627,8 +1627,14 @@ impl DecoderTrainer {
         }
 
         for (state, expected_len) in [
-            (&self.optimizers.token_embedding, model.token_embedding.len()),
-            (&self.optimizers.position_embedding, model.position_embedding.len()),
+            (
+                &self.optimizers.token_embedding,
+                model.token_embedding.len(),
+            ),
+            (
+                &self.optimizers.position_embedding,
+                model.position_embedding.len(),
+            ),
             (&self.optimizers.wq, model.wq.len()),
             (&self.optimizers.wk, model.wk.len()),
             (&self.optimizers.wv, model.wv.len()),
@@ -1699,12 +1705,7 @@ impl DecoderTrainer {
             w2: read_adam_state(bytes, &mut cursor, model.w2.len(), step)?,
             b2: read_adam_state(bytes, &mut cursor, model.b2.len(), step)?,
             output: read_adam_state(bytes, &mut cursor, model.output.len(), step)?,
-            output_bias: read_adam_state(
-                bytes,
-                &mut cursor,
-                model.output_bias.len(),
-                step,
-            )?,
+            output_bias: read_adam_state(bytes, &mut cursor, model.output_bias.len(), step)?,
         };
         if cursor != bytes.len() {
             return Err(ModelError::InvalidCheckpoint);

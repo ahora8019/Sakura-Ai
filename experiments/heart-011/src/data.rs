@@ -33,6 +33,7 @@ pub enum DataPipelineError {
     IncompleteReview,
     ReviewAuditMismatch,
     ReviewQuarantinesAllDocuments,
+    ConflictingReviewDecisions,
 }
 
 impl std::fmt::Display for DataPipelineError {
@@ -68,6 +69,9 @@ impl std::fmt::Display for DataPipelineError {
             Self::ReviewAuditMismatch => "curator review does not match the current corpus audit",
             Self::ReviewQuarantinesAllDocuments => {
                 "curator review quarantines every source document"
+            }
+            Self::ConflictingReviewDecisions => {
+                "a document cannot be both explicitly kept and quarantined"
             }
         };
         formatter.write_str(message)
@@ -365,6 +369,7 @@ impl CuratedCorpus {
             .collect();
         let mut decisions_seen = HashSet::with_capacity(review.decisions.len());
         let mut quarantined = HashSet::new();
+        let mut explicitly_kept = HashSet::new();
         for decision in &review.decisions {
             let pair = (
                 decision.document_id_a.as_str(),
@@ -373,14 +378,21 @@ impl CuratedCorpus {
             if !candidate_pairs.contains(&pair) || !decisions_seen.insert(pair) {
                 return Err(DataPipelineError::InvalidReviewRecord);
             }
-            if let NearDuplicateResolution::QuarantineDocument { document_id } =
-                &decision.resolution
-            {
-                quarantined.insert(document_id.as_str());
+            match &decision.resolution {
+                NearDuplicateResolution::KeepBoth => {
+                    explicitly_kept.insert(decision.document_id_a.as_str());
+                    explicitly_kept.insert(decision.document_id_b.as_str());
+                }
+                NearDuplicateResolution::QuarantineDocument { document_id } => {
+                    quarantined.insert(document_id.as_str());
+                }
             }
         }
         if decisions_seen.len() != candidate_pairs.len() {
             return Err(DataPipelineError::IncompleteReview);
+        }
+        if quarantined.iter().any(|document_id| explicitly_kept.contains(document_id)) {
+            return Err(DataPipelineError::ConflictingReviewDecisions);
         }
 
         let mut curated_documents: Vec<CorpusDocument> = documents

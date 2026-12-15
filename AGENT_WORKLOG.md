@@ -2172,3 +2172,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - Documented the measurement protocol and explicitly deferred a direct HEART-011/GRU-24 comparison: HEART-011 currently performs 256-way next-byte prediction while GRU-24 performs 8-class algorithmic classification. Their current objectives are not directly comparable.
 - Verification: exact-head root workspace run `49462615514` and dedicated HEART-011 release run `49462615545` both passed on `527652460fd63f796b3d02fc1d63c525368e6fc5`. This includes Format, Clippy with `-D warnings`, workspace tests, both NumPy oracles, HEART-011 contract tests, release benchmark execution, and artifact upload `16842533306`. No local Cargo run is claimed.
 - Branch: model/heart-011-benchmark-protocol, based on model/heart-011-run-manifest. No merge or main update was performed.
+
+
+### HEART-011 — deterministic corpus preparation and dataset-bound resume — 2026-12-15
+
+- Added an in-memory UTF-8 corpus builder for caller-supplied documents with unique IDs and explicit corpus/license references.
+- Added deterministic whole-document train/validation/test assignment using fnv1a-seeded-splitmix64-key-sort-v1; canonical corpus and split SHA-256 digests are computed from length-prefixed IDs and exact UTF-8 text bytes.
+- Added bounded byte-level next-token chunks with one-byte overlap. Samples never cross document boundaries; for each document, all within-document next-byte targets are retained.
+- Added dataset-bound EpochBatcher with deterministic epoch-specific shuffle, batch size/drop-last handling, cursor restoration, and rejection when corpus IDs, license references, corpus/split hashes, split algorithm/seed, loader version, or train sample count do not match the manifest.
+- Upgraded run-manifest and combined run-checkpoint formats to SKM01102 and SKR01102; version 2 records both split assignment algorithm/seed and mini-batch shuffle algorithm/seed.
+- Added data-pipeline tests for deterministic/order-independent splits, group isolation, byte-window coverage, manifest digests, within-epoch resume parity, epoch transition parity, drop-last/cursor validation, seed sensitivity, and same-size different-corpus rejection.
+- Scope: the builder accepts documents already loaded in memory. File-backed/streaming ingestion, source provenance verification, license validation, real corpus selection/download, and actual model training remain open.
+- Verification: pending exact-head root workspace CI and dedicated HEART-011 workflow. No local Cargo run is claimed.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest. No merge or main update was performed.

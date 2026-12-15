@@ -178,9 +178,14 @@ fn batcher_enforces_manifest_cursor_and_drop_last_contract() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();
     let mut manifest = dataset.run_manifest(4, true, 99).unwrap();
     let mut batcher = dataset.epoch_batcher(&manifest).unwrap();
-    while batcher.next_batch().unwrap().is_some() {}
+    let mut completed_steps = 0u64;
+    while batcher.next_batch().unwrap().is_some() {
+        completed_steps += 1;
+    }
     assert_eq!(batcher.cursor(), dataset.train_samples().len());
-    batcher.write_progress(&mut manifest, 7).unwrap();
+    batcher
+        .write_progress(&mut manifest, completed_steps)
+        .unwrap();
     assert_eq!(
         manifest.next_sample_index as usize,
         dataset.train_samples().len()
@@ -210,6 +215,32 @@ fn progress_writer_rejects_optimizer_step_rollback() {
         Err(DataPipelineError::ProgressRegression)
     );
     assert_eq!(manifest, persisted);
+}
+
+#[test]
+fn progress_writer_requires_one_optimizer_update_per_consumed_batch() {
+    let dataset = TrainingDataset::build(documents(), config()).unwrap();
+    let mut manifest = dataset.run_manifest(4, false, 80).unwrap();
+    let mut batcher = dataset.epoch_batcher(&manifest).unwrap();
+    let persisted = manifest.clone();
+
+    batcher.next_batch().unwrap().unwrap();
+
+    assert_eq!(
+        batcher.write_progress(&mut manifest, 0),
+        Err(DataPipelineError::ProgressStepMismatch)
+    );
+    assert_eq!(manifest, persisted);
+
+    assert_eq!(
+        batcher.write_progress(&mut manifest, 2),
+        Err(DataPipelineError::ProgressStepMismatch)
+    );
+    assert_eq!(manifest, persisted);
+
+    batcher.write_progress(&mut manifest, 1).unwrap();
+    assert_eq!(manifest.next_sample_index, 4);
+    assert_eq!(manifest.completed_steps, 1);
 }
 
 #[test]
@@ -259,10 +290,15 @@ fn next_epoch_shuffle_is_stable_after_checkpoint_restore() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();
     let mut manifest = dataset.run_manifest(4, false, 0xCAFE).unwrap();
     let mut continuous = dataset.epoch_batcher(&manifest).unwrap();
+    let mut completed_steps = 0u64;
 
-    while continuous.next_batch().unwrap().is_some() {}
+    while continuous.next_batch().unwrap().is_some() {
+        completed_steps += 1;
+    }
     continuous.advance_epoch().unwrap();
-    continuous.write_progress(&mut manifest, 11).unwrap();
+    continuous
+        .write_progress(&mut manifest, completed_steps)
+        .unwrap();
 
     let mut restored = dataset.epoch_batcher(&manifest).unwrap();
     let expected = continuous

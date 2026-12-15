@@ -149,3 +149,49 @@ fn batcher_enforces_manifest_cursor_and_drop_last_contract() {
         Err(DataPipelineError::CursorMismatch)
     );
 }
+
+
+#[test]
+fn next_epoch_shuffle_is_stable_after_checkpoint_restore() {
+    let dataset = TrainingDataset::build(documents(), config()).unwrap();
+    let mut manifest = dataset.run_manifest(4, false, 0xCAFE).unwrap();
+    let mut continuous = EpochBatcher::from_manifest(dataset.train.len(), &manifest).unwrap();
+
+    while continuous.next_batch(&dataset.train).unwrap().is_some() {}
+    continuous.advance_epoch().unwrap();
+    continuous.write_progress(&mut manifest, 11).unwrap();
+
+    let mut restored = EpochBatcher::from_manifest(dataset.train.len(), &manifest).unwrap();
+    let expected = continuous
+        .next_batch(&dataset.train)
+        .unwrap()
+        .unwrap()
+        .iter()
+        .map(|sample| sample.to_vec())
+        .collect::<Vec<_>>();
+    let actual = restored
+        .next_batch(&dataset.train)
+        .unwrap()
+        .unwrap()
+        .iter()
+        .map(|sample| sample.to_vec())
+        .collect::<Vec<_>>();
+
+    assert_eq!(continuous.epoch(), 1);
+    assert_eq!(manifest.epoch, 1);
+    assert_eq!(expected, actual);
+}
+
+#[test]
+fn changing_split_seed_changes_at_least_one_document_split() {
+    let first = TrainingDataset::build(documents(), config()).unwrap();
+    let mut next_config = config();
+    next_config.split_seed = 18;
+    let second = TrainingDataset::build(documents(), next_config).unwrap();
+
+    assert!(
+        first.train_split_sha256 != second.train_split_sha256
+            || first.validation_split_sha256 != second.validation_split_sha256
+            || first.test_split_sha256 != second.test_split_sha256
+    );
+}

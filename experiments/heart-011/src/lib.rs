@@ -2593,7 +2593,10 @@ mod utf8_generation_tests {
     fn greedy_text_generation_completes_a_multibyte_character_within_budget() {
         let model = model_predicting_byte(0xf0);
 
-        assert_eq!(model.generate_text_greedy("prompt", 4).unwrap(), "\u{10000}");
+        assert_eq!(
+            model.generate_text_greedy("prompt", 4).unwrap(),
+            "\u{10000}"
+        );
     }
 
     #[test]

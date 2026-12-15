@@ -1,6 +1,7 @@
 use sakura_core::{
     sha256_hex, FormattedPrompt, PromptFormatError, PromptTemplate, RoleMarkers, SessionContext,
-    TokenizerBackend, TokenizerDescriptor, TokenizerManifest, TokenizerRunner, TurnRole,
+    TokenizedSessionContext, TokenizedTurn, TokenizerBackend, TokenizerDescriptor, TokenizerManifest,
+    TokenizerRunner, TurnRole,
 };
 
 #[derive(Debug)]
@@ -138,3 +139,33 @@ fn keeps_session_context_empty_if_there_are_no_turns_but_formats_generation_pref
     assert!(formatted.source_sequences.is_empty());
 }
 
+
+
+#[test]
+fn rejects_non_monotonic_turn_sequences_and_inconsistent_token_counts() {
+    let mut session = SessionContext::new("prompt-session", 8, 1024).unwrap();
+    session.append(TurnRole::User, "first").unwrap();
+    session.append(TurnRole::Assistant, "second").unwrap();
+    let valid = session.tokenize_recent(&tokenizer(), 32).unwrap();
+
+    let mut wrong_count = valid.clone();
+    wrong_count.total_tokens += 1;
+    assert_eq!(
+        template()
+            .format(&wrong_count, &tokenizer(), 64)
+            .unwrap_err(),
+        PromptFormatError::TokenCountMismatch {
+            declared: valid.total_tokens + 1,
+            actual: valid.total_tokens,
+        }
+    );
+
+    let mut wrong_order = valid;
+    wrong_order.turns.swap(0, 1);
+    assert_eq!(
+        template()
+            .format(&wrong_order, &tokenizer(), 64)
+            .unwrap_err(),
+        PromptFormatError::NonMonotonicTurnSequence
+    );
+}

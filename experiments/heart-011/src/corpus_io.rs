@@ -1,11 +1,16 @@
 use crate::data::CorpusDocument;
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
-use std::fs;
+use std::fs::{self, File};
+use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
 /// Maximum size of one UTF-8 source document accepted by the file loader.
-pub const MAX_SOURCE_DOCUMENT_BYTES: u64 = 64 * 1024 * 1024;
+pub const MAX_SOURCE_DOCUMENT_BYTES: u64 = 16 * 1024 * 1024;
+/// Maximum number of source documents accepted by one file-backed manifest.
+pub const MAX_SOURCE_DOCUMENTS: usize = 2048;
+/// Maximum combined exact-byte size of all documents in one corpus load.
+pub const MAX_TOTAL_SOURCE_BYTES: u64 = 32 * 1024 * 1024;
 
 /// Provenance and integrity requirements for one source document.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,6 +43,8 @@ pub enum CorpusIoError {
     SymlinkNotAllowed,
     NotRegularFile,
     DocumentTooLarge,
+    TooManyDocuments,
+    CorpusTooLarge,
     ChecksumMismatch { document_id: String },
     InvalidUtf8 { document_id: String },
     Io(String),
@@ -61,6 +68,12 @@ impl std::fmt::Display for CorpusIoError {
             Self::DocumentTooLarge => {
                 formatter.write_str("corpus document exceeds the configured byte limit")
             }
+            Self::TooManyDocuments => {
+                formatter.write_str("corpus source manifest contains too many documents")
+            }
+            Self::CorpusTooLarge => {
+                formatter.write_str("corpus exceeds the configured total byte limit")
+            }
             Self::ChecksumMismatch { document_id } => {
                 write!(
                     formatter,
@@ -80,6 +93,62 @@ impl std::fmt::Display for CorpusIoError {
 
 impl std::error::Error for CorpusIoError {}
 
+impl CorpusSourceManifest {
+    /// Return a canonical SHA-256 fingerprint of the complete source/provenance manifest.
+    ///
+    /// Record order does not affect the fingerprint; records are hashed in document-ID
+    /// order. Paths, source URIs, per-document license references, and expected file
+    /// hashes are included so a later run checkpoint can identify the reviewed manifest.
+    pub fn sha256(&self) -> Result<[u8; 32], CorpusIoError> {
+        if !valid_metadata(&self.corpus_id, 512)
+            || !valid_metadata(&self.corpus_license, 2048)
+            || self.documents.is_empty()
+            || self.documents.len() > MAX_SOURCE_DOCUMENTS
+        {
+            return Err(if self.documents.len() > MAX_SOURCE_DOCUMENTS {
+                CorpusIoError::TooManyDocuments
+            } else {
+                CorpusIoError::InvalidManifest
+            });
+        }
+
+        let mut records: Vec<&CorpusSourceRecord> = self.documents.iter().collect();
+        let mut identifiers = HashSet::with_capacity(records.len());
+        for record in &records {
+            if !valid_metadata(&record.document_id, 512) {
+                return Err(CorpusIoError::InvalidDocumentId);
+            }
+            if !identifiers.insert(record.document_id.as_str()) {
+                return Err(CorpusIoError::DuplicateDocumentId);
+            }
+            if !valid_metadata(&record.source_uri, 2048)
+                || !valid_metadata(&record.license_reference, 2048)
+            {
+                return Err(CorpusIoError::InvalidManifest);
+            }
+            validate_relative_path(&record.relative_path)?;
+        }
+
+        records.sort_by(|left, right| left.document_id.cmp(&right.document_id));
+        let mut hasher = Sha256::new();
+        update_length_prefixed(&mut hasher, self.corpus_id.as_bytes());
+        update_length_prefixed(&mut hasher, self.corpus_license.as_bytes());
+        for record in records {
+            update_length_prefixed(&mut hasher, record.document_id.as_bytes());
+            update_length_prefixed(&mut hasher, record.relative_path.as_bytes());
+            update_length_prefixed(&mut hasher, record.source_uri.as_bytes());
+            update_length_prefixed(&mut hasher, record.license_reference.as_bytes());
+            hasher.update(record.sha256);
+        }
+        Ok(hasher.finalize().into())
+    }
+}
+
+fn update_length_prefixed(hasher: &mut Sha256, bytes: &[u8]) {
+    hasher.update((bytes.len() as u64).to_le_bytes());
+    hasher.update(bytes);
+}
+
 /// Load and verify all files named by a caller-supplied provenance manifest.
 ///
 /// The loader checks relative-path containment, rejects symlinks, enforces a
@@ -90,12 +159,7 @@ pub fn load_corpus_documents(
     corpus_root: impl AsRef<Path>,
     manifest: &CorpusSourceManifest,
 ) -> Result<Vec<CorpusDocument>, CorpusIoError> {
-    if !valid_metadata(&manifest.corpus_id, 512)
-        || !valid_metadata(&manifest.corpus_license, 2048)
-        || manifest.documents.is_empty()
-    {
-        return Err(CorpusIoError::InvalidManifest);
-    }
+    manifest.sha256()?;
 
     let root = fs::canonicalize(corpus_root.as_ref())
         .map_err(|error| CorpusIoError::Io(error.to_string()))?;
@@ -105,29 +169,40 @@ pub fn load_corpus_documents(
         return Err(CorpusIoError::InvalidManifest);
     }
 
-    let mut identifiers = HashSet::with_capacity(manifest.documents.len());
     let mut records: Vec<&CorpusSourceRecord> = manifest.documents.iter().collect();
-    for record in &records {
-        if !valid_metadata(&record.document_id, 512) {
-            return Err(CorpusIoError::InvalidDocumentId);
-        }
-        if !identifiers.insert(record.document_id.as_str()) {
-            return Err(CorpusIoError::DuplicateDocumentId);
-        }
-        if !valid_metadata(&record.source_uri, 2048)
-            || !valid_metadata(&record.license_reference, 2048)
-        {
-            return Err(CorpusIoError::InvalidManifest);
-        }
-        validate_relative_path(&record.relative_path)?;
-    }
-
     records.sort_by(|left, right| left.document_id.cmp(&right.document_id));
-    let mut documents = Vec::with_capacity(records.len());
 
+    // Resolve and size-check the entire manifest before allocating document contents.
+    let mut resolved = Vec::with_capacity(records.len());
+    let mut declared_total = 0u64;
     for record in records {
         let path = checked_source_path(&root, &record.relative_path)?;
-        let metadata = fs::metadata(&path).map_err(|error| CorpusIoError::Io(error.to_string()))?;
+        let file = File::open(&path).map_err(|error| CorpusIoError::Io(error.to_string()))?;
+        let metadata = file
+            .metadata()
+            .map_err(|error| CorpusIoError::Io(error.to_string()))?;
+        if !metadata.is_file() {
+            return Err(CorpusIoError::NotRegularFile);
+        }
+        if metadata.len() > MAX_SOURCE_DOCUMENT_BYTES {
+            return Err(CorpusIoError::DocumentTooLarge);
+        }
+        declared_total = declared_total
+            .checked_add(metadata.len())
+            .ok_or(CorpusIoError::CorpusTooLarge)?;
+        if declared_total > MAX_TOTAL_SOURCE_BYTES {
+            return Err(CorpusIoError::CorpusTooLarge);
+        }
+        resolved.push((record, path, metadata.len()));
+    }
+
+    let mut actual_total = 0u64;
+    let mut documents = Vec::with_capacity(resolved.len());
+    for (record, path, expected_size) in resolved {
+        let file = File::open(&path).map_err(|error| CorpusIoError::Io(error.to_string()))?;
+        let metadata = file
+            .metadata()
+            .map_err(|error| CorpusIoError::Io(error.to_string()))?;
         if !metadata.is_file() {
             return Err(CorpusIoError::NotRegularFile);
         }
@@ -135,7 +210,25 @@ pub fn load_corpus_documents(
             return Err(CorpusIoError::DocumentTooLarge);
         }
 
-        let bytes = fs::read(&path).map_err(|error| CorpusIoError::Io(error.to_string()))?;
+        // Read at most one byte beyond the per-file cap so a concurrent file
+        // growth cannot turn the metadata check into an unbounded allocation.
+        let mut bytes = Vec::with_capacity(
+            usize::try_from(expected_size.min(MAX_SOURCE_DOCUMENT_BYTES))
+                .map_err(|_| CorpusIoError::DocumentTooLarge)?,
+        );
+        file.take(MAX_SOURCE_DOCUMENT_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|error| CorpusIoError::Io(error.to_string()))?;
+        if bytes.len() as u64 > MAX_SOURCE_DOCUMENT_BYTES {
+            return Err(CorpusIoError::DocumentTooLarge);
+        }
+        actual_total = actual_total
+            .checked_add(bytes.len() as u64)
+            .ok_or(CorpusIoError::CorpusTooLarge)?;
+        if actual_total > MAX_TOTAL_SOURCE_BYTES {
+            return Err(CorpusIoError::CorpusTooLarge);
+        }
+
         let digest: [u8; 32] = Sha256::digest(&bytes).into();
         if digest != record.sha256 {
             return Err(CorpusIoError::ChecksumMismatch {

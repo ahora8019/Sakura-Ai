@@ -1,7 +1,7 @@
 use sakura_core::{
     sha256_hex, FormattedPrompt, PromptFormatError, PromptTemplate, RoleMarkers, SessionContext,
-    TokenizedSessionContext, TokenizedTurn, TokenizerBackend, TokenizerDescriptor, TokenizerManifest,
-    TokenizerRunner, TurnRole,
+    TokenizedSessionContext, TokenizedTurn, TokenizerBackend, TokenizerDescriptor,
+    TokenizerManifest, TokenizerRunner, TurnRole,
 };
 
 #[derive(Debug)]
@@ -28,7 +28,11 @@ impl TokenizerBackend for ByteTokenizer {
     }
 
     fn encode(&self, text: &str) -> Result<Vec<u32>, String> {
-        Ok(text.as_bytes().iter().map(|byte| u32::from(*byte)).collect())
+        Ok(text
+            .as_bytes()
+            .iter()
+            .map(|byte| u32::from(*byte))
+            .collect())
     }
 
     fn decode(&self, ids: &[u32]) -> Result<String, String> {
@@ -55,12 +59,7 @@ fn tokenizer() -> TokenizerRunner<ByteTokenizer> {
 }
 
 fn template() -> PromptTemplate {
-    PromptTemplate::new(
-        RoleMarkers::new("<S>", "<U>", "<A>", "<T>"),
-        "|",
-        "<A>",
-    )
-    .unwrap()
+    PromptTemplate::new(RoleMarkers::new("<S>", "<U>", "<A>", "<T>"), "|", "<A>").unwrap()
 }
 
 #[test]
@@ -83,13 +82,11 @@ fn formats_all_roles_in_order_and_adds_generation_prefix() {
 #[test]
 fn rejects_empty_role_markers_or_generation_prefix() {
     assert_eq!(
-        PromptTemplate::new(RoleMarkers::new("", "<U>", "<A>", "<T>"), "|", "<A>")
-            .unwrap_err(),
+        PromptTemplate::new(RoleMarkers::new("", "<U>", "<A>", "<T>"), "|", "<A>").unwrap_err(),
         PromptFormatError::InvalidTemplate
     );
     assert_eq!(
-        PromptTemplate::new(RoleMarkers::new("<S>", "<U>", "<A>", "<T>"), "|", "")
-            .unwrap_err(),
+        PromptTemplate::new(RoleMarkers::new("<S>", "<U>", "<A>", "<T>"), "|", "").unwrap_err(),
         PromptFormatError::InvalidTemplate
     );
 }
@@ -135,10 +132,15 @@ fn keeps_session_context_empty_if_there_are_no_turns_but_formats_generation_pref
         .tokenize_recent(&tokenizer(), 8)
         .unwrap();
     let formatted = template().format(&context, &tokenizer(), 8).unwrap();
-    assert_eq!(formatted.token_ids, vec![b'<', b'A', b'>'].into_iter().map(u32::from).collect::<Vec<_>>());
+    assert_eq!(
+        formatted.token_ids,
+        vec![b'<', b'A', b'>']
+            .into_iter()
+            .map(u32::from)
+            .collect::<Vec<_>>()
+    );
     assert!(formatted.source_sequences.is_empty());
 }
-
 
 
 #[test]

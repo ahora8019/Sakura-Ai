@@ -84,7 +84,7 @@ fn event_store_rejects_sequence_gaps_during_recovery() {
 }
 
 #[test]
-fn event_store_round_trips_policy_evaluation_and_confirmation_events() {
+fn event_store_round_trips_policy_confirmation_and_cancellation_events() {
     let path = temp_path("policy-events");
     let expected = [
         RuntimeEvent::new(
@@ -98,6 +98,12 @@ fn event_store_round_trips_policy_evaluation_and_confirmation_events() {
             "policy-2",
             RuntimeEventKind::TaskAwaitingConfirmation,
             "policy requires confirmation: consent_required",
+        ),
+        RuntimeEvent::new(
+            3,
+            "cancelled-1",
+            RuntimeEventKind::TaskCancelled,
+            "worker execution cancelled",
         ),
     ];
     {

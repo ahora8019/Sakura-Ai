@@ -18,6 +18,7 @@ pub struct DatasetRecord {
 pub struct Dataset {
     training: Vec<DatasetRecord>,
     validation: Vec<DatasetRecord>,
+    test: Vec<DatasetRecord>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,6 +52,7 @@ pub enum DatasetError {
     },
     MissingTraining,
     MissingValidation,
+    MissingTest,
 }
 
 impl Display for DatasetError {
@@ -78,6 +80,7 @@ impl Display for DatasetError {
             }
             Self::MissingTraining => formatter.write_str("dataset.missing_training_split"),
             Self::MissingValidation => formatter.write_str("dataset.missing_validation_split"),
+            Self::MissingTest => formatter.write_str("dataset.missing_test_split"),
         }
     }
 }
@@ -94,6 +97,7 @@ impl Dataset {
 
         let mut training = Vec::new();
         let mut validation = Vec::new();
+        let mut test = Vec::new();
         let mut ids = HashSet::new();
         let mut texts = HashSet::new();
 
@@ -120,6 +124,7 @@ impl Dataset {
             let destination = match split {
                 "train" => &mut training,
                 "validation" => &mut validation,
+                "test" => &mut test,
                 _ => return Err(DatasetError::InvalidSplit { line: line_number }),
             };
             if !ids.insert(id.to_owned()) {
@@ -156,9 +161,14 @@ impl Dataset {
             return Err(DatasetError::MissingValidation);
         }
 
+        if test.is_empty() {
+            return Err(DatasetError::MissingTest);
+        }
+
         Ok(Self {
             training,
             validation,
+            test,
         })
     }
 
@@ -168,6 +178,10 @@ impl Dataset {
 
     pub fn validation_records(&self) -> &[DatasetRecord] {
         &self.validation
+    }
+
+    pub fn test_records(&self) -> &[DatasetRecord] {
+        &self.test
     }
 }
 

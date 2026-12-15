@@ -103,12 +103,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut model = DecoderModel::new(SEED, DecoderConfig { context_length: 32 })?;
     let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
 
-    let validation_before = held_out_loss(
-        &trainer,
-        &model,
-        dataset.validation_samples(),
-        "validation",
-    )?;
+    let validation_before =
+        held_out_loss(&trainer, &model, dataset.validation_samples(), "validation")?;
     let mut batcher = dataset.epoch_batcher(&manifest)?;
     let mut batches = 0usize;
     let mut last_training_loss = 0.0;
@@ -121,12 +117,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     batcher.advance_epoch()?;
     batcher.write_progress(&mut manifest, trainer.step())?;
-    let validation_after = held_out_loss(
-        &trainer,
-        &model,
-        dataset.validation_samples(),
-        "validation",
-    )?;
+    let validation_after =
+        held_out_loss(&trainer, &model, dataset.validation_samples(), "validation")?;
     let test_after = held_out_loss(&trainer, &model, dataset.test_samples(), "test")?;
 
     let checkpoint = encode_training_run_checkpoint(&model, &trainer, &manifest)?;

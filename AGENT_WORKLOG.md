@@ -2125,3 +2125,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - The HEART-011 decoder contract suite passed 40/40 tests, including the new composed parity test.
 - GitHub Actions run 49442711062 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `1393e526cfc027465907646e7c1dbb1085382184`. No local Cargo run is claimed.
 - Stage 4 research gates still open: rights-cleared Persian/English corpus, reproducible held-out next-token evaluation, HEART-011 vs GRU-24 baseline comparison, and target-device RAM/latency/throughput/thermal measurements.
+
+
+### HEART-011-PARITY — attention projection finite differences — 2026-12-15
+
+- PR #15's composed test covers every token/position embedding, FFN W1/b1/W2/b2, and output-head weight/bias entry by numerical finite differences. CI run `49442711062` passed format, Clippy, and the full workspace; the HEART-011 suite passed 40/40.
+- PR #16 adds complementary central finite-difference checks for selected Q/K/V/O attention projection entries through the full next-byte loss.
+- The attention checks reuse the same internal sequence-gradient pipeline as `DecoderTrainer::train_batch`; no test-only copy of backpropagation is used.
+- CI on the exact PR #16 head remains pending. No local Cargo run is claimed.
+- HEART-011 remains untrained. Passing gradient parity does not establish language quality or production readiness.

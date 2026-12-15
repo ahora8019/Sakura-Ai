@@ -94,6 +94,7 @@ HEART-011 is a one-block decoder-only Transformer research implementation with a
 - Batch processing is sequential and does not pad or concatenate independent sequences, so attention and positional indices remain isolated per sequence.
 - Added a composed finite-difference test spanning token/position embedding lookup, both FFN layers, layer normalization, and the output head. It checks every parameter in the embedding tables, FFN weights/biases, and output weights/biases against numerical gradients.
 - Verified the mini-batch and composed-gradient work with GitHub Actions run 49442711062 on commit 1393e526cfc027465907646e7c1dbb1085382184: formatting, Clippy, and full workspace tests passed; the HEART-011 decoder contract suite passed 40/40 tests.
+- PR #16 adds complementary central finite-difference checks for selected Q/K/V/O attention-projection entries through the full next-byte objective; this exact-head check is still pending.
 
 ### Remaining research gates
 - Approve and document a representative, rights-cleared Persian/English corpus; synthetic fixtures cannot establish language quality.

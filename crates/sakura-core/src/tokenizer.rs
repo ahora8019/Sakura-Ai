@@ -31,6 +31,8 @@ pub struct TokenizerDescriptor {
 /// Manifest binding a tokenizer artifact to its exact interpretation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TokenizerManifest {
+    pub tokenizer_id: String,
+    pub tokenizer_version: String,
     pub artifact_format_version: u16,
     pub artifact_sha256: String,
     pub vocabulary_size: u32,
@@ -102,7 +104,11 @@ pub struct TokenizerRunner<B> {
 impl<B: TokenizerBackend> TokenizerRunner<B> {
     pub fn new(backend: B, manifest: TokenizerManifest) -> Result<Self, TokenizerError> {
         let descriptor = backend.descriptor();
-        if manifest.artifact_format_version == 0
+        if manifest.tokenizer_id.trim().is_empty()
+            || manifest.tokenizer_version.trim().is_empty()
+            || manifest.tokenizer_id.len() > 128
+            || manifest.tokenizer_version.len() > 128
+            || manifest.artifact_format_version == 0
             || manifest.artifact_sha256.len() != 64
             || !manifest
                 .artifact_sha256
@@ -121,8 +127,8 @@ impl<B: TokenizerBackend> TokenizerRunner<B> {
             return Err(TokenizerError::ArtifactDigestMismatch);
         }
 
-        if descriptor.id.trim().is_empty()
-            || descriptor.version.trim().is_empty()
+        if descriptor.id != manifest.tokenizer_id
+            || descriptor.version != manifest.tokenizer_version
             || descriptor.format_version != manifest.artifact_format_version
             || descriptor.vocabulary_size != manifest.vocabulary_size
             || descriptor.preprocessing_profile != manifest.preprocessing_profile

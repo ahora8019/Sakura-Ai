@@ -2,7 +2,7 @@
 
 ## Model input contract
 
-HEART-011 has exactly 256 output classes. Training input uses UTF-8 bytes directly as token IDs 0–255. The BPE tokenizer's merged vocabulary is not used by this model; adding merged token IDs would require changing the model vocabulary, embeddings, output projection, and checkpoint compatibility.
+HEART-011 has exactly 256 output classes. Training input uses UTF-8 bytes directly as token IDs 0–255. Every version-4 run manifest pins tokenizer ID `heart009.byte-only.v1`, preprocessing profile `utf8-byte-bpe-v1`, and SHA-256 `c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c`; resume rejects a different tokenizer identity. The BPE tokenizer's merged vocabulary is not used by this model; adding merged token IDs would require changing the model vocabulary, embeddings, output projection, and checkpoint compatibility.
 
 ## HEART-009 byte-artifact handshake
 
@@ -22,7 +22,7 @@ A future model using BPE merges or special tokens must change its vocabulary/emb
 
 A caller-authored CorpusSourceManifest lists the corpus ID/license and, for every document, a unique document ID, relative path, source URI, per-document license reference, and SHA-256 of the exact file bytes.
 
-CorpusSourceManifest::sha256 computes a canonical fingerprint over the corpus ID/license and the sorted source records. The fingerprint includes each document ID, relative path, source URI, per-document license reference, and expected file digest. Input record order does not affect the result. The fingerprint is stored in the version-3 training run manifest and checked whenever a dataset-bound batcher is restored.
+CorpusSourceManifest::sha256 computes a canonical fingerprint over the corpus ID/license and the sorted source records. The fingerprint includes each document ID, relative path, source URI, per-document license reference, and expected file digest. Input record order does not affect the result. The fingerprint is stored in the version-4 training run manifest and checked whenever a dataset-bound batcher is restored.
 
 This fingerprint binds a checkpoint to the declared source manifest. It does not verify the truth of a source URI or the legal adequacy of a license reference. Curator review and provenance approval remain external.
 
@@ -42,7 +42,7 @@ The preflight pass checks every path and declared size without retaining open fi
 
 TrainingDataset::build accepts caller-supplied CorpusDocument { document_id, text } values. Its source-manifest digest is all-zero, explicitly indicating that no external source manifest was attached.
 
-For file-backed data, prefer load_training_dataset(root, source_manifest, config). This single entry point requires the config's corpus ID and license to match the source manifest, computes the canonical source-manifest fingerprint, verifies and loads the files, then attaches the fingerprint to the TrainingDataset and run checkpoint. The lower-level TrainingDataset::build_with_source_manifest_sha256 remains available when a caller has already loaded and independently verified the source documents.
+For file-backed data, prefer load_training_dataset(root, source_manifest, config). This single entry point requires the config's corpus ID and license to match the source manifest, computes the canonical source-manifest fingerprint, verifies and loads the files, then attaches the fingerprint to the TrainingDataset and run checkpoint. The run manifest also embeds the fixed tokenizer ID/profile/SHA-256 above, and dataset-bound resume checks all three fields. The lower-level TrainingDataset::build_with_source_manifest_sha256 remains available when a caller has already loaded and independently verified the source documents.
 
 The builder rejects duplicate/invalid document identifiers, exact duplicate UTF-8 document contents (even under different IDs), and documents shorter than two bytes. Exact duplicate rejection prevents identical files from being assigned to separate train/validation/test splits. It does not detect near-duplicates, paraphrases, or overlapping passages; corpus curation must address those. The builder preserves exact UTF-8 bytes; it does not trim, normalize, tokenize, or rewrite text.
 

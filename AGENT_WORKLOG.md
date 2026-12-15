@@ -2241,3 +2241,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - Verification on exact code commit 46dbdbac21f34751a1554ffdc6d5fb3b6d257c26: root workspace run 49470289244 passed Format, Clippy (-D warnings), and full workspace tests. Dedicated HEART-011 run 49470289265 passed both NumPy oracles, Format, Clippy, all contract tests, synthetic file-backed smoke training, release benchmark, and artifact upload 16846267201. Dedicated suites include 13 corpus-I/O tests, 16 data-pipeline tests, 1 dataset-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, and 2 tokenizer-compatibility tests. No local Cargo run is claimed.
 - This pins the existing byte-only tokenizer contract only. Merged BPE vocabularies are incompatible with the current decoder. No real corpus or language-quality claim is included.
 - Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.
+
+
+### HEART-011 — tokenizer identity pinned in run manifest v4 — 2026-12-15
+
+- Added mandatory tokenizer_id, tokenizer_profile, and tokenizer_sha256 fields to the run manifest. The exact canonical HEART-009 byte-only artifact identity is heart009.byte-only.v1 / utf8-byte-bpe-v1 / c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c.
+- Upgraded the run-manifest and combined run-checkpoint magic to SKM01104 / SKR01104. The decoder rejects blank tokenizer ID/profile and zero tokenizer digests; v3 checkpoints are not silently interpreted as v4.
+- TrainingDataset::run_manifest writes the pinned tokenizer identity, and dataset-bound batcher creation/progress writes reject identity mismatches. A regression test mutates the artifact digest and verifies resume is rejected.
+- Extended the canonical artifact compatibility test to compare actual serialized bytes against the model's pinned tokenizer SHA-256.
+- Verification on exact code commit daa42b10941e49d4acd3cef8568553729c21b4ad: root workspace run 49471746727 passed Format, Clippy (-D warnings), and full workspace tests. Dedicated HEART-011 run 49471746574 passed NumPy oracles, Format, Clippy, contract tests, synthetic file-backed smoke training, release benchmark, and artifact upload 16847900768. Dedicated suites include 13 corpus-I/O tests, 17 data-pipeline tests, 1 dataset-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, and 2 tokenizer-compatibility tests. No local Cargo run is claimed.
+- This binds the current byte-only tokenizer implementation; no real rights-cleared corpus or natural-language quality claim is made.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.

@@ -4,11 +4,12 @@
 
 The model/AdamW checkpoint preserves the state needed for the next optimizer update. It does not identify the corpus, its source manifest, the train/validation/test partitions, the sample-order algorithm, or the data-loader position. The run manifest binds these inputs to the saved model and optimizer state.
 
-## Version 3 recorded fields
+## Version 4 recorded fields
 
 - corpus_id and corpus_license: stable corpus revision and caller-supplied corpus-level license reference.
 - corpus_sha256: SHA-256 digest of canonical ordered document IDs and exact UTF-8 text bytes.
 - source_manifest_sha256: SHA-256 fingerprint of the canonical caller-authored file-source manifest. It includes corpus ID/license and, for every document, ID, relative path, source URI, per-document license reference, and expected file SHA-256. Records are ordered by document ID before hashing. A zero digest denotes an in-memory dataset with no external source manifest.
+- tokenizer_id, tokenizer_profile, and tokenizer_sha256: exact tokenizer artifact ID, preprocessing profile, and SHA-256 of its serialized bytes. HEART-011 is pinned to `heart009.byte-only.v1`, `utf8-byte-bpe-v1`, and `c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c`. Tokenizer identity is mandatory, including for in-memory datasets.
 - train_split_sha256, validation_split_sha256, and test_split_sha256: SHA-256 digests of each canonical ordered split.
 - split_algorithm and split_seed: deterministic whole-document assignment method and seed.
 - shuffle_algorithm and shuffle_seed: deterministic per-epoch batch-order method and seed.
@@ -21,15 +22,15 @@ The split hashes and corpus hash use SHA-256 over length-prefixed document ident
 
 ## Binary formats
 
-- SKM01103: version-3 training run manifest.
+- SKM01104: version-3 training run manifest.
 - SKT01101: model weights plus AdamW configuration, moments, and shared trainer step.
-- SKR01103: combined container holding the training checkpoint and version-3 manifest.
+- SKR01104: combined container holding the training checkpoint and version-3 manifest.
 
-The decoders reject unknown magic/version values, invalid UTF-8, invalid field values, malformed lengths, truncation, and trailing bytes. The combined checkpoint rejects a mismatch between manifest.completed_steps and DecoderTrainer::step(). Version 3 adds the source-manifest fingerprint; it is not parsed as version 2.
+The decoders reject unknown magic/version values, invalid UTF-8, invalid field values, malformed lengths, truncation, and trailing bytes. The combined checkpoint rejects a mismatch between manifest.completed_steps and DecoderTrainer::step(). Version 4 adds tokenizer identity on top of the source-manifest fingerprint; it is not parsed as version 3.
 
 ## Dataset and resume contract
 
-For file-backed corpora, load_training_dataset(root, source_manifest, config) is the preferred construction API. It first requires matching corpus ID/license fields, computes the canonical CorpusSourceManifest::sha256 fingerprint, validates each file's path, size, exact bytes, checksum, and UTF-8 decoding, and then attaches the fingerprint to the dataset and run manifest. TrainingDataset::epoch_batcher and EpochBatcher::write_progress compare the fingerprint alongside the corpus ID/license, corpus hash, all split hashes, split algorithm/seed, loader version, and sample count. EpochBatcher::write_progress also compares the supplied manifest's epoch, cursor, and completed_steps with its last persisted snapshot. It rejects stale/tampered state, cursor or epoch rollback, skipped epochs, and decreasing optimizer steps. The number of optimizer updates must increase by exactly the number of batches returned since the previous successful progress write; batches dropped by drop_last do not count.
+For file-backed corpora, load_training_dataset(root, source_manifest, config) is the preferred construction API. It first requires matching corpus ID/license fields, computes the canonical CorpusSourceManifest::sha256 fingerprint, validates each file's path, size, exact bytes, checksum, and UTF-8 decoding, and then attaches the fingerprint to the dataset and run manifest. TrainingDataset::epoch_batcher and EpochBatcher::write_progress compare the source-manifest fingerprint and exact tokenizer ID/profile/SHA-256 alongside the corpus ID/license, corpus hash, all split hashes, split algorithm/seed, loader version, and sample count. EpochBatcher::write_progress also compares the supplied manifest's epoch, cursor, and completed_steps with its last persisted snapshot. It rejects stale/tampered state, cursor or epoch rollback, skipped epochs, and decreasing optimizer steps. The number of optimizer updates must increase by exactly the number of batches returned since the previous successful progress write; batches dropped by drop_last do not count.
 
 For an in-memory corpus created with TrainingDataset::build, source_manifest_sha256 is all-zero. This records that no external source manifest was provided; it must not be interpreted as provenance evidence.
 

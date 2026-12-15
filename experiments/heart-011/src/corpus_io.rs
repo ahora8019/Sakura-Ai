@@ -149,10 +149,10 @@ fn update_length_prefixed(hasher: &mut Sha256, bytes: &[u8]) {
 
 /// Load and verify all files named by a caller-supplied provenance manifest.
 ///
-/// The loader checks relative-path containment, rejects symlinks, enforces a
-/// per-document size limit, verifies SHA-256 before UTF-8 decoding, and returns
-/// documents in document-ID order. License and source references are recorded
-/// assertions from the curator; this function does not make legal determinations.
+/// The loader checks relative-path containment, rejects symlinks, caps document
+/// count, per-file size, and aggregate corpus bytes, verifies SHA-256 before UTF-8
+/// decoding, and returns documents in document-ID order. License and source
+/// references are curator assertions; this function does not make legal determinations.
 pub fn load_corpus_documents(
     corpus_root: impl AsRef<Path>,
     manifest: &CorpusSourceManifest,
@@ -444,6 +444,20 @@ mod tests {
         assert_eq!(
             source_manifest.sha256(),
             Err(CorpusIoError::TooManyDocuments)
+        );
+    }
+
+    #[test]
+    fn per_document_size_limit_is_checked_before_reading() {
+        let root = TempCorpus::new();
+        let name = "oversized.bin";
+        let file = fs::File::create(root.0.join(name)).unwrap();
+        file.set_len(super::MAX_SOURCE_DOCUMENT_BYTES + 1).unwrap();
+        let source_manifest = manifest(vec![record("large", name, b"unused")]);
+
+        assert_eq!(
+            load_corpus_documents(&root.0, &source_manifest),
+            Err(CorpusIoError::DocumentTooLarge)
         );
     }
 

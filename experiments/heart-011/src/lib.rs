@@ -1,6 +1,7 @@
 //! HEART-011: a small, dependency-free, decoder-only Transformer inference prototype.
 //! Token IDs follow HEART-009's byte-level base vocabulary (0..=255).
 
+pub mod corpus_io;
 pub mod data;
 pub mod run_manifest;
 

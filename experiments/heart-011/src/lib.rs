@@ -732,8 +732,7 @@ impl DecoderModel {
                 .iter()
                 .map(|(_, score)| (score - maximum).exp())
                 .collect::<Vec<_>>();
-            let (nucleus_count, nucleus_weight) =
-                nucleus_prefix(&weights, generation.top_p)?;
+            let (nucleus_count, nucleus_weight) = nucleus_prefix(&weights, generation.top_p)?;
 
             let unit = (rng.next() >> 11) as f64 / ((1u64 << 53) as f64);
             let threshold = unit * nucleus_weight;

@@ -2115,7 +2115,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Gradients are weighted by the total number of predicted bytes across the batch. The optimizer is applied exactly once, and the model plus optimizer state are committed transactionally only after the full batch succeeds.
 - Preserved `train_step` as the one-sequence compatibility API.
 - Added tests for token-weighted loss, exactly one update, duplicate-sequence parity with `train_step`, empty input, and rollback after a later over-context sequence.
-- Verification pending: GitHub Actions must pass format, Clippy with warnings denied, and full workspace tests on this branch's exact head. No local Cargo run is claimed.
-- This closes the implementation task for mini-batch accumulation, not the Stage 4 model-promotion gates. The model remains untrained and requires gradient parity review, a rights-cleared corpus, held-out evaluation, baselines, and target-device measurements.
+- The first CI attempts exposed formatting and one duplicate optimizer-state declaration; both were corrected before the successful verification below.
+- This closes the mini-batch implementation task, not the Stage 4 model-promotion gates. The model remains untrained and still requires a rights-cleared corpus, held-out evaluation, baselines, and target-device measurements.
 
-- The first exact-head Rust CI attempt (run 49441559611) stopped at `cargo fmt --all -- --check`; the reported formatting differences were corrected in the subsequent style commit. A fresh exact-head CI result is still required.
+### HEART-011 — composed gradient parity — 2026-12-15
+
+- Added `composed_embedding_feed_forward_and_output_gradients_match_finite_differences` to validate the complete embedding lookup → FFN → normalized output-head path.
+- The numerical comparison covers all token-embedding and positional-embedding entries, FFN W1/b1/W2/b2, and output-head weights/biases.
+- The HEART-011 decoder contract suite passed 40/40 tests, including the new composed parity test.
+- GitHub Actions run 49442711062 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `1393e526cfc027465907646e7c1dbb1085382184`. No local Cargo run is claimed.
+- Stage 4 research gates still open: rights-cleared Persian/English corpus, reproducible held-out next-token evaluation, HEART-011 vs GRU-24 baseline comparison, and target-device RAM/latency/throughput/thermal measurements.

@@ -2,7 +2,7 @@
 
 ## Model input contract
 
-HEART-011 has exactly 256 output classes. Training input uses UTF-8 bytes directly as token IDs 0–255. Every version-4 run manifest pins tokenizer ID `heart009.byte-only.v1`, preprocessing profile `utf8-byte-bpe-v1`, and SHA-256 `c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c`; resume rejects a different tokenizer identity. The BPE tokenizer's merged vocabulary is not used by this model; adding merged token IDs would require changing the model vocabulary, embeddings, output projection, and checkpoint compatibility.
+HEART-011 has exactly 256 output classes. Training input uses UTF-8 bytes directly as token IDs 0–255. Every version-5 run manifest pins tokenizer ID `heart009.byte-only.v1`, preprocessing profile `utf8-byte-bpe-v1`, and SHA-256 `c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c`; resume rejects a different tokenizer identity. The BPE tokenizer's merged vocabulary is not used by this model; adding merged token IDs would require changing the model vocabulary, embeddings, output projection, and checkpoint compatibility.
 
 ## HEART-009 byte-artifact handshake
 
@@ -22,7 +22,7 @@ A future model using BPE merges or special tokens must change its vocabulary/emb
 
 A caller-authored CorpusSourceManifest lists the corpus ID/license and, for every document, a unique document ID, relative path, source URI, per-document license reference, and SHA-256 of the exact file bytes.
 
-CorpusSourceManifest::sha256 computes a canonical fingerprint over the corpus ID/license and the sorted source records. The fingerprint includes each document ID, relative path, source URI, per-document license reference, and expected file digest. Input record order does not affect the result. The fingerprint is stored in the version-4 training run manifest and checked whenever a dataset-bound batcher is restored.
+CorpusSourceManifest::sha256 computes a canonical fingerprint over the corpus ID/license and the sorted source records. The fingerprint includes each document ID, relative path, source URI, per-document license reference, and expected file digest. Input record order does not affect the result. The fingerprint is stored in the version-5 training run manifest and checked whenever a dataset-bound batcher is restored.
 
 This fingerprint binds a checkpoint to the declared source manifest. It does not verify the truth of a source URI or the legal adequacy of a license reference. Curator review and provenance approval remain external.
 
@@ -125,3 +125,17 @@ A `NearDuplicateReview` records a reviewer ID, review-record ID, exact audit dig
 For file-backed corpora, `corpus_io::load_reviewed_training_dataset` is the explicit reviewed path. It verifies source-manifest identity and exact file checksums, loads the current files, reruns the requested audit, applies the curator decisions, and only then builds the training dataset. The version-5 run manifest stores both `source_manifest_sha256` and `curation_review_sha256`; the former identifies all declared original source files, while the latter identifies the review artifact. The corpus digest and split digests describe the post-curation dataset actually used for training. Resume compares the curation digest along with the source and split identities.
 
 The review record's reviewer ID is an attribution field, not a cryptographic identity or signature. This HEART-011 experiment does not authenticate that reviewer. The source URI and license references are also caller assertions, not legal verification. Quarantining a document is an explicit recorded curation choice, not a judgment that the document is unlawful. Human review remains mandatory; no source is automatically removed by the lexical audit itself.
+
+
+## Recorded curator decisions and reviewed training input
+
+The lexical audit is followed by a separate, explicit decision artifact:
+
+- `NearDuplicateReview` records the exact audit fingerprint, a declared reviewer ID, a review record ID, and one decision for every candidate pair.
+- Each pair is resolved as `KeepBoth` or `QuarantineDocument` for exactly one member of that pair. The record is deterministically serialized as `SKV01101`, checksummed with SHA-256, and rejects malformed fields, duplicate/out-of-order pairs, truncation, checksum mismatch, and trailing data.
+- `CuratedCorpus::apply_near_duplicate_review` recomputes the audit over the exact source documents and settings. It rejects stale reports, review/audit mismatches, missing or duplicate decisions, and quarantine targets outside the candidate pair. Quarantine is applied before train/validation/test splitting; source documents are not rewritten.
+- The resulting curated document-set digest is checked again by `build_training_dataset`, so changing or removing a document after review invalidates the curated object before dataset construction.
+
+For real file-backed training, use `corpus_io::load_reviewed_training_dataset`. It validates source-manifest identity, reloads the files with the existing path/size/UTF-8/SHA-256 checks, recomputes the similarity audit, applies the matching decision artifact, and only then creates the dataset. The version-5 `SKM01105`/`SKR01105` run manifest/checkpoint stores the source-manifest hash and curation-review hash independently; resume checks both.
+
+The `reviewer_id` and `record_id` fields are curator-declared metadata. This code does not authenticate the reviewer, provide a digital signature, validate legal rights, or independently verify the license and source URI. Those remain external governance responsibilities. An in-memory dataset without a review record keeps an all-zero curation-review digest and must not be represented as curator-reviewed.

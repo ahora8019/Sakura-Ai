@@ -1641,8 +1641,10 @@ impl SplitMix64 {
 
 #[cfg(test)]
 mod composed_gradient_tests {
-    use super::{decoder_sequence_gradients, HIDDEN};
-    use super::{next_byte_cross_entropy, next_byte_targets, DecoderConfig, DecoderModel};
+    use super::{
+        decoder_sequence_gradients, next_byte_cross_entropy, next_byte_targets, DecoderConfig,
+        DecoderModel, HIDDEN,
+    };
 
     type ParameterAccessor = for<'a> fn(&'a mut DecoderModel) -> &'a mut Vec<f64>;
 

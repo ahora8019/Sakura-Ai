@@ -48,6 +48,8 @@ impl TokenizerBackend for ByteTokenizer {
 
 fn manifest(artifact: &[u8]) -> TokenizerManifest {
     TokenizerManifest {
+        tokenizer_id: "test.byte".into(),
+        tokenizer_version: "1.0.0".into(),
         artifact_format_version: 1,
         artifact_sha256: sha256_hex(artifact),
         vocabulary_size: 256,
@@ -77,6 +79,31 @@ fn runner_verifies_artifact_digest_and_descriptor() {
     assert_eq!(
         TokenizerRunner::new(ByteTokenizer { artifact }, invalid).unwrap_err(),
         TokenizerError::ArtifactDigestMismatch
+    );
+}
+
+#[test]
+fn manifest_must_bind_tokenizer_identity_and_version() {
+    let artifact = b"artifact".to_vec();
+
+    let mut wrong_id = manifest(&artifact);
+    wrong_id.tokenizer_id = "other.tokenizer".into();
+    assert_eq!(
+        TokenizerRunner::new(
+            ByteTokenizer {
+                artifact: artifact.clone(),
+            },
+            wrong_id,
+        )
+        .unwrap_err(),
+        TokenizerError::DescriptorMismatch
+    );
+
+    let mut wrong_version = manifest(&artifact);
+    wrong_version.tokenizer_version = "2.0.0".into();
+    assert_eq!(
+        TokenizerRunner::new(ByteTokenizer { artifact }, wrong_version).unwrap_err(),
+        TokenizerError::DescriptorMismatch
     );
 }
 

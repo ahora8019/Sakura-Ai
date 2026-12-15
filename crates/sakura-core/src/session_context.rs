@@ -93,7 +93,7 @@ impl SessionContext {
         max_total_content_bytes: usize,
     ) -> Result<Self, SessionContextError> {
         let session_id = session_id.into();
-        if session_id.trim().is_empty() {
+        if session_id.trim().is_empty() || session_id.len() > 128 {
             return Err(SessionContextError::InvalidSessionId);
         }
         if max_turns == 0 || max_total_content_bytes == 0 {

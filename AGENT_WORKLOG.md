@@ -2038,3 +2038,36 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Safety:** session context is volatile and bounded; no durable memory, semantic retrieval, user-profile memory, or EventStore reuse is claimed. Byte accounting avoids usize overflow; clearing does not reuse sequence numbers.
 - **Verification:** GitHub Actions run 49412038867 passed rustfmt, Clippy with warnings denied, and the full workspace tests. The new session_context_contract suite passed 9/9.
 - **Next:** add an explicit prompt-formatting contract before flattening role-separated turns into a model input; design durable user-approved memory separately with retention, deletion, provenance, and privacy rules.
+
+
+### SAKURA-DELIVERY-001 — Five-stage readiness and Core hardening — 2026-12-15
+
+- **Status:** Five-stage audit performed; two focused Core hardening changes implemented on `delivery/five-stage-readiness`; new-branch CI pending.
+- **Integration baseline:** `integration/int-003-current-base-v2` at `04af4dcfa2522670610ccf711fb4cca7b4531f60`; PR #7 remains Draft and its pre-change GitHub Actions run `49412384410` passed.
+- **Stage 1:** Confirmed PR #7 is 37 commits ahead / 0 behind the inspected HEART-007 base. PR #6 is an older overlapping integration line and should not be merged in parallel.
+- **Stage 2 (TDD):** Added regression tests first, then implemented a configurable 1 MiB default combined request-byte cap in ProcessWorker before hex encoding/process spawn. Added portable checkpoint path validation for Windows drive/ADS syntax, invalid filename characters, controls, trailing dot/space, traversal, and reserved device names. Added tests for those cases.
+- **Stage 3:** Compared the integration delivery line to `main`: 1,252 commits ahead and 3 behind. A direct PR to main would import unsuitable research history. Recommended a clean snapshot commit parented on the current main SHA after PR #7 is reviewed and accepted.
+- **Stage 4:** Reconfirmed HEART-011 is untrained and not accepted as a production language model. Mini-batch training, full composed gradient parity, representative rights-cleared corpus, reproducible held-out evaluation, same-workload GRU comparison, and target-device measurements remain open.
+- **Stage 5:** Process input bounds improved. Cancellation propagation, process-tree termination, OS sandboxing, typed inter-step output binding, prompt formatting, durable user-controlled memory, hardware discovery, and end-to-end execution remain open.
+- **Files changed:** `crates/sakura-core/src/process_worker.rs`, `crates/sakura-core/tests/process_worker.rs`, `crates/sakura-core/src/model_package.rs`, `crates/sakura-model-adapter/tests/model_package_contract.rs`, `docs/FIVE_STAGE_DELIVERY_PLAN.md`.
+- **Verification:** Existing PR #7 run `49412384410` passed before these changes. No local Cargo command was run. Do not claim new changes pass until CI on the hardening branch reports success.
+- **Scope:** No merge, force-push, model promotion, or main-branch change. Product Owner approval remains required for merge/release.
+
+
+### SAKURA-CORE-SESSION-001 — Bounded session identity — 2026-12-15
+
+- **Status:** Implemented on `delivery/five-stage-readiness`; CI verification pending.
+- **Test-first:** Added a regression test requiring session identifiers over 128 UTF-8 bytes to be rejected, then added the matching Core validation.
+- **Reason:** Session identifiers crossing component boundaries are limited to 128 bytes by RequestEnvelope/ComponentId conventions; SessionContext previously accepted unbounded identifiers.
+- **Files:** `crates/sakura-core/tests/session_context_contract.rs`, `crates/sakura-core/src/session_context.rs`, `docs/FIVE_STAGE_DELIVERY_PLAN.md`.
+- **Verification:** No local Cargo run. Await hosted GitHub Actions on PR #8 before claiming the new test passes.
+
+
+### SAKURA-TOKENIZER-MANIFEST-001 — Bind manifest to tokenizer identity — 2026-12-15
+
+- Working branch: integration/hardening-five-stage-readiness (PR #9).
+- TokenizerManifest now contains tokenizer_id and tokenizer_version. Construction requires both to be non-empty and at most 128 UTF-8 bytes.
+- TokenizerRunner rejects a manifest whose tokenizer ID or version differs from the verified backend descriptor. Artifact SHA validation remains independent and still required.
+- Heart009 tokenizer adapter now writes those identity fields when creating the manifest.
+- Regression tests cover mismatching ID and version; the session context fixture was aligned to its real descriptor ID.
+- Exact PR #9 head 1c888dd38b027848e80c945ed9e17999a23cba83 passed push run 49439144726 and pull_request run 49439152634: format, Clippy with warnings denied, and full workspace tests. No local Cargo run is claimed.

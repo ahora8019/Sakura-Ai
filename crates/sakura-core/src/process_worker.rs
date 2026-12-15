@@ -23,6 +23,7 @@ pub struct ProcessWorker {
     environment: BTreeMap<OsString, OsString>,
     timeout: Duration,
     max_output_bytes: usize,
+    max_request_bytes: usize,
 }
 
 impl ProcessWorker {
@@ -43,6 +44,7 @@ impl ProcessWorker {
             environment: BTreeMap::new(),
             timeout,
             max_output_bytes,
+            max_request_bytes: 1024 * 1024,
         }
     }
 
@@ -50,6 +52,16 @@ impl ProcessWorker {
     #[must_use]
     pub fn with_env(mut self, key: impl Into<OsString>, value: impl Into<OsString>) -> Self {
         self.environment.insert(key.into(), value.into());
+        self
+    }
+
+    /// Set the maximum combined UTF-8 bytes accepted for one worker request.
+    ///
+    /// The limit is checked before hex encoding so untrusted task input cannot
+    /// cause an unbounded allocation in the parent process or child stdin pipe.
+    #[must_use]
+    pub fn with_max_request_bytes(mut self, limit: usize) -> Self {
+        self.max_request_bytes = limit;
         self
     }
 
@@ -75,6 +87,26 @@ impl Worker for ProcessWorker {
             return Err(WorkerFailure::new(
                 "worker_process.capability_mismatch",
                 "request capability is not declared by this process worker",
+            ));
+        }
+
+        let request_bytes = request
+            .capability
+            .len()
+            .checked_add(request.input.len())
+            .ok_or_else(|| {
+                WorkerFailure::new(
+                    "worker_process.input_too_large",
+                    "worker request size overflowed the configured limit",
+                )
+            })?;
+        if request_bytes > self.max_request_bytes {
+            return Err(WorkerFailure::new(
+                "worker_process.input_too_large",
+                format!(
+                    "worker request contains {request_bytes} bytes; limit is {}",
+                    self.max_request_bytes
+                ),
             ));
         }
 

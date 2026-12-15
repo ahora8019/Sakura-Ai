@@ -46,6 +46,8 @@ impl TokenizerBackend for ByteTokenizer {
 fn tokenizer() -> TokenizerRunner<ByteTokenizer> {
     let artifact = b"session-context-test-v1".to_vec();
     let manifest = TokenizerManifest {
+        tokenizer_id: "test.session-byte".into(),
+        tokenizer_version: "1.0.0".into(),
         artifact_format_version: 1,
         artifact_sha256: sha256_hex(&artifact),
         vocabulary_size: 256,
@@ -174,5 +176,14 @@ fn tokenized_context_rejects_zero_budget() {
     assert_eq!(
         context.tokenize_recent(&tokenizer(), 0).unwrap_err(),
         SessionContextError::ZeroTokenBudget
+    );
+}
+
+#[test]
+fn rejects_session_ids_longer_than_the_cross_component_identity_limit() {
+    let long_session_id = "s".repeat(129);
+    assert_eq!(
+        SessionContext::new(long_session_id, 4, 128).unwrap_err(),
+        SessionContextError::InvalidSessionId
     );
 }

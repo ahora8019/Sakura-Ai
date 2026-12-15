@@ -1,10 +1,9 @@
 use heart011_transformer::corpus_io::{
-    load_corpus_documents, CorpusSourceManifest, CorpusSourceRecord,
+    load_training_dataset, CorpusSourceManifest, CorpusSourceRecord,
 };
-use heart011_transformer::data::{CorpusBuildConfig, CorpusDocument, TrainingDataset};
+use heart011_transformer::data::{CorpusBuildConfig, TrainingDataset};
 use heart011_transformer::run_manifest::encode_training_run_checkpoint;
 use heart011_transformer::{AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer};
-use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 
 const SEED: u64 = 0x5341_4B55_5241;
@@ -27,7 +26,7 @@ impl Drop for TempCorpus {
 
 fn fixture_corpus(
     root: &TempCorpus,
-) -> Result<(Vec<CorpusDocument>, [u8; 32]), Box<dyn std::error::Error>> {
+) -> Result<CorpusSourceManifest, Box<dyn std::error::Error>> {
     let mut records = Vec::new();
 
     for index in 0..12 {
@@ -44,7 +43,7 @@ fn fixture_corpus(
             relative_path,
             source_uri: format!("fixture://synthetic/{document_id}"),
             license_reference: "synthetic-test-data".to_owned(),
-            sha256: Sha256::digest(bytes).into(),
+            sha256: sha2::Sha256::digest(bytes).into(),
         });
     }
 
@@ -54,9 +53,7 @@ fn fixture_corpus(
         documents: records,
     };
 
-    let source_manifest_sha256 = source_manifest.sha256()?;
-    let documents = load_corpus_documents(&root.0, &source_manifest)?;
-    Ok((documents, source_manifest_sha256))
+    Ok(source_manifest)
 }
 
 fn validation_loss(
@@ -90,16 +87,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .unwrap_or_else(|| PathBuf::from("target/heart011-fixture.skr"));
 
     let source_corpus = TempCorpus::new()?;
-    let (documents, source_manifest_sha256) = fixture_corpus(&source_corpus)?;
-    let dataset = TrainingDataset::build_with_source_manifest_sha256(
-        documents,
+    let source_manifest = fixture_corpus(&source_corpus)?;
+    let dataset = load_training_dataset(
+        &source_corpus.0,
+        &source_manifest,
         CorpusBuildConfig {
             corpus_id: "heart011-synthetic-fixture-v1".to_owned(),
             corpus_license: "synthetic-test-data".to_owned(),
             split_seed: SEED,
             context_length: 32,
         },
-        source_manifest_sha256,
     )?;
 
     let mut manifest = dataset.run_manifest(4, false, SEED ^ 0x0110_2026)?;

@@ -40,38 +40,23 @@ fn run_manifest_rejects_missing_or_invalid_identity_and_loader_fields() {
 
     let mut invalid = manifest(0);
     invalid.corpus_license = "CC0\n1.0".to_owned();
-    assert_eq!(
-        invalid.validate(),
-        Err(RunManifestError::InvalidManifest)
-    );
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
 
     let mut invalid = manifest(0);
     invalid.shuffle_algorithm.clear();
-    assert_eq!(
-        invalid.validate(),
-        Err(RunManifestError::InvalidManifest)
-    );
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
 
     let mut invalid = manifest(0);
     invalid.batch_size = 0;
-    assert_eq!(
-        invalid.validate(),
-        Err(RunManifestError::InvalidManifest)
-    );
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
 
     let mut invalid = manifest(0);
     invalid.data_loader_version = 0;
-    assert_eq!(
-        invalid.validate(),
-        Err(RunManifestError::InvalidManifest)
-    );
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
 
     let mut invalid = manifest(0);
     invalid.next_sample_index = invalid.train_sample_count + 1;
-    assert_eq!(
-        invalid.validate(),
-        Err(RunManifestError::InvalidManifest)
-    );
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
 }
 
 #[test]

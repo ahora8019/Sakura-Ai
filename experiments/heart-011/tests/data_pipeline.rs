@@ -33,11 +33,11 @@ fn splits_and_hashes_are_deterministic_and_independent_of_input_order() {
 
     assert_eq!(expected, actual);
     assert_ne!(
-        expected.train_split_sha256,
-        expected.validation_split_sha256
+        expected.train_split_sha256(),
+        expected.validation_split_sha256()
     );
-    assert_ne!(expected.train_split_sha256, expected.test_split_sha256);
-    assert_ne!(expected.validation_split_sha256, expected.test_split_sha256);
+    assert_ne!(expected.train_split_sha256(), expected.test_split_sha256());
+    assert_ne!(expected.validation_split_sha256(), expected.test_split_sha256());
 }
 
 #[test]
@@ -46,12 +46,12 @@ fn documents_are_group_split_and_samples_never_cross_document_boundaries() {
     let ids = |samples: &[heart011_transformer::data::TrainingSample]| {
         samples
             .iter()
-            .map(|sample| sample.document_id.as_str())
+            .map(|sample| sample.document_id.clone())
             .collect::<std::collections::HashSet<_>>()
     };
-    let train_ids = ids(&dataset.train);
-    let validation_ids = ids(&dataset.validation);
-    let test_ids = ids(&dataset.test);
+    let train_ids = ids(dataset.train_samples()_samples());
+    let validation_ids = ids(dataset.validation_samples());
+    let test_ids = ids(dataset.test_samples());
     assert!(train_ids.is_disjoint(&validation_ids));
     assert!(train_ids.is_disjoint(&test_ids));
     assert!(validation_ids.is_disjoint(&test_ids));
@@ -59,8 +59,8 @@ fn documents_are_group_split_and_samples_never_cross_document_boundaries() {
     for sample in dataset
         .train
         .iter()
-        .chain(&dataset.validation)
-        .chain(&dataset.test)
+        .chain(dataset.validation_samples())
+        .chain(dataset.test_samples())
     {
         assert!(sample.tokens.len() >= 2);
         assert!(sample.tokens.len() <= config().context_length + 1);
@@ -76,13 +76,13 @@ fn overlapping_chunks_preserve_every_within_document_next_byte_target() {
     let counts = |samples: &[heart011_transformer::data::TrainingSample]| {
         let mut totals = std::collections::HashMap::<&str, usize>::new();
         for sample in samples {
-            *totals.entry(&sample.document_id).or_default() += sample.tokens.len() - 1;
+            *totals.entry(sample.document_id.clone()).or_default() += sample.tokens.len() - 1;
         }
         totals
     };
 
-    let observed = counts(&dataset.train);
-    for sample in &dataset.train {
+    let observed = counts(dataset.train_samples()_samples());
+    for sample in dataset.train_samples()_samples() {
         let source_text = source
             .iter()
             .find(|document| document.document_id == sample.document_id)
@@ -119,7 +119,7 @@ fn generated_run_manifest_contains_real_corpus_and_split_digests() {
     assert_ne!(manifest.test_split_sha256, [0; 32]);
     assert_eq!(manifest.shuffle_algorithm, SHUFFLE_ALGORITHM);
     assert_eq!(manifest.data_loader_version, 1);
-    assert_eq!(manifest.train_sample_count as usize, dataset.train.len());
+    assert_eq!(manifest.train_sample_count as usize, dataset.train_samples()_samples().len());
 }
 
 #[test]
@@ -127,8 +127,8 @@ fn resumed_batch_order_matches_uninterrupted_order_exactly() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();
     let mut manifest = dataset.run_manifest(4, false, 2026).unwrap();
 
-    let mut continuous = EpochBatcher::from_manifest(dataset.train.len(), &manifest).unwrap();
-    let first = continuous.next_batch(&dataset.train).unwrap().unwrap();
+    let mut continuous = EpochBatcher::from_manifest(dataset.train_samples()_samples().len(), &manifest).unwrap();
+    let first = continuous.next_batch(dataset.train_samples()_samples()).unwrap().unwrap();
     let first_ids = first
         .iter()
         .map(|sample| sample.to_vec())
@@ -136,9 +136,9 @@ fn resumed_batch_order_matches_uninterrupted_order_exactly() {
     assert_eq!(first_ids.len(), 4);
     continuous.write_progress(&mut manifest, 1).unwrap();
 
-    let mut resumed = EpochBatcher::from_manifest(dataset.train.len(), &manifest).unwrap();
-    let next_continuous = continuous.next_batch(&dataset.train).unwrap().unwrap();
-    let next_resumed = resumed.next_batch(&dataset.train).unwrap().unwrap();
+    let mut resumed = EpochBatcher::from_manifest(dataset.train_samples()_samples().len(), &manifest).unwrap();
+    let next_continuous = continuous.next_batch(dataset.train_samples()_samples()).unwrap().unwrap();
+    let next_resumed = resumed.next_batch(dataset.train_samples()_samples()).unwrap().unwrap();
     assert_eq!(
         next_continuous
             .iter()
@@ -155,16 +155,16 @@ fn resumed_batch_order_matches_uninterrupted_order_exactly() {
 fn batcher_enforces_manifest_cursor_and_drop_last_contract() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();
     let mut manifest = dataset.run_manifest(4, true, 99).unwrap();
-    let mut batcher = EpochBatcher::from_manifest(dataset.train.len(), &manifest).unwrap();
-    while batcher.next_batch(&dataset.train).unwrap().is_some() {}
-    assert_eq!(batcher.cursor(), dataset.train.len());
+    let mut batcher = EpochBatcher::from_manifest(dataset.train_samples()_samples().len(), &manifest).unwrap();
+    while batcher.next_batch(dataset.train_samples()_samples()).unwrap().is_some() {}
+    assert_eq!(batcher.cursor(), dataset.train_samples()_samples().len());
     batcher.write_progress(&mut manifest, 7).unwrap();
-    assert_eq!(manifest.next_sample_index as usize, dataset.train.len());
+    assert_eq!(manifest.next_sample_index as usize, dataset.train_samples()_samples().len());
 
     let mut partial = manifest.clone();
     partial.next_sample_index = 1;
     assert_eq!(
-        EpochBatcher::from_manifest(dataset.train.len(), &partial),
+        EpochBatcher::from_manifest(dataset.train_samples()_samples().len(), &partial),
         Err(DataPipelineError::CursorMismatch)
     );
 }
@@ -173,22 +173,22 @@ fn batcher_enforces_manifest_cursor_and_drop_last_contract() {
 fn next_epoch_shuffle_is_stable_after_checkpoint_restore() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();
     let mut manifest = dataset.run_manifest(4, false, 0xCAFE).unwrap();
-    let mut continuous = EpochBatcher::from_manifest(dataset.train.len(), &manifest).unwrap();
+    let mut continuous = EpochBatcher::from_manifest(dataset.train_samples()_samples().len(), &manifest).unwrap();
 
-    while continuous.next_batch(&dataset.train).unwrap().is_some() {}
+    while continuous.next_batch(dataset.train_samples()_samples()).unwrap().is_some() {}
     continuous.advance_epoch().unwrap();
     continuous.write_progress(&mut manifest, 11).unwrap();
 
-    let mut restored = EpochBatcher::from_manifest(dataset.train.len(), &manifest).unwrap();
+    let mut restored = EpochBatcher::from_manifest(dataset.train_samples()_samples().len(), &manifest).unwrap();
     let expected = continuous
-        .next_batch(&dataset.train)
+        .next_batch(dataset.train_samples()_samples())
         .unwrap()
         .unwrap()
         .iter()
         .map(|sample| sample.to_vec())
         .collect::<Vec<_>>();
     let actual = restored
-        .next_batch(&dataset.train)
+        .next_batch(dataset.train_samples()_samples())
         .unwrap()
         .unwrap()
         .iter()
@@ -208,8 +208,8 @@ fn changing_split_seed_changes_at_least_one_document_split() {
     let second = TrainingDataset::build(documents(), next_config).unwrap();
 
     assert!(
-        first.train_split_sha256 != second.train_split_sha256
-            || first.validation_split_sha256 != second.validation_split_sha256
-            || first.test_split_sha256 != second.test_split_sha256
+        first.train_split_sha256() != second.train_split_sha256()
+            || first.validation_split_sha256() != second.validation_split_sha256()
+            || first.test_split_sha256() != second.test_split_sha256()
     );
 }

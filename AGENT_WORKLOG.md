@@ -2097,3 +2097,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Tests cover successful two-step dataflow, output overflow and downstream blocking, and invalid binding rejection without queue mutation.
 - Verification pending: exact-head GitHub Actions format, Clippy, and full-workspace tests. No local Cargo run was performed.
 - Scope boundary: bounded inter-step text only. It does not limit memory allocated by arbitrary custom workers before returning, and it does not define JSON, binary, streaming, or model-specific prompt formats.
+
+
+### SAKURA-RUNTIME-PROMPT-001 — Explicit role-aware prompt formatting — 2026-12-15
+
+- Added RoleMarkers and PromptTemplate as an explicit model integration contract. System, user, assistant, and tool roles each require their own non-empty marker; templates also define a turn separator and non-empty assistant generation prefix.
+- PromptTemplate formats TokenizedSessionContext, encodes markers/separators/prefix with the same verified TokenizerRunner, and preserves session ID plus source sequence numbers in FormattedPrompt.
+- Final token count is bounded by the requested prompt budget and tokenizer context; caller-supplied body token IDs are checked against the tokenizer vocabulary.
+- Regression tests cover role distinction and order, generation-prefix placement, invalid templates, prompt-budget overflow, and zero/over-context budgets.
+- No default template is asserted for HEART-011 or any other model. The selected model adapter must supply its reviewed template.
+- Verification pending on the exact PR #13 head; no local Cargo run is claimed.

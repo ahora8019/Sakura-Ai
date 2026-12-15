@@ -21,6 +21,7 @@ pub enum DataPipelineError {
     InvalidManifest,
     CursorMismatch,
     ProgressRegression,
+    ProgressStepMismatch,
     ProgressStateMismatch,
     EpochOverflow,
 }
@@ -40,6 +41,9 @@ impl std::fmt::Display for DataPipelineError {
             Self::InvalidManifest => "training manifest does not match this dataset or loader",
             Self::CursorMismatch => "training cursor is not valid for this batch configuration",
             Self::ProgressRegression => "completed optimizer step count cannot move backwards",
+            Self::ProgressStepMismatch => {
+                "optimizer update count must match the number of consumed batches"
+            }
             Self::ProgressStateMismatch => {
                 "manifest progress does not match the batcher's last persisted state"
             }
@@ -321,6 +325,7 @@ pub struct EpochBatcher<'a> {
     persisted_epoch: u64,
     persisted_cursor: usize,
     persisted_completed_steps: u64,
+    pending_batches: u64,
 }
 
 impl<'a> EpochBatcher<'a> {
@@ -370,6 +375,7 @@ impl<'a> EpochBatcher<'a> {
             persisted_epoch: manifest.epoch,
             persisted_cursor: cursor,
             persisted_completed_steps: manifest.completed_steps,
+            pending_batches: 0,
         })
     }
 
@@ -394,6 +400,10 @@ impl<'a> EpochBatcher<'a> {
             .iter()
             .map(|&index| self.dataset.train[index].as_ref())
             .collect();
+        self.pending_batches = self
+            .pending_batches
+            .checked_add(1)
+            .ok_or(DataPipelineError::ProgressStepMismatch)?;
         self.cursor = end;
         Ok(Some(batch))
     }
@@ -430,6 +440,13 @@ impl<'a> EpochBatcher<'a> {
         if completed_steps < self.persisted_completed_steps {
             return Err(DataPipelineError::ProgressRegression);
         }
+        let expected_completed_steps = self
+            .persisted_completed_steps
+            .checked_add(self.pending_batches)
+            .ok_or(DataPipelineError::ProgressStepMismatch)?;
+        if completed_steps != expected_completed_steps {
+            return Err(DataPipelineError::ProgressStepMismatch);
+        }
 
         let same_epoch_progress =
             self.epoch == self.persisted_epoch && self.cursor >= self.persisted_cursor;
@@ -447,6 +464,7 @@ impl<'a> EpochBatcher<'a> {
         self.persisted_epoch = manifest.epoch;
         self.persisted_cursor = self.cursor;
         self.persisted_completed_steps = manifest.completed_steps;
+        self.pending_batches = 0;
         Ok(())
     }
 

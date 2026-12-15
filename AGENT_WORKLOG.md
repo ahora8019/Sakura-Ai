@@ -2085,3 +2085,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Migration graph:** `release/main-snapshot-candidate-2026-12-15` is 5 commits ahead / 0 behind `main`, with 158 files changed. The initial source snapshot commit is directly parented on the inspected `main` SHA; subsequent commits are release-plan/worklog documentation only.
 - **Review:** PR #10 remains Draft and unmerged. `main` is unchanged. Before merge, configure owner-approved branch protection/rulesets requiring reviews and successful status checks, or explicitly accept the unprotected-main risk.
 - **Handoff:** PR #9 hardening CI passed on its exact code head; PR #10 snapshot CI passed on the exact candidate head. Any additional code or documentation commit must be verified by a new CI run before release.
+
+
+### HEART-011-BATCH-001 — Token-weighted mini-batch gradient accumulation — 2026-12-15
+
+- Working branch: integration/heart011-minibatch-training, based on release/main-snapshot-candidate-2026-12-15.
+- Added DecoderTrainer::train_batch over a slice of token sequences. Per-sequence gradients remain summed through output head, FFN, attention, and embedding scatter; the batch normalizes the accumulated parameter gradients once by the total number of next-byte targets.
+- Variable-length sequences are therefore weighted by target count, not equally by sequence. A batch advances AdamW exactly once.
+- Updates remain transactional: all gradients are validated before cloned model and optimizer state are updated; the trainer commits model, optimizer moments, and step only after every parameter group succeeds.
+- train_step now delegates to train_batch with a one-sequence batch, keeping the previous API behavior.
+- Added tests for duplicate-sequence batch equivalence to a single update, one-step batch semantics, empty-batch rejection, and invalid-input transactional preservation.
+- Updated the HEART-011 dedicated workflow to run on integration/** and release/** pushes and pull requests.
+- **Verification pending:** no local Rust toolchain run is claimed. GitHub Actions on the final branch SHA is the acceptance gate.
+- **Research boundary:** this does not supply a rights-cleared Persian/English corpus, a held-out evaluation, full composed independent gradient parity, a same-hardware GRU comparison, or target-device measurements. HEART-011 remains research-stage and is not promoted.

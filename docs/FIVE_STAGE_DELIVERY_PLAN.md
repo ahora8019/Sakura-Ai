@@ -15,7 +15,7 @@ This document records the concrete progress from the five-stage delivery plan. S
 | 2. Harden Core contracts | Implemented on this branch; CI pending | Added request-size enforcement for subprocess workers and portable checkpoint path validation, with regression tests committed before implementation. |
 | 3. Prepare controlled main migration | Migration strategy defined; execution gated | Direct comparison reports 1,252 commits ahead and 3 behind relative to `main`; a direct PR from the research-derived branch would import an unsuitable history. |
 | 4. Advance model development | Research gates clarified; model acceptance blocked | HEART-011 is an untrained research prototype. Mini-batch training, full composed gradient parity, representative corpus evaluation, and target-device measurements remain open. |
-| 5. Advance Runtime | Bounded text dataflow, explicit prompt formatting, and cooperative cancellation implemented; prompt-format CI pending | Agent plans have opt-in whole-input text bindings (32 KiB per output; 1 MiB retained total). PromptFormatter requires caller-supplied role markers and validates vocabulary/order/context limits. Process-tree termination, OS sandboxing, generic structured/binary outputs, durable memory, hardware discovery, and full end-to-end execution remain open. |
+| 5. Advance Runtime | Bounded text dataflow, explicit prompt formatting, and cooperative cancellation implemented; prompt-format CI pending | Agent plans have opt-in whole-input text bindings (32 KiB per output; 1 MiB retained total). PromptTemplate requires caller-supplied text role markers and assistant prefix, tokenizes them with the verified tokenizer, and validates vocabulary/order/token-count/context limits. Process-tree termination, OS sandboxing, generic structured/binary outputs, durable memory, hardware discovery, and full end-to-end execution remain open. |
 
 ## Stage 1 — Stabilize integration
 
@@ -110,10 +110,10 @@ Do not promote HEART-008 (its preregistered robustness gate failed) or HEART-011
 
 ### Prompt formatting added in the current delivery branch
 
-- Added `prompt_format::PromptFormatter` and an explicit `PromptFormat` with per-role prefix/suffix IDs plus an inter-turn separator.
-- Core defines no universal role markers. The application supplies all four role contracts for its tokenizer/model pair.
-- Construction checks every role has a prefix and every configured marker token is within the tokenizer vocabulary.
-- Formatting keeps chronological turn order, checks strictly increasing sequence numbers and declared token counts, validates content token IDs, and enforces the tokenizer's context limit without truncating a turn.
+- Activated the repository's existing `prompt_format` module, which was present but not wired into the Core crate.
+- `PromptTemplate` requires explicit text markers for System/User/Assistant/Tool roles, a turn separator, and an assistant-generation prefix. All markers are encoded with the same verified tokenizer used for turn content; Core invents no model-specific token IDs.
+- Formatting preserves source turn IDs, validates each content token against vocabulary limits, checks strictly increasing sequence numbers and `TokenizedSessionContext.total_tokens`, and enforces the caller-selected prompt budget within the tokenizer context limit.
+- Formatting retains the template's separator-after-each-turn and assistant-generation-prefix behavior. It never silently truncates a turn.
 - **Verification pending:** root format, Clippy, and workspace tests on the exact prompt-format branch head.
 
 ### Completed in this delivery batch
@@ -182,9 +182,9 @@ A bounded end-to-end task completes through the real Runtime boundary with polic
 ### SAKURA-RUNTIME-PROMPT-001 — Explicit model-specific prompt formatting — 2026-12-15
 
 - Working branch: integration/runtime-explicit-prompt-format, stacked on integration/runtime-step-output-binding.
-- Added PromptFormat, RoleTokenMarkers, PromptFormatter, FormattedPrompt, and PromptFormatError in the prompt_format module.
-- All System/User/Assistant/Tool role prefixes are mandatory and explicitly supplied by the selected application/model. Core does not assume special token IDs or a training template.
-- Formatter validates marker and content token IDs against the tokenizer vocabulary, strict chronological turn sequence, declared content-token count, and final context limit. It does not silently truncate turns.
-- Regression tests cover role and turn encoding, missing role marker, out-of-vocabulary marker/content, too-long formatted context, mismatched declared token count, and non-monotonic turns.
+- Activated the pre-existing `prompt_format` module in the Core crate and re-exported `PromptTemplate`, `RoleMarkers`, `FormattedPrompt`, and `PromptFormatError`. The implementation had been present in the source tree but was not wired into the crate.
+- The application provides explicit text markers for System/User/Assistant/Tool, a turn separator, and an assistant-generation prefix. The same verified tokenizer encodes these markers and the turn bodies.
+- Added validation for strictly increasing source turn sequences and consistency between declared `total_tokens` and actual token IDs, in addition to the pre-existing token vocabulary and bounded prompt checks.
+- Tests cover role order, assistant-generation prefix, empty marker/prefix rejection, prompt budget limits, and the new sequence/count integrity gates.
 - Verification pending: exact-head GitHub Actions format, Clippy, and full workspace tests. No local Cargo run is claimed.
-- Scope boundary: no BOS/EOS, assistant-generation prefix, template registry/versioning, tool-call grammar, or model-specific default format is included. These remain application/model decisions.
+- Scope boundary: no standard template is selected by Core. A concrete template, special-token semantics, EOS/BOS behavior, and tool-call grammar remain model/application decisions.

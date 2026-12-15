@@ -1,12 +1,8 @@
-use heart011_transformer::data::{
-    CorpusBuildConfig, CorpusDocument, TrainingDataset,
-};
+use heart011_transformer::data::{CorpusBuildConfig, CorpusDocument, TrainingDataset};
 use heart011_transformer::run_manifest::{
     decode_training_run_checkpoint, encode_training_run_checkpoint,
 };
-use heart011_transformer::{
-    AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer,
-};
+use heart011_transformer::{AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer};
 
 fn fixture_documents() -> Vec<CorpusDocument> {
     (0..10)
@@ -51,11 +47,8 @@ fn dataset_batches_train_decoder_and_checkpoint_resumes_as_one_run() {
     .unwrap();
 
     let mut manifest = dataset.run_manifest(2, false, 0x0110_2026).unwrap();
-    let mut model = DecoderModel::new(
-        0x4845_4152_5401,
-        DecoderConfig { context_length: 16 },
-    )
-    .unwrap();
+    let mut model =
+        DecoderModel::new(0x4845_4152_5401, DecoderConfig { context_length: 16 }).unwrap();
     let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
 
     let validation_before = validation_loss(&trainer, &model, &dataset);
@@ -74,10 +67,7 @@ fn dataset_batches_train_decoder_and_checkpoint_resumes_as_one_run() {
 
     assert!(batches_seen > 0);
     assert_eq!(trainer.step(), batches_seen as u64);
-    assert_eq!(
-        manifest.next_sample_index,
-        manifest.train_sample_count
-    );
+    assert_eq!(manifest.next_sample_index, manifest.train_sample_count);
 
     let validation_after = validation_loss(&trainer, &model, &dataset);
     assert!(validation_after.is_finite());
@@ -90,8 +80,7 @@ fn dataset_batches_train_decoder_and_checkpoint_resumes_as_one_run() {
     assert_eq!(manifest.next_sample_index, 0);
     assert_eq!(manifest.completed_steps, trainer.step());
 
-    let checkpoint =
-        encode_training_run_checkpoint(&model, &trainer, &manifest).unwrap();
+    let checkpoint = encode_training_run_checkpoint(&model, &trainer, &manifest).unwrap();
     let (restored_model, restored_trainer, restored_manifest) =
         decode_training_run_checkpoint(&checkpoint).unwrap();
 

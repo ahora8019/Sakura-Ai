@@ -15,7 +15,7 @@ This document records the concrete progress from the five-stage delivery plan. S
 | 2. Harden Core contracts | Implemented on this branch; CI pending | Added request-size enforcement for subprocess workers and portable checkpoint path validation, with regression tests committed before implementation. |
 | 3. Prepare controlled main migration | Migration strategy defined; execution gated | Direct comparison reports 1,252 commits ahead and 3 behind relative to `main`; a direct PR from the research-derived branch would import an unsuitable history. |
 | 4. Advance model development | Research gates clarified; model acceptance blocked | HEART-011 is an untrained research prototype. Mini-batch training, full composed gradient parity, representative corpus evaluation, and target-device measurements remain open. |
-| 5. Advance Runtime | Partial hardening implemented; latest cancellation change CI-verified | ProcessWorker input is bounded and cooperative cancellation now reaches active child processes on this branch. Process-tree termination, OS sandboxing, typed step outputs, prompt formatting, durable memory, hardware discovery, and end-to-end execution remain open. |
+| 5. Advance Runtime | Bounded text step-output binding and cooperative direct-child cancellation implemented; CI pending on this branch | Agent plans can opt into explicit predecessor-output-to-input bindings with a 32 KiB per-output cap and 1 MiB retained-store cap. Process-tree termination, OS sandboxing, generic structured/binary output, prompt formatting, durable memory, hardware discovery, and end-to-end execution remain open. |
 
 ## Stage 1 — Stabilize integration
 
@@ -116,6 +116,16 @@ Do not promote HEART-008 (its preregistered robustness gate failed) or HEART-011
 - Executor transitions cancelled work to TaskStatus::Cancelled and emits RuntimeEventKind::TaskCancelled.
 - The implementation is cooperative: custom workers must override the cancellation-aware method to stop an operation already in progress. Process-tree termination and OS sandboxing are not implemented by this change.
 
+### Completed in this delivery batch
+
+- Added `StepOutput` and explicit `StepOutputBinding` contracts. Existing agents remain unchanged by default; each agent must opt in and name both producer and consumer task IDs.
+- The consumer must already depend on the producer. Invalid references and bindings without the matching dependency edge reject the complete plan before scheduler mutation.
+- A bound output is UTF-8 text, replaces the consumer's full `WorkerRequest.input`, and is visible to policy preflight before dispatch.
+- Each retained output is limited by the binding's configured byte cap (at most 32 KiB); total retained output storage is capped at 1 MiB.
+- Output storage is reference-counted across consumers and released when each consumer consumes the binding or reaches a failed/cancelled terminal state. An oversized output fails its producer, so dependent work remains blocked.
+- Regression tests cover successful dataflow, output-limit failure and downstream blocking, and rejection of a binding without a dependency edge.
+- **Scope:** this bounds retained inter-step UTF-8 text, not the memory a custom worker may allocate before returning. It does not provide generic JSON/binary/streamed output contracts.
+
 ### Remaining Runtime gates
 1. Terminate process trees, not only direct child processes.
 2. Add OS-level sandboxing and enforceable filesystem, network, identity, and resource boundaries before untrusted workers are enabled.
@@ -146,3 +156,16 @@ A bounded end-to-end task completes through the real Runtime boundary with polic
 - I/O behavior: after killing/waiting for the direct child, the worker detaches the writer/reader handles on cancel, timeout, and output-overflow exits. This avoids waiting indefinitely for EOF if a descendant inherited a pipe; the detached threads may remain until their pipe handles close.
 - Limits: this does not terminate grandchildren/process trees, enforce an OS sandbox, or forcibly interrupt custom workers that do not implement cooperative cancellation.
 - Verification: GitHub Actions on this branch is required before this change is considered verified; no local Cargo run is claimed.
+
+
+### SAKURA-RUNTIME-OUTPUT-001 — Bounded text outputs between agent steps — 2026-12-15
+
+- Working branch: integration/runtime-step-output-binding, based on the verified cooperative-cancellation branch.
+- Added the StepOutput and StepOutputBinding contracts. Agents opt in via output_bindings; dependency ordering alone never copies data.
+- The consumer's complete WorkerRequest.input is replaced with the exact producer text output. The resolved input is evaluated by policy before dispatch.
+- Bindings must reference two tasks in the same atomically submitted plan, and the producer must be an explicit prerequisite of the consumer. Invalid bindings reject the plan without partial queue mutation.
+- Per-output bound: 32 KiB. Aggregate retained-output bound: 1 MiB.
+- Output references are released when consumed or when a dependent task fails/cancels. Over-limit output fails the producer, leaving dependent work blocked.
+- Regression tests cover successful producer-to-consumer flow, over-limit failure with downstream blocking, and invalid-binding rejection.
+- Verification pending: root CI format, Clippy, and full workspace tests on this branch's exact head. No local Cargo run is claimed.
+- Scope: only UTF-8 text outputs are supported; no generic JSON/binary/streamed output types or limits on memory allocated inside arbitrary custom workers.

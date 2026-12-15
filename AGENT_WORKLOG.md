@@ -2107,3 +2107,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Regression tests cover role distinction and order, generation-prefix placement, invalid templates, prompt-budget overflow, and zero/over-context budgets.
 - No default template is asserted for HEART-011 or any other model. The selected model adapter must supply its reviewed template.
 - Verification pending on the exact PR #13 head; no local Cargo run is claimed.
+
+
+### HEART-011 — token-weighted mini-batch gradient accumulation — 2026-12-15
+
+- Added `DecoderTrainer::train_batch`; all sequences are forward/backward evaluated against the same model parameters before any optimizer update.
+- Gradients are weighted by the total number of predicted bytes across the batch. The optimizer is applied exactly once, and the model plus optimizer state are committed transactionally only after the full batch succeeds.
+- Preserved `train_step` as the one-sequence compatibility API.
+- Added tests for token-weighted loss, exactly one update, duplicate-sequence parity with `train_step`, empty input, and rollback after a later over-context sequence.
+- Verification pending: GitHub Actions must pass format, Clippy with warnings denied, and full workspace tests on this branch's exact head. No local Cargo run is claimed.
+- This closes the implementation task for mini-batch accumulation, not the Stage 4 model-promotion gates. The model remains untrained and requires gradient parity review, a rights-cleared corpus, held-out evaluation, baselines, and target-device measurements.

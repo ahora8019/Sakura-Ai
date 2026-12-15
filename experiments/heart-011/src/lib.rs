@@ -1230,6 +1230,106 @@ struct DecoderOptimizerStates {
     output_bias: AdamState,
 }
 
+#[derive(Debug, Clone)]
+struct DecoderParameterGradients {
+    token_embedding: Vec<f64>,
+    position_embedding: Vec<f64>,
+    wq: Vec<f64>,
+    wk: Vec<f64>,
+    wv: Vec<f64>,
+    wo: Vec<f64>,
+    w1: Vec<f64>,
+    b1: Vec<f64>,
+    w2: Vec<f64>,
+    b2: Vec<f64>,
+    output: Vec<f64>,
+    output_bias: Vec<f64>,
+}
+
+impl DecoderParameterGradients {
+    fn new(model: &DecoderModel) -> Self {
+        Self {
+            token_embedding: vec![0.0; model.token_embedding.len()],
+            position_embedding: vec![0.0; model.position_embedding.len()],
+            wq: vec![0.0; model.wq.len()],
+            wk: vec![0.0; model.wk.len()],
+            wv: vec![0.0; model.wv.len()],
+            wo: vec![0.0; model.wo.len()],
+            w1: vec![0.0; model.w1.len()],
+            b1: vec![0.0; model.b1.len()],
+            w2: vec![0.0; model.w2.len()],
+            b2: vec![0.0; model.b2.len()],
+            output: vec![0.0; model.output.len()],
+            output_bias: vec![0.0; model.output_bias.len()],
+        }
+    }
+
+    fn accumulate(
+        &mut self,
+        embedding: &EmbeddingGradients,
+        attention: &AttentionGradients,
+        feed_forward: &FeedForwardGradients,
+        output_head: &OutputHeadGradients,
+        scale: f64,
+    ) -> Result<(), ModelError> {
+        add_scaled_gradient(&mut self.token_embedding, &embedding.token_embeddings, scale)?;
+        add_scaled_gradient(
+            &mut self.position_embedding,
+            &embedding.position_embeddings,
+            scale,
+        )?;
+        add_scaled_gradient(&mut self.wq, &attention.wq, scale)?;
+        add_scaled_gradient(&mut self.wk, &attention.wk, scale)?;
+        add_scaled_gradient(&mut self.wv, &attention.wv, scale)?;
+        add_scaled_gradient(&mut self.wo, &attention.wo, scale)?;
+        add_scaled_gradient(&mut self.w1, &feed_forward.w1, scale)?;
+        add_scaled_gradient(&mut self.b1, &feed_forward.b1, scale)?;
+        add_scaled_gradient(&mut self.w2, &feed_forward.w2, scale)?;
+        add_scaled_gradient(&mut self.b2, &feed_forward.b2, scale)?;
+        add_scaled_gradient(&mut self.output, &output_head.output_weights, scale)?;
+        add_scaled_gradient(&mut self.output_bias, &output_head.output_bias, scale)?;
+        Ok(())
+    }
+}
+
+fn add_scaled_gradient(
+    accumulated: &mut [f64],
+    incoming: &[f64],
+    scale: f64,
+) -> Result<(), ModelError> {
+    if accumulated.len() != incoming.len() {
+        return Err(ModelError::ShapeMismatch);
+    }
+    if !scale.is_finite() || scale < 0.0 || incoming.iter().any(|value| !value.is_finite()) {
+        return Err(ModelError::InvalidLogits);
+    }
+    for (total, value) in accumulated.iter_mut().zip(incoming) {
+        *total += value * scale;
+    }
+    if accumulated.iter().all(|value| value.is_finite()) {
+        Ok(())
+    } else {
+        Err(ModelError::InvalidLogits)
+    }
+}
+
+/// AdamW state for every trainable parameter group in the one-block decoder.
+#[derive(Debug, Clone)]
+struct DecoderOptimizerStates {
+    token_embedding: AdamState,
+    position_embedding: AdamState,
+    wq: AdamState,
+    wk: AdamState,
+    wv: AdamState,
+    wo: AdamState,
+    w1: AdamState,
+    b1: AdamState,
+    w2: AdamState,
+    b2: AdamState,
+    output: AdamState,
+    output_bias: AdamState,
+}
+
 impl DecoderOptimizerStates {
     fn new(model: &DecoderModel) -> Self {
         Self {
@@ -1251,39 +1351,36 @@ impl DecoderOptimizerStates {
     fn update(
         &mut self,
         model: &mut DecoderModel,
-        embedding: &EmbeddingGradients,
-        attention: &AttentionGradients,
-        feed_forward: &FeedForwardGradients,
-        output_head: &OutputHeadGradients,
+        gradients: &DecoderParameterGradients,
         config: AdamConfig,
     ) -> Result<(), ModelError> {
         self.token_embedding.update(
             &mut model.token_embedding,
-            &embedding.token_embeddings,
+            &gradients.token_embedding,
             config,
         )?;
         self.position_embedding.update(
             &mut model.position_embedding,
-            &embedding.position_embeddings,
+            &gradients.position_embedding,
             config,
         )?;
-        self.wq.update(&mut model.wq, &attention.wq, config)?;
-        self.wk.update(&mut model.wk, &attention.wk, config)?;
-        self.wv.update(&mut model.wv, &attention.wv, config)?;
-        self.wo.update(&mut model.wo, &attention.wo, config)?;
-        self.w1.update(&mut model.w1, &feed_forward.w1, config)?;
-        self.b1.update(&mut model.b1, &feed_forward.b1, config)?;
-        self.w2.update(&mut model.w2, &feed_forward.w2, config)?;
-        self.b2.update(&mut model.b2, &feed_forward.b2, config)?;
+        self.wq.update(&mut model.wq, &gradients.wq, config)?;
+        self.wk.update(&mut model.wk, &gradients.wk, config)?;
+        self.wv.update(&mut model.wv, &gradients.wv, config)?;
+        self.wo.update(&mut model.wo, &gradients.wo, config)?;
+        self.w1.update(&mut model.w1, &gradients.w1, config)?;
+        self.b1.update(&mut model.b1, &gradients.b1, config)?;
+        self.w2.update(&mut model.w2, &gradients.w2, config)?;
+        self.b2.update(&mut model.b2, &gradients.b2, config)?;
         self.output
-            .update(&mut model.output, &output_head.output_weights, config)?;
+            .update(&mut model.output, &gradients.output, config)?;
         self.output_bias
-            .update(&mut model.output_bias, &output_head.output_bias, config)?;
+            .update(&mut model.output_bias, &gradients.output_bias, config)?;
         Ok(())
     }
 }
 
-/// Single-sequence trainer for the complete one-block decoder.
+/// Token-weighted mini-batch trainer for the complete one-block decoder.
 #[derive(Debug, Clone)]
 pub struct DecoderTrainer {
     optimizer_config: AdamConfig,
@@ -1311,92 +1408,130 @@ impl DecoderTrainer {
         next_byte_cross_entropy(&logits, &targets)
     }
 
-    /// Performs one complete forward/backward/AdamW update for a single token sequence.
-    /// Returns the loss measured immediately before the parameter update.
-    pub fn train_step(
+    /// Performs one complete forward/backward pass over a token-weighted mini-batch,
+    /// accumulates all gradients at the same parameter values, then applies one AdamW update.
+    /// The returned loss is averaged over all predicted bytes in the batch.
+    pub fn train_batch<T: AsRef<[u16]>>(
         &mut self,
         model: &mut DecoderModel,
-        tokens: &[u16],
+        batch: &[T],
     ) -> Result<f64, ModelError> {
-        let targets = next_byte_targets(tokens)?;
-        let input_tokens = &tokens[..tokens.len() - 1];
-        let (logits, cache) = model.forward_with_cache(input_tokens)?;
-        let loss = next_byte_cross_entropy(&logits, &targets)?;
-
-        let mut logit_gradients = Vec::with_capacity(logits.len());
-        let normalization = targets.len() as f64;
-        for (row, &target) in logits.iter().zip(&targets) {
-            let mut gradient = softmax_cross_entropy_gradient(row, target)?;
-            for value in &mut gradient {
-                *value /= normalization;
-            }
-            logit_gradients.push(gradient);
+        if batch.is_empty() {
+            return Err(ModelError::EmptyInput);
         }
 
-        let output_head = output_head_backward(
-            &cache.final_hidden_states,
-            &model.output,
-            &logit_gradients,
-            BYTE_VOCAB_SIZE,
-        )?;
-        let feed_forward = feed_forward_backward(
-            &cache.attention_states,
-            &model.w1,
-            &model.b1,
-            &model.w2,
-            &model.b2,
-            &output_head.hidden_states,
-            FeedForwardConfig {
-                hidden_size: HIDDEN,
-                ffn_size: FFN,
-            },
-        )?;
-        let attention = causal_attention_backward(
-            &cache.embedding_states,
-            AttentionParameters {
-                wq: &model.wq,
-                wk: &model.wk,
-                wv: &model.wv,
-                wo: &model.wo,
-            },
-            &feed_forward.inputs,
-            AttentionConfig {
-                hidden_size: HIDDEN,
-                heads: HEADS,
-            },
-        )?;
-        let embedding = embedding_backward(
-            input_tokens,
-            &attention.inputs,
-            EmbeddingConfig {
-                vocab_size: BYTE_VOCAB_SIZE,
-                hidden_size: HIDDEN,
-                context_length: model.config.context_length,
-            },
-        )?;
+        let sequences = batch
+            .iter()
+            .map(|sequence| sequence.as_ref())
+            .collect::<Vec<_>>();
+        let mut total_targets = 0usize;
+        for sequence in &sequences {
+            let targets = next_byte_targets(sequence)?;
+            total_targets = total_targets
+                .checked_add(targets.len())
+                .ok_or(ModelError::InvalidConfiguration)?;
+        }
+        let normalization = 1.0 / total_targets as f64;
+        let mut weighted_loss = 0.0;
+        let mut gradients = DecoderParameterGradients::new(model);
 
+        for tokens in sequences {
+            let targets = next_byte_targets(tokens)?;
+            let input_tokens = &tokens[..tokens.len() - 1];
+            let (logits, cache) = model.forward_with_cache(input_tokens)?;
+            let sequence_loss = next_byte_cross_entropy(&logits, &targets)?;
+            weighted_loss += sequence_loss * targets.len() as f64;
+            if !weighted_loss.is_finite() {
+                return Err(ModelError::InvalidLogits);
+            }
+
+            let mut logit_gradients = Vec::with_capacity(logits.len());
+            for (row, &target) in logits.iter().zip(&targets) {
+                let mut gradient = softmax_cross_entropy_gradient(row, target)?;
+                for value in &mut gradient {
+                    *value *= normalization;
+                }
+                logit_gradients.push(gradient);
+            }
+
+            let output_head = output_head_backward(
+                &cache.final_hidden_states,
+                &model.output,
+                &logit_gradients,
+                BYTE_VOCAB_SIZE,
+            )?;
+            let feed_forward = feed_forward_backward(
+                &cache.attention_states,
+                &model.w1,
+                &model.b1,
+                &model.w2,
+                &model.b2,
+                &output_head.hidden_states,
+                FeedForwardConfig {
+                    hidden_size: HIDDEN,
+                    ffn_size: FFN,
+                },
+            )?;
+            let attention = causal_attention_backward(
+                &cache.embedding_states,
+                AttentionParameters {
+                    wq: &model.wq,
+                    wk: &model.wk,
+                    wv: &model.wv,
+                    wo: &model.wo,
+                },
+                &feed_forward.inputs,
+                AttentionConfig {
+                    hidden_size: HIDDEN,
+                    heads: HEADS,
+                },
+            )?;
+            let embedding = embedding_backward(
+                input_tokens,
+                &attention.inputs,
+                EmbeddingConfig {
+                    vocab_size: BYTE_VOCAB_SIZE,
+                    hidden_size: HIDDEN,
+                    context_length: model.config.context_length,
+                },
+            )?;
+
+            gradients.accumulate(
+                &embedding,
+                &attention,
+                &feed_forward,
+                &output_head,
+                1.0,
+            )?;
+        }
+
+        let loss = weighted_loss / total_targets as f64;
+        if !loss.is_finite() {
+            return Err(ModelError::InvalidLogits);
+        }
         let next_step = self
             .step
             .checked_add(1)
             .ok_or(ModelError::InvalidConfiguration)?;
         let mut next_model = model.clone();
         let mut next_optimizers = self.optimizers.clone();
-        next_optimizers.update(
-            &mut next_model,
-            &embedding,
-            &attention,
-            &feed_forward,
-            &output_head,
-            self.optimizer_config,
-        )?;
+        next_optimizers.update(&mut next_model, &gradients, self.optimizer_config)?;
 
         *model = next_model;
         self.optimizers = next_optimizers;
         self.step = next_step;
         Ok(loss)
     }
-}
 
+    /// Compatibility wrapper that trains on a one-sequence mini-batch.
+    pub fn train_step(
+        &mut self,
+        model: &mut DecoderModel,
+        tokens: &[u16],
+    ) -> Result<f64, ModelError> {
+        self.train_batch(model, &[tokens])
+    }
+}
 /// LayerNorm without learned scale/bias, using epsilon 1e-5.
 pub fn layer_norm(input: &[f64]) -> Vec<f64> {
     let mean = input.iter().sum::<f64>() / input.len() as f64;

@@ -87,8 +87,14 @@ This preserves the research history on its research branches and avoids importin
 ### Current HEART-011 status
 HEART-011 is a one-block decoder-only Transformer research implementation with a 256-byte vocabulary and 70,080 trainable scalar parameters at its default configuration. It has a dependency-free training path and checkpoint serialization, but it is not a trained or useful natural-language model.
 
-### Blocking research gates
-- Add true mini-batch gradient accumulation and transactional optimizer tests.
+### Completed in this delivery batch
+- Added `DecoderTrainer::train_batch` with true gradient accumulation: every sequence is evaluated at the same pre-update parameters, gradients are normalized over the total predicted-token count, and exactly one transactional AdamW update is applied per batch.
+- Kept `train_step` as a compatibility wrapper around a one-sequence batch.
+- Added regression coverage for token-weighted batch loss, one-update semantics, duplicate-sequence parity, empty batches, and rollback when a later sequence fails.
+- Batch processing is sequential and does not pad or concatenate independent sequences, so attention and positional indices remain isolated per sequence.
+
+### Remaining research gates
+- Verify the mini-batch path on the exact branch head with formatting, Clippy, and full workspace tests.
 - Complete independent gradient parity through the composed FFN, output head, and embedding path; existing independent parity is partial.
 - Approve and document a representative, rights-cleared Persian/English corpus; synthetic fixtures cannot establish language quality.
 - Run reproducible held-out next-token evaluations with seeds, data splits, and baselines.

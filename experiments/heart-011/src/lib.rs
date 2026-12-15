@@ -2661,7 +2661,10 @@ mod utf8_generation_tests {
     fn text_generation_validates_empty_prompt_and_generation_limit() {
         let model = model_predicting_byte(b'Z');
 
-        assert_eq!(model.generate_text_greedy("", 0), Err(ModelError::EmptyInput));
+        assert_eq!(
+            model.generate_text_greedy("", 0),
+            Err(ModelError::EmptyInput)
+        );
         assert_eq!(
             model.generate_text_greedy("x", MAX_GENERATION_TOKENS + 1),
             Err(ModelError::GenerationLimitExceeded)

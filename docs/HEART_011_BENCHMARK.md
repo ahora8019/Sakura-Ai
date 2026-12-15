@@ -69,3 +69,31 @@ Artifact: heart011-benchmark (GitHub Actions artifact 16842533306)
 The trial ranges inside this run are relatively narrow. However, an earlier successful hosted run using the same protocol reported 36.882 ms at 16-token inference and 156.551 ms at 64-token inference, compared with 60.897 ms and 263.173 ms in this sample. The connector does not expose a stable physical CPU identifier for these allocations, so the cross-run timing difference cannot be attributed confidently. Treat these numbers as CI-host observations, not a stable performance claim or mobile-device estimate. A target-device baseline must be measured on the actual device with repeated runs and resource/thermal monitoring.
 
 The benchmark and upload succeeded together with both HEART-011 oracles, release Clippy, and all contract tests in run 49462615545. The root workspace Format/Clippy/Test workflow also passed on the exact same commit (run 49462615514).
+
+
+## Latest verified protocol sample — 2026-12-15
+
+Workflow run: 49464611929  
+Exact code commit: 35d9c4fc82ef3db2a9e2f7fdb1f95d2cef32cf3a  
+Artifact ID: 16844715933
+
+### Inference
+
+| Input tokens | Median ms / 64 requests | Trial min–max ms | Requests/second | Input tokens/second |
+|---:|---:|---:|---:|---:|
+| 16 | 60.572 | 60.329–60.977 | 1,056.60 | 16,905.58 |
+| 32 | 125.586 | 125.393–125.986 | 509.61 | 16,307.53 |
+| 64 | 263.267 | 262.572–263.774 | 243.10 | 15,558.37 |
+
+### Training
+
+| Sequence tokens | Batch size | Median ms / 4 updates | Trial min–max ms | Updates/second | Predicted bytes/second |
+|---:|---:|---:|---:|---:|---:|
+| 16 | 1 | 15.245 | 15.127–15.510 | 262.38 | 3,935.65 |
+| 16 | 8 | 106.937 | 105.951–107.405 | 37.41 | 4,488.63 |
+| 32 | 1 | 28.690 | 28.574–30.343 | 139.42 | 4,322.05 |
+| 32 | 8 | 213.242 | 212.293–214.562 | 18.76 | 4,651.99 |
+| 64 | 1 | 57.236 | 57.139–57.921 | 69.89 | 4,402.85 |
+| 64 | 8 | 440.865 | 440.212–446.436 | 9.07 | 4,572.83 |
+
+As before, these are hosted-runner observations and not target-device results. The repeated trials inside this run are relatively tight, while allocations across separate workflow runs can differ materially.

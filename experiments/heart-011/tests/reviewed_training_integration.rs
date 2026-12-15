@@ -3,8 +3,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use heart011_transformer::corpus_io::{
-    load_corpus_documents, load_reviewed_training_dataset, CorpusSourceManifest,
-    CorpusSourceRecord,
+    load_corpus_documents, load_reviewed_training_dataset, CorpusSourceManifest, CorpusSourceRecord,
 };
 use heart011_transformer::data::{
     audit_near_duplicate_documents, CorpusBuildConfig, NearDuplicateConfig,

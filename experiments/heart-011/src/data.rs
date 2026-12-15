@@ -5,8 +5,8 @@ use crate::{
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet, VecDeque};
 
-pub const DATA_LOADER_VERSION: u32 = 1;
-pub const SPLIT_ALGORITHM: &str = "fnv1a-seeded-splitmix64-key-sort-v1";
+pub const DATA_LOADER_VERSION: u32 = 2;
+pub const SPLIT_ALGORITHM: &str = "fnv1a-seeded-splitmix64-group-key-sort-v2";
 pub const SHUFFLE_ALGORITHM: &str = "splitmix64-fisher-yates-v1";
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
@@ -34,6 +34,8 @@ pub enum DataPipelineError {
     ReviewAuditMismatch,
     ReviewQuarantinesAllDocuments,
     ConflictingReviewDecisions,
+    TooFewSplitGroups,
+    InvalidSplitGroups,
 }
 
 impl std::fmt::Display for DataPipelineError {
@@ -73,6 +75,10 @@ impl std::fmt::Display for DataPipelineError {
             Self::ConflictingReviewDecisions => {
                 "a document cannot be both explicitly kept and quarantined"
             }
+            Self::TooFewSplitGroups => {
+                "near-duplicate grouping leaves fewer than three disjoint dataset splits"
+            }
+            Self::InvalidSplitGroups => "reviewed split groups do not match unique source documents",
         };
         formatter.write_str(message)
     }
@@ -342,6 +348,7 @@ pub struct CuratedCorpus {
     pub curated_documents_sha256: [u8; 32],
     pub audit_sha256: [u8; 32],
     pub review_sha256: [u8; 32],
+    keep_together_groups: Vec<Vec<String>>,
 }
 
 impl CuratedCorpus {
@@ -412,6 +419,51 @@ impl CuratedCorpus {
             quarantined.into_iter().map(str::to_owned).collect();
         quarantined_document_ids.sort();
 
+        // A KeepBoth decision retains both documents but does not make them
+        // independent evaluation examples. Build connected components from all
+        // KeepBoth pairs so every transitively related document stays in one split.
+        let mut keep_graph = HashMap::<&str, Vec<&str>>::new();
+        for decision in &review.decisions {
+            if matches!(&decision.resolution, NearDuplicateResolution::KeepBoth) {
+                keep_graph
+                    .entry(&decision.document_id_a)
+                    .or_default()
+                    .push(&decision.document_id_b);
+                keep_graph
+                    .entry(&decision.document_id_b)
+                    .or_default()
+                    .push(&decision.document_id_a);
+            }
+        }
+
+        let mut visited = HashSet::with_capacity(curated_documents.len());
+        let mut keep_together_groups = Vec::new();
+        for document in &curated_documents {
+            let start = document.document_id.as_str();
+            if !visited.insert(start) {
+                continue;
+            }
+
+            let mut pending = vec![start];
+            let mut component = Vec::new();
+            while let Some(document_id) = pending.pop() {
+                component.push(document_id.to_owned());
+                if let Some(neighbors) = keep_graph.get(document_id) {
+                    for &neighbor in neighbors {
+                        if visited.insert(neighbor) {
+                            pending.push(neighbor);
+                        }
+                    }
+                }
+            }
+
+            if component.len() > 1 {
+                component.sort();
+                keep_together_groups.push(component);
+            }
+        }
+        keep_together_groups.sort_by(|left, right| left[0].cmp(&right[0]));
+
         let curated_documents_sha256 = digest_documents(&curated_documents);
         Ok(Self {
             documents: curated_documents,
@@ -420,6 +472,7 @@ impl CuratedCorpus {
             curated_documents_sha256,
             audit_sha256: report.audit_sha256,
             review_sha256: Sha256::digest(&review_bytes).into(),
+            keep_together_groups,
         })
     }
 
@@ -437,10 +490,12 @@ impl CuratedCorpus {
         {
             return Err(DataPipelineError::ReviewAuditMismatch);
         }
-        let mut dataset = TrainingDataset::build_with_source_manifest_sha256(
+        let keep_together_groups = self.keep_together_groups.clone();
+        let mut dataset = TrainingDataset::build_with_source_manifest_sha256_and_groups(
             self.documents,
             config,
             source_manifest_sha256,
+            &keep_together_groups,
         )?;
         dataset.curation_review_sha256 = self.review_sha256;
         Ok(dataset)
@@ -854,6 +909,20 @@ impl TrainingDataset {
         config: CorpusBuildConfig,
         source_manifest_sha256: [u8; 32],
     ) -> Result<Self, DataPipelineError> {
+        Self::build_with_source_manifest_sha256_and_groups(
+            documents,
+            config,
+            source_manifest_sha256,
+            &[],
+        )
+    }
+
+    fn build_with_source_manifest_sha256_and_groups(
+        documents: Vec<CorpusDocument>,
+        config: CorpusBuildConfig,
+        source_manifest_sha256: [u8; 32],
+        keep_together_groups: &[Vec<String>],
+    ) -> Result<Self, DataPipelineError> {
         if config.corpus_id.trim().is_empty()
             || config.corpus_license.trim().is_empty()
             || config.context_length == 0
@@ -889,34 +958,91 @@ impl TrainingDataset {
         canonical_documents.sort_by(|left, right| left.document_id.cmp(&right.document_id));
         let corpus_sha256 = digest_documents(&canonical_documents);
 
-        let mut split_order: Vec<usize> = (0..canonical_documents.len()).collect();
-        split_order.sort_by_key(|&index| {
-            let document = &canonical_documents[index];
-            (
-                keyed_document_hash(config.split_seed, &document.document_id),
-                document.document_id.as_str(),
-            )
+        // A reviewed KeepBoth pair is one indivisible split group. Validate
+        // group membership before deriving deterministic group-level order.
+        let mut group_key_by_document = HashMap::<String, String>::new();
+        for group in keep_together_groups {
+            if group.len() < 2 {
+                return Err(DataPipelineError::InvalidSplitGroups);
+            }
+            let mut members = group.clone();
+            members.sort();
+            if members.windows(2).any(|pair| pair[0] == pair[1])
+                || members.iter().any(|document_id| {
+                    !identifiers.contains(document_id.as_str())
+                })
+            {
+                return Err(DataPipelineError::InvalidSplitGroups);
+            }
+            let group_key = members[0].clone();
+            for document_id in members {
+                if group_key_by_document
+                    .insert(document_id, group_key.clone())
+                    .is_some()
+                {
+                    return Err(DataPipelineError::InvalidSplitGroups);
+                }
+            }
+        }
+
+        let mut groups_by_key = std::collections::BTreeMap::<String, Vec<usize>>::new();
+        for (index, document) in canonical_documents.iter().enumerate() {
+            let group_key = group_key_by_document
+                .get(&document.document_id)
+                .cloned()
+                .unwrap_or_else(|| document.document_id.clone());
+            groups_by_key.entry(group_key).or_default().push(index);
+        }
+        let mut split_groups = groups_by_key.into_iter().collect::<Vec<_>>();
+        split_groups.sort_by(|(left_key, _), (right_key, _)| {
+            keyed_document_hash(config.split_seed, left_key)
+                .cmp(&keyed_document_hash(config.split_seed, right_key))
+                .then_with(|| left_key.cmp(right_key))
         });
 
         let document_count = canonical_documents.len();
-        let train_count = ((document_count * 80) / 100).max(1).min(document_count - 2);
-        let validation_count = ((document_count * 10) / 100)
+        let train_target_count = ((document_count * 80) / 100)
             .max(1)
-            .min(document_count - train_count - 1);
+            .min(document_count - 2);
+        let validation_target_count = ((document_count * 10) / 100)
+            .max(1)
+            .min(document_count - train_target_count - 1);
+        if split_groups.len() < 3 {
+            return Err(DataPipelineError::TooFewSplitGroups);
+        }
 
-        let mut train_documents = Vec::with_capacity(train_count);
-        let mut validation_documents = Vec::with_capacity(validation_count);
-        let mut test_documents =
-            Vec::with_capacity(document_count - train_count - validation_count);
+        let mut train_documents = Vec::with_capacity(train_target_count);
+        let mut validation_documents = Vec::with_capacity(validation_target_count);
+        let mut test_documents = Vec::new();
+        let mut train_document_count = 0usize;
+        let mut validation_document_count = 0usize;
 
-        for (rank, index) in split_order.into_iter().enumerate() {
-            let document = canonical_documents[index].clone();
-            if rank < train_count {
-                train_documents.push(document);
-            } else if rank < train_count + validation_count {
-                validation_documents.push(document);
+        for (rank, (_, member_indices)) in split_groups.iter().enumerate() {
+            let remaining_groups = split_groups.len() - rank;
+            let destination = if train_document_count < train_target_count
+                && remaining_groups > 2
+            {
+                0
+            } else if validation_document_count < validation_target_count
+                && remaining_groups > 1
+            {
+                1
             } else {
-                test_documents.push(document);
+                2
+            };
+
+            for &index in member_indices {
+                let document = canonical_documents[index].clone();
+                match destination {
+                    0 => train_documents.push(document),
+                    1 => validation_documents.push(document),
+                    _ => test_documents.push(document),
+                }
+            }
+            match destination {
+                0 => train_document_count += member_indices.len(),
+                1 => validation_document_count += member_indices.len(),
+                _ => {}
             }
         }
 

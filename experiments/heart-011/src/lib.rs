@@ -2076,7 +2076,11 @@ fn nucleus_prefix(weights: &[f64], top_p: f64) -> Result<(usize, f64), ModelErro
     if !top_p.is_finite() || top_p <= 0.0 || top_p > 1.0 {
         return Err(ModelError::InvalidConfiguration);
     }
-    if weights.is_empty() || weights.iter().any(|weight| !weight.is_finite() || *weight < 0.0) {
+    if weights.is_empty()
+        || weights
+            .iter()
+            .any(|weight| !weight.is_finite() || *weight < 0.0)
+    {
         return Err(ModelError::InvalidLogits);
     }
 

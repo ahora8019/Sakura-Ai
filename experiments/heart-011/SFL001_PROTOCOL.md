@@ -1,53 +1,86 @@
 # SFL-001 — First Learning Loop Protocol
 
-**Status:** Implementation staged; hosted verification pending.  
-**Branch:** experiments/sfl-001-first-learning-loop  
-**Base:** 04af4dcfa2522670610ccf711fb4cca7b4531f60  
-**Scope:** HEART-011 research experiment only. No promotion or production acceptance.
+**Status:** Implemented and verified by GitHub Actions.  
+**Branch:** `experiments/sfl-001-first-learning-loop`  
+**Base:** `04af4dcfa2522670610ccf711fb4cca7b4531f60`  
+**Verified implementation:** `2d6f53170ecdab204da629916229e88f52bc338a`  
+**Scope:** HEART-011 research experiment only. No model promotion or production acceptance.
 
 ## Objective
 
 Exercise one complete, reproducible cycle:
 
 1. Load a frozen bilingual byte-level corpus.
-2. Measure the untrained model and a train-only frequency baseline.
-3. Update the HEART-011 model using its real single-sequence AdamW trainer.
-4. Measure training and held-out validation next-byte cross entropy and top-1 byte accuracy.
-5. Serialize model weights, reload them from disk, and compare fixed-input logits exactly.
-6. Load the checkpoint through the Core model adapter and generate through the real HEART-009 tokenizer and Core GenerationRunner.
+2. Measure the untrained model and a train-only unigram baseline.
+3. Train HEART-011 through its real single-sequence AdamW trainer.
+4. Select a checkpoint using validation loss and early stopping.
+5. Evaluate the selected checkpoint once on a separate held-out test split.
+6. Save model weights, reload them from disk, and compare fixed-input logits exactly.
+7. Generate through the real HEART-009 tokenizer → Sakura Core GenerationRunner → HEART-011 adapter path.
 
 ## Dataset contract
 
-The corpus is stored in data/sfl001_corpus.tsv as UTF-8 TSV with three fields: split, record ID, and text. It contains 20 training records and 10 validation records. All records are short enough for the existing 64-byte context limit.
+The UTF-8 TSV corpus at `data/sfl001_corpus.tsv` contains 20 training, 10 validation, and 4 test records. Every split contains Persian and English examples. The records are original synthetic material authored for this experiment; there are no external sources, private records, or user-provided text.
 
-The text is original synthetic material authored for this experiment. There are no external sources, personal records, or user-provided private texts. Splitting is by whole record, not by overlapping windows. The loader rejects duplicate IDs, exact duplicate texts, malformed rows, empty/too-short records, and records exceeding the context-byte limit. The split is frozen before training; validation records are never passed to train_step.
+Splitting is by whole record, not overlapping windows. The parser rejects malformed rows, duplicate IDs, exact duplicate texts across any split, empty/too-short records, records over the 64-byte model context, and missing splits. Training records alone are passed to `train_step`. Validation is used for checkpoint selection. The test split is not read until selection has finished.
 
-This corpus is a pipeline fixture, not a representative Persian/English language benchmark.
+This deliberately tiny corpus is a pipeline fixture, not a representative language benchmark.
 
 ## Fixed training protocol
 
-- Architecture: HEART-011 one-block decoder-only Transformer, 256 byte logits, context 64.
-- Tokenizer: HEART-009 byte-only artifact contract, no merges and no special tokens.
-- Seed: 0x53464C3030312026.
-- Epochs: 60, fixed record order, one optimizer update per training record.
-- Optimizer: AdamW; learning rate 1e-3, beta1 0.9, beta2 0.999, epsilon 1e-8, weight decay 0.
-- Evaluation: aggregate next-byte cross entropy in nats and top-1 byte accuracy over every validation target byte.
-- Baseline: unigram byte distribution estimated only from training target bytes, Laplace alpha=1. It is diagnostic and does not influence model selection.
+- Architecture: HEART-011 one-block decoder-only Transformer, 70,080 parameters, 256 byte logits, context 64.
+- Tokenizer: HEART-009 byte-only contract, vocabulary 256, no BPE merges and no special tokens.
+- Seed: `0x53464C3030312026`.
+- Maximum epochs: 60; fixed record order; one optimizer update per training record.
+- Optimizer: AdamW; learning rate `1e-3`, beta1 `0.9`, beta2 `0.999`, epsilon `1e-8`, weight decay `0`.
+- Early stopping: evaluate validation loss every epoch, retain the best model weights, stop after 8 epochs without a new best.
+- Baseline: byte-unigram distribution estimated only from training target bytes, Laplace alpha=1.
+- Metrics: mean next-byte cross entropy (nats) and top-1 byte accuracy, aggregated over all target bytes in each split.
 
-No hyperparameter search or validation-driven early stopping is performed in this run.
+No hyperparameter search was performed. The test split did not influence training or checkpoint selection.
 
-## Acceptance
+## Verified result — 2026-12-15
 
-The SFL-001 execution gate requires:
-- final validation mean cross entropy is lower than the same model's untrained validation loss;
-- checkpoint reload from the written file preserves fixed-input logits exactly;
-- the reloaded checkpoint completes a real tokenizer → Core GenerationRunner → HEART-011 generation call and returns decodable non-empty UTF-8 text.
+GitHub Actions run [49433578959](https://github.com/ahora8019/Sakura-Ai/actions/runs/49433578959) completed successfully on Linux x86_64 (AMD EPYC 9V45 runner, 4 available logical CPUs; Rust 1.100.1). Formatting, Clippy with warnings denied, the full workspace test suite, release training, checkpoint round-trip, generation, and artifact upload all passed.
 
-Baseline metrics are reported independently; the experiment does not require beating the unigram baseline to claim that the training, evaluation, and persistence path executed. Any claim about generalization or language capability is out of scope.
+| Measurement | Result |
+|---|---:|
+| Epochs completed / selected epoch | 16 / 8 |
+| Training updates | 320 |
+| Training time | 2.843 s |
+| Inference time, 256 forward calls | 0.239 s |
+| Initial training loss → selected | 5.589876 → 1.528860 |
+| Initial validation loss → selected | 5.560869 → 2.747418 |
+| Validation unigram baseline loss | 3.728585 |
+| Validation accuracy, selected | 30.3263% |
+| Held-out test loss, selected model | 2.606083 |
+| Held-out test unigram baseline loss | 3.580431 |
+| Held-out test accuracy: model / baseline | 34.0541% / 17.2973% |
+| Checkpoint size | 560,652 bytes |
+| Fixed-input logits equal after reload | `true` |
+| End-to-end generated byte | `t` (ID 116) |
 
-## Persistence boundary
+The selected validation checkpoint and held-out test both beat the train-only unigram baseline on this corpus. These results are encouraging for the pipeline but are not evidence of broad language generalization.
 
-The SKH01101 checkpoint contains model parameters and architecture context. DecoderTrainer's AdamW moments and step counter are not serialized. Therefore this experiment proves weight persistence for inference, not exact training resumption.
+### Overfitting correction
+
+The first fixed-60-epoch run executed 1,200 updates and reduced training loss to 0.033732, but validation loss worsened from its best observed value of 2.900709 at epoch 10 to 4.127998 at epoch 60. This exposed overfitting. The verified run above adds tested validation checkpoint selection and patience-based early stopping; the final checkpoint is the epoch-8 best validation model, not the final training epoch.
+
+## Artifacts and integrity
+
+The workflow uploaded a 30-day Actions artifact containing `metrics.md`, `training_history.csv`, `checkpoint.skh011`, and `checkpoint.sha256`.
+
+- Dataset SHA-256: `168371b426dfaee3dae18c8a4cc81b17df628bc7539f344d6e6c23dbb384fe5a`
+- Checkpoint SHA-256: `b5c893e99269c478b80eddec30584bedfecaf5c67941e4badadd148f72e08c51`
+- Artifact: `sfl-001-learning-loop-49433578959`
+
+## Acceptance boundary and limitations
+
+The SFL-001 execution gate passed: selected validation loss improved over initialization; checkpoint reload preserved fixed-input logits exactly; and the real tokenizer/runtime/model generation call returned valid non-empty UTF-8.
+
+This proves a small train → evaluate → select → save → load → generate path. It does **not** establish a useful chatbot, general Persian/English language competence, production model quality, or mobile performance. The four-record test split is only a small pipeline sanity check.
+
+The SKH01101 checkpoint stores model parameters and context. AdamW moments and trainer state are not serialized; exact training continuation is not claimed. The generation sample is a one-byte diagnostic, not a conversational response.
 
 ## Reproduction
 
@@ -60,8 +93,8 @@ cargo test --workspace
 cargo run --release -p sakura-model-adapter --example sfl001_learning_loop
 ```
 
-The run writes metrics.md, training_history.csv, and checkpoint.skh011 under target/sfl001-run. CI uploads these as a workflow artifact and records the dataset/checkpoint SHA-256 values. Host timings describe the CI runner only and are not mobile-device benchmarks.
+The run writes `metrics.md`, `training_history.csv`, and `checkpoint.skh011` under `target/sfl001-run`. CI adds the checkpoint hash and uploads the evidence artifact.
 
 ## Explicit non-goals
 
-This task does not implement mini-batch training, optimizer-state checkpointing, chat formatting, sampling, EOS handling, streaming, a larger tokenizer vocabulary, runtime memory, agent tools, or production model promotion.
+Mini-batch training, optimizer-state checkpointing, chat templates, sampling, EOS handling, streaming, larger tokenizer vocabularies, durable memory, agent tools, mobile qualification, and production model promotion remain out of scope.

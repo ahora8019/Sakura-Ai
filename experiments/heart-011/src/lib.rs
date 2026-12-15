@@ -36,6 +36,14 @@ pub enum ModelError {
     InvalidCheckpoint,
 }
 
+impl std::fmt::Display for ModelError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{self:?}")
+    }
+}
+
+impl std::error::Error for ModelError {}
+
 /// Builds next-byte labels from a byte-token sequence.
 pub fn next_byte_targets(tokens: &[u16]) -> Result<Vec<u16>, ModelError> {
     if tokens.is_empty() {

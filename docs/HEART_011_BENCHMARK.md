@@ -151,3 +151,8 @@ Artifact ID: 16846533988
 | 64 | 8 | 440.082 | 438.856–445.389 | 9.09 | 4,580.96 |
 
 These are hosted-runner measurements for the same HEART-011 build protocol. They are not target-device qualification or a cross-architecture performance claim.
+
+
+## Seeded top-k sampling
+
+The decoder exposes `GenerationConfig { temperature, top_k }` and `generate_sampled(prompt, max_new_tokens, config, seed)`. Temperature must be finite and positive; top-k must be between 1 and 256. Candidate ranking is deterministic (lower byte ID wins ties), probabilities use a numerically stable softmax, and SplitMix64 makes generation reproducible for a fixed prompt/configuration/seed. A top-k value of 1 is equivalent to greedy decoding. Sampling is an inference capability only; it does not imply that the model has learned natural-language distributions.

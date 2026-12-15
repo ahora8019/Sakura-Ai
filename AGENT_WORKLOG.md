@@ -2285,3 +2285,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added a regression test with 64 documents sharing many shingles; the audit must return `SimilarityBudgetExceeded` rather than perform unbounded pairwise work.
 - **Status:** Implemented and CI-verified on `model/heart-011-corpus-review`.
 - **Verification:** Exact branch head `2fc214138a66bb800c7968f76d745a1d9fac527c` passed root run `49557319323` and dedicated HEART-011 run `49557319185`. The 64-document stress test confirms the pair-update cap returns `SimilarityBudgetExceeded` at its configured budget.
+
+
+### HEART-011 — seeded top-k inference sampling — 2026-12-15
+
+- Added `GenerationConfig` and `DecoderModel::generate_sampled` with finite-positive temperature validation, bounded top-k selection, stable softmax, deterministic tie-breaking, and seeded SplitMix64 sampling.
+- Preserved the greedy path unchanged. A top-k value of one is specified and tested to match greedy decoding exactly.
+- Added integration tests for deterministic replay, byte-vocabulary bounds, invalid settings/prompts, continuation-only output, and zero-token validation.
+- Added inference documentation. Sampling changes token selection only; it does not imply model training or language competence.
+- Branch: `model/heart-011-sampling`, stacked on `model/heart-011-corpus-review`. No merge, model promotion, or `main` change.
+- Verification: GitHub Actions pending for this branch.

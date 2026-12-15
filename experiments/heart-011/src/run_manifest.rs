@@ -1,4 +1,7 @@
-use crate::{DecoderModel, DecoderTrainer, ModelError};
+use crate::{
+    DecoderModel, DecoderTrainer, ModelError, HEART009_BYTE_TOKENIZER_ID,
+    HEART009_BYTE_TOKENIZER_PROFILE, HEART009_BYTE_TOKENIZER_SHA256,
+};
 
 const MANIFEST_MAGIC: &[u8; 8] = b"SKM01104";
 const RUN_CHECKPOINT_MAGIC: &[u8; 8] = b"SKR01104";
@@ -99,7 +102,9 @@ impl TrainingRunManifest {
             || !valid_text(&self.corpus_license, MAX_LICENSE_BYTES)
             || !valid_text(&self.tokenizer_id, MAX_TOKENIZER_ID_BYTES)
             || !valid_text(&self.tokenizer_profile, MAX_TOKENIZER_PROFILE_BYTES)
-            || self.tokenizer_sha256 == [0; 32]
+            || self.tokenizer_id != HEART009_BYTE_TOKENIZER_ID
+            || self.tokenizer_profile != HEART009_BYTE_TOKENIZER_PROFILE
+            || self.tokenizer_sha256 != HEART009_BYTE_TOKENIZER_SHA256
             || !valid_text(&self.split_algorithm, MAX_SPLIT_ALGORITHM_BYTES)
             || !valid_text(&self.shuffle_algorithm, MAX_SHUFFLE_ALGORITHM_BYTES)
             || self.data_loader_version == 0

@@ -900,13 +900,11 @@ impl DecoderModel {
                 if !score.is_finite() {
                     return Err(ModelError::InvalidLogits);
                 }
-                let Some(next_pending) =
-                    next_utf8_pending(
-                        &pending_utf8,
-                        u8::try_from(token).map_err(|_| ModelError::InvalidLogits)?,
-                        remaining_after,
-                    )
-                else {
+                let Some(next_pending) = next_utf8_pending(
+                    &pending_utf8,
+                    u8::try_from(token).map_err(|_| ModelError::InvalidLogits)?,
+                    remaining_after,
+                ) else {
                     continue;
                 };
                 candidates.push((token, score / generation.temperature, next_pending));

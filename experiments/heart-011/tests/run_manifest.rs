@@ -12,6 +12,8 @@ fn manifest(completed_steps: u64) -> TrainingRunManifest {
         train_split_sha256: [2; 32],
         validation_split_sha256: [3; 32],
         test_split_sha256: [4; 32],
+        split_algorithm: "fnv1a-seeded-splitmix64-key-sort-v1".to_owned(),
+        split_seed: 0x53504C4954,
         shuffle_algorithm: "fisher-yates/splitmix64-v1".to_owned(),
         shuffle_seed: 0x5341_4B55_5241,
         data_loader_version: 1,
@@ -43,6 +45,10 @@ fn run_manifest_rejects_missing_or_invalid_identity_and_loader_fields() {
     assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
 
     let mut invalid = manifest(0);
+    invalid.split_algorithm.clear();
+    assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
+
+    let mut invalid = manifest(0);
     invalid.shuffle_algorithm.clear();
     assert_eq!(invalid.validate(), Err(RunManifestError::InvalidManifest));
 
@@ -64,7 +70,7 @@ fn run_manifest_parser_rejects_unknown_version_truncation_trailing_data_and_inva
     let encoded = manifest(0).to_bytes().unwrap();
 
     let mut wrong_version = encoded.clone();
-    wrong_version[7] = b'2';
+    wrong_version[7] = b'3';
     assert_eq!(
         TrainingRunManifest::from_bytes(&wrong_version),
         Err(RunManifestError::InvalidFormat)

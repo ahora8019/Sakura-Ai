@@ -1,6 +1,5 @@
 use heart011_transformer::corpus_io::{
-    load_corpus_documents, load_reviewed_training_dataset, CorpusSourceManifest,
-    CorpusSourceRecord,
+    load_corpus_documents, load_reviewed_training_dataset, CorpusSourceManifest, CorpusSourceRecord,
 };
 use heart011_transformer::data::{
     audit_near_duplicate_documents, CorpusBuildConfig, NearDuplicateConfig,
@@ -136,9 +135,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             resolution: NearDuplicateResolution::QuarantineDocument {
                 document_id: "b-near-copy".to_owned(),
             },
-            rationale:
-                "Synthetic CI fixture: near-copy confirmed; retain the designated original."
-                    .to_owned(),
+            rationale: "Synthetic CI fixture: near-copy confirmed; retain the designated original."
+                .to_owned(),
         }],
     };
     // Exercise the same strict serialized record format used by the reviewed loader.
@@ -178,8 +176,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         held_out_loss(&trainer, &model, dataset.validation_samples(), "validation")?;
     let test_after = held_out_loss(&trainer, &model, dataset.test_samples(), "test")?;
     let checkpoint = encode_training_run_checkpoint(&model, &trainer, &manifest)?;
-    let (_, restored_trainer, restored_manifest) =
-        decode_training_run_checkpoint(&checkpoint)?;
+    let (_, restored_trainer, restored_manifest) = decode_training_run_checkpoint(&checkpoint)?;
     if restored_trainer.step() != trainer.step()
         || restored_manifest != manifest
         || restored_manifest.curation_review_sha256 != review.sha256()?
@@ -194,8 +191,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("run=heart011-reviewed-synthetic-smoke-v1");
     println!("corpus_id={}", manifest.corpus_id);
-    println!("source_manifest_sha256={}", hex_digest(&manifest.source_manifest_sha256));
-    println!("curation_review_sha256={}", hex_digest(&manifest.curation_review_sha256));
+    println!(
+        "source_manifest_sha256={}",
+        hex_digest(&manifest.source_manifest_sha256)
+    );
+    println!(
+        "curation_review_sha256={}",
+        hex_digest(&manifest.curation_review_sha256)
+    );
     println!("audit_sha256={}", hex_digest(&report.audit_sha256));
     println!("reviewed_candidates={}", report.candidates.len());
     println!("quarantined_document=b-near-copy");

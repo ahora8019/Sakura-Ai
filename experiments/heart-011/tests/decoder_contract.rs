@@ -1182,7 +1182,6 @@ fn decoder_trainer_batch_failure_is_transactional() {
     assert_eq!(trainer.step(), 0);
 }
 
-
 fn test_embedding_lookup(
     tokens: &[u16],
     token_embeddings: &[f64],
@@ -1227,8 +1226,7 @@ fn test_feed_forward_forward(
                                     * w1[input_dimension * ffn_size + output_dimension]
                             })
                             .sum::<f64>();
-                    let scaled =
-                        0.797_884_560_8 * (value + 0.044_715 * value.powi(3));
+                    let scaled = 0.797_884_560_8 * (value + 0.044_715 * value.powi(3));
                     0.5 * value * (1.0 + scaled.tanh())
                 })
                 .collect();
@@ -1262,12 +1260,8 @@ fn composed_embedding_ffn_output_objective(
     hidden_size: usize,
     output_size: usize,
 ) -> f64 {
-    let embeddings = test_embedding_lookup(
-        tokens,
-        token_embeddings,
-        position_embeddings,
-        hidden_size,
-    );
+    let embeddings =
+        test_embedding_lookup(tokens, token_embeddings, position_embeddings, hidden_size);
     let feed_forward = test_feed_forward_forward(&embeddings, w1, b1, w2, b2);
     output_head_objective_with_bias(
         &feed_forward,
@@ -1316,9 +1310,7 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
     let token_embeddings = vec![
         0.1, -0.2, 0.3, 0.4, 0.2, -0.1, -0.3, 0.5, 0.2, 0.7, -0.4, 0.1,
     ];
-    let position_embeddings = vec![
-        0.01, 0.02, -0.03, -0.02, 0.04, 0.01, 0.05, -0.01, 0.02,
-    ];
+    let position_embeddings = vec![0.01, 0.02, -0.03, -0.02, 0.04, 0.01, 0.05, -0.01, 0.02];
     let w1 = vec![0.2, -0.3, 0.1, 0.4, -0.2, 0.5];
     let b1 = vec![0.05, -0.03];
     let w2 = vec![0.4, -0.2, 0.3, -0.6, 0.7, 0.1];
@@ -1327,10 +1319,7 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
         0.2, -0.1, 0.3, 0.4, -0.5, 0.6, 0.1, -0.2, 0.7, 0.2, -0.3, 0.5,
     ];
     let output_bias = vec![0.01, -0.02, 0.03, -0.01];
-    let upstream = vec![
-        vec![0.6, -0.2, 0.4, 0.1],
-        vec![-0.3, 0.7, 0.2, -0.5],
-    ];
+    let upstream = vec![vec![0.6, -0.2, 0.4, 0.1], vec![-0.3, 0.7, 0.2, -0.5]];
 
     let embeddings = test_embedding_lookup(
         &tokens,
@@ -1338,11 +1327,14 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
         &position_embeddings,
         hidden_size,
     );
-    let feed_forward_states =
-        test_feed_forward_forward(&embeddings, &w1, &b1, &w2, &b2);
-    let output_gradients =
-        output_head_backward(&feed_forward_states, &output_weights, &upstream, output_size)
-            .unwrap();
+    let feed_forward_states = test_feed_forward_forward(&embeddings, &w1, &b1, &w2, &b2);
+    let output_gradients = output_head_backward(
+        &feed_forward_states,
+        &output_weights,
+        &upstream,
+        output_size,
+    )
+    .unwrap();
     let feed_forward_gradients = feed_forward_backward(
         &embeddings,
         &w1,
@@ -1425,54 +1417,74 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
             )
         },
     );
-    assert_gradient_matches_finite_differences("FFN W1", &w1, &feed_forward_gradients.w1, |values| {
-        objective(
-            &token_embeddings,
-            &position_embeddings,
-            values,
-            &b1,
-            &w2,
-            &b2,
-            &output_weights,
-            &output_bias,
-        )
-    });
-    assert_gradient_matches_finite_differences("FFN b1", &b1, &feed_forward_gradients.b1, |values| {
-        objective(
-            &token_embeddings,
-            &position_embeddings,
-            &w1,
-            values,
-            &w2,
-            &b2,
-            &output_weights,
-            &output_bias,
-        )
-    });
-    assert_gradient_matches_finite_differences("FFN W2", &w2, &feed_forward_gradients.w2, |values| {
-        objective(
-            &token_embeddings,
-            &position_embeddings,
-            &w1,
-            &b1,
-            values,
-            &b2,
-            &output_weights,
-            &output_bias,
-        )
-    });
-    assert_gradient_matches_finite_differences("FFN b2", &b2, &feed_forward_gradients.b2, |values| {
-        objective(
-            &token_embeddings,
-            &position_embeddings,
-            &w1,
-            &b1,
-            &w2,
-            values,
-            &output_weights,
-            &output_bias,
-        )
-    });
+    assert_gradient_matches_finite_differences(
+        "FFN W1",
+        &w1,
+        &feed_forward_gradients.w1,
+        |values| {
+            objective(
+                &token_embeddings,
+                &position_embeddings,
+                values,
+                &b1,
+                &w2,
+                &b2,
+                &output_weights,
+                &output_bias,
+            )
+        },
+    );
+    assert_gradient_matches_finite_differences(
+        "FFN b1",
+        &b1,
+        &feed_forward_gradients.b1,
+        |values| {
+            objective(
+                &token_embeddings,
+                &position_embeddings,
+                &w1,
+                values,
+                &w2,
+                &b2,
+                &output_weights,
+                &output_bias,
+            )
+        },
+    );
+    assert_gradient_matches_finite_differences(
+        "FFN W2",
+        &w2,
+        &feed_forward_gradients.w2,
+        |values| {
+            objective(
+                &token_embeddings,
+                &position_embeddings,
+                &w1,
+                &b1,
+                values,
+                &b2,
+                &output_weights,
+                &output_bias,
+            )
+        },
+    );
+    assert_gradient_matches_finite_differences(
+        "FFN b2",
+        &b2,
+        &feed_forward_gradients.b2,
+        |values| {
+            objective(
+                &token_embeddings,
+                &position_embeddings,
+                &w1,
+                &b1,
+                &w2,
+                values,
+                &output_weights,
+                &output_bias,
+            )
+        },
+    );
     assert_gradient_matches_finite_differences(
         "output weights",
         &output_weights,

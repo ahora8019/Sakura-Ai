@@ -139,3 +139,10 @@ The lexical audit is followed by a separate, explicit decision artifact:
 For real file-backed training, use `corpus_io::load_reviewed_training_dataset`. It validates source-manifest identity, reloads the files with the existing path/size/UTF-8/SHA-256 checks, recomputes the similarity audit, applies the matching decision artifact, and only then creates the dataset. The version-5 `SKM01105`/`SKR01105` run manifest/checkpoint stores the source-manifest hash and curation-review hash independently; resume checks both.
 
 The `reviewer_id` and `record_id` fields are curator-declared metadata. This code does not authenticate the reviewer, provide a digital signature, validate legal rights, or independently verify the license and source URI. Those remain external governance responsibilities. An in-memory dataset without a review record keeps an all-zero curation-review digest and must not be represented as curator-reviewed.
+
+
+## Held-out evaluation metrics
+
+The synthetic end-to-end fixture reports validation loss before training, validation loss after the training epoch, and test loss after training. Each report includes the number of predicted target bytes, mean natural-log cross-entropy per byte, bits per byte (loss divided by ln(2)), and byte perplexity (exp(loss)). The test split is evaluated only after the training epoch and is not used for updates.
+
+These metrics make the unit and denominator explicit. Byte perplexity is not word perplexity, and byte-level scores should only be compared across runs with the same byte vocabulary, preprocessing, split policy, and evaluation implementation. Synthetic-fixture values verify instrumentation and execution only; they do not establish natural-language quality. A rights-cleared reviewed corpus and independently checked held-out evaluation remain required.

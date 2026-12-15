@@ -95,7 +95,7 @@ impl Dataset {
             if !texts.insert(text.to_owned()) {
                 return Err(DatasetError::DuplicateText { line: line_number });
             }
-            let byte_length = text.as_bytes().len();
+            let byte_length = text.len();
             if byte_length == 0 {
                 return Err(DatasetError::EmptyText { line: line_number });
             }

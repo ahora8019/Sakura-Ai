@@ -2287,6 +2287,23 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Verification:** Exact branch head `2fc214138a66bb800c7968f76d745a1d9fac527c` passed root run `49557319323` and dedicated HEART-011 run `49557319185`. The 64-document stress test confirms the pair-update cap returns `SimilarityBudgetExceeded` at its configured budget.
 
 
+### HEART-011 — reviewed corpus path and group-aware held-out splits — 2026-12-15
+
+- **Curator record:** Added strict, deterministic `SKV01101` review serialization with checksum verification, bounded fields/decision count, canonical candidate-pair ordering, and explicit `KeepBoth` or `QuarantineDocument` decisions. The review is bound to the exact similarity-audit digest.
+- **Stale-review protection:** `CuratedCorpus::apply_near_duplicate_review` reruns the audit against current source documents, rejects stale source/audit hashes, requires one decision per candidate, rejects decisions outside a reported pair, and rejects cross-pair KeepBoth/quarantine contradictions. Quarantine is applied before split construction; post-review document mutation is rejected.
+- **File-backed reviewed loader:** Added `corpus_io::load_reviewed_training_dataset`. It validates source-manifest identity and exact file checksums, reloads the files, reruns the audit, applies the matching decision artifact, and then builds the training dataset. The version-5 `SKM01105`/`SKR01105` manifest/checkpoint keeps `source_manifest_sha256` and `curation_review_sha256` independently bound.
+- **Leakage protection:** A failing regression test reproduced the prior leak (one KeepBoth candidate in train and its partner in test). KeepBoth decisions now form undirected connected components; every transitive component is assigned indivisibly to train, validation, or test. Quarantined documents are removed before grouping. Reviewed corpora with fewer than three independent split groups are rejected.
+- **Compatibility:** Bumped `SPLIT_ALGORITHM` to `fnv1a-seeded-splitmix64-group-key-sort-v2` and `DATA_LOADER_VERSION` to 2. Unreviewed documents are singleton groups and retain the prior deterministic assignment. Version-1 loader/split state is rejected by the dataset-bound batcher.
+- **Regression coverage:** Added review serialization/corruption, stale input, complete-decision, quarantine, conflict, post-review mutation, KeepBoth same-split, transitive grouping, insufficient independent groups, and file-backed reviewed train/resume checks.
+- **Synthetic reviewed smoke result:** One near-duplicate candidate was identified and `b-near-copy` was quarantined; train/validation/test contained 6/3/3 byte samples; the fixture completed 3 optimizer updates; validation loss changed from 5.98827987 to 5.54123915 nats/byte; held-out test loss was 5.25171587 nats/byte; combined checkpoint resume was verified. These are pipeline diagnostics on synthetic data, not language-quality evidence.
+- **Verification on exact branch head `85b1b3cc36e2634a70208530d465703ad8952fcf`:**
+  - Root `Rust CI` run `49565968215` passed formatting, Clippy, and full workspace tests.
+  - Dedicated `HEART-011 Decoder Transformer` run `49565968448` passed both NumPy oracles, formatting, Clippy, all contract tests, baseline and reviewed-corpus training smoke runs, release benchmark, and benchmark artifact upload.
+  - HEART-011 suite counts: 18 corpus-I/O, 12 curator-corpus, 7 lexical-audit, 17 data-pipeline, 1 data-training integration, 43 decoder, 1 reviewed-training integration, 6 run-manifest, and 2 tokenizer compatibility tests (107 total).
+- **Remaining boundaries:** No rights-cleared real corpus was added or evaluated. Reviewer ID remains attribution metadata, not authenticated identity/signature. Source URIs and license strings remain caller assertions; legal rights, consent, and provenance authentication are not proved here. Semantic paraphrase/translation detection and natural-language capability evaluation remain open.
+- **Branch/PR:** `model/heart-011-corpus-review`, Draft PR #19 stacked on Draft PR #18 (`model/heart-011-benchmark-protocol`). No merge, model promotion, or change to `main`.
+
+
 ### HEART-011 — seeded top-k decoding and bounded generation — 2026-12-15
 
 - Added `GenerationConfig` and `DecoderModel::generate_sampled` with finite-positive temperature validation, bounded top-k selection, stable softmax, deterministic tie-breaking, and seeded SplitMix64 sampling.
@@ -2294,5 +2311,5 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added a shared `MAX_GENERATION_TOKENS = 1024` limit. Oversized requests return typed `GenerationLimitExceeded` before output allocation.
 - Both decoding paths initialize from only the final configured context window and keep the working sequence bounded to that window as bytes are generated.
 - Added regression tests for replay, invalid settings/prompts, vocabulary bounds, zero-token prompts, and output-cap enforcement.
-- Verification on the exact branch head is recorded in PR #20 after the clean rebase; no real-language training or production-model acceptance is claimed.
-- Branch: `model/heart-011-sampling`, stacked on PR #19. No merge or change to `main`.
+- Verification: exact code head `7233bf356898530dbf13727f5715d797bfb0ad3b` passed root Rust CI run `49565876204` and dedicated HEART-011 run `49565874057`.
+- Branch: `model/heart-011-sampling`, stacked on PR #19. No merge, model promotion, or change to `main`.

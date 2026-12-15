@@ -2261,3 +2261,16 @@ This file preserves concise, factual project continuity across agents and sessio
 - Verification on exact PR head 54784c264ae3de34275fb233274c9d1534502dca: root workspace run 49472522236 passed Format, Clippy (-D warnings), and the full workspace test suite. Dedicated HEART-011 run 49472522234 passed both NumPy oracles, Format, Clippy, all contract tests, file-backed synthetic smoke training, release benchmark, and artifact upload 16846533988. Suites: 13 corpus-I/O, 17 data-pipeline, 1 dataset-to-trainer integration, 43 decoder, 6 run-manifest, and 2 tokenizer-compatibility tests.
 - Synthetic smoke result on that exact head: 21 optimizer updates; validation loss 5.815130 -> 3.497476; post-training held-out test loss 3.586322; combined checkpoint 1,633,487 bytes. No real-corpus language-quality conclusion is drawn.
 - Draft PR #18 remains stacked on model/heart-011-run-manifest. No merge or main update was performed.
+
+
+### HEART-011 — deterministic curator overlap review — 2026-12-15
+
+- **Status:** Implemented on `model/heart-011-corpus-review`; exact-head CI pending.
+- **Test-first:** Added `tests/corpus_review.rs` before the implementation, covering Arabic/Persian character normalization, copied passages embedded in longer documents, stable input-order-independent output, unrelated text, high-frequency boilerplate, invalid settings, and explicit budget rejection.
+- **Implementation:** Added `audit_near_duplicate_documents` to `experiments/heart-011/src/data.rs`. It uses deterministic SHA-256 word-shingle fingerprints, a Jaccard score plus smaller-side coverage to catch embedded passages, stable ID ordering, and a document-frequency cap to suppress corpus-wide boilerplate.
+- **Normalization:** Lowercase, common Arabic-to-Persian letter mappings, selected combining-mark removal, and punctuation/whitespace token boundaries. Source document contents remain unchanged.
+- **Resource bounds:** 2,048 documents, 32 MiB total text, 8,192 distinct shingles per document, and 250,000 total distinct shingles. Exceeding the bounds returns a typed error.
+- **Review boundary:** Candidate generation only. It does not prove licensing/provenance, detect semantic paraphrases or translations, or automatically reject/quarantine documents. A human curator must review candidates before dataset construction.
+- **Files:** `experiments/heart-011/src/data.rs`, `experiments/heart-011/tests/corpus_review.rs`, `docs/HEART_011_DATA_PIPELINE.md`, `experiments/heart-011/README.md`, and this worklog.
+- **Branch:** `model/heart-011-corpus-review`, based on `model/heart-011-benchmark-protocol` at `807dcc8fd6d14bba168515d758f4a02e9be165fe`. No merge, model promotion, or `main` change.
+- **Verification:** Pending latest exact-head root CI and dedicated HEART-011 workflow. No local Cargo run is claimed.

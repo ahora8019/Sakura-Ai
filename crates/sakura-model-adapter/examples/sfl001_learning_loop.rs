@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let started = Instant::now();
     let dataset = load_embedded_dataset()?;
     let model_config = DecoderConfig { context_length: 64 };
-    let mut model = DecoderModel::new(SEED, model_config)?;
+    let mut model = DecoderModel::new(SEED, model_config).map_err(as_io_error)?;
     let mut trainer = DecoderTrainer::new(
         &model,
         AdamConfig {
@@ -31,9 +31,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         },
     );
 
-    let initial_train = evaluate_model(&model, dataset.training_records())?;
-    let initial_validation = evaluate_model(&model, dataset.validation_records())?;
-    let baseline = unigram_baseline(dataset.training_records(), dataset.validation_records())?;
+    let initial_train = evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
+    let initial_validation = evaluate_model(&model, dataset.validation_records()).map_err(as_io_error)?;
+    let baseline = unigram_baseline(dataset.training_records(), dataset.validation_records())\n        .map_err(as_io_error)?;
 
     let training_started = Instant::now();
     let mut history = String::from("epoch,train_loss,validation_loss,validation_accuracy\n");
@@ -45,12 +45,12 @@ fn main() -> Result<(), Box<dyn Error>> {
                 .iter()
                 .map(|byte| u16::from(*byte))
                 .collect();
-            trainer.train_step(&mut model, &tokens)?;
+            trainer.train_step(&mut model, &tokens).map_err(as_io_error)?;
         }
 
         if epoch % 10 == 0 || epoch == EPOCHS {
-            let train_metrics = evaluate_model(&model, dataset.training_records())?;
-            let validation_metrics = evaluate_model(&model, dataset.validation_records())?;
+            let train_metrics = evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
+            let validation_metrics =\n                evaluate_model(&model, dataset.validation_records()).map_err(as_io_error)?;
             history.push_str(&format!(
                 "{epoch},{:.8},{:.8},{:.8}\n",
                 train_metrics.mean_loss, validation_metrics.mean_loss, validation_metrics.accuracy
@@ -59,32 +59,32 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let training_elapsed = training_started.elapsed();
 
-    let final_train = evaluate_model(&model, dataset.training_records())?;
-    let final_validation = evaluate_model(&model, dataset.validation_records())?;
+    let final_train = evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
+    let final_validation =\n        evaluate_model(&model, dataset.validation_records()).map_err(as_io_error)?;
 
     let output_dir = std::env::var_os("SFL001_OUTPUT_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("target/sfl001-run"));
     fs::create_dir_all(&output_dir)?;
 
-    let checkpoint = model.to_checkpoint_bytes()?;
+    let checkpoint = model.to_checkpoint_bytes().map_err(as_io_error)?;
     let checkpoint_path = output_dir.join("checkpoint.skh011");
     fs::write(&checkpoint_path, &checkpoint)?;
     let checkpoint_from_disk = fs::read(&checkpoint_path)?;
-    let restored_model = DecoderModel::from_checkpoint_bytes(&checkpoint_from_disk)?;
+    let restored_model =\n        DecoderModel::from_checkpoint_bytes(&checkpoint_from_disk).map_err(as_io_error)?;
 
     let probe: Vec<u16> = b"Sakura first learning loop"
         .iter()
         .map(|byte| u16::from(*byte))
         .collect();
-    let before_reload_logits = model.forward(&probe)?;
-    let after_reload_logits = restored_model.forward(&probe)?;
+    let before_reload_logits = model.forward(&probe).map_err(as_io_error)?;
+    let after_reload_logits = restored_model.forward(&probe).map_err(as_io_error)?;
     let checkpoint_round_trip_exact = before_reload_logits == after_reload_logits;
 
     let inference_started = Instant::now();
     let mut inference_checksum = 0.0;
     for _ in 0..256 {
-        let logits = restored_model.forward(&probe)?;
+        let logits = restored_model.forward(&probe).map_err(as_io_error)?;
         inference_checksum += logits[0][0];
         black_box(logits);
     }
@@ -92,7 +92,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     // This prompt is an exact training-prefix whose next byte is a period.
     // Generation still runs through the real byte tokenizer -> Core runner -> HEART-011 adapter.
-    let adapter = Heart011ModelAdapter::from_checkpoint_bytes(&checkpoint_from_disk)?;
+    let adapter =\n        Heart011ModelAdapter::from_checkpoint_bytes(&checkpoint_from_disk).map_err(as_io_error)?;
     let tokenizer = Heart009TokenizerAdapter::byte_only(4096, 64, 4096)?.into_runner()?;
     let generator = GenerationRunner::new(adapter, tokenizer)?;
     let generation = generator.generate_greedy("Small models can learn repeated patterns", 1)?;
@@ -218,4 +218,8 @@ fn render_report(
         !generated_text.is_empty(),
         if gate_passed { "PASS" } else { "FAIL" },
     )
+}
+
+fn as_io_error(error: impl std::fmt::Debug) -> std::io::Error {
+    std::io::Error::other(format!("{error:?}"))
 }

@@ -73,6 +73,9 @@ A direct PR from the research-derived branch to `main` would carry a noisy and m
 - Comparison: 1 commit ahead / 0 behind; 158 changed files.
 - README was refreshed to remove stale private-repository labels and distinguish research prototypes from an accepted production model.
 
+### Branch governance blocker
+GitHub currently reports `main.protected = false`, and the repository rulesets endpoint returns no active rulesets. This task did not change repository protection settings. Before merging the snapshot, configure an owner-approved protection/ruleset policy requiring pull-request review and successful CI status checks, or explicitly record the Product Owner's decision to accept the risk.
+
 ### Recommended migration method
 1. Complete review and integration of PR #7 against the chosen HEART-007 research base.
 2. Freeze the exact reviewed source tree and record its SHA.
@@ -88,6 +91,7 @@ This preserves the research history on its research branches and avoids importin
 - Candidate commit has `main` as its parent and a transparent message explaining the snapshot.
 - README, visibility badges, roadmap, and release status agree with the actual code.
 - Full CI passes on the release candidate.
+- `main` has an approved protection/ruleset policy requiring review and CI, or the Product Owner has explicitly accepted the unprotected-branch risk.
 - Product Owner approves the PR.
 
 ## Stage 4 — Advance the model
@@ -134,5 +138,6 @@ A bounded end-to-end task completes through the real Runtime boundary with polic
 - Repository state was inspected through GitHub APIs and file contents.
 - Hardening changes are on `integration/hardening-five-stage-readiness`; the main snapshot is on `release/main-snapshot-candidate-2026-12-15`. `main` itself was not modified.
 - PR #9 head `e5c9c2ff3f5d2979148a4419f509cecc6c48763c` passed GitHub Actions run `49436437188` (push) and `49436446570` (pull_request): formatting, Clippy with warnings denied, and full workspace tests.
+- Snapshot PR #10 head `9cb49fe86cb83833e9a630d01ef3452b26944285` passed GitHub Actions run `49436736500` (pull_request): formatting, Clippy with warnings denied, and full workspace tests. A documentation-only governance update is being added after this run, so final branch-head CI must be checked again.
 - Earlier CI runs correctly caught formatting and Clippy issues; those were corrected before the successful run.
 - Local `cargo fmt`, Clippy, and test commands were not run in this environment.

@@ -13,6 +13,7 @@ fn manifest(completed_steps: u64) -> TrainingRunManifest {
         corpus_license: "CC0-1.0".to_owned(),
         corpus_sha256: [1; 32],
         source_manifest_sha256: [5; 32],
+        curation_review_sha256: [6; 32],
         tokenizer_id: HEART009_BYTE_TOKENIZER_ID.to_owned(),
         tokenizer_profile: HEART009_BYTE_TOKENIZER_PROFILE.to_owned(),
         tokenizer_sha256: HEART009_BYTE_TOKENIZER_SHA256,

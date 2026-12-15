@@ -174,7 +174,11 @@ fn top_p_one_preserves_full_top_k_candidate_mass() {
         top_p: 1.0,
     };
 
-    let first = model.generate_sampled(&prompt, 24, config, 0xC0FFEE).unwrap();
-    let second = model.generate_sampled(&prompt, 24, config, 0xC0FFEE).unwrap();
+    let first = model
+        .generate_sampled(&prompt, 24, config, 0xC0FFEE)
+        .unwrap();
+    let second = model
+        .generate_sampled(&prompt, 24, config, 0xC0FFEE)
+        .unwrap();
     assert_eq!(first, second);
 }

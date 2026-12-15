@@ -58,10 +58,7 @@ impl TrainingRunManifest {
     pub fn validate(&self) -> Result<(), RunManifestError> {
         if !valid_text(&self.corpus_id, MAX_CORPUS_ID_BYTES)
             || !valid_text(&self.corpus_license, MAX_LICENSE_BYTES)
-            || !valid_text(
-                &self.shuffle_algorithm,
-                MAX_SHUFFLE_ALGORITHM_BYTES,
-            )
+            || !valid_text(&self.shuffle_algorithm, MAX_SHUFFLE_ALGORITHM_BYTES)
             || self.data_loader_version == 0
             || self.batch_size == 0
             || self.train_sample_count == 0
@@ -110,8 +107,7 @@ impl TrainingRunManifest {
         let train_split_sha256 = read_hash(bytes, &mut cursor)?;
         let validation_split_sha256 = read_hash(bytes, &mut cursor)?;
         let test_split_sha256 = read_hash(bytes, &mut cursor)?;
-        let shuffle_algorithm =
-            read_string(bytes, &mut cursor, MAX_SHUFFLE_ALGORITHM_BYTES)?;
+        let shuffle_algorithm = read_string(bytes, &mut cursor, MAX_SHUFFLE_ALGORITHM_BYTES)?;
         let shuffle_seed = read_u64(bytes, &mut cursor)?;
         let data_loader_version = read_u32(bytes, &mut cursor)?;
         let batch_size = read_u32(bytes, &mut cursor)?;
@@ -205,14 +201,11 @@ pub fn decode_training_run_checkpoint(
 }
 
 fn valid_text(value: &str, maximum_bytes: usize) -> bool {
-    !value.trim().is_empty()
-        && value.len() <= maximum_bytes
-        && !value.chars().any(char::is_control)
+    !value.trim().is_empty() && value.len() <= maximum_bytes && !value.chars().any(char::is_control)
 }
 
 fn append_string(bytes: &mut Vec<u8>, value: &str) -> Result<(), RunManifestError> {
-    let length =
-        u32::try_from(value.len()).map_err(|_| RunManifestError::InvalidManifest)?;
+    let length = u32::try_from(value.len()).map_err(|_| RunManifestError::InvalidManifest)?;
     bytes.extend_from_slice(&length.to_le_bytes());
     bytes.extend_from_slice(value.as_bytes());
     Ok(())
@@ -244,8 +237,8 @@ fn read_string(
     cursor: &mut usize,
     maximum_bytes: usize,
 ) -> Result<String, RunManifestError> {
-    let length = usize::try_from(read_u32(bytes, cursor)?)
-        .map_err(|_| RunManifestError::InvalidFormat)?;
+    let length =
+        usize::try_from(read_u32(bytes, cursor)?).map_err(|_| RunManifestError::InvalidFormat)?;
     if length == 0 || length > maximum_bytes {
         return Err(RunManifestError::InvalidFormat);
     }

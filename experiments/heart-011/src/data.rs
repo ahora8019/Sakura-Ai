@@ -89,6 +89,7 @@ pub struct TrainingDataset {
     corpus_id: String,
     corpus_license: String,
     corpus_sha256: [u8; 32],
+    source_manifest_sha256: [u8; 32],
     train_split_sha256: [u8; 32],
     validation_split_sha256: [u8; 32],
     test_split_sha256: [u8; 32],
@@ -105,6 +106,17 @@ impl TrainingDataset {
     pub fn build(
         documents: Vec<CorpusDocument>,
         config: CorpusBuildConfig,
+    ) -> Result<Self, DataPipelineError> {
+        Self::build_with_source_manifest_sha256(documents, config, [0; 32])
+    }
+
+    /// Build a dataset while binding a caller-verified source/provenance manifest digest.
+    ///
+    /// Pass zero only when documents were supplied without an external source manifest.
+    pub fn build_with_source_manifest_sha256(
+        documents: Vec<CorpusDocument>,
+        config: CorpusBuildConfig,
+        source_manifest_sha256: [u8; 32],
     ) -> Result<Self, DataPipelineError> {
         if config.corpus_id.trim().is_empty()
             || config.corpus_license.trim().is_empty()
@@ -191,6 +203,7 @@ impl TrainingDataset {
             corpus_id: config.corpus_id,
             corpus_license: config.corpus_license,
             corpus_sha256,
+            source_manifest_sha256,
             train_split_sha256,
             validation_split_sha256,
             test_split_sha256,
@@ -220,6 +233,7 @@ impl TrainingDataset {
             corpus_id: self.corpus_id.clone(),
             corpus_license: self.corpus_license.clone(),
             corpus_sha256: self.corpus_sha256,
+            source_manifest_sha256: self.source_manifest_sha256,
             train_split_sha256: self.train_split_sha256,
             validation_split_sha256: self.validation_split_sha256,
             test_split_sha256: self.test_split_sha256,
@@ -253,6 +267,10 @@ impl TrainingDataset {
 
     pub fn corpus_sha256(&self) -> [u8; 32] {
         self.corpus_sha256
+    }
+
+    pub fn source_manifest_sha256(&self) -> [u8; 32] {
+        self.source_manifest_sha256
     }
 
     pub fn train_split_sha256(&self) -> [u8; 32] {
@@ -301,6 +319,7 @@ impl<'a> EpochBatcher<'a> {
             || manifest.corpus_id != dataset.corpus_id
             || manifest.corpus_license != dataset.corpus_license
             || manifest.corpus_sha256 != dataset.corpus_sha256
+            || manifest.source_manifest_sha256 != dataset.source_manifest_sha256
             || manifest.train_split_sha256 != dataset.train_split_sha256
             || manifest.validation_split_sha256 != dataset.validation_split_sha256
             || manifest.test_split_sha256 != dataset.test_split_sha256
@@ -371,6 +390,7 @@ impl<'a> EpochBatcher<'a> {
             || manifest.corpus_id != self.dataset.corpus_id
             || manifest.corpus_license != self.dataset.corpus_license
             || manifest.corpus_sha256 != self.dataset.corpus_sha256
+            || manifest.source_manifest_sha256 != self.dataset.source_manifest_sha256
             || manifest.train_split_sha256 != self.dataset.train_split_sha256
             || manifest.validation_split_sha256 != self.dataset.validation_split_sha256
             || manifest.test_split_sha256 != self.dataset.test_split_sha256

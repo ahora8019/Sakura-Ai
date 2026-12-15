@@ -3,7 +3,7 @@ use crate::{
     HEART009_BYTE_TOKENIZER_ID, HEART009_BYTE_TOKENIZER_PROFILE, HEART009_BYTE_TOKENIZER_SHA256,
 };
 use sha2::{Digest, Sha256};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 pub const DATA_LOADER_VERSION: u32 = 1;
 pub const SPLIT_ALGORITHM: &str = "fnv1a-seeded-splitmix64-key-sort-v1";
@@ -27,6 +27,8 @@ pub enum DataPipelineError {
     ProgressStepMismatch,
     ProgressStateMismatch,
     EpochOverflow,
+    InvalidSimilarityConfig,
+    SimilarityBudgetExceeded,
 }
 
 impl std::fmt::Display for DataPipelineError {
@@ -51,6 +53,10 @@ impl std::fmt::Display for DataPipelineError {
                 "manifest progress does not match the batcher's last persisted state"
             }
             Self::EpochOverflow => "training epoch counter overflowed",
+            Self::InvalidSimilarityConfig => "near-duplicate review configuration is invalid",
+            Self::SimilarityBudgetExceeded => {
+                "near-duplicate review exceeded its bounded document or shingle budget"
+            }
         };
         formatter.write_str(message)
     }
@@ -62,6 +68,297 @@ impl From<RunManifestError> for DataPipelineError {
     fn from(_: RunManifestError) -> Self {
         Self::InvalidManifest
     }
+}
+
+/// Maximum documents accepted by the opt-in corpus similarity audit.
+pub const MAX_REVIEW_DOCUMENTS: usize = 2_048;
+/// Maximum total UTF-8 bytes accepted by one similarity audit.
+pub const MAX_REVIEW_BYTES: usize = 32 * 1024 * 1024;
+/// Maximum number of distinct word shingles retained for one document.
+pub const MAX_REVIEW_SHINGLES_PER_DOCUMENT: usize = 8_192;
+/// Maximum number of distinct word shingles retained across the audit.
+pub const MAX_REVIEW_TOTAL_SHINGLES: usize = 250_000;
+/// Shingles occurring in more than this many documents are ignored as boilerplate.
+pub const MAX_SHINGLE_DOCUMENT_FREQUENCY: usize = 64;
+const SIMILARITY_SCALE: u64 = 1_000_000;
+
+/// Deterministic, bounded settings for the curator-facing near-duplicate audit.
+///
+/// Similarity scores use parts per million. The default threshold is 0.80.
+/// The audit only reports candidates; it never mutates source text or blocks
+/// dataset construction by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NearDuplicateConfig {
+    pub shingle_size: usize,
+    pub threshold_ppm: u32,
+}
+
+impl Default for NearDuplicateConfig {
+    fn default() -> Self {
+        Self {
+            shingle_size: 5,
+            threshold_ppm: 800_000,
+        }
+    }
+}
+
+/// One possible near-duplicate or substantial-overlap pair for human review.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NearDuplicatePair {
+    pub document_id_a: String,
+    pub document_id_b: String,
+    pub shared_shingles: usize,
+    pub informative_shingles_a: usize,
+    pub informative_shingles_b: usize,
+    pub jaccard_ppm: u32,
+    pub smaller_side_coverage_ppm: u32,
+}
+
+/// Stable output from a corpus similarity audit.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct NearDuplicateReport {
+    pub documents_reviewed: usize,
+    pub informative_shingles: usize,
+    pub ignored_common_shingles: usize,
+    pub candidates: Vec<NearDuplicatePair>,
+}
+
+/// Identify near-duplicate documents and copied passages before train/validation/test
+/// splitting. Documents are compared using deterministic normalized word shingles.
+/// The Jaccard score finds generally similar documents; smaller-side coverage also
+/// detects a short passage repeated inside a much longer document.
+///
+/// This is a review aid, not a legal/provenance checker or an automatic rejection
+/// policy. High-frequency boilerplate shingles are ignored to limit common-template
+/// matches. At least two shared informative shingles are required for a candidate.
+pub fn audit_near_duplicate_documents(
+    documents: &[CorpusDocument],
+    config: NearDuplicateConfig,
+) -> Result<NearDuplicateReport, DataPipelineError> {
+    if !(2..=16).contains(&config.shingle_size)
+        || config.threshold_ppm == 0
+        || u64::from(config.threshold_ppm) > SIMILARITY_SCALE
+    {
+        return Err(DataPipelineError::InvalidSimilarityConfig);
+    }
+    if documents.len() > MAX_REVIEW_DOCUMENTS {
+        return Err(DataPipelineError::SimilarityBudgetExceeded);
+    }
+
+    let total_bytes = documents.iter().try_fold(0usize, |total, document| {
+        total.checked_add(document.text.len())
+    });
+    if total_bytes.is_none_or(|bytes| bytes > MAX_REVIEW_BYTES) {
+        return Err(DataPipelineError::SimilarityBudgetExceeded);
+    }
+
+    let mut identifiers = HashSet::with_capacity(documents.len());
+    for document in documents {
+        if document.document_id.trim().is_empty()
+            || document.document_id.len() > 512
+            || document.document_id.chars().any(char::is_control)
+        {
+            return Err(DataPipelineError::InvalidDocumentId);
+        }
+        if !identifiers.insert(document.document_id.as_str()) {
+            return Err(DataPipelineError::DuplicateDocumentId);
+        }
+        if document.text.len() < 2 {
+            return Err(DataPipelineError::EmptyDocument);
+        }
+    }
+
+    // Canonical ordering makes indices, pair ordering, and output stable regardless
+    // of the order in which the caller supplied documents.
+    let mut canonical_documents: Vec<&CorpusDocument> = documents.iter().collect();
+    canonical_documents.sort_by(|left, right| left.document_id.cmp(&right.document_id));
+
+    let mut document_shingles = Vec::with_capacity(canonical_documents.len());
+    let mut total_shingles = 0usize;
+    for document in &canonical_documents {
+        let shingles = normalized_word_shingles(&document.text, config.shingle_size)?;
+        total_shingles = total_shingles
+            .checked_add(shingles.len())
+            .ok_or(DataPipelineError::SimilarityBudgetExceeded)?;
+        if total_shingles > MAX_REVIEW_TOTAL_SHINGLES {
+            return Err(DataPipelineError::SimilarityBudgetExceeded);
+        }
+        document_shingles.push(shingles);
+    }
+
+    // Invert the document->shingle mapping. Every document contributes each
+    // distinct shingle once, so shared counts are set intersections.
+    let mut inverted: HashMap<[u8; 32], Vec<usize>> = HashMap::new();
+    for (document_index, shingles) in document_shingles.iter().enumerate() {
+        for shingle in shingles {
+            inverted.entry(*shingle).or_default().push(document_index);
+        }
+    }
+
+    let mut informative_counts = vec![0usize; canonical_documents.len()];
+    let mut shared_counts = HashMap::<(usize, usize), usize>::new();
+    let mut informative_shingles = 0usize;
+    let mut ignored_common_shingles = 0usize;
+
+    for document_indices in inverted.values() {
+        if document_indices.len() > MAX_SHINGLE_DOCUMENT_FREQUENCY {
+            ignored_common_shingles += 1;
+            continue;
+        }
+        informative_shingles += 1;
+        for &document_index in document_indices {
+            informative_counts[document_index] += 1;
+        }
+        for left in 0..document_indices.len() {
+            for right in (left + 1)..document_indices.len() {
+                let key = (document_indices[left], document_indices[right]);
+                *shared_counts.entry(key).or_default() += 1;
+            }
+        }
+    }
+
+    let mut candidates = Vec::new();
+    for ((left, right), shared) in shared_counts {
+        let left_count = informative_counts[left];
+        let right_count = informative_counts[right];
+        let smaller_count = left_count.min(right_count);
+        if shared < 2 || smaller_count == 0 {
+            continue;
+        }
+
+        let union_count = left_count + right_count - shared;
+        let jaccard_ppm = ratio_to_ppm(shared, union_count);
+        let smaller_side_coverage_ppm = ratio_to_ppm(shared, smaller_count);
+        if jaccard_ppm < config.threshold_ppm
+            && smaller_side_coverage_ppm < config.threshold_ppm
+        {
+            continue;
+        }
+
+        candidates.push(NearDuplicatePair {
+            document_id_a: canonical_documents[left].document_id.clone(),
+            document_id_b: canonical_documents[right].document_id.clone(),
+            shared_shingles: shared,
+            informative_shingles_a: left_count,
+            informative_shingles_b: right_count,
+            jaccard_ppm,
+            smaller_side_coverage_ppm,
+        });
+    }
+
+    candidates.sort_by(|left, right| {
+        left.document_id_a
+            .cmp(&right.document_id_a)
+            .then_with(|| left.document_id_b.cmp(&right.document_id_b))
+    });
+
+    Ok(NearDuplicateReport {
+        documents_reviewed: canonical_documents.len(),
+        informative_shingles,
+        ignored_common_shingles,
+        candidates,
+    })
+}
+
+fn ratio_to_ppm(numerator: usize, denominator: usize) -> u32 {
+    ((numerator as u128 * u128::from(SIMILARITY_SCALE)) / denominator as u128) as u32
+}
+
+fn normalized_word_shingles(
+    text: &str,
+    shingle_size: usize,
+) -> Result<HashSet<[u8; 32]>, DataPipelineError> {
+    let mut words = VecDeque::with_capacity(shingle_size);
+    let mut current_word = String::new();
+    let mut token_count = 0usize;
+    let mut shingles = HashSet::new();
+
+    for character in text.chars().chain(std::iter::once(' ')) {
+        for lowered in character.to_lowercase() {
+            if is_combining_mark(lowered) {
+                continue;
+            }
+            let normalized = match lowered {
+                'ي' | 'ى' => 'ی',
+                'ك' => 'ک',
+                'أ' | 'إ' | 'آ' | 'ٱ' => 'ا',
+                'ة' => 'ه',
+                _ => lowered,
+            };
+            if normalized.is_alphanumeric() {
+                current_word.push(normalized);
+            } else {
+                push_review_word(
+                    &mut current_word,
+                    &mut words,
+                    &mut token_count,
+                    &mut shingles,
+                    shingle_size,
+                )?;
+            }
+        }
+    }
+
+    if token_count < shingle_size && words.len() >= 2 {
+        insert_review_shingle(&words, &mut shingles)?;
+    }
+    Ok(shingles)
+}
+
+fn push_review_word(
+    current_word: &mut String,
+    words: &mut VecDeque<String>,
+    token_count: &mut usize,
+    shingles: &mut HashSet<[u8; 32]>,
+    shingle_size: usize,
+) -> Result<(), DataPipelineError> {
+    if current_word.is_empty() {
+        return Ok(());
+    }
+
+    words.push_back(std::mem::take(current_word));
+    *token_count += 1;
+    if words.len() > shingle_size {
+        words.pop_front();
+    }
+    if words.len() == shingle_size {
+        insert_review_shingle(words, shingles)?;
+    }
+    Ok(())
+}
+
+fn insert_review_shingle(
+    words: &VecDeque<String>,
+    shingles: &mut HashSet<[u8; 32]>,
+) -> Result<(), DataPipelineError> {
+    let mut hasher = Sha256::new();
+    hasher.update((words.len() as u64).to_le_bytes());
+    for word in words {
+        hasher.update((word.len() as u64).to_le_bytes());
+        hasher.update(word.as_bytes());
+    }
+    let digest: [u8; 32] = hasher.finalize().into();
+    shingles.insert(digest);
+    if shingles.len() > MAX_REVIEW_SHINGLES_PER_DOCUMENT {
+        return Err(DataPipelineError::SimilarityBudgetExceeded);
+    }
+    Ok(())
+}
+
+fn is_combining_mark(character: char) -> bool {
+    matches!(
+        character as u32,
+        0x0300..=0x036F
+            | 0x0591..=0x05BD
+            | 0x0610..=0x061A
+            | 0x064B..=0x065F
+            | 0x0670
+            | 0x06D6..=0x06ED
+            | 0x1AB0..=0x1AFF
+            | 0x1DC0..=0x1DFF
+            | 0x20D0..=0x20FF
+            | 0xFE20..=0xFE2F
+    )
 }
 
 /// One source document supplied by a caller after rights and provenance review.

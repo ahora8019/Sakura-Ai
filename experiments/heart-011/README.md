@@ -2,7 +2,7 @@
 
 ## Status
 
-A one-block decoder-only Transformer with a verified single-sequence training path. CI verifies deterministic next-byte loss, component gradients, full backward composition, AdamW updates, and loss reduction on a tiny repeated-byte corpus. **This is not yet a useful natural-language model, is not integrated into Sakura Runtime, and is not promoted as a replacement model.** GRU-24 remains intact as a historical baseline.
+A one-block decoder-only Transformer with deterministic next-byte inference, single-sequence training, and token-weighted mini-batch training. CI verifies batch invariants, composed embedding/FFN/output gradients, component gradients, AdamW updates, and loss reduction on a tiny repeated-byte corpus. **This is not yet a useful natural-language model, is not integrated into Sakura Runtime, and is not promoted as a replacement model.** GRU-24 remains intact as a historical baseline.
 
 ## Architecture
 
@@ -27,11 +27,11 @@ The model has learned token/position embeddings, Q/K/V/O projections, causal att
 5. Token and position embedding gradient accumulation.
 6. AdamW updates for each parameter group.
 
-The trainer currently processes one sequence per optimizer step. It applies updates transactionally by updating cloned model and optimizer state before committing. It does not yet support mini-batches, gradient accumulation, checkpoints, learned affine LayerNorm parameters, or runtime integration.
+The trainer supports token-weighted mini-batches. Each sequence is processed independently against the same pre-update parameters; token gradients are accumulated and normalized by the total number of predicted bytes, followed by exactly one AdamW update. `train_step` remains a compatibility wrapper for a one-sequence batch. Model-weight checkpoints use a versioned format, but the trainer's optimizer moments, step counter, and dataset/split metadata are not yet persisted, so exact training resumption is not implemented. Learned affine LayerNorm parameters and Runtime integration are also absent.
 
 ## Verification
 
-The dedicated GitHub Actions workflow runs formatting, Clippy with warnings denied, 33 contract tests, and a release inference/training benchmark. Tests include finite-difference checks for attention, FFN, and output-head gradients, deterministic optimizer updates, invalid-input rejection, exact parameter-count validation, and tiny-corpus loss reduction.
+The root workspace GitHub Actions workflow runs formatting, Clippy with warnings denied, and the complete workspace test suite. On the currently verified HEART-011 revision, the decoder contract suite contains 40 passing tests. Coverage includes token-weighted mini-batch loss, single-update semantics, rollback, composed embedding-to-FFN-to-output finite-difference parity, separate attention finite-difference and NumPy-oracle checks, invalid-input rejection, checkpoint corruption handling, and tiny-corpus loss reduction. The dedicated HEART-011 benchmark workflow remains a separate release benchmark path.
 
 Latest hosted-runner sample (release build, 32-byte inference input, 33-byte training sequence): 256 inference calls in 499.260 ms (**512.76 calls/s**) and 32 training updates in 233.825 ms (**136.85 steps/s**). Parameter count: 70,080. This is a single CI-host sample, not a statistically rigorous benchmark and **not a mobile-device measurement**. It is not yet a direct comparison with GRU-24.
 
@@ -39,13 +39,12 @@ Latest hosted-runner sample (release build, 32-byte inference input, 33-byte tra
 
 A separate NumPy implementation lives at `oracle/transformer_reference.py`. It independently reproduces the documented SplitMix64 parameter stream and the complete 64-wide, four-head decoder forward path for a fixed 32-byte input. The Python oracle checks golden output checksums; the Rust contract test checks the same values with a 1e-5 tolerance. CI runs both checks.
 
-**Scope:** independent full-model forward parity is covered for the fixed seeded fixture. A second NumPy oracle independently checks the causal-attention input and Q/K/V/O gradient checksums on a small two-head fixture, and verifies that the oracle's masked upper triangle is exactly zero. The Rust contract test also checks that a future key/value row receives no gradient when its own query loss is disabled. Full composed-model gradient parity (including FFN, output head, and embedding groups) remains open. Do not treat HEART-011-PARITY as fully accepted until the remaining groups are independently compared and CI passes.
+**Scope:** independent full-model forward parity is covered for the fixed seeded fixture. A second NumPy oracle checks causal-attention input and Q/K/V/O gradient checksums on a small two-head fixture and verifies that the masked upper triangle is exactly zero. Rust tests verify that future key/value rows receive no gradient when their own query loss is disabled. A composed finite-difference test now covers the embedding lookup → FFN → normalized output-head path, including every parameter in those groups. The attention path is independently validated rather than included in that same end-to-end composed gradient test; a full decoder backward oracle spanning attention, FFN, output head, and embeddings remains open.
 
 ## Next milestones
 
-1. Add true mini-batch gradient accumulation.
-2. Add model checkpoint save/load with a versioned format and corruption tests.
-3. Benchmark against GRU-24 using identical sequences, hardware, and measurement protocol.
-4. Bind the HEART-009 tokenizer artifact and verify the byte/merge-vocabulary contract.
-5. Evaluate larger deterministic corpora and held-out prediction before making any language-capability claim.
-6. Integrate with Sakura Runtime only after training, persistence, and resource tests are stable.
+1. Persist trainer state (AdamW moments, step, seed, and run metadata) so interrupted training can resume exactly from a checkpoint.
+2. Benchmark HEART-011 against GRU-24 using identical sequences, hardware, and measurement protocol.
+3. Bind the HEART-009 tokenizer artifact and verify the byte/merge-vocabulary contract.
+4. Evaluate a rights-cleared Persian/English corpus with deterministic train/validation/test splits and held-out next-byte metrics.
+5. Integrate with Sakura Runtime only after training, persistence, and resource tests are stable.

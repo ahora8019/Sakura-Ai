@@ -211,6 +211,22 @@ fn next_epoch_shuffle_is_stable_after_checkpoint_restore() {
 }
 
 #[test]
+fn resume_rejects_a_different_corpus_with_the_same_sample_count() {
+    let original = TrainingDataset::build(documents(), config()).unwrap();
+    let manifest = original.run_manifest(4, false, 2026).unwrap();
+
+    let mut changed_documents = documents();
+    changed_documents[0].text = changed_documents[0].text.replacen("Sakura", "Sakuxa", 1);
+    let different = TrainingDataset::build(changed_documents, config()).unwrap();
+
+    assert_eq!(original.train_samples().len(), different.train_samples().len());
+    assert!(matches!(
+        different.epoch_batcher(&manifest),
+        Err(DataPipelineError::InvalidManifest)
+    ));
+}
+
+#[test]
 fn changing_split_seed_changes_at_least_one_document_split() {
     let first = TrainingDataset::build(documents(), config()).unwrap();
     let mut next_config = config();

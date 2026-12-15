@@ -94,6 +94,16 @@ impl PromptTemplate {
         let mut source_sequences = Vec::with_capacity(context.turns.len());
 
         for turn in &context.turns {
+            if let Some(token_id) = turn
+                .token_ids
+                .iter()
+                .copied()
+                .find(|token_id| *token_id >= tokenizer.descriptor().vocabulary_size)
+            {
+                return Err(PromptFormatError::Tokenizer(
+                    TokenizerError::TokenOutOfVocabulary { token_id },
+                ));
+            }
             let marker = tokenizer.encode(self.role_markers.for_role(turn.role))?;
             append_bounded(&mut token_ids, &marker, max_prompt_tokens)?;
             append_bounded(&mut token_ids, &turn.token_ids, max_prompt_tokens)?;

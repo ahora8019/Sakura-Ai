@@ -2,19 +2,41 @@
 
 ## Model input contract
 
-HEART-011 has exactly 256 output classes. Training input therefore uses UTF-8 bytes directly as token IDs 0–255. The BPE tokenizer's merged vocabulary is not used by this model; adding merged token IDs would require changing the model vocabulary, embeddings, output projection, and checkpoint compatibility.
+HEART-011 has exactly 256 output classes. Training input uses UTF-8 bytes directly as token IDs 0–255. The BPE tokenizer's merged vocabulary is not used by this model; adding merged token IDs would require changing the model vocabulary, embeddings, output projection, and checkpoint compatibility.
 
-## Corpus document input
+## File-backed corpus source manifest
 
-TrainingDataset::build accepts caller-supplied CorpusDocument { document_id, text } values. The caller must obtain and review source content before passing it in. The builder rejects duplicate/invalid identifiers and documents shorter than two bytes. It preserves exact UTF-8 bytes; it does not trim, normalize, tokenize, or rewrite text.
+A caller-authored CorpusSourceManifest lists the corpus ID/license and, for every document, a unique document ID, relative path, source URI, per-document license reference, and SHA-256 of the exact file bytes.
 
-The current builder is in-memory. It is not a file reader, archive parser, HTTP downloader, or streaming pipeline.
+CorpusSourceManifest::sha256 computes a canonical fingerprint over the corpus ID/license and the sorted source records. The fingerprint includes each document ID, relative path, source URI, per-document license reference, and expected file digest. Input record order does not affect the result. The fingerprint is stored in the version-3 training run manifest and checked whenever a dataset-bound batcher is restored.
+
+This fingerprint binds a checkpoint to the declared source manifest. It does not verify the truth of a source URI or the legal adequacy of a license reference. Curator review and provenance approval remain external.
+
+## Bounded local file ingestion
+
+load_corpus_documents(root, manifest) accepts a caller-provided local directory and checks:
+- at most 2,048 source records;
+- each file is at most 16 MiB;
+- all files together are at most 32 MiB;
+- paths are relative, contain no parent traversal, and remain under the canonical source root;
+- symlinks and non-regular files are rejected;
+- exact file bytes match their declared SHA-256 before UTF-8 decoding.
+
+File descriptors are size-checked before content allocation, and each read is capped at one byte beyond the per-file limit to handle file growth between metadata checks. Documents are returned in stable document-ID order. This is bounded local ingestion, not a streaming importer or remote downloader.
+
+## In-memory data path
+
+TrainingDataset::build accepts caller-supplied CorpusDocument { document_id, text } values. Its source-manifest digest is all-zero, explicitly indicating that no external source manifest was attached.
+
+For file-backed data, call TrainingDataset::build_with_source_manifest_sha256(documents, config, source_manifest.sha256()?). This attaches the provenance-manifest fingerprint to the dataset and run checkpoint.
+
+The builder rejects duplicate/invalid document identifiers and documents shorter than two bytes. It preserves exact UTF-8 bytes; it does not trim, normalize, tokenize, or rewrite text.
 
 ## Deterministic splits
 
-Whole documents are assigned to exactly one of train, validation, or test. Split ordering uses stable ID hashing and sorting with a caller-provided seed. The versioned identifier fnv1a-seeded-splitmix64-key-sort-v1 is stored in the run manifest, together with the seed and split digests. Corpus and split digests are SHA-256 over length-prefixed document IDs and exact UTF-8 text, in canonical ID order.
+Whole documents are assigned to exactly one of train, validation, or test. Split ordering uses stable ID hashing and sorting with a caller-provided seed. The identifier fnv1a-seeded-splitmix64-key-sort-v1 and seed are stored in the run manifest, together with split digests. Corpus and split digests are SHA-256 over length-prefixed document IDs and exact UTF-8 text, in canonical ID order.
 
-For small document counts, each split receives at least one document; for ordinary corpus sizes the intended split proportions are approximately 80/10/10. This is document-level grouping, not random chunk-level splitting, so windows from one source document cannot leak across splits.
+The split is document-level, not random chunk-level, so windows from one source document cannot leak across splits. For small document counts, each split receives at least one document; ordinary corpus sizes approach the intended 80/10/10 proportions.
 
 ## Next-byte sample construction
 
@@ -26,10 +48,10 @@ Adjacent chunks overlap by one byte: the last byte of one sample is the first by
 
 EpochBatcher reconstructs an epoch-specific Fisher–Yates order using the manifest's shuffle seed and epoch. It records the cursor as the number of positions consumed from the shuffled list. drop_last behavior is part of the manifest contract; an incomplete tail is marked consumed when dropped.
 
-The batcher is tied to a TrainingDataset and checks the manifest's corpus identity, license reference, corpus hash, all split hashes, split algorithm and seed, loader version, and sample count before returning any batch. This prevents a same-size but different corpus from being used with an old checkpoint.
+The batcher is tied to a TrainingDataset and checks the source-manifest fingerprint, corpus identity/license, corpus hash, all split hashes, split algorithm/seed, loader version, and sample count before returning any batch. This prevents a checkpoint from silently resuming against the same-sized but differently sourced dataset.
 
 After each successful optimizer update, the caller updates the manifest progress using write_progress. Model weights, AdamW moments, and that manifest must be written as one combined training checkpoint.
 
 ## Rights and ingestion boundary
 
-The license field is a caller-supplied reference only. The code does not verify source terms, copyright status, personal-data obligations, consent, or model-training permissions. No real corpus is selected or downloaded by this module. File-backed/streaming import, source provenance evidence, dataset approval, and held-out evaluation are next tasks.
+The loader records and fingerprints curator-supplied source/license assertions, but it does not independently verify source terms, copyright status, personal-data obligations, consent, or model-training permissions. No real corpus has been selected or downloaded by this module. The smoke example uses synthetic text only. Evaluation on a rights-cleared real corpus, reviewer evidence, held-out metrics, and streaming ingestion remain open tasks.

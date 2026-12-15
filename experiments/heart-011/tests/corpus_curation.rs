@@ -299,3 +299,45 @@ fn review_rejects_keep_both_and_quarantine_conflicts_for_shared_documents() {
         Err(DataPipelineError::ConflictingReviewDecisions)
     );
 }
+
+
+#[test]
+fn keep_both_review_candidates_are_kept_in_the_same_train_validation_or_test_split() {
+    let documents = source_documents();
+    let review = review_for(&documents, NearDuplicateResolution::KeepBoth);
+    let curated =
+        CuratedCorpus::apply_near_duplicate_review(
+            &documents,
+            &audit_near_duplicate_documents(&documents, audit_config()).unwrap(),
+            &review,
+        )
+        .unwrap();
+    let dataset = curated
+        .build_training_dataset(
+            CorpusBuildConfig {
+                corpus_id: "reviewed-fixture-v1".to_owned(),
+                corpus_license: "synthetic-test-data".to_owned(),
+                split_seed: 1,
+                context_length: 16,
+            },
+            [0xA5; 32],
+        )
+        .unwrap();
+
+    let split_for = |document_id: &str| {
+        let splits = [
+            ("train", dataset.train_samples()),
+            ("validation", dataset.validation_samples()),
+            ("test", dataset.test_samples()),
+        ];
+        let matching = splits
+            .iter()
+            .filter(|(_, samples)| samples.iter().any(|sample| sample.document_id == document_id))
+            .map(|(name, _)| *name)
+            .collect::<Vec<_>>();
+        assert_eq!(matching.len(), 1);
+        matching[0]
+    };
+
+    assert_eq!(split_for("a-original"), split_for("b-copy"));
+}

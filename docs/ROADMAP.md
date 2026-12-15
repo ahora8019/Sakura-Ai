@@ -83,7 +83,9 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Persist model weights, AdamW state, and a versioned run manifest together; verify deterministic next-update resume.
 - [x] Build deterministic whole-document train/validation/test splits, checksummed bounded local-file ingestion, source-manifest fingerprints, and tokenizer identity binding.
 - [x] Add a synthetic file-backed smoke run with validation and held-out test loss reporting, plus a repeatable inference/training benchmark.
-- [x] Add an opt-in bounded lexical near-duplicate/overlap audit that returns curator-review candidates.
+- [x] Add an opt-in bounded lexical near-duplicate/overlap audit that returns stable curator-review candidates.
+- [x] Add a strict, checksummed curator review record requiring one explicit decision per candidate; reject stale source data, incomplete decisions, and quarantine edits made after review.
+- [x] Add a reviewed file-backed dataset loader that verifies source checksums, reapplies the audit, applies quarantine decisions before splitting, and binds source-manifest and review hashes into version-5 run manifests/checkpoints.
 - [ ] Select and independently review a rights-cleared Persian/English corpus; declared source URIs and license strings are not legal verification.
 - [ ] Train on the reviewed corpus and publish held-out next-byte metrics, data-quality decisions, and reproducible run artifacts.
 - [ ] Establish suitable baselines and compare only models that implement the same task and output contract.

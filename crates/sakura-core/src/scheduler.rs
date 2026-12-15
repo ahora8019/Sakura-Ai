@@ -174,9 +174,7 @@ impl Scheduler {
                 || binding.max_bytes > MAX_STEP_OUTPUT_BYTES
                 || staged_bindings.contains_key(&consumer)
             {
-                return Err(SchedulerError::InvalidOutputBinding {
-                    task_id: consumer,
-                });
+                return Err(SchedulerError::InvalidOutputBinding { task_id: consumer });
             }
             staged_bindings.insert(consumer, binding);
             *staged_consumer_counts.entry(producer).or_default() += 1;
@@ -209,7 +207,8 @@ impl Scheduler {
         }
         self.dependencies.extend(dependencies);
         self.output_bindings.extend(staged_bindings);
-        self.output_consumers_remaining.extend(staged_consumer_counts);
+        self.output_consumers_remaining
+            .extend(staged_consumer_counts);
         Ok(())
     }
 
@@ -253,10 +252,7 @@ impl Scheduler {
 
     /// Clone a request with its explicitly bound predecessor output as the input.
     /// This is a read-only preflight operation; the binding is consumed at dispatch.
-    pub fn resolved_work_request(
-        &self,
-        id: &str,
-    ) -> Result<Option<WorkerRequest>, SchedulerError> {
+    pub fn resolved_work_request(&self, id: &str) -> Result<Option<WorkerRequest>, SchedulerError> {
         let Some(mut request) = self.work_requests.get(id).cloned() else {
             return Ok(None);
         };

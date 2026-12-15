@@ -12,7 +12,7 @@ This document records the concrete progress from the five-stage delivery plan. S
 | Stage | Status | Evidence / remaining gate |
 |---|---|---|
 | 1. Stabilize integration | In progress | PR #7 is the current integration candidate; it is 37 commits ahead and 0 behind the inspected HEART-007 base. It remains Draft pending review. |
-| 2. Harden Core contracts | Implemented on this branch; CI pending | Added request-size enforcement for subprocess workers and portable checkpoint path validation, with regression tests committed before implementation. |
+| 2. Harden Core contracts | Implemented and CI-verified on PR #9 | In addition to request-size enforcement, portable checkpoint path validation, and session-ID bounds, TokenizerManifest now binds the artifact to the exact tokenizer ID and version. Exact-head PR/push checks passed on `1c888dd`. |
 | 3. Prepare controlled main migration | Migration strategy defined; execution gated | Direct comparison reports 1,252 commits ahead and 3 behind relative to `main`; a direct PR from the research-derived branch would import an unsuitable history. |
 | 4. Advance model development | Research gates clarified; model acceptance blocked | HEART-011 is an untrained research prototype. Mini-batch training, full composed gradient parity, representative corpus evaluation, and target-device measurements remain open. |
 | 5. Advance Runtime | Partial hardening implemented; major gaps open | ProcessWorker input is now bounded. Cancellation propagation, process-tree termination, OS sandboxing, hardware discovery, and durable conversational memory remain outstanding. |
@@ -44,11 +44,12 @@ This document records the concrete progress from the five-stage delivery plan. S
 1. `ProcessWorker` now has a configurable combined request-byte limit. The default is 1 MiB. It checks capability plus input UTF-8 byte lengths before hex encoding and process creation, returning `worker_process.input_too_large` on overflow or excess.
 2. Model-package checkpoint paths now reject portable-path hazards across host platforms: drive/stream colons, Windows-invalid characters, control characters, trailing dots/spaces, traversal components, and reserved Windows device names.
 3. SessionContext now rejects session IDs longer than the 128-byte cross-component identity limit. Regression tests cover oversized session IDs, over-limit process requests, and platform-specific unsafe checkpoint paths.
+4. TokenizerManifest now includes non-empty, bounded `tokenizer_id` and `tokenizer_version` fields. `TokenizerRunner` rejects any mismatch against its backend descriptor even when the artifact digest is valid. The Heart009 adapter emits those identity fields; negative tests reject an incorrect tokenizer ID and version.
 
 ### TDD sequence
 - Regression tests were committed before the implementation.
 - Implementation commits followed the test commits.
-- CI on this branch is the required verification; no local Cargo run is claimed.
+- GitHub Actions on exact PR #9 head `1c888dd38b027848e80c945ed9e17999a23cba83` passed both push run `49439144726` and pull_request run `49439152634` (format, Clippy with warnings denied, full workspace tests). No local Cargo run is claimed.
 
 ### Exit criteria
 - New regression tests pass in CI.

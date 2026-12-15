@@ -169,7 +169,6 @@ fn batcher_enforces_manifest_cursor_and_drop_last_contract() {
     );
 }
 
-
 #[test]
 fn next_epoch_shuffle_is_stable_after_checkpoint_restore() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();

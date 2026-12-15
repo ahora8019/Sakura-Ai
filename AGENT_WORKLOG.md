@@ -2162,3 +2162,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - The manifest stores caller-supplied SHA-256 digests; it does not compute corpus hashes, validate license grants, or reconstruct an external data loader. Resume still requires the caller to verify the data and rebuild the declared shuffle/batch order.
 - Verification: GitHub Actions run `49456933841` passed formatting, Clippy with `-D warnings`, and `cargo test --workspace` on exact code commit `e637f84bb6f685ae28b89e223a541c7fe327403f`. No local Cargo run is claimed.
 - Branch: model/heart-011-run-manifest, stacked on model/heart-011-composed-gradient-parity (PR #16). No merge or main update was performed.
+
+
+### HEART-011 — repeatable inference/training benchmark protocol — 2026-12-15
+
+- Replaced the single timing sample with fixed-seed inference trials at 16/32/64 byte-token lengths: 8 warm-up requests, seven timed trials, 64 requests per trial, median/min/max latency, requests/second, and input tokens/second.
+- Added training trials for 16/32/64 token sequences at batch sizes 1 and 8: one warm-up update, five independent timed trials, four updates per trial, median/min/max latency, updates/second, examples/second, and predicted target bytes/second. Initialization and warm-up are excluded from timed intervals.
+- Extended the dedicated HEART-011 workflow to run for model branches and model-targeted pull requests; the benchmark output is uploaded with the workflow run.
+- Documented the measurement protocol and explicitly deferred a direct HEART-011/GRU-24 comparison: HEART-011 currently performs 256-way next-byte prediction while GRU-24 performs 8-class algorithmic classification. Their current objectives are not directly comparable.
+- Verification: pending exact-head CI, including the release benchmark and artifact upload. No local Cargo run is claimed.
+- Branch: model/heart-011-benchmark-protocol, based on model/heart-011-run-manifest. No merge or main update was performed.

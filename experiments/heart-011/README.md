@@ -33,7 +33,7 @@ The trainer supports token-weighted mini-batches. Each sequence is processed ind
 
 The root workspace GitHub Actions workflow runs formatting, Clippy with warnings denied, and the complete workspace test suite. On the currently verified HEART-011 revision, the decoder contract suite contains 43 passing tests. Coverage includes token-weighted mini-batch loss, single-update semantics, rollback, full decoder composed finite-difference parity across all 12 parameter groups, separate attention finite-difference and NumPy-oracle checks, resumable training-checkpoint round-trip with an identical subsequent update, malformed-checkpoint rejection, and tiny-corpus loss reduction. The dedicated HEART-011 benchmark workflow remains a separate release benchmark path.
 
-Latest hosted-runner sample (release build, 32-byte inference input, 33-byte training sequence): 256 inference calls in 499.260 ms (**512.76 calls/s**) and 32 training updates in 233.825 ms (**136.85 steps/s**). Parameter count: 70,080. This is a single CI-host sample, not a statistically rigorous benchmark and **not a mobile-device measurement**. It is not yet a direct comparison with GRU-24.
+The benchmark example now uses a repeatable within-model protocol: inference is measured at 16, 32, and 64 input tokens with warm-up and seven timed trials per length; training is measured at the same lengths with batch sizes 1 and 8, one warm-up update, and five independent timed trials per configuration. It reports median/minimum/maximum trial duration, request/token throughput, examples/second, and predicted-byte targets/second. The CI workflow stores the exact report as a downloadable build artifact. Values are still hosted-runner measurements, not target-device qualification; use the same runner image and protocol when comparing commits.
 
 ## Independent reference parity
 
@@ -44,7 +44,7 @@ A separate NumPy implementation lives at `oracle/transformer_reference.py`. It i
 ## Next milestones
 
 1. Train on a rights-cleared corpus and verify deterministic run-manifest restoration against the actual data-loader implementation.
-2. Benchmark HEART-011 against GRU-24 using identical sequences, hardware, and measurement protocol.
+2. Run the repeatable HEART-011 benchmark on declared target hardware and establish a baseline across multiple runs. Defer a GRU-24 comparison until both models implement the same task and output contract; their current algorithmic-classification and next-byte objectives are not directly comparable.
 3. Bind the HEART-009 tokenizer artifact and verify the byte/merge-vocabulary contract.
 4. Evaluate a rights-cleared Persian/English corpus with deterministic train/validation/test splits and held-out next-byte metrics.
 5. Integrate with Sakura Runtime only after training, persistence, and resource tests are stable.

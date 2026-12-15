@@ -1338,7 +1338,7 @@ fn add_parameter_group(target: &mut [f64], source: &[f64]) -> Result<(), ModelEr
         return Err(ModelError::ShapeMismatch);
     }
     for (target, source) in target.iter_mut().zip(source) {
-        *target += source;
+        *target += *source;
     }
     Ok(())
 }

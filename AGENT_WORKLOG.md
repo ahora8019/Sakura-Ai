@@ -2125,3 +2125,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - The HEART-011 decoder contract suite passed 40/40 tests, including the new composed parity test.
 - GitHub Actions run 49442711062 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `1393e526cfc027465907646e7c1dbb1085382184`. No local Cargo run is claimed.
 - Stage 4 research gates still open: rights-cleared Persian/English corpus, reproducible held-out next-token evaluation, HEART-011 vs GRU-24 baseline comparison, and target-device RAM/latency/throughput/thermal measurements.
+
+
+### HEART-011 — attention projection gradient parity extension — 2026-12-15
+
+- Integrated the attention-projection finite-difference check on top of the resumable-training-checkpoint implementation from PR #15.
+- The new test checks selected Q/K/V/O matrix entries against the full next-byte loss, with gradients flowing through the downstream FFN, normalization, and output head.
+- The production batch trainer and parity test share `decoder_sequence_gradients`; the mini-batch path still applies one transactional AdamW update per batch.
+- The base branch's resumable checkpoint implementation and tests are preserved: model weights, trainer step, AdamW configuration, and all moment vectors restore together.
+- Exact-head formatting, Clippy, and full workspace tests are pending for the combined commit. No local Cargo run is claimed.
+- HEART-011 remains untrained. Training checkpoints enable reproducible resumption but do not establish language competence.

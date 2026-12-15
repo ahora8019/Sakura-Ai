@@ -14,12 +14,12 @@ The model/AdamW checkpoint preserves the state needed for the next optimizer upd
 - train_split_sha256, validation_split_sha256, and test_split_sha256: SHA-256 digests of each canonical ordered split.
 - split_algorithm and split_seed: deterministic whole-document assignment method and seed.
 - shuffle_algorithm and shuffle_seed: deterministic per-epoch batch-order method and seed.
-- data_loader_version, batch_size, and drop_last: the batching contract.
+- data_loader_version, batch_size, and drop_last: the batching contract. Version 2 uses the group-aware split algorithm; older version-1 assignments are rejected by the dataset-bound batcher.
 - train_sample_count: number of contiguous byte-sequence samples in the training split.
 - epoch and next_sample_index: zero-based epoch and number of positions already consumed from that epoch's shuffled sample order.
 - completed_steps: optimizer updates completed so far; it must equal the trainer's step counter.
 
-The split hashes and corpus hash use SHA-256 over length-prefixed document identifiers and exact UTF-8 text, ordered by document identifier. The split algorithm identifier is fnv1a-seeded-splitmix64-key-sort-v1; the batch-order identifier is splitmix64-fisher-yates-v1.
+The split hashes and corpus hash use SHA-256 over length-prefixed document identifiers and exact UTF-8 text, ordered by document identifier. The split algorithm identifier is `fnv1a-seeded-splitmix64-group-key-sort-v2`; reviewed `KeepBoth` connected components are indivisible across train/validation/test, and ungrouped documents remain singleton groups. The data-loader contract is version 2. The batch-order identifier is `splitmix64-fisher-yates-v1`. A version-1 loader/split manifest cannot be used to resume a version-2 dataset.
 
 ## Binary formats
 

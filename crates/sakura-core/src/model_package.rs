@@ -211,7 +211,9 @@ fn is_safe_path_component(component: &str) -> bool {
     let numbered_device = device_name
         .strip_prefix("COM")
         .or_else(|| device_name.strip_prefix("LPT"))
-        .is_some_and(|suffix| matches!(suffix, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"));
+        .is_some_and(|suffix| {
+            matches!(suffix, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9")
+        });
 
     !numbered_device
 }

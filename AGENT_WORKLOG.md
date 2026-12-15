@@ -2119,3 +2119,18 @@ This file preserves concise, factual project continuity across agents and sessio
 - This closes the implementation task for mini-batch accumulation, not the Stage 4 model-promotion gates. The model remains untrained and requires gradient parity review, a rights-cleared corpus, held-out evaluation, baselines, and target-device measurements.
 
 - The first exact-head Rust CI attempt (run 49441559611) stopped at `cargo fmt --all -- --check`; the reported formatting differences were corrected in the subsequent style commit. A fresh exact-head CI result is still required.
+
+
+### HEART-011 — mini-batch trainer CI verification — 2026-12-15
+
+- PR #15 head `3a88fb1ea6da09b30f4775efb608273c2c37f6ce` passed GitHub Actions run `49441977895`: workspace formatting, Clippy with warnings denied, and full workspace tests.
+- `DecoderTrainer::train_batch` is implemented with token-weighted gradient accumulation at fixed pre-update parameters and one transactional AdamW update. `train_step` remains a compatibility wrapper.
+- This verifies implementation contracts only. HEART-011 remains untrained and is not promoted.
+
+### HEART-011-PARITY — composed finite-difference coverage — 2026-12-15
+
+- Added a test-first contract that compares analytic gradients with central finite differences through the complete decoder loss path.
+- The selected checks cover token embeddings (including a repeated token row), position embeddings, Q/K/V/O projections, FFN weights/biases, and output projection weights/biases.
+- Refactored the sequence gradient calculation into one shared internal function used by both batch training and the parity test, avoiding a separate test-only copy of the backpropagation pipeline.
+- Verification pending on the exact PR head: formatting, Clippy with warnings denied, and full workspace tests. No local Cargo run is claimed.
+- Scope: representative finite-difference checks across all parameter groups; not exhaustive parity for every scalar parameter, and not language-quality evaluation.

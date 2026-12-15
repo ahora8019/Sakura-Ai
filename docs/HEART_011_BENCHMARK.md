@@ -39,3 +39,33 @@ The report includes OS and architecture identifiers, but hosted runners do not e
 HEART-011 predicts one of 256 byte tokens at each sequence position. HEART-010/GRU-24 currently classifies algorithmic task examples into 8 classes. Their loss functions, output dimensions, and task definitions differ. Raw speed or accuracy ratios between those workloads would not be an apples-to-apples model comparison.
 
 A future GRU comparison requires both systems to implement the same task, target vocabulary, sequence inputs, data splits, and evaluation contract. Until then, this benchmark establishes a HEART-011-only performance baseline.
+
+
+## First recorded hosted-CI sample
+
+Run: 49462615545  
+Code commit: 527652460fd63f796b3d02fc1d63c525368e6fc5  
+Artifact: heart011-benchmark (GitHub Actions artifact 16842533306)
+
+### Inference
+
+| Input tokens | Median ms / 64 requests | Trial min–max ms | Requests/second | Input tokens/second |
+|---:|---:|---:|---:|---:|
+| 16 | 60.897 | 60.743–61.018 | 1,050.95 | 16,815.17 |
+| 32 | 125.588 | 125.349–125.981 | 509.60 | 16,307.27 |
+| 64 | 263.173 | 262.824–263.612 | 243.19 | 15,563.91 |
+
+### Training
+
+| Sequence tokens | Batch size | Median ms / 4 updates | Trial min–max ms | Updates/second | Predicted bytes/second |
+|---:|---:|---:|---:|---:|---:|
+| 16 | 1 | 15.206 | 15.110–15.362 | 263.05 | 3,945.82 |
+| 16 | 8 | 106.116 | 105.881–106.418 | 37.69 | 4,523.35 |
+| 32 | 1 | 28.670 | 28.520–29.231 | 139.52 | 4,325.02 |
+| 32 | 8 | 213.304 | 212.167–214.695 | 18.75 | 4,650.65 |
+| 64 | 1 | 57.087 | 57.008–57.844 | 70.07 | 4,414.29 |
+| 64 | 8 | 439.749 | 439.524–452.537 | 9.10 | 4,584.43 |
+
+The trial ranges inside this run are relatively narrow. However, an earlier successful hosted run using the same protocol reported 36.882 ms at 16-token inference and 156.551 ms at 64-token inference, compared with 60.897 ms and 263.173 ms in this sample. The connector does not expose a stable physical CPU identifier for these allocations, so the cross-run timing difference cannot be attributed confidently. Treat these numbers as CI-host observations, not a stable performance claim or mobile-device estimate. A target-device baseline must be measured on the actual device with repeated runs and resource/thermal monitoring.
+
+The benchmark and upload succeeded together with both HEART-011 oracles, release Clippy, and all contract tests in run 49462615545. The root workspace Format/Clippy/Test workflow also passed on the exact same commit (run 49462615514).

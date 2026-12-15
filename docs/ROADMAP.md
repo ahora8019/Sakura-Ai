@@ -75,12 +75,23 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 **Exit criteria:** experiment is reproducible and demonstrates a learning signal.
 
 ## F5 — Small language model
-- [ ] Specify corpus and data governance.
-- [ ] Implement preprocessing and training pipeline.
-- [ ] Save/load checkpoints and resume training.
-- [ ] Establish held-out evaluation and baseline metrics.
 
-**Exit criteria:** a small model trained from scratch with reproducible evaluation.
+**Current experiment: HEART-011 (research prototype; not accepted or promoted).**
+
+- [x] Implement a one-block, decoder-only Transformer trained from random initialization (70,080 parameters at the default context length; 256-way byte prediction).
+- [x] Add token-weighted mini-batch training and finite-difference checks across all 12 trainable parameter groups, with independent NumPy attention/forward oracles.
+- [x] Persist model weights, AdamW state, and a versioned run manifest together; verify deterministic next-update resume.
+- [x] Build deterministic whole-document train/validation/test splits, checksummed bounded local-file ingestion, source-manifest fingerprints, and tokenizer identity binding.
+- [x] Add a synthetic file-backed smoke run with validation and held-out test loss reporting, plus a repeatable inference/training benchmark.
+- [x] Add an opt-in bounded lexical near-duplicate/overlap audit that returns curator-review candidates.
+- [ ] Select and independently review a rights-cleared Persian/English corpus; declared source URIs and license strings are not legal verification.
+- [ ] Train on the reviewed corpus and publish held-out next-byte metrics, data-quality decisions, and reproducible run artifacts.
+- [ ] Establish suitable baselines and compare only models that implement the same task and output contract.
+- [ ] Measure RAM, latency, throughput, and thermal behavior on the declared target hardware.
+
+**Acceptance boundary:** synthetic smoke loss reduction and correct training/checkpoint mechanics do not establish natural-language ability, useful generalization, or production readiness.
+
+**Exit criteria:** a small model trained from scratch with reproducible evaluation on a reviewed corpus.
 
 ## F6 — Runtime and memory
 - [ ] Implement inference interface and deterministic smoke tests.
@@ -96,12 +107,12 @@ This roadmap is milestone-based, not calendar-based. A phase is complete only wh
 - [x] Integrate a capability-based synchronous worker executor and structured event-sink abstraction.
 - [x] Add a durable append-only local event store with recovery and corruption detection.
 - [x] Add a subprocess worker adapter with bounded output and direct-child wall-clock timeout.
-- [ ] Integrate scheduler cancellation with in-flight subprocess termination.
+- [x] Integrate scheduler cancellation with in-flight subprocess termination for the direct child; descendant process-tree termination remains open.
 - [ ] Add parallel worker execution with cancellation-aware coordination.
 - [x] Define typed tool contracts and permission scopes.
 - [x] Add bounded AgentPlan production and atomic FIFO submission of multi-request plans; each submitted request remains independently policy-gated.
 - [x] Validate AgentPlan dependency DAGs and gate scheduler dispatch on successful prerequisite completion; propagate prerequisite failures without blocking independent steps.
-- [ ] Add explicit typed, size-bounded output bindings from completed prerequisite steps into dependent WorkerRequests.
+- [x] Add explicit typed, size-bounded text output bindings from completed prerequisite steps into dependent WorkerRequests (32 KiB per output; 1 MiB aggregate retained output).
 - [ ] Add dependency-aware durable plan persistence/replay and retry/idempotency contracts before introducing recovery or parallel execution.
 - [ ] Add OS-level sandboxing, process-tree termination, and resource/permission restrictions for untrusted workloads.
 

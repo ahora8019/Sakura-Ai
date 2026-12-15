@@ -1555,3 +1555,346 @@ fn decoder_training_checkpoint_rejects_truncation_trailing_bytes_and_bad_moments
         Err(ModelError::InvalidCheckpoint)
     ));
 }
+
+
+#[derive(Clone, Copy)]
+struct FullDecoderTestParameters<'a> {
+    tokens: &'a [u16],
+    token_embeddings: &'a [f64],
+    position_embeddings: &'a [f64],
+    wq: &'a [f64],
+    wk: &'a [f64],
+    wv: &'a [f64],
+    wo: &'a [f64],
+    w1: &'a [f64],
+    b1: &'a [f64],
+    w2: &'a [f64],
+    b2: &'a [f64],
+    output_weights: &'a [f64],
+    output_bias: &'a [f64],
+    upstream: &'a [Vec<f64>],
+    hidden_size: usize,
+    heads: usize,
+    vocab_size: usize,
+    context_length: usize,
+}
+
+fn test_linear_projection(rows: &[Vec<f64>], weights: &[f64], output_size: usize) -> Vec<Vec<f64>> {
+    let input_size = rows[0].len();
+    rows.iter()
+        .map(|row| {
+            (0..output_size)
+                .map(|output| {
+                    (0..input_size)
+                        .map(|input| row[input] * weights[input * output_size + output])
+                        .sum()
+                })
+                .collect()
+        })
+        .collect()
+}
+
+fn test_full_attention_forward(
+    normalized_inputs: &[Vec<f64>],
+    parameters: &FullDecoderTestParameters<'_>,
+) -> Vec<Vec<f64>> {
+    let hidden_size = parameters.hidden_size;
+    let head_dim = hidden_size / parameters.heads;
+    let query = test_linear_projection(normalized_inputs, parameters.wq, hidden_size);
+    let key = test_linear_projection(normalized_inputs, parameters.wk, hidden_size);
+    let value = test_linear_projection(normalized_inputs, parameters.wv, hidden_size);
+    let mut attended = vec![vec![0.0; hidden_size]; normalized_inputs.len()];
+
+    for position in 0..normalized_inputs.len() {
+        for head in 0..parameters.heads {
+            let start = head * head_dim;
+            let mut scores = (0..=position)
+                .map(|prior| {
+                    (0..head_dim)
+                        .map(|dimension| {
+                            query[position][start + dimension]
+                                * key[prior][start + dimension]
+                        })
+                        .sum::<f64>()
+                        / (head_dim as f64).sqrt()
+                })
+                .collect::<Vec<_>>();
+            let maximum = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let denominator = scores
+                .iter()
+                .map(|score| (score - maximum).exp())
+                .sum::<f64>();
+            for score in &mut scores {
+                *score = (*score - maximum).exp() / denominator;
+            }
+            for dimension in 0..head_dim {
+                attended[position][start + dimension] = scores
+                    .iter()
+                    .enumerate()
+                    .map(|(prior, weight)| weight * value[prior][start + dimension])
+                    .sum();
+            }
+        }
+    }
+
+    test_linear_projection(&attended, parameters.wo, hidden_size)
+}
+
+fn full_decoder_test_objective(parameters: FullDecoderTestParameters<'_>) -> f64 {
+    let embeddings = test_embedding_lookup(
+        parameters.tokens,
+        parameters.token_embeddings,
+        parameters.position_embeddings,
+        parameters.hidden_size,
+    );
+    let normalized = embeddings
+        .iter()
+        .map(|row| heart011_transformer::layer_norm(row))
+        .collect::<Vec<_>>();
+    let attention = test_full_attention_forward(&normalized, &parameters);
+    let attention_states = embeddings
+        .iter()
+        .zip(attention)
+        .map(|(residual, branch)| {
+            residual
+                .iter()
+                .zip(branch)
+                .map(|(left, right)| left + right)
+                .collect::<Vec<_>>()
+        })
+        .collect::<Vec<_>>();
+    let final_hidden = test_feed_forward_forward(
+        &attention_states,
+        parameters.w1,
+        parameters.b1,
+        parameters.w2,
+        parameters.b2,
+    );
+    output_head_objective_with_bias(
+        &final_hidden,
+        parameters.output_weights,
+        parameters.upstream,
+        parameters.output_bias,
+        parameters.vocab_size,
+    )
+}
+
+#[test]
+fn full_decoder_embedding_attention_ffn_and_output_gradients_match_finite_differences() {
+    use heart011_transformer::{
+        causal_attention_backward, embedding_backward, feed_forward_backward,
+        output_head_backward, AttentionConfig, AttentionParameters, EmbeddingConfig,
+        FeedForwardConfig,
+    };
+
+    let tokens = [1_u16, 2, 3];
+    let hidden_size = 4;
+    let heads = 2;
+    let ffn_size = 3;
+    let vocab_size = 8;
+    let context_length = 3;
+    let token_embeddings = vec![
+        0.1, -0.2, 0.3, 0.4, 0.4, 0.2, -0.1, -0.3, -0.3, 0.5, 0.2, 0.1, 0.7,
+        -0.4, 0.1, 0.2, -0.2, 0.1, 0.3, -0.5, 0.6, 0.2, -0.1, 0.4, 0.05, -0.2,
+        0.15, 0.3, -0.1, 0.25, 0.4, -0.05,
+    ];
+    let position_embeddings = vec![
+        0.01, 0.02, -0.03, 0.04, -0.02, 0.04, 0.01, -0.03, 0.05, -0.01, 0.02,
+        0.03,
+    ];
+    let wq = vec![
+        0.2, -0.1, 0.3, 0.4, -0.5, 0.6, 0.1, -0.2, 0.7, 0.2, -0.3, 0.5, 0.4,
+        -0.6, 0.8, -0.1,
+    ];
+    let wk = vec![
+        -0.2, 0.3, 0.1, -0.4, 0.6, 0.2, -0.5, 0.7, 0.1, -0.3, 0.8, 0.2, -0.4,
+        0.5, 0.3, 0.6,
+    ];
+    let wv = vec![
+        0.5, 0.1, -0.2, 0.3, -0.4, 0.7, 0.2, -0.1, 0.6, -0.5, 0.4, 0.2, 0.3,
+        0.8, -0.6, 0.1,
+    ];
+    let wo = vec![
+        0.1, 0.2, -0.3, 0.4, -0.5, 0.6, 0.7, -0.2, 0.3, -0.4, 0.5, 0.1, -0.6,
+        0.2, 0.8, -0.1,
+    ];
+    let w1 = vec![
+        0.2, -0.3, 0.1, 0.4, -0.2, 0.5, -0.1, 0.3, 0.2, 0.15, -0.25, 0.35,
+    ];
+    let b1 = vec![0.05, -0.03, 0.02];
+    let w2 = vec![
+        0.4, -0.2, 0.3, -0.6, 0.7, 0.1, -0.3, 0.2, 0.5, 0.15, -0.1, 0.25,
+    ];
+    let b2 = vec![0.02, -0.04, 0.06, -0.01];
+    let output_weights = vec![
+        0.2, -0.1, 0.3, 0.4, -0.5, 0.6, 0.1, -0.2, 0.7, 0.2, -0.3, 0.5, 0.4,
+        -0.6, 0.8, -0.1, -0.2, 0.3, 0.1, -0.4, 0.6, 0.2, -0.5, 0.7, 0.1, -0.3,
+        0.8, 0.2, -0.4, 0.5, 0.3, 0.6,
+    ];
+    let output_bias = vec![0.01, -0.02, 0.03, -0.01, 0.025, -0.015, 0.005, -0.03];
+    let upstream = vec![
+        vec![0.6, -0.2, 0.4, 0.1, -0.3, 0.7, 0.2, -0.5],
+        vec![-0.3, 0.7, 0.2, -0.5, 0.4, 0.1, -0.2, 0.6],
+        vec![0.8, 0.1, -0.4, 0.3, -0.6, 0.2, 0.5, -0.1],
+    ];
+
+    let base = FullDecoderTestParameters {
+        tokens: &tokens,
+        token_embeddings: &token_embeddings,
+        position_embeddings: &position_embeddings,
+        wq: &wq,
+        wk: &wk,
+        wv: &wv,
+        wo: &wo,
+        w1: &w1,
+        b1: &b1,
+        w2: &w2,
+        b2: &b2,
+        output_weights: &output_weights,
+        output_bias: &output_bias,
+        upstream: &upstream,
+        hidden_size,
+        heads,
+        vocab_size,
+        context_length,
+    };
+
+    let embeddings = test_embedding_lookup(
+        &tokens,
+        &token_embeddings,
+        &position_embeddings,
+        hidden_size,
+    );
+    let normalized = embeddings
+        .iter()
+        .map(|row| heart011_transformer::layer_norm(row))
+        .collect::<Vec<_>>();
+    let attention_output = test_full_attention_forward(&normalized, &base);
+    let attention_states = embeddings
+        .iter()
+        .zip(attention_output)
+        .map(|(residual, branch)| {
+            residual
+                .iter()
+                .zip(branch)
+                .map(|(left, right)| left + right)
+                .collect::<Vec<_>>()
+        })
+        .collect::<Vec<_>>();
+    let final_hidden = test_feed_forward_forward(&attention_states, &w1, &b1, &w2, &b2);
+    let output_gradients =
+        output_head_backward(&final_hidden, &output_weights, &upstream, vocab_size).unwrap();
+    let feed_forward_gradients = feed_forward_backward(
+        &attention_states,
+        &w1,
+        &b1,
+        &w2,
+        &b2,
+        &output_gradients.hidden_states,
+        FeedForwardConfig {
+            hidden_size,
+            ffn_size,
+        },
+    )
+    .unwrap();
+    let attention_gradients = causal_attention_backward(
+        &embeddings,
+        AttentionParameters {
+            wq: &wq,
+            wk: &wk,
+            wv: &wv,
+            wo: &wo,
+        },
+        &feed_forward_gradients.inputs,
+        AttentionConfig {
+            hidden_size,
+            heads,
+        },
+    )
+    .unwrap();
+    let embedding_gradients = embedding_backward(
+        &tokens,
+        &attention_gradients.inputs,
+        EmbeddingConfig {
+            vocab_size,
+            hidden_size,
+            context_length,
+        },
+    )
+    .unwrap();
+
+    assert_gradient_matches_finite_differences(
+        "full decoder token embeddings",
+        &token_embeddings,
+        &embedding_gradients.token_embeddings,
+        |values| {
+            let mut parameters = base;
+            parameters.token_embeddings = values;
+            full_decoder_test_objective(parameters)
+        },
+    );
+    assert_gradient_matches_finite_differences(
+        "full decoder position embeddings",
+        &position_embeddings,
+        &embedding_gradients.position_embeddings,
+        |values| {
+            let mut parameters = base;
+            parameters.position_embeddings = values;
+            full_decoder_test_objective(parameters)
+        },
+    );
+    for (name, parameters, gradients, select) in [
+        ("full decoder WQ", &wq, &attention_gradients.wq, 0),
+        ("full decoder WK", &wk, &attention_gradients.wk, 1),
+        ("full decoder WV", &wv, &attention_gradients.wv, 2),
+        ("full decoder WO", &wo, &attention_gradients.wo, 3),
+    ] {
+        assert_gradient_matches_finite_differences(name, parameters, gradients, |values| {
+            let mut candidate = base;
+            match select {
+                0 => candidate.wq = values,
+                1 => candidate.wk = values,
+                2 => candidate.wv = values,
+                _ => candidate.wo = values,
+            }
+            full_decoder_test_objective(candidate)
+        });
+    }
+    for (name, parameters, gradients, select) in [
+        ("full decoder FFN W1", &w1, &feed_forward_gradients.w1, 0),
+        ("full decoder FFN b1", &b1, &feed_forward_gradients.b1, 1),
+        ("full decoder FFN W2", &w2, &feed_forward_gradients.w2, 2),
+        ("full decoder FFN b2", &b2, &feed_forward_gradients.b2, 3),
+    ] {
+        assert_gradient_matches_finite_differences(name, parameters, gradients, |values| {
+            let mut candidate = base;
+            match select {
+                0 => candidate.w1 = values,
+                1 => candidate.b1 = values,
+                2 => candidate.w2 = values,
+                _ => candidate.b2 = values,
+            }
+            full_decoder_test_objective(candidate)
+        });
+    }
+    assert_gradient_matches_finite_differences(
+        "full decoder output weights",
+        &output_weights,
+        &output_gradients.output_weights,
+        |values| {
+            let mut parameters = base;
+            parameters.output_weights = values;
+            full_decoder_test_objective(parameters)
+        },
+    );
+    assert_gradient_matches_finite_differences(
+        "full decoder output bias",
+        &output_bias,
+        &output_gradients.output_bias,
+        |values| {
+            let mut parameters = base;
+            parameters.output_bias = values;
+            full_decoder_test_objective(parameters)
+        },
+    );
+}

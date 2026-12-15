@@ -21,17 +21,13 @@ fn sha256_hex(bytes: &[u8]) -> String {
 
 #[test]
 fn canonical_heart009_byte_artifact_matches_heart011_input_and_output_contract() {
-    let artifact: serde_json::Value =
-        serde_json::from_str(include_str!(
-            "../../../artifacts/tokenizers/heart009-byte-only-v1.json"
-        ))
-        .unwrap();
+    let artifact: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../artifacts/tokenizers/heart009-byte-only-v1.json"
+    ))
+    .unwrap();
     assert_eq!(artifact["artifact_id"], "heart009.byte-only.v1");
     assert_eq!(artifact["format_version"].as_u64(), Some(1));
-    assert_eq!(
-        artifact["preprocessing_profile"],
-        "utf8-byte-bpe-v1"
-    );
+    assert_eq!(artifact["preprocessing_profile"], "utf8-byte-bpe-v1");
     assert_eq!(artifact["vocabulary_size"].as_u64(), Some(256));
     assert_eq!(artifact["merge_count"].as_u64(), Some(0));
     assert_eq!(
@@ -65,10 +61,7 @@ fn canonical_heart009_byte_artifact_matches_heart011_input_and_output_contract()
         .iter()
         .map(|token| u16::try_from(*token).unwrap())
         .collect::<Vec<_>>();
-    assert_eq!(
-        next_byte_targets(&model_tokens).unwrap(),
-        model_tokens[1..]
-    );
+    assert_eq!(next_byte_targets(&model_tokens).unwrap(), model_tokens[1..]);
     let model = DecoderModel::new(0x4845_4152_5409, DecoderConfig::default()).unwrap();
     let logits = model.forward(&model_tokens).unwrap();
     assert_eq!(logits.len(), model_tokens.len());
@@ -88,7 +81,9 @@ fn merged_heart009_tokens_are_rejected_by_the_byte_only_decoder() {
     assert!(tokenizer.vocab_size() > BYTE_VOCAB_SIZE);
 
     let merged_ids = tokenizer.encode("abababababab").unwrap();
-    assert!(merged_ids.iter().any(|token| *token >= BYTE_VOCAB_SIZE as u32));
+    assert!(merged_ids
+        .iter()
+        .any(|token| *token >= BYTE_VOCAB_SIZE as u32));
     assert_eq!(
         DecoderModel::new(0x4845_4152_5409, DecoderConfig::default())
             .unwrap()

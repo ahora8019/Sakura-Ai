@@ -1,7 +1,4 @@
-use crate::{
-    DecoderModel, DecoderTrainer, ModelError, HEART009_BYTE_TOKENIZER_ID,
-    HEART009_BYTE_TOKENIZER_PROFILE, HEART009_BYTE_TOKENIZER_SHA256,
-};
+use crate::{DecoderModel, DecoderTrainer, ModelError};
 
 const MANIFEST_MAGIC: &[u8; 8] = b"SKM01104";
 const RUN_CHECKPOINT_MAGIC: &[u8; 8] = b"SKR01104";

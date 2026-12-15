@@ -342,23 +342,44 @@ impl WorkerExecutor {
                 break;
             }
 
-            let Some(request) = scheduler.work_request(&task_id).cloned() else {
-                let failure = WorkerFailure::new(
-                    "executor.missing_request",
-                    "scheduled task has no worker request",
-                );
-                let _ = scheduler.fail_queued(&task_id, failure.message());
-                let _ = self.emit(
-                    sink,
-                    &task_id,
-                    RuntimeEventKind::TaskFailed,
-                    failure.message(),
-                );
-                results.push(WorkerExecution {
-                    task_id,
-                    result: Err(failure),
-                });
-                continue;
+            let request = match scheduler.resolved_work_request(&task_id) {
+                Ok(Some(request)) => request,
+                Ok(None) => {
+                    let failure = WorkerFailure::new(
+                        "executor.missing_request",
+                        "scheduled task has no worker request",
+                    );
+                    let _ = scheduler.fail_queued(&task_id, failure.message());
+                    let _ = self.emit(
+                        sink,
+                        &task_id,
+                        RuntimeEventKind::TaskFailed,
+                        failure.message(),
+                    );
+                    results.push(WorkerExecution {
+                        task_id,
+                        result: Err(failure),
+                    });
+                    continue;
+                }
+                Err(error) => {
+                    let failure = WorkerFailure::new(
+                        error.code(),
+                        format!("dependent step input could not be resolved: {}", error.code()),
+                    );
+                    let _ = scheduler.fail_queued(&task_id, failure.message());
+                    let _ = self.emit(
+                        sink,
+                        &task_id,
+                        RuntimeEventKind::TaskFailed,
+                        failure.message(),
+                    );
+                    results.push(WorkerExecution {
+                        task_id,
+                        result: Err(failure),
+                    });
+                    continue;
+                }
             };
 
             let decision = policy.evaluate(&request);
@@ -510,23 +531,44 @@ impl WorkerExecutor {
                 continue;
             }
 
-            let Some(request) = scheduler.work_request(&task_id).cloned() else {
-                let failure = WorkerFailure::new(
-                    "executor.missing_request",
-                    "scheduled task has no worker request",
-                );
-                let _ = scheduler.fail(&task_id, failure.message());
-                let _ = self.emit(
-                    sink,
-                    &task_id,
-                    RuntimeEventKind::TaskFailed,
-                    failure.message(),
-                );
-                results.push(WorkerExecution {
-                    task_id,
-                    result: Err(failure),
-                });
-                continue;
+            let request = match scheduler.resolved_work_request(&task_id) {
+                Ok(Some(request)) => request,
+                Ok(None) => {
+                    let failure = WorkerFailure::new(
+                        "executor.missing_request",
+                        "scheduled task has no worker request",
+                    );
+                    let _ = scheduler.fail(&task_id, failure.message());
+                    let _ = self.emit(
+                        sink,
+                        &task_id,
+                        RuntimeEventKind::TaskFailed,
+                        failure.message(),
+                    );
+                    results.push(WorkerExecution {
+                        task_id,
+                        result: Err(failure),
+                    });
+                    continue;
+                }
+                Err(error) => {
+                    let failure = WorkerFailure::new(
+                        error.code(),
+                        format!("dependent step input could not be resolved: {}", error.code()),
+                    );
+                    let _ = scheduler.fail(&task_id, failure.message());
+                    let _ = self.emit(
+                        sink,
+                        &task_id,
+                        RuntimeEventKind::TaskFailed,
+                        failure.message(),
+                    );
+                    results.push(WorkerExecution {
+                        task_id,
+                        result: Err(failure),
+                    });
+                    continue;
+                }
             };
 
             let Some(worker_id) = self.matching_worker_id(&request.capability) else {
@@ -562,6 +604,8 @@ impl WorkerExecutor {
                 continue;
             }
 
+            scheduler.consume_output_binding(&task_id);
+
             let execution = {
                 let mut consume_step = || {
                     scheduler.consume_step(&task_id).map_err(|error| {
@@ -583,7 +627,28 @@ impl WorkerExecutor {
 
             match execution {
                 Ok(output) => {
-                    let _ = scheduler.complete(&task_id, "worker execution completed");
+                    if let Err(error) = scheduler.complete_with_output(
+                        &task_id,
+                        output.clone(),
+                        "worker execution completed",
+                    ) {
+                        let failure = WorkerFailure::new(
+                            error.code(),
+                            format!("worker output could not be retained: {}", error.code()),
+                        );
+                        let _ = scheduler.fail(&task_id, failure.message());
+                        let result = match self.emit(
+                            sink,
+                            &task_id,
+                            RuntimeEventKind::TaskFailed,
+                            failure.message(),
+                        ) {
+                            Ok(()) => Err(failure),
+                            Err(sink_failure) => Err(sink_failure),
+                        };
+                        results.push(WorkerExecution { task_id, result });
+                        continue;
+                    }
                     match self.emit(sink, &task_id, RuntimeEventKind::TaskCompleted, &worker_id) {
                         Ok(()) => results.push(WorkerExecution {
                             task_id,

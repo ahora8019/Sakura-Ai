@@ -1,5 +1,6 @@
 use heart011_transformer::sfl001::{
     evaluate_model, load_embedded_dataset, unigram_baseline, ByteMetrics,
+    ValidationCheckpointSelector,
 };
 use heart011_transformer::{AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer};
 use sakura_core::GenerationRunner;
@@ -42,8 +43,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     // Validation selects the checkpoint; the test split is not read until selection is complete.
     let mut best_model = model.clone();
     let mut best_validation = initial_validation;
-    let mut best_epoch = 0usize;
-    let mut epochs_without_improvement = 0usize;
+    let mut selector =
+        ValidationCheckpointSelector::new(initial_validation.mean_loss, EARLY_STOPPING_PATIENCE)
+            .map_err(as_io_error)?;
     let mut epochs_completed = 0usize;
 
     let training_started = Instant::now();
@@ -70,30 +72,31 @@ fn main() -> Result<(), Box<dyn Error>> {
         let validation_metrics =
             evaluate_model(&model, dataset.validation_records()).map_err(as_io_error)?;
 
-        if validation_metrics.mean_loss < best_validation.mean_loss {
+        let improved = selector
+            .observe(epoch, validation_metrics.mean_loss)
+            .map_err(as_io_error)?;
+        if improved {
             best_validation = validation_metrics;
             best_model = model.clone();
-            best_epoch = epoch;
-            epochs_without_improvement = 0;
-        } else {
-            epochs_without_improvement += 1;
         }
 
         history.push_str(&format!(
-            "{epoch},{:.8},{:.8},{:.8},{best_epoch},{}\n",
+            "{epoch},{:.8},{:.8},{:.8},{},{}\\n",
             train_metrics.mean_loss,
             validation_metrics.mean_loss,
             validation_metrics.accuracy,
-            EARLY_STOPPING_PATIENCE.saturating_sub(epochs_without_improvement)
+            selector.best_epoch(),
+            selector.patience_remaining()
         ));
 
-        if epochs_without_improvement >= EARLY_STOPPING_PATIENCE {
+        if selector.should_stop() {
             break;
         }
     }
 
     let training_elapsed = training_started.elapsed();
     model = best_model;
+    let best_epoch = selector.best_epoch();
 
     let selected_train = evaluate_model(&model, dataset.training_records()).map_err(as_io_error)?;
     let selected_validation =

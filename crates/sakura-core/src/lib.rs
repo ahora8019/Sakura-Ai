@@ -15,6 +15,7 @@ pub mod learning;
 pub mod model_backend;
 pub mod model_package;
 pub mod policy;
+pub mod prompt_format;
 pub mod process_worker;
 pub mod provenance_registry;
 pub mod publication;
@@ -58,6 +59,7 @@ pub use model_package::{
     ModelPackage, ModelPackageError, ModelPackageManifest, ModelPackageStage, VerifiedModelPackage,
 };
 pub use policy::{CapabilityPolicy, PolicyConfigurationError};
+pub use prompt_format::{FormattedPrompt, PromptFormatError, PromptTemplate, RoleMarkers};
 pub use process_worker::ProcessWorker;
 pub use provenance_registry::{ProvenanceRegistry, ProvenanceRegistryError};
 pub use publication::{

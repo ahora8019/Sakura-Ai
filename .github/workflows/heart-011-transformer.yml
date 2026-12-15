@@ -7,6 +7,12 @@ on:
       - "experiments/heart-011/**"
       - ".github/workflows/heart-011-transformer.yml"
       - "AGENT_WORKLOG.md"
+  pull_request:
+    branches: [main, 'integration/**', 'release/**']
+    paths:
+      - "experiments/heart-011/**"
+      - ".github/workflows/heart-011-transformer.yml"
+      - "AGENT_WORKLOG.md"
   workflow_dispatch:
 
 permissions:

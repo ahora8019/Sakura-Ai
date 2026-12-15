@@ -2313,3 +2313,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added regression tests for replay, invalid settings/prompts, vocabulary bounds, zero-token prompts, and output-cap enforcement.
 - Verification: exact code head `7233bf356898530dbf13727f5715d797bfb0ad3b` passed root Rust CI run `49565876204` and dedicated HEART-011 run `49565874057`.
 - Branch: `model/heart-011-sampling`, stacked on PR #19. No merge, model promotion, or change to `main`.
+
+
+### HEART-011 — top-p nucleus sampling — 2026-12-15
+
+- Extended `GenerationConfig` with `top_p`, a finite cumulative-probability threshold in (0, 1], defaulting to 1.0 for backward-compatible top-k behavior.
+- Added deterministic nucleus filtering after temperature scaling and top-k truncation. The shortest high-probability prefix reaching the threshold is retained, including the crossing token.
+- Sampling remains seeded with SplitMix64 and stable-softmax weights; deterministic tie-breaking remains lower byte ID first.
+- Added tests for invalid top-p values, deterministic replay, top-p=1 full top-k behavior, and a very small nucleus collapsing to greedy output.
+- This is decoding-only functionality; it does not change model weights or demonstrate natural-language capability.
+- Verification: pending on `model/heart-011-nucleus-sampling`.

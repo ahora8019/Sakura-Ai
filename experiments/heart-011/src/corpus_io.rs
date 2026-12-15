@@ -380,7 +380,10 @@ fn checked_source_path(root: &Path, relative_path: &str) -> Result<PathBuf, Corp
 
 #[cfg(test)]
 mod tests {
-    use super::{load_corpus_documents, CorpusIoError, CorpusSourceManifest, CorpusSourceRecord};
+    use super::{
+        load_corpus_documents, load_reviewed_training_dataset, CorpusIoError, CorpusSourceManifest,
+        CorpusSourceRecord,
+    };
     use sha2::{Digest, Sha256};
     use std::fs;
     use std::path::PathBuf;
@@ -672,4 +675,133 @@ mod tests {
 
         assert_eq!(error, CorpusIoError::DuplicateDocumentId);
     }
+ 
+    #[test]
+    fn reviewed_file_backed_training_binds_source_manifest_and_curator_record() {
+        use crate::data::{
+            audit_near_duplicate_documents, CorpusBuildConfig, NearDuplicateConfig,
+            NearDuplicateResolution, NearDuplicateReview, NearDuplicateReviewDecision,
+        };
+
+        let root = TempCorpus::new();
+        let source_texts = [
+            ("a-original", "a careful assistant builds reliable software systems"),
+            ("b-copy", "a careful assistant builds reliable software tools"),
+            ("c-stars", "astronomy telescopes galaxies stars and distant nebulae"),
+            ("d-plants", "botanical gardens preserve rare plants and old trees"),
+            ("e-history", "ancient pottery reveals trade routes and daily life"),
+        ];
+        let mut records = Vec::new();
+        for (document_id, text) in source_texts {
+            let path = format!("{document_id}.txt");
+            root.write(&path, text.as_bytes());
+            records.push(record(document_id, &path, text.as_bytes()));
+        }
+        let source_manifest = manifest(records);
+        let source_digest = source_manifest.sha256().unwrap();
+        let documents = load_corpus_documents(&root.0, &source_manifest).unwrap();
+        let review_config = NearDuplicateConfig {
+            shingle_size: 3,
+            threshold_ppm: 800_000,
+        };
+        let report = audit_near_duplicate_documents(&documents, review_config).unwrap();
+        assert_eq!(report.candidates.len(), 1);
+        let pair = &report.candidates[0];
+        let review = NearDuplicateReview {
+            audit_sha256: report.audit_sha256,
+            reviewer_id: "curator-test-02".to_owned(),
+            record_id: "file-review-fixture-001".to_owned(),
+            decisions: vec![NearDuplicateReviewDecision {
+                document_id_a: pair.document_id_a.clone(),
+                document_id_b: pair.document_id_b.clone(),
+                resolution: NearDuplicateResolution::QuarantineDocument {
+                    document_id: "b-copy".to_owned(),
+                },
+                rationale: "Near duplicate confirmed by exact source comparison.".to_owned(),
+            }],
+        };
+        let review_digest = review.sha256().unwrap();
+
+        let dataset = load_reviewed_training_dataset(
+            &root.0,
+            &source_manifest,
+            CorpusBuildConfig {
+                corpus_id: source_manifest.corpus_id.clone(),
+                corpus_license: source_manifest.corpus_license.clone(),
+                split_seed: 17,
+                context_length: 16,
+            },
+            review_config,
+            &review,
+        )
+        .unwrap();
+
+        assert_eq!(dataset.source_manifest_sha256(), source_digest);
+        assert_eq!(dataset.curation_review_sha256(), review_digest);
+        let retained_ids = dataset
+            .train_samples()
+            .iter()
+            .chain(dataset.validation_samples())
+            .chain(dataset.test_samples())
+            .map(|sample| sample.document_id.as_str())
+            .collect::<std::collections::HashSet<_>>();
+        assert!(!retained_ids.contains("b-copy"));
+        assert!(retained_ids.contains("a-original"));
+        let run_manifest = dataset.run_manifest(2, false, 19).unwrap();
+        assert_eq!(run_manifest.source_manifest_sha256, source_digest);
+        assert_eq!(run_manifest.curation_review_sha256, review_digest);
+    }
+
+    #[test]
+    fn reviewed_file_backed_loader_rejects_a_review_from_another_audit_configuration() {
+        use crate::data::{
+            audit_near_duplicate_documents, CorpusBuildConfig, NearDuplicateConfig,
+            NearDuplicateReview,
+        };
+
+        let root = TempCorpus::new();
+        let values = [
+            ("a", "one useful assistant generates careful software tests"),
+            ("b", "one useful assistant generates careful software tools"),
+            ("c", "astronomy planets galaxies moons and distant stars"),
+            ("d", "garden plants flowers trees and seasonal seeds"),
+        ];
+        let mut records = Vec::new();
+        for (document_id, text) in values {
+            let path = format!("{document_id}.txt");
+            root.write(&path, text.as_bytes());
+            records.push(record(document_id, &path, text.as_bytes()));
+        }
+        let source_manifest = manifest(records);
+        let documents = load_corpus_documents(&root.0, &source_manifest).unwrap();
+        let original_config = NearDuplicateConfig {
+            shingle_size: 3,
+            threshold_ppm: 800_000,
+        };
+        let report = audit_near_duplicate_documents(&documents, original_config).unwrap();
+        let review = NearDuplicateReview {
+            audit_sha256: report.audit_sha256,
+            reviewer_id: "curator-test-03".to_owned(),
+            record_id: "file-review-fixture-002".to_owned(),
+            decisions: Vec::new(),
+        };
+
+        assert!(load_reviewed_training_dataset(
+            &root.0,
+            &source_manifest,
+            CorpusBuildConfig {
+                corpus_id: source_manifest.corpus_id.clone(),
+                corpus_license: source_manifest.corpus_license.clone(),
+                split_seed: 17,
+                context_length: 16,
+            },
+            NearDuplicateConfig {
+                shingle_size: 4,
+                threshold_ppm: 800_000,
+            },
+            &review,
+        )
+        .is_err());
+    }
+
 }

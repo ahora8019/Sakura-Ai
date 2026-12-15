@@ -365,7 +365,10 @@ impl WorkerExecutor {
                 Err(error) => {
                     let failure = WorkerFailure::new(
                         error.code(),
-                        format!("dependent step input could not be resolved: {}", error.code()),
+                        format!(
+                            "dependent step input could not be resolved: {}",
+                            error.code()
+                        ),
                     );
                     let _ = scheduler.fail_queued(&task_id, failure.message());
                     let _ = self.emit(

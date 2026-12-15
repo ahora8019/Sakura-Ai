@@ -78,6 +78,8 @@ pub const MAX_REVIEW_BYTES: usize = 32 * 1024 * 1024;
 pub const MAX_REVIEW_SHINGLES_PER_DOCUMENT: usize = 8_192;
 /// Maximum number of distinct word shingles retained across the audit.
 pub const MAX_REVIEW_TOTAL_SHINGLES: usize = 250_000;
+/// Maximum document-pair increments performed by one audit.
+pub const MAX_REVIEW_PAIR_UPDATES: usize = 2_000_000;
 /// Shingles occurring in more than this many documents are ignored as boilerplate.
 pub const MAX_SHINGLE_DOCUMENT_FREQUENCY: usize = 64;
 const SIMILARITY_SCALE: u64 = 1_000_000;
@@ -199,6 +201,7 @@ pub fn audit_near_duplicate_documents(
     let mut shared_counts = HashMap::<(usize, usize), usize>::new();
     let mut informative_shingles = 0usize;
     let mut ignored_common_shingles = 0usize;
+    let mut pair_updates = 0usize;
 
     for document_indices in inverted.values() {
         if document_indices.len() > MAX_SHINGLE_DOCUMENT_FREQUENCY {
@@ -211,6 +214,12 @@ pub fn audit_near_duplicate_documents(
         }
         for left in 0..document_indices.len() {
             for right in (left + 1)..document_indices.len() {
+                pair_updates = pair_updates
+                    .checked_add(1)
+                    .ok_or(DataPipelineError::SimilarityBudgetExceeded)?;
+                if pair_updates > MAX_REVIEW_PAIR_UPDATES {
+                    return Err(DataPipelineError::SimilarityBudgetExceeded);
+                }
                 let key = (document_indices[left], document_indices[right]);
                 *shared_counts.entry(key).or_default() += 1;
             }

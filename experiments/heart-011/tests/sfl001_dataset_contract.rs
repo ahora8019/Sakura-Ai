@@ -100,11 +100,8 @@ fn parser_rejects_oversized_records_and_missing_splits() {
 #[test]
 fn validation_and_test_baselines_use_train_only_statistics() {
     let dataset = load_embedded_dataset().unwrap();
-    let validation_baseline = unigram_baseline(
-        dataset.training_records(),
-        dataset.validation_records(),
-    )
-    .unwrap();
+    let validation_baseline =
+        unigram_baseline(dataset.training_records(), dataset.validation_records()).unwrap();
     let test_baseline =
         unigram_baseline(dataset.training_records(), dataset.test_records()).unwrap();
 
@@ -118,7 +115,10 @@ fn validation_and_test_baselines_use_train_only_statistics() {
     assert!(initial_test.mean_loss.is_finite());
     assert!(validation_baseline.accuracy.is_finite());
     assert!(test_baseline.accuracy.is_finite());
-    assert_eq!(initial_validation.token_count, validation_baseline.token_count);
+    assert_eq!(
+        initial_validation.token_count,
+        validation_baseline.token_count
+    );
     assert_eq!(initial_test.token_count, test_baseline.token_count);
     assert!((0.0..=1.0).contains(&validation_baseline.accuracy));
     assert!((0.0..=1.0).contains(&test_baseline.accuracy));

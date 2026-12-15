@@ -1,0 +1,81 @@
+# Re-triggered after the GitHub Actions account billing limit was cleared; workflow behavior unchanged.
+name: HEART-006 Architecture Experiments
+
+on:
+  push:
+    branches: [experiments/heart-006-sinusoidal-gelu]
+    paths:
+      - "experiments/heart-006/**"
+      - ".github/workflows/heart-006.yml"
+  pull_request:
+    branches: [experiments/heart-006-sinusoidal-gelu]
+    paths:
+      - "experiments/heart-006/**"
+      - ".github/workflows/heart-006.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heart-006-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  numerical-components:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Record environment
+        run: |
+          rustc --version
+          cargo --version
+          uname -a
+      - name: Format
+        id: format
+        run: |
+          cargo fmt --manifest-path experiments/heart-006/Cargo.toml --all
+          cargo fmt --manifest-path experiments/heart-006/Cargo.toml --all -- --check
+      - name: Clippy
+        id: clippy
+        run: cargo clippy --manifest-path experiments/heart-006/Cargo.toml --all-targets -- -D warnings
+      - name: Tests
+        id: tests
+        run: cargo test --manifest-path experiments/heart-006/Cargo.toml --all-targets
+      - name: Six-seed early-stopping evaluation
+        id: early_stopping
+        run: cargo run --release --manifest-path experiments/heart-006/Cargo.toml --example early_stopping | tee heart006-early-stopping-results.txt
+      - name: Validation-only optimizer ablation
+        id: optimizer_ablation
+        run: cargo run --release --manifest-path experiments/heart-006/Cargo.toml --example hyperparameter_ablation | tee heart006-hyperparameter-ablation-results.txt
+      - name: Record step outcomes
+        if: always()
+        run: |
+          {
+            echo '## HEART-006 CI outcomes'
+            echo '- Format: ${{ steps.format.outcome }}'
+            echo '- Clippy: ${{ steps.clippy.outcome }}'
+            echo '- Tests: ${{ steps.tests.outcome }}'
+            echo '- Early stopping: ${{ steps.early_stopping.outcome }}'
+            echo '- Optimizer ablation: ${{ steps.optimizer_ablation.outcome }}'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Package rustfmt output for source synchronization
+        if: always()
+        run: |
+          tar -czf heart006-formatted-source.tar.gz \
+            experiments/heart-006/src \
+            experiments/heart-006/tests \
+            experiments/heart-006/examples
+      - name: Upload formatted source
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart-006-formatted-source-${{ github.run_id }}
+          path: |
+            heart006-formatted-source.tar.gz
+            heart006-early-stopping-results.txt
+            heart006-hyperparameter-ablation-results.txt
+          if-no-files-found: warn

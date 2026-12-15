@@ -1,0 +1,129 @@
+# Sakura AI — Five-Stage Delivery Execution Plan
+
+**Date:** 2026-12-15  
+**Working branch:** `delivery/five-stage-readiness`  
+**Integration baseline:** `integration/int-003-current-base-v2` at `04af4dcfa2522670610ccf711fb4cca7b4531f60`  
+**Authority:** The Product Owner retains final approval for merges, releases, model promotion, and security-sensitive scope.
+
+This document records the concrete progress from the five-stage delivery plan. Statuses distinguish implementation from verification and product acceptance.
+
+## Executive status
+
+| Stage | Status | Evidence / remaining gate |
+|---|---|---|
+| 1. Stabilize integration | In progress | PR #7 is the current integration candidate; it is 37 commits ahead and 0 behind the inspected HEART-007 base. It remains Draft pending review. |
+| 2. Harden Core contracts | Implemented on this branch; CI pending | Added request-size enforcement for subprocess workers and portable checkpoint path validation, with regression tests committed before implementation. |
+| 3. Prepare controlled main migration | Migration strategy defined; execution gated | Direct comparison reports 1,252 commits ahead and 3 behind relative to `main`; a direct PR from the research-derived branch would import an unsuitable history. |
+| 4. Advance model development | Research gates clarified; model acceptance blocked | HEART-011 is an untrained research prototype. Mini-batch training, full composed gradient parity, representative corpus evaluation, and target-device measurements remain open. |
+| 5. Advance Runtime | Partial hardening implemented; major gaps open | ProcessWorker input is now bounded. Cancellation propagation, process-tree termination, OS sandboxing, hardware discovery, and durable conversational memory remain outstanding. |
+
+## Stage 1 — Stabilize integration
+
+### Current evidence
+- Active candidate: [PR #7](https://github.com/ahora8019/Sakura-Ai/pull/7), head `integration/int-003-current-base-v2`.
+- Inspected base: `experiments/heart-007-gru` at `5a833227ceb9aa2d628bf2ba90f61a93399c2961`.
+- At the inspected snapshot, the candidate was 37 commits ahead and 0 behind that base.
+- GitHub Actions run `49412384410` passed on the pre-hardening PR #7 head `04af4dcfa2522670610ccf711fb4cca7b4531f60`.
+- PR #6 points at the older `integration/int-004-merge-ready` snapshot and overlaps the same integration scope. It is not a second independent release candidate.
+
+### Decisions
+- Use PR #7 as the canonical integration review target.
+- Do not merge both PR #6 and PR #7.
+- Keep research experiments isolated from production Core dependencies through adapter crates.
+- Recheck the upstream HEART-007 head immediately before any integration merge; do not silently rebase or force-push.
+
+### Exit criteria
+- Code review of integration contracts and adapters completed.
+- The latest candidate is 0 commits behind its chosen research base, or has an explicitly reviewed reconciliation.
+- Full workspace CI passes on the exact candidate SHA.
+- Product Owner approves the merge.
+
+## Stage 2 — Harden Core contracts
+
+### Changes made on this branch
+1. `ProcessWorker` now has a configurable combined request-byte limit. The default is 1 MiB. It checks capability plus input UTF-8 byte lengths before hex encoding and process creation, returning `worker_process.input_too_large` on overflow or excess.
+2. Model-package checkpoint paths now reject portable-path hazards across host platforms: drive/stream colons, Windows-invalid characters, control characters, trailing dots/spaces, traversal components, and reserved Windows device names.
+3. SessionContext now rejects session IDs longer than the 128-byte cross-component identity limit. Regression tests cover oversized session IDs, over-limit process requests, and platform-specific unsafe checkpoint paths.
+
+### TDD sequence
+- Regression tests were committed before the implementation.
+- Implementation commits followed the test commits.
+- CI on this branch is the required verification; no local Cargo run is claimed.
+
+### Exit criteria
+- New regression tests pass in CI.
+- Existing workspace formatting, Clippy with warnings denied, and all tests pass on the same SHA.
+- The Core review confirms no behavior regression for existing worker protocol or valid package paths.
+
+## Stage 3 — Prepare a controlled migration to main
+
+### Current problem
+The inspected comparison from `main` to this research-derived delivery line reports:
+- 1,252 commits ahead from the integration side.
+- 3 commits behind relative to `main`.
+- A large source-tree delta, including Core, experiments, workflows, data fixtures, tests, and documentation.
+
+A direct PR from the research-derived branch to `main` would therefore carry a noisy and misleading history. This does not mean the code tree must be discarded; it means the branch ancestry is not a suitable release mechanism.
+
+### Recommended migration method
+1. Complete review and integration of PR #7 against the chosen HEART-007 research base.
+2. Freeze the exact reviewed source tree and record its SHA.
+3. Create a release-candidate branch whose parent is the then-current `main` commit.
+4. Reuse the reviewed source tree in one clearly described snapshot commit, while reconciling the current public README and preserving `main`-only documentation changes where appropriate.
+5. Open a Draft PR from that clean release-candidate branch to `main`; run all checks there.
+6. Merge only after Product Owner approval.
+
+This preserves the research history on its research branches and avoids importing more than a thousand commits into the public default branch. No main-branch ref has been changed by this task.
+
+### Exit criteria
+- Reviewed source tree is frozen.
+- Candidate commit has `main` as its parent and a transparent message explaining the snapshot.
+- README, visibility badges, roadmap, and release status agree with the actual code.
+- Full CI passes on the release candidate.
+- Product Owner approves the PR.
+
+## Stage 4 — Advance the model
+
+### Current HEART-011 status
+HEART-011 is a one-block decoder-only Transformer research implementation with a 256-byte vocabulary and 70,080 trainable scalar parameters at its default configuration. It has a dependency-free training path and checkpoint serialization, but it is not a trained or useful natural-language model.
+
+### Blocking research gates
+- Add true mini-batch gradient accumulation and transactional optimizer tests.
+- Complete independent gradient parity through the composed FFN, output head, and embedding path; existing independent parity is partial.
+- Approve and document a representative, rights-cleared Persian/English corpus; synthetic fixtures cannot establish language quality.
+- Run reproducible held-out next-token evaluations with seeds, data splits, and baselines.
+- Compare HEART-011 and GRU-24 with an identical workload and hardware protocol.
+- Measure RAM, latency, throughput, and thermal/resource behavior on the declared target device before device claims.
+
+### Promotion rule
+Do not promote HEART-008 (its preregistered robustness gate failed) or HEART-011 (untrained research prototype) as Sakura's production brain. A successful adapter/checkpoint test proves interface and persistence integrity, not language competence.
+
+## Stage 5 — Advance Runtime
+
+### Existing foundation
+- Typed Core/model/tokenizer contracts.
+- Bounded generation loop.
+- Per-session volatile context with turn and byte bounds.
+- Dependency-aware task plans and policy preflight.
+- Append-only runtime event storage.
+- Subprocess worker protocol with stdout/stderr retention limits and a direct-child timeout.
+
+### Remaining Runtime gates
+1. Propagate cooperative cancellation into active worker execution.
+2. Terminate process trees, not only direct child processes.
+3. Add OS-level sandboxing and enforceable filesystem, network, identity, and resource boundaries before untrusted workers are enabled.
+4. Add typed, size-bounded outputs between dependent plan steps.
+5. Define an explicit role/prompt formatting contract before flattening session turns into model input.
+6. Design durable, user-controlled memory with retention, deletion, provenance, and isolation rules; volatile session context is not durable memory.
+7. Add hardware discovery and measured resource admission before dynamic placement or offloading.
+8. Add end-to-end tests from request envelope through policy, tokenizer, model, memory, and a permissioned tool.
+
+### Exit criteria
+A bounded end-to-end task completes through the real Runtime boundary with policy and permissions enforced, cancellation and failure surfaced, resource limits enforced, audit evidence persisted, and no unsupported model-capability claims.
+
+## Evidence and limitations
+
+- Repository state was inspected through GitHub APIs and file contents.
+- The working changes are on `delivery/five-stage-readiness`; `main` was not modified.
+- The pre-existing PR #7 CI result is not evidence that the new hardening changes pass.
+- Local `cargo fmt`, Clippy, and test commands were not run in this environment. Only GitHub Actions on the new PR can verify the changed source.

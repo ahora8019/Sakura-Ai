@@ -1,0 +1,67 @@
+name: HEART-005 Multi-pattern MLP
+
+on:
+  push:
+    branches: [milestones/heart-005, experiments/heart-005-adam-tanh, experiments/heart-005-validation-wd, experiments/heart-005-early-stopping, experiments/heart-005-calibration, experiments/heart-005-error-analysis]
+    paths:
+      - "experiments/heart-005/**"
+  pull_request:
+    branches: [milestones/heart-005, experiments/heart-005-adam-tanh, experiments/heart-005-validation-wd, experiments/heart-005-early-stopping, experiments/heart-005-calibration, experiments/heart-005-error-analysis]
+    paths:
+      - "experiments/heart-005/**"
+      - ".github/workflows/heart-005.yml"
+      - "AGENT_WORKLOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heart-005-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  multi-pattern-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Record environment
+        run: |
+          rustc --version
+          cargo --version
+          uname -a
+          lscpu
+      - name: Format
+        run: cargo fmt --manifest-path experiments/heart-005/Cargo.toml --all -- --check
+      - name: Clippy
+        run: cargo clippy --manifest-path experiments/heart-005/Cargo.toml --all-targets -- -D warnings
+      - name: Tests
+        id: acceptance
+        run: cargo test --manifest-path experiments/heart-005/Cargo.toml --all-targets
+      - name: Validation and weight-decay sweep
+        if: always() && (steps.acceptance.outcome == 'success' || steps.acceptance.outcome == 'failure')
+        run: cargo run --release --manifest-path experiments/heart-005/Cargo.toml --example validation_wd | tee heart005-validation-wd-results.txt
+      - name: Early-stopping sweep
+        if: always() && (steps.acceptance.outcome == 'success' || steps.acceptance.outcome == 'failure')
+        run: cargo run --release --manifest-path experiments/heart-005/Cargo.toml --example early_stopping | tee heart005-early-stopping-results.txt
+      - name: Temperature calibration sweep
+        if: always() && (steps.acceptance.outcome == 'success' || steps.acceptance.outcome == 'failure')
+        run: cargo run --release --manifest-path experiments/heart-005/Cargo.toml --example calibration | tee heart005-calibration-results.txt
+      - name: Consolidated error analysis
+        if: always() && (steps.acceptance.outcome == 'success' || steps.acceptance.outcome == 'failure')
+        run: cargo run --release --manifest-path experiments/heart-005/Cargo.toml --example error_analysis | tee heart005-error-analysis-results.txt
+      - name: Upload benchmark evidence
+        if: always() && (steps.acceptance.outcome == 'success' || steps.acceptance.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart-005-run-${{ github.run_id }}
+          path: |
+            experiments/heart-005/Cargo.lock
+            heart005-validation-wd-results.txt
+            heart005-early-stopping-results.txt
+            heart005-calibration-results.txt
+            heart005-error-analysis-results.txt
+          if-no-files-found: warn

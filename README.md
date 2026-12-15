@@ -4,161 +4,103 @@
 
 **An independent, Rust-first AI research and engineering project.**
 
-[![Project Stage](https://img.shields.io/badge/stage-architecture%20%26%20research-8A5CF6?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
-[![Primary Language](https://img.shields.io/badge/primary%20language-Rust-orange?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
-[![Research](https://img.shields.io/badge/focus-AI%20research-2563EB?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
-[![Architecture](https://img.shields.io/badge/architecture-modular-0F766E?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
-[![Training](https://img.shields.io/badge/model%20goal-from--scratch-7C3AED?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
-[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows-5572A5?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/ahora8019/Sakura-Ai)
-[![Repository](https://img.shields.io/badge/repository-private-lightgrey?style=for-the-badge&logo=github)](https://github.com/ahora8019/Sakura-Ai)
-
-[![Made with Rust](https://img.shields.io/badge/built%20with-Rust-orange?logo=rust)](https://www.rust-lang.org/)
-[![AI](https://img.shields.io/badge/domain-Artificial%20Intelligence-6D28D9)](https://github.com/ahora8019/Sakura-Ai)
-[![Status](https://img.shields.io/badge/status-in%20development-blue)](https://github.com/ahora8019/Sakura-Ai)
-[![Contributions](https://img.shields.io/badge/contributions-not%20open-lightgrey)](https://github.com/ahora8019/Sakura-Ai)
+![Stage](https://img.shields.io/badge/stage-foundation%20%26%20integration-8A5CF6?style=for-the-badge)
+![Language](https://img.shields.io/badge/primary%20language-Rust-orange?style=for-the-badge&logo=rust&logoColor=white)
+![Research](https://img.shields.io/badge/focus-independent%20AI%20research-2563EB?style=for-the-badge)
+![Repository](https://img.shields.io/badge/repository-public-0F766E?style=for-the-badge&logo=github)
 
 </div>
 
 ---
 
-## Overview
+## Vision
 
-[![Independent Research](https://img.shields.io/badge/research-independent-2563EB)](https://github.com/ahora8019/Sakura-Ai)
-[![Model Goal](https://img.shields.io/badge/model%20goal-project--owned%20weights-7C3AED)](https://github.com/ahora8019/Sakura-Ai)
-[![Current Phase](https://img.shields.io/badge/current%20phase-foundation%20research-orange)](https://github.com/ahora8019/Sakura-Ai)
+Sakura AI is a long-term effort to build an independent, modular AI system with project-owned model weights trained from random initialization. It combines a Rust core, reproducible model research, permissioned tools, and specialist capability modules.
 
-Sakura AI is a long-term effort to build an independent, modular AI system with its own model architecture and project-owned weights, trained from random initialization.
+The target is a tool-using specialist system—not a thin wrapper around a hosted model API. Third-party models may assist research or comparison, but they are not the foundation of Sakura's target model.
 
-The project is designed around a central core, a resource-aware runtime, and independently developed specialist modules. Its first milestones focus on sound engineering foundations and small, reproducible experiments—not claims of capabilities that have not yet been implemented or evaluated.
+## Current status — 15 December 2026
 
-> **Current status:** Architecture and research stage. No executable AI engine or trained Sakura model has been released yet.
+Sakura is in the **foundation, research, and integration-review phase**.
 
-## Specialist Domains
+- The Rust workspace contains Core contracts, task scheduling, permission gates, audit/event storage, learning-data governance, dataset import/publication, and model/tokenizer boundaries.
+- The current integration candidate is under review in [PR #7](https://github.com/ahora8019/Sakura-Ai/pull/7); focused hardening is proposed in [PR #9](https://github.com/ahora8019/Sakura-Ai/pull/9). Neither is represented as merged into `main`.
+- HEART-009 is a deterministic byte-level BPE tokenizer prototype. Its 256-byte-only artifact is the current compatibility path for HEART-011; merged vocabularies require a compatible model output head.
+- HEART-011 is a small decoder-only Transformer research prototype. It is not a trained or useful natural-language model and is not promoted as Sakura's production brain.
+- HEART-008 did not pass its preregistered validation gate and is **not accepted / not promoted**.
+- No production Sakura model or production release is claimed.
 
-Each domain below is a **planned capability area**, not a claim that the feature is already implemented.
+A green build or adapter test proves software contracts and integration behavior; it does not prove language competence.
 
-| Domain | Scope badge | Intended capabilities |
-|---|---|---|
-| **Software Engineering** | ![Planned](https://img.shields.io/badge/status-planned-blue) | Requirements analysis, architecture, coding, debugging, testing, and code review |
-| **Project Management** | ![Planned](https://img.shields.io/badge/status-planned-blue) | Planning, task decomposition, milestones, risk tracking, and progress reporting |
-| **Cybersecurity** | ![Ethical scope](https://img.shields.io/badge/scope-authorized%20testing-success) | Defensive security, secure configuration, threat modeling, and authorized testing in scoped environments |
-| **Digital Art** | ![Planned](https://img.shields.io/badge/status-planned-blue) | Digital illustration, concept art, character design, pixel art, and visual design |
-| **Animation & 3D** | ![Planned](https://img.shields.io/badge/status-planned-blue) | 2D/3D animation, Blender workflows, modeling, rigging, lighting, and rendering |
-| **Media Production** | ![Planned](https://img.shields.io/badge/status-planned-blue) | Video editing, audio workflows, color grading, compositing, and visual effects |
-| **Game Intelligence** | ![Research](https://img.shields.io/badge/status-research-orange) | Game-state understanding, strategy, decision-making, and permitted gameplay interaction |
+## Architecture
 
-Each specialist area will require dedicated tools, evaluations, and safety controls. Specialist modules are capability packages; they do not automatically require separate neural models.
+The logical architecture is modular. Components are introduced when their contracts and acceptance tests are defined.
 
-## Engineering Principles
+| Component | Responsibility |
+|---|---|
+| Sakura Core | Request lifecycle, policy, routing, and coordination |
+| Neural Engine | Model interfaces and compute backends |
+| Tokenizer | Deterministic encoding, decoding, and vocabulary compatibility |
+| Training Engine | Dataset processing, optimization, checkpoints, and reproducibility |
+| Inference Engine | Bounded model execution and generation |
+| Memory Engine | Working context, durable memory, retrieval, and retention |
+| Resource Orchestrator | CPU/RAM/GPU/VRAM discovery and scheduling |
+| Agent Runtime | Bounded task execution, cancellation, and handoffs |
+| Tool System | Permissioned adapters and auditability |
+| Specialist Modules | Domain-specific workflows, tools, and evaluations |
 
-[![Rust First](https://img.shields.io/badge/engineering-Rust--first-orange?logo=rust)](https://www.rust-lang.org/)
-[![Modular](https://img.shields.io/badge/design-modular-0F766E)](https://github.com/ahora8019/Sakura-Ai)
-[![Reproducible](https://img.shields.io/badge/research-reproducible-success)](https://github.com/ahora8019/Sakura-Ai)
-[![Test Driven](https://img.shields.io/badge/quality-test--driven-blue)](https://github.com/ahora8019/Sakura-Ai)
-[![Safety](https://img.shields.io/badge/tools-permission--based-critical)](https://github.com/ahora8019/Sakura-Ai)
+These are proposed logical boundaries, not claims that every component is complete.
 
-- **Rust-first:** Rust is the primary language for core systems and runtime components.
-- **Independent model development:** The long-term target is a model trained from random initialization with Sakura-owned weights.
-- **Modular by design:** Specialist capabilities should be independently testable and extendable.
-- **Hardware-aware:** Plan for CPU-only execution and optional GPU acceleration, with explicit RAM/VRAM management.
-- **Evidence-driven:** Features are considered complete only after documented tests and evaluations.
-- **Safe tool use:** Apply least-privilege permissions, isolation, audit logs, and approval gates for sensitive actions.
-- **Reproducible research:** Track datasets, licenses, training configurations, checkpoints, and evaluation results.
+## Specialist domains
 
-## High-Level Architecture
+Planned capability areas include:
 
-[![Architecture](https://img.shields.io/badge/architecture-proposed-8A5CF6)](https://github.com/ahora8019/Sakura-Ai)
-[![Core](https://img.shields.io/badge/core-coordination-2563EB)](https://github.com/ahora8019/Sakura-Ai)
-[![Runtime](https://img.shields.io/badge/runtime-resource--aware-0F766E)](https://github.com/ahora8019/Sakura-Ai)
+- Software engineering and project management
+- Defensive and explicitly authorized cybersecurity
+- Digital art and concept design
+- 2D/3D animation and Blender workflows
+- Video/audio production
+- Game understanding and permitted interaction
 
-- **Sakura Core** — request handling, policy enforcement, routing, and coordination.
-- **Neural Engine** — model execution interfaces and compute backends.
-- **Tokenizer** — text encoding and decoding.
-- **Training Engine** — dataset processing, training, and checkpoint management.
-- **Inference Engine** — model execution and generation.
-- **Memory Engine** — working memory, durable project memory, and retrieval.
-- **Resource Orchestrator** — CPU, RAM, GPU, and VRAM discovery and scheduling.
-- **Agent Runtime** — bounded task execution, cancellation, and handoffs.
-- **Tool System** — permissioned integrations with development and creative applications.
-- **Specialist Modules** — domain-specific workflows, tools, and evaluations.
+Specialists are capability packages, not automatically separate neural models. Each requires dedicated tools, evaluation sets, permissions, and measurable acceptance criteria.
 
-This is a proposed logical architecture. Component boundaries and technology choices remain subject to research and validation.
+## Engineering principles
 
-## Technology Direction
-
-| Area | Direction | Badge |
-|---|---|---|
-| Primary language | Rust | ![Rust](https://img.shields.io/badge/Rust-primary-orange?logo=rust) |
-| Primary OS | Linux | ![Linux](https://img.shields.io/badge/Linux-primary-FCC624?logo=linux&logoColor=black) |
-| Secondary OS | Windows | ![Windows](https://img.shields.io/badge/Windows-planned-0078D6?logo=windows&logoColor=white) |
-| Model objective | Train project-owned weights from random initialization | ![From scratch](https://img.shields.io/badge/training-from%20scratch-7C3AED) |
-| Compute strategy | CPU baseline; optional, backend-specific GPU acceleration | ![Hardware aware](https://img.shields.io/badge/compute-hardware--aware-0F766E) |
-| Architecture | Modular core with specialist capabilities | ![Modular](https://img.shields.io/badge/system-modular-success) |
-| Development process | Git branches, focused changes, tests, and documented reviews | ![Quality](https://img.shields.io/badge/workflow-reviewed%20changes-blue) |
-
-Rust is the project's implementation priority. Neural-network performance will still depend on the maturity and optimization of the selected compute backend and its kernels.
+- **Rust-first:** Core and runtime systems prioritize Rust.
+- **Independent model development:** the target weights are trained from random initialization.
+- **Modular by design:** components remain independently testable and replaceable.
+- **Evidence over claims:** features are complete only after documented acceptance.
+- **Hardware-aware:** CPU is the baseline; accelerator support is backend-specific and measurement-led.
+- **Permissioned execution:** least privilege, bounded work, audit trails, and human approval for high-impact actions.
+- **Reproducible research:** record data provenance, licenses, configurations, seeds, checkpoints, and evaluations.
 
 ## Roadmap
 
-[![Roadmap](https://img.shields.io/badge/roadmap-in%20progress-blue)](https://github.com/ahora8019/Sakura-Ai)
-[![Milestones](https://img.shields.io/badge/milestones-acceptance--based-0F766E)](https://github.com/ahora8019/Sakura-Ai)
-[![No ETA](https://img.shields.io/badge/schedule-no%20promised%20dates-lightgrey)](https://github.com/ahora8019/Sakura-Ai)
+| Milestone | Focus | Status |
+|---|---|---|
+| F0–F1 | Repository foundation and feasibility research | Partially complete; hardware/data decisions remain open |
+| F2 | Rust Core foundation | In progress |
+| L0 | Governed learning-data pipeline | Implemented foundation; end-to-end redaction/review gaps remain |
+| F3 | Tokenizer prototype | Prototype exists; representative corpus evaluation remains open |
+| F4–F5 | Neural prototype and small language model | Research; no accepted production model |
+| F6 | Runtime and memory | Interfaces and prototypes exist; resource/runtime acceptance remains open |
+| F7 | Agent and tools | Partial implementation; sandboxing, cancellation, and recovery gaps remain |
+| F8 | Specialist framework | Planned |
 
-| # | Milestone | Status |
-|---:|---|---|
-| 1 | Repository foundation — project conventions, specifications, and agent workflow | ![Foundation](https://img.shields.io/badge/status-foundation-blue) |
-| 2 | Feasibility research — Rust ML frameworks, hardware requirements, datasets, and training estimates | ![Research](https://img.shields.io/badge/status-research-orange) |
-| 3 | Rust foundation — minimal workspace, CI, configuration, logging, and test conventions | ![Planned](https://img.shields.io/badge/status-planned-lightgrey) |
-| 4 | Tokenizer prototype — deterministic encoding/decoding and edge-case tests | ![Planned](https://img.shields.io/badge/status-planned-lightgrey) |
-| 5 | Neural prototype — a tiny network trained from random initialization | ![Planned](https://img.shields.io/badge/status-planned-lightgrey) |
-| 6 | Small language model — reproducible data, training, checkpointing, and evaluation | ![Planned](https://img.shields.io/badge/status-planned-lightgrey) |
-| 7 | Runtime foundations — inference, memory management, and resource discovery | ![Planned](https://img.shields.io/badge/status-planned-lightgrey) |
-| 8 | Agent and tool system — permissioned tools, bounded execution, and auditability | ![Planned](https://img.shields.io/badge/status-planned-lightgrey) |
-| 9 | Specialist modules — add and evaluate domains incrementally | ![Planned](https://img.shields.io/badge/status-planned-lightgrey) |
+See [the development roadmap](docs/ROADMAP.md) and [the integration roadmap](docs/INTEGRATION_ROADMAP.md).
 
-Milestones are acceptance-based, not date-based. See the [development roadmap](https://github.com/ahora8019/Sakura-Ai/blob/foundation/architecture-v0.1/docs/ROADMAP.md).
+## Development workflow
 
-## Repository Structure
+- Use focused branches; do not develop directly on `main`.
+- Require tests for behavior changes and CI on the exact candidate commit.
+- Keep research experiments separate from production Core dependencies.
+- Do not merge overlapping integration branches in parallel.
+- Keep `main` migrations reviewable and do not rewrite research history.
+- Never claim a build, benchmark, or model capability unless it was actually verified.
 
-[![Documentation](https://img.shields.io/badge/docs-under%20development-blue)](https://github.com/ahora8019/Sakura-Ai)
-[![Agent Workflow](https://img.shields.io/badge/agents-worklog%20tracked-0F766E)](https://github.com/ahora8019/Sakura-Ai)
-
-The initial architecture and agent workflow are being documented on the `foundation/architecture-v0.1` branch.
-
-- [Master Specification](https://github.com/ahora8019/Sakura-Ai/blob/foundation/architecture-v0.1/docs/MASTER_SPEC.md)
-- [System Architecture](https://github.com/ahora8019/Sakura-Ai/blob/foundation/architecture-v0.1/docs/ARCHITECTURE.md)
-- [Development Roadmap](https://github.com/ahora8019/Sakura-Ai/blob/foundation/architecture-v0.1/docs/ROADMAP.md)
-- [Agent Instructions](https://github.com/ahora8019/Sakura-Ai/blob/foundation/architecture-v0.1/AGENTS.md)
-- [Agent Worklog](https://github.com/ahora8019/Sakura-Ai/blob/foundation/architecture-v0.1/AGENT_WORKLOG.md)
-
-## Development Workflow
-
-[![Branching](https://img.shields.io/badge/git-feature%20branches-blue?logo=git)](https://git-scm.com/)
-[![Testing](https://img.shields.io/badge/changes-tests%20required-success)](https://github.com/ahora8019/Sakura-Ai)
-[![Worklog](https://img.shields.io/badge/progress-documented-0F766E)](https://github.com/ahora8019/Sakura-Ai)
-
-- Use focused feature branches; do not develop directly on `main`.
-- Keep changes small and reviewable.
-- Add or update tests for behavior changes.
-- Record architectural decisions and meaningful progress in the worklog.
-- Never report a build, test, or benchmark as successful unless it was actually run.
-
-## Project Status & Contributions
-
-[![Early Stage](https://img.shields.io/badge/project-early%20stage-orange)](https://github.com/ahora8019/Sakura-Ai)
-[![Private](https://img.shields.io/badge/access-private-lightgrey?logo=github)](https://github.com/ahora8019/Sakura-Ai)
-[![Contributions Closed](https://img.shields.io/badge/contributions-closed-lightgrey)](https://github.com/ahora8019/Sakura-Ai)
-
-Sakura AI is in its early architecture and research phase. The specifications are drafts and may change as experiments provide evidence.
-
-The repository is currently private. External contributions are not open at this stage.
-
----
+See [AGENTS.md](AGENTS.md) and [AGENT_WORKLOG.md](AGENT_WORKLOG.md) for repository and continuity rules.
 
 <div align="center">
-
-[![Built step by step](https://img.shields.io/badge/built-step%20by%20step-8A5CF6?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
-[![Measured by evidence](https://img.shields.io/badge/measured-by%20evidence-0F766E?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
 
 **🌸 Sakura AI — Research. Engineer. Evolve.**
 

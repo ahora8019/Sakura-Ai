@@ -1,0 +1,14 @@
+[workspace]
+members = [
+    "crates/sakura-core",
+    "crates/sakura-tokenizer-adapter",
+    "crates/sakura-model-adapter",
+    "experiments/heart-009",
+    "experiments/heart-011",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"

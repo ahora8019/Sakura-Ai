@@ -1,0 +1,10 @@
+[package]
+name = "heart007-gru-experiment"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+
+[dependencies]
+heart006-experiment = { path = "../heart-006" }
+
+[workspace]

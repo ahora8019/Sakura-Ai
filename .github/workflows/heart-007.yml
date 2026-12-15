@@ -1,0 +1,75 @@
+name: HEART-007 GRU Experiment
+# Trigger BPTT checks, optimizer sweep, and multi-split validation robustness study
+
+on:
+  push:
+    branches: [experiments/heart-007-gru]
+    paths:
+      - "experiments/heart-007/**"
+      - "experiments/heart-008/**"
+      - ".github/workflows/heart-007.yml"
+  pull_request:
+    branches: [experiments/heart-007-gru]
+    paths:
+      - "experiments/heart-007/**"
+      - "experiments/heart-008/**"
+      - ".github/workflows/heart-007.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heart-007-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  gru-experiment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format
+        run: |
+          cargo fmt --manifest-path experiments/heart-007/Cargo.toml --all
+          cargo fmt --manifest-path experiments/heart-008/Cargo.toml --all
+          cargo fmt --manifest-path experiments/heart-007/Cargo.toml --all -- --check
+          cargo fmt --manifest-path experiments/heart-008/Cargo.toml --all -- --check
+      - name: Clippy
+        run: cargo clippy --manifest-path experiments/heart-007/Cargo.toml --all-targets -- -D warnings
+      - name: HEART-007 tests
+        run: cargo test --manifest-path experiments/heart-007/Cargo.toml --all-targets
+      - name: HEART-008 Clippy
+        run: cargo clippy --manifest-path experiments/heart-008/Cargo.toml --all-targets -- -D warnings
+      - name: HEART-008 tests
+        run: cargo test --manifest-path experiments/heart-008/Cargo.toml --all-targets
+      - name: HEART-008 generator manifest smoke check
+        run: cargo test --manifest-path experiments/heart-008/Cargo.toml generator_is_deterministic_and_manifest_digests_match
+      - name: HEART-008 six-seed training and validation report
+        run: cargo run --release --manifest-path experiments/heart-008/Cargo.toml --example train | tee heart008-training-results.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: HEART-008 multi-split validation robustness study
+        run: cargo run --release --manifest-path experiments/heart-008/Cargo.toml --example robustness_study | tee heart008-robustness-results.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Four-config six-seed validation-only sweep
+        run: cargo run --release --manifest-path experiments/heart-007/Cargo.toml --example hyperparameter_sweep | tee heart007-gru-results.txt
+      - name: Multi-split six-seed validation robustness study
+        run: cargo run --release --manifest-path experiments/heart-007/Cargo.toml --example robustness_study | tee heart007-robustness-results.txt
+      - name: Verify experiment result files
+        if: always()
+        run: |
+          for file in heart007-gru-results.txt heart007-robustness-results.txt heart008-training-results.txt heart008-robustness-results.txt; do
+            test -s "$file" || { echo "Missing or empty result file: $file"; exit 1; }
+          done
+          ls -lh heart007-gru-results.txt heart007-robustness-results.txt heart008-training-results.txt heart008-robustness-results.txt
+      - name: Upload experiment results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart-007-gru-results-${{ github.run_id }}
+          path: |
+            heart007-gru-results.txt
+            heart007-robustness-results.txt
+            heart008-training-results.txt
+            heart008-robustness-results.txt
+          if-no-files-found: error
+          compression-level: 0

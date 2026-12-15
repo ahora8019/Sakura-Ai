@@ -1,0 +1,1107 @@
+use heart011_transformer::{DecoderConfig, DecoderModel, ModelError, BYTE_VOCAB_SIZE};
+
+#[test]
+fn model_is_deterministic_for_same_seed() {
+    let a = DecoderModel::new(7, DecoderConfig::default()).unwrap();
+    let b = DecoderModel::new(7, DecoderConfig::default()).unwrap();
+    assert_eq!(
+        a.forward(&[65, 66, 67]).unwrap(),
+        b.forward(&[65, 66, 67]).unwrap()
+    );
+}
+
+#[test]
+fn output_has_one_256_logit_row_per_input_byte() {
+    let model = DecoderModel::new(11, DecoderConfig::default()).unwrap();
+    let logits = model.forward(&[0, 1, 255]).unwrap();
+    assert_eq!(BYTE_VOCAB_SIZE, 256);
+    assert_eq!(logits.len(), 3);
+    assert!(logits.iter().all(|row| row.len() == BYTE_VOCAB_SIZE));
+    assert!(logits.iter().flatten().all(|value| value.is_finite()));
+}
+
+#[test]
+fn causal_mask_prevents_future_tokens_affecting_earlier_logits() {
+    let model = DecoderModel::new(19, DecoderConfig::default()).unwrap();
+    let left = model.forward(&[10, 20, 30, 40]).unwrap();
+    let changed_future = model.forward(&[10, 20, 99, 88]).unwrap();
+    assert_eq!(left[0], changed_future[0]);
+    assert_eq!(left[1], changed_future[1]);
+}
+
+#[test]
+fn rejects_empty_or_over_context_inputs() {
+    let model = DecoderModel::new(23, DecoderConfig::default()).unwrap();
+    assert_eq!(model.forward(&[]), Err(ModelError::EmptyInput));
+    let too_long = vec![1; DecoderConfig::default().context_length + 1];
+    assert_eq!(model.forward(&too_long), Err(ModelError::ContextTooLong));
+}
+
+#[test]
+fn rejects_out_of_vocabulary_byte_ids() {
+    let model = DecoderModel::new(29, DecoderConfig::default()).unwrap();
+    assert_eq!(model.forward(&[256]), Err(ModelError::TokenOutOfRange));
+}
+
+#[test]
+fn next_byte_targets_shift_the_sequence_by_one() {
+    use heart011_transformer::next_byte_targets;
+
+    assert_eq!(
+        next_byte_targets(&[10, 20, 30, 40]).unwrap(),
+        vec![20, 30, 40]
+    );
+}
+
+#[test]
+fn next_byte_targets_reject_sequences_shorter_than_two_bytes() {
+    use heart011_transformer::next_byte_targets;
+
+    assert_eq!(next_byte_targets(&[]), Err(ModelError::EmptyInput));
+    assert_eq!(
+        next_byte_targets(&[7]),
+        Err(ModelError::InsufficientSequence)
+    );
+}
+
+#[test]
+fn cross_entropy_is_stable_for_large_finite_logits() {
+    use heart011_transformer::next_byte_cross_entropy;
+
+    let mut row = vec![-10_000.0; BYTE_VOCAB_SIZE];
+    row[7] = 10_000.0;
+    let loss = next_byte_cross_entropy(&[row], &[7]).unwrap();
+    assert!(loss.is_finite());
+    assert!(loss >= 0.0);
+    assert!(loss < 1e-10);
+}
+
+#[test]
+fn cross_entropy_matches_uniform_distribution() {
+    use heart011_transformer::next_byte_cross_entropy;
+
+    let logits = vec![vec![0.0; BYTE_VOCAB_SIZE]];
+    let loss = next_byte_cross_entropy(&logits, &[19]).unwrap();
+    assert!((loss - (BYTE_VOCAB_SIZE as f64).ln()).abs() < 1e-12);
+}
+
+#[test]
+fn cross_entropy_rejects_empty_or_mismatched_batches() {
+    use heart011_transformer::next_byte_cross_entropy;
+
+    assert_eq!(
+        next_byte_cross_entropy(&[], &[]),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(
+        next_byte_cross_entropy(&[vec![0.0; BYTE_VOCAB_SIZE]], &[1, 2]),
+        Err(ModelError::ShapeMismatch)
+    );
+}
+
+#[test]
+fn cross_entropy_rejects_bad_rows_and_targets() {
+    use heart011_transformer::next_byte_cross_entropy;
+
+    assert_eq!(
+        next_byte_cross_entropy(&[vec![0.0; BYTE_VOCAB_SIZE - 1]], &[1]),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        next_byte_cross_entropy(&[vec![0.0; BYTE_VOCAB_SIZE]], &[256]),
+        Err(ModelError::TargetOutOfRange)
+    );
+    let mut non_finite = vec![0.0; BYTE_VOCAB_SIZE];
+    non_finite[3] = f64::NAN;
+    assert_eq!(
+        next_byte_cross_entropy(&[non_finite], &[3]),
+        Err(ModelError::InvalidLogits)
+    );
+}
+
+#[test]
+fn softmax_gradient_matches_finite_differences() {
+    use heart011_transformer::{next_byte_cross_entropy, softmax_cross_entropy_gradient};
+
+    let mut logits = vec![0.0; BYTE_VOCAB_SIZE];
+    logits[0] = -0.7;
+    logits[5] = 1.2;
+    logits[255] = 0.3;
+    let target = 5;
+    let gradient = softmax_cross_entropy_gradient(&logits, target).unwrap();
+    let epsilon = 1e-5;
+
+    for index in [0, 5, 17, 255] {
+        let mut plus = logits.clone();
+        plus[index] += epsilon;
+        let mut minus = logits.clone();
+        minus[index] -= epsilon;
+        let loss_plus = next_byte_cross_entropy(&[plus], &[target]).unwrap();
+        let loss_minus = next_byte_cross_entropy(&[minus], &[target]).unwrap();
+        let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+        assert!(
+            (gradient[index] - numerical).abs() < 1e-7,
+            "gradient mismatch at {index}: analytic={}, numerical={numerical}",
+            gradient[index]
+        );
+    }
+}
+
+#[test]
+fn softmax_gradient_is_finite_and_sums_to_zero() {
+    use heart011_transformer::softmax_cross_entropy_gradient;
+
+    let logits = vec![10_000.0; BYTE_VOCAB_SIZE];
+    let gradient = softmax_cross_entropy_gradient(&logits, 42).unwrap();
+    assert!(gradient.iter().all(|value| value.is_finite()));
+    assert!(gradient.iter().sum::<f64>().abs() < 1e-12);
+}
+
+#[test]
+fn softmax_gradient_rejects_invalid_input() {
+    use heart011_transformer::softmax_cross_entropy_gradient;
+
+    assert_eq!(
+        softmax_cross_entropy_gradient(&[0.0; 3], 0),
+        Err(ModelError::ShapeMismatch)
+    );
+    let mut logits = vec![0.0; BYTE_VOCAB_SIZE];
+    logits[9] = f64::INFINITY;
+    assert_eq!(
+        softmax_cross_entropy_gradient(&logits, 9),
+        Err(ModelError::InvalidLogits)
+    );
+    assert_eq!(
+        softmax_cross_entropy_gradient(&vec![0.0; BYTE_VOCAB_SIZE], 256),
+        Err(ModelError::TargetOutOfRange)
+    );
+}
+
+#[test]
+fn layer_norm_backward_matches_finite_differences() {
+    use heart011_transformer::layer_norm_backward;
+
+    let input = vec![-1.2, 0.3, 2.1, 0.7, -0.4];
+    let upstream = vec![0.2, -0.7, 1.1, 0.4, -0.3];
+    let gradient = layer_norm_backward(&input, &upstream).unwrap();
+    let epsilon = 1e-5;
+
+    for index in 0..input.len() {
+        let mut plus = input.clone();
+        plus[index] += epsilon;
+        let mut minus = input.clone();
+        minus[index] -= epsilon;
+        let loss_plus: f64 = heart011_transformer::layer_norm(&plus)
+            .iter()
+            .zip(&upstream)
+            .map(|(value, grad)| value * grad)
+            .sum();
+        let loss_minus: f64 = heart011_transformer::layer_norm(&minus)
+            .iter()
+            .zip(&upstream)
+            .map(|(value, grad)| value * grad)
+            .sum();
+        let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+        assert!(
+            (gradient[index] - numerical).abs() < 1e-7,
+            "LayerNorm gradient mismatch at {index}: analytic={}, numerical={numerical}",
+            gradient[index]
+        );
+    }
+}
+
+#[test]
+fn layer_norm_backward_is_finite_for_constant_input() {
+    use heart011_transformer::layer_norm_backward;
+
+    let gradient = layer_norm_backward(&[4.0, 4.0, 4.0], &[1.0, -2.0, 1.0]).unwrap();
+    assert!(gradient.iter().all(|value| value.is_finite()));
+}
+
+#[test]
+fn layer_norm_backward_rejects_invalid_shapes_and_values() {
+    use heart011_transformer::layer_norm_backward;
+
+    assert_eq!(layer_norm_backward(&[], &[]), Err(ModelError::EmptyInput));
+    assert_eq!(
+        layer_norm_backward(&[1.0, 2.0], &[1.0]),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        layer_norm_backward(&[1.0, f64::NAN], &[1.0, 0.0]),
+        Err(ModelError::InvalidLogits)
+    );
+    assert_eq!(
+        layer_norm_backward(&[1.0, 2.0], &[1.0, f64::INFINITY]),
+        Err(ModelError::InvalidLogits)
+    );
+}
+
+#[test]
+fn output_projection_backward_matches_finite_differences() {
+    use heart011_transformer::linear_projection_backward;
+
+    let input = vec![-0.4, 0.8, 1.3];
+    let weights = vec![0.2, -0.5, 0.7, 0.1, -0.3, 0.9];
+    let upstream = vec![0.6, -1.1];
+    let gradients = linear_projection_backward(&input, &weights, &upstream, 2).unwrap();
+    let epsilon = 1e-5;
+
+    for index in 0..input.len() {
+        let mut plus = input.clone();
+        plus[index] += epsilon;
+        let mut minus = input.clone();
+        minus[index] -= epsilon;
+        let loss_plus = projection_objective(&plus, &weights, &upstream, 2);
+        let loss_minus = projection_objective(&minus, &weights, &upstream, 2);
+        let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+        assert!((gradients.input[index] - numerical).abs() < 1e-8);
+    }
+
+    for index in 0..weights.len() {
+        let mut plus = weights.clone();
+        plus[index] += epsilon;
+        let mut minus = weights.clone();
+        minus[index] -= epsilon;
+        let loss_plus = projection_objective(&input, &plus, &upstream, 2);
+        let loss_minus = projection_objective(&input, &minus, &upstream, 2);
+        let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+        assert!((gradients.weights[index] - numerical).abs() < 1e-8);
+    }
+
+    assert_eq!(gradients.bias, upstream);
+}
+
+#[test]
+fn output_projection_backward_rejects_invalid_shapes_and_values() {
+    use heart011_transformer::linear_projection_backward;
+
+    assert_eq!(
+        linear_projection_backward(&[], &[1.0], &[1.0], 1),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(
+        linear_projection_backward(&[1.0, 2.0], &[1.0], &[1.0], 1),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        linear_projection_backward(&[1.0], &[1.0], &[1.0], 0),
+        Err(ModelError::InvalidConfiguration)
+    );
+    assert_eq!(
+        linear_projection_backward(&[f64::NAN], &[1.0], &[1.0], 1),
+        Err(ModelError::InvalidLogits)
+    );
+}
+
+#[test]
+fn output_head_backward_matches_finite_differences() {
+    use heart011_transformer::output_head_backward;
+
+    let hidden = vec![vec![-0.4, 0.8], vec![1.3, -0.2]];
+    let weights = vec![0.2, -0.5, 0.7, 0.1, -0.3, 0.9];
+    let upstream = vec![vec![0.6, -1.1, 0.4], vec![-0.2, 0.3, 0.8]];
+    let gradients = output_head_backward(&hidden, &weights, &upstream, 3).unwrap();
+    let epsilon = 1e-5;
+
+    for row in 0..hidden.len() {
+        for column in 0..hidden[row].len() {
+            let mut plus = hidden.clone();
+            plus[row][column] += epsilon;
+            let mut minus = hidden.clone();
+            minus[row][column] -= epsilon;
+            let numerical = (output_head_objective(&plus, &weights, &upstream, 3)
+                - output_head_objective(&minus, &weights, &upstream, 3))
+                / (2.0 * epsilon);
+            assert!(
+                (gradients.hidden_states[row][column] - numerical).abs() < 1e-7,
+                "hidden gradient mismatch at ({row}, {column})"
+            );
+        }
+    }
+
+    for index in 0..weights.len() {
+        let mut plus = weights.clone();
+        plus[index] += epsilon;
+        let mut minus = weights.clone();
+        minus[index] -= epsilon;
+        let numerical = (output_head_objective(&hidden, &plus, &upstream, 3)
+            - output_head_objective(&hidden, &minus, &upstream, 3))
+            / (2.0 * epsilon);
+        assert!(
+            (gradients.output_weights[index] - numerical).abs() < 1e-7,
+            "output weight gradient mismatch at {index}"
+        );
+    }
+
+    for index in 0..3 {
+        let mut plus = vec![0.0; 3];
+        plus[index] += epsilon;
+        let mut minus = vec![0.0; 3];
+        minus[index] -= epsilon;
+        let numerical = (output_head_objective_with_bias(&hidden, &weights, &upstream, &plus, 3)
+            - output_head_objective_with_bias(&hidden, &weights, &upstream, &minus, 3))
+            / (2.0 * epsilon);
+        assert!((gradients.output_bias[index] - numerical).abs() < 1e-7);
+    }
+}
+
+#[test]
+fn output_head_backward_rejects_invalid_shapes_and_values() {
+    use heart011_transformer::output_head_backward;
+
+    assert_eq!(
+        output_head_backward(&[], &[1.0], &[vec![1.0]], 1),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(
+        output_head_backward(&[vec![1.0, 2.0]], &[1.0], &[vec![1.0]], 1),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        output_head_backward(&[vec![1.0, 2.0]], &[1.0, 2.0], &[vec![1.0]], 0),
+        Err(ModelError::InvalidConfiguration)
+    );
+    assert_eq!(
+        output_head_backward(&[vec![f64::NAN, 1.0]], &[1.0, 2.0], &[vec![1.0]], 1),
+        Err(ModelError::InvalidLogits)
+    );
+}
+
+fn output_head_objective(
+    hidden: &[Vec<f64>],
+    weights: &[f64],
+    upstream: &[Vec<f64>],
+    output_size: usize,
+) -> f64 {
+    output_head_objective_with_bias(
+        hidden,
+        weights,
+        upstream,
+        &vec![0.0; output_size],
+        output_size,
+    )
+}
+
+fn output_head_objective_with_bias(
+    hidden: &[Vec<f64>],
+    weights: &[f64],
+    upstream: &[Vec<f64>],
+    bias: &[f64],
+    output_size: usize,
+) -> f64 {
+    hidden
+        .iter()
+        .zip(upstream)
+        .map(|(row, grad)| {
+            let normalized = heart011_transformer::layer_norm(row);
+            (0..output_size)
+                .map(|column| {
+                    let value: f64 = normalized
+                        .iter()
+                        .enumerate()
+                        .map(|(index, item)| item * weights[index * output_size + column])
+                        .sum::<f64>()
+                        + bias[column];
+                    value * grad[column]
+                })
+                .sum::<f64>()
+        })
+        .sum()
+}
+
+#[test]
+fn feed_forward_backward_matches_finite_differences() {
+    use heart011_transformer::{feed_forward_backward, FeedForwardConfig};
+
+    let inputs = vec![vec![-0.4, 0.8, 1.3], vec![0.2, -0.7, 0.9]];
+    let w1 = vec![0.2, -0.5, 0.7, 0.1, -0.3, 0.9];
+    let b1 = vec![0.05, -0.08];
+    let w2 = vec![0.4, -0.2, 0.3, -0.6, 0.7, 0.1];
+    let b2 = vec![0.02, -0.04, 0.06];
+    let upstream = vec![vec![0.6, -1.1, 0.4], vec![-0.2, 0.3, 0.8]];
+    let gradients = feed_forward_backward(
+        &inputs,
+        &w1,
+        &b1,
+        &w2,
+        &b2,
+        &upstream,
+        FeedForwardConfig {
+            hidden_size: 3,
+            ffn_size: 2,
+        },
+    )
+    .unwrap();
+    let epsilon = 1e-5;
+
+    for row in 0..inputs.len() {
+        for column in 0..3 {
+            let mut plus = inputs.clone();
+            plus[row][column] += epsilon;
+            let mut minus = inputs.clone();
+            minus[row][column] -= epsilon;
+            let numerical = (feed_forward_objective(&plus, &w1, &b1, &w2, &b2, &upstream)
+                - feed_forward_objective(&minus, &w1, &b1, &w2, &b2, &upstream))
+                / (2.0 * epsilon);
+            assert!((gradients.inputs[row][column] - numerical).abs() < 2e-6);
+        }
+    }
+
+    for (parameters, analytic, parameter_kind) in [
+        (&w1, &gradients.w1, "w1"),
+        (&b1, &gradients.b1, "b1"),
+        (&w2, &gradients.w2, "w2"),
+        (&b2, &gradients.b2, "b2"),
+    ] {
+        for index in 0..parameters.len() {
+            let mut plus_w1 = w1.clone();
+            let mut minus_w1 = w1.clone();
+            let mut plus_b1 = b1.clone();
+            let mut minus_b1 = b1.clone();
+            let mut plus_w2 = w2.clone();
+            let mut minus_w2 = w2.clone();
+            let mut plus_b2 = b2.clone();
+            let mut minus_b2 = b2.clone();
+            match parameter_kind {
+                "w1" => {
+                    plus_w1[index] += epsilon;
+                    minus_w1[index] -= epsilon;
+                }
+                "b1" => {
+                    plus_b1[index] += epsilon;
+                    minus_b1[index] -= epsilon;
+                }
+                "w2" => {
+                    plus_w2[index] += epsilon;
+                    minus_w2[index] -= epsilon;
+                }
+                "b2" => {
+                    plus_b2[index] += epsilon;
+                    minus_b2[index] -= epsilon;
+                }
+                _ => unreachable!(),
+            }
+            let loss_plus =
+                feed_forward_objective(&inputs, &plus_w1, &plus_b1, &plus_w2, &plus_b2, &upstream);
+            let loss_minus = feed_forward_objective(
+                &inputs, &minus_w1, &minus_b1, &minus_w2, &minus_b2, &upstream,
+            );
+            let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+            assert!(
+                (analytic[index] - numerical).abs() < 2e-6,
+                "{parameter_kind} gradient mismatch at {index}: analytic={}, numerical={numerical}",
+                analytic[index]
+            );
+        }
+    }
+}
+
+#[test]
+fn feed_forward_backward_rejects_invalid_shapes_and_values() {
+    use heart011_transformer::{feed_forward_backward, FeedForwardConfig};
+
+    assert_eq!(
+        feed_forward_backward(
+            &[],
+            &[1.0],
+            &[0.0],
+            &[1.0],
+            &[0.0],
+            &[vec![1.0]],
+            FeedForwardConfig {
+                hidden_size: 1,
+                ffn_size: 1
+            }
+        ),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(
+        feed_forward_backward(
+            &[vec![1.0, 2.0]],
+            &[1.0],
+            &[0.0],
+            &[1.0, 2.0],
+            &[0.0, 0.0],
+            &[vec![1.0, 1.0]],
+            FeedForwardConfig {
+                hidden_size: 2,
+                ffn_size: 1
+            }
+        ),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        feed_forward_backward(
+            &[vec![f64::NAN]],
+            &[1.0],
+            &[0.0],
+            &[1.0],
+            &[0.0],
+            &[vec![1.0]],
+            FeedForwardConfig {
+                hidden_size: 1,
+                ffn_size: 1
+            }
+        ),
+        Err(ModelError::InvalidLogits)
+    );
+}
+
+fn feed_forward_objective(
+    inputs: &[Vec<f64>],
+    w1: &[f64],
+    b1: &[f64],
+    w2: &[f64],
+    b2: &[f64],
+    upstream: &[Vec<f64>],
+) -> f64 {
+    let hidden_size = inputs[0].len();
+    let ffn_size = b1.len();
+    inputs
+        .iter()
+        .zip(upstream)
+        .map(|(input, grad)| {
+            let normalized = heart011_transformer::layer_norm(input);
+            let activated: Vec<f64> = (0..ffn_size)
+                .map(|j| {
+                    let value = b1[j]
+                        + (0..hidden_size)
+                            .map(|i| normalized[i] * w1[i * ffn_size + j])
+                            .sum::<f64>();
+                    let scaled = 0.797_884_560_8 * (value + 0.044_715 * value.powi(3));
+                    0.5 * value * (1.0 + scaled.tanh())
+                })
+                .collect();
+            (0..hidden_size)
+                .map(|d| {
+                    let residual = input[d]
+                        + b2[d]
+                        + (0..ffn_size)
+                            .map(|j| activated[j] * w2[j * hidden_size + d])
+                            .sum::<f64>();
+                    residual * grad[d]
+                })
+                .sum::<f64>()
+        })
+        .sum()
+}
+
+fn projection_objective(
+    input: &[f64],
+    weights: &[f64],
+    upstream: &[f64],
+    output_size: usize,
+) -> f64 {
+    let output: Vec<f64> = (0..output_size)
+        .map(|column| {
+            input
+                .iter()
+                .enumerate()
+                .map(|(row, value)| value * weights[row * output_size + column])
+                .sum()
+        })
+        .collect();
+    output
+        .iter()
+        .zip(upstream)
+        .map(|(value, grad)| value * grad)
+        .sum()
+}
+
+#[test]
+fn causal_attention_backward_matches_finite_differences() {
+    use heart011_transformer::{
+        causal_attention_backward, causal_attention_forward, AttentionConfig, AttentionParameters,
+    };
+
+    let inputs = vec![
+        vec![0.2, -0.4, 0.7, 1.1],
+        vec![-0.3, 0.9, 0.1, -0.8],
+        vec![1.0, 0.5, -0.6, 0.2],
+    ];
+    let wq = vec![
+        0.2, -0.1, 0.3, 0.4, -0.5, 0.6, 0.1, -0.2, 0.7, 0.2, -0.3, 0.5, 0.4, -0.6, 0.8, -0.1,
+    ];
+    let wk = vec![
+        -0.2, 0.3, 0.1, -0.4, 0.6, 0.2, -0.5, 0.7, 0.1, -0.3, 0.8, 0.2, -0.4, 0.5, 0.3, 0.6,
+    ];
+    let wv = vec![
+        0.5, 0.1, -0.2, 0.3, -0.4, 0.7, 0.2, -0.1, 0.6, -0.5, 0.4, 0.2, 0.3, 0.8, -0.6, 0.1,
+    ];
+    let wo = vec![
+        0.1, 0.2, -0.3, 0.4, -0.5, 0.6, 0.7, -0.2, 0.3, -0.4, 0.5, 0.1, -0.6, 0.2, 0.8, -0.1,
+    ];
+    let upstream = vec![
+        vec![0.6, -0.2, 0.4, 0.1],
+        vec![-0.3, 0.7, 0.2, -0.5],
+        vec![0.8, 0.1, -0.4, 0.3],
+    ];
+    let config = AttentionConfig {
+        hidden_size: 4,
+        heads: 2,
+    };
+    let parameters = AttentionParameters {
+        wq: &wq,
+        wk: &wk,
+        wv: &wv,
+        wo: &wo,
+    };
+    let gradients = causal_attention_backward(&inputs, parameters, &upstream, config).unwrap();
+    let epsilon = 1e-5;
+
+    for row in 0..inputs.len() {
+        for column in 0..4 {
+            let mut plus = inputs.clone();
+            plus[row][column] += epsilon;
+            let mut minus = inputs.clone();
+            minus[row][column] -= epsilon;
+            let numerical = (attention_objective(&plus, &wq, &wk, &wv, &wo, &upstream, config)
+                - attention_objective(&minus, &wq, &wk, &wv, &wo, &upstream, config))
+                / (2.0 * epsilon);
+            assert!(
+                (gradients.inputs[row][column] - numerical).abs() < 3e-6,
+                "input gradient mismatch at ({row}, {column}): analytic={}, numerical={numerical}",
+                gradients.inputs[row][column]
+            );
+        }
+    }
+
+    for (parameters, analytic, kind) in [
+        (&wq, &gradients.wq, "wq"),
+        (&wk, &gradients.wk, "wk"),
+        (&wv, &gradients.wv, "wv"),
+        (&wo, &gradients.wo, "wo"),
+    ] {
+        for index in 0..parameters.len() {
+            let mut q = wq.clone();
+            let mut k = wk.clone();
+            let mut v = wv.clone();
+            let mut o = wo.clone();
+            let mut q_minus = wq.clone();
+            let mut k_minus = wk.clone();
+            let mut v_minus = wv.clone();
+            let mut o_minus = wo.clone();
+            match kind {
+                "wq" => {
+                    q[index] += epsilon;
+                    q_minus[index] -= epsilon;
+                }
+                "wk" => {
+                    k[index] += epsilon;
+                    k_minus[index] -= epsilon;
+                }
+                "wv" => {
+                    v[index] += epsilon;
+                    v_minus[index] -= epsilon;
+                }
+                "wo" => {
+                    o[index] += epsilon;
+                    o_minus[index] -= epsilon;
+                }
+                _ => unreachable!(),
+            }
+            let loss_plus = attention_objective(&inputs, &q, &k, &v, &o, &upstream, config);
+            let loss_minus = attention_objective(
+                &inputs, &q_minus, &k_minus, &v_minus, &o_minus, &upstream, config,
+            );
+            let numerical = (loss_plus - loss_minus) / (2.0 * epsilon);
+            assert!(
+                (analytic[index] - numerical).abs() < 3e-6,
+                "{kind} mismatch at {index}"
+            );
+        }
+    }
+
+    // Future rows cannot contribute to gradients of earlier query positions.
+    let mut changed_future_upstream = upstream.clone();
+    changed_future_upstream[2] = vec![0.0; 4];
+    let future_removed =
+        causal_attention_backward(&inputs, parameters, &changed_future_upstream, config).unwrap();
+    assert!(gradients.inputs[0].iter().all(|value| value.is_finite()));
+    assert!(future_removed.inputs[0]
+        .iter()
+        .all(|value| value.is_finite()));
+    // With no loss attached to the final query, its input cannot receive
+    // gradients as a future key/value from earlier causal queries.
+    assert!(future_removed.inputs[2]
+        .iter()
+        .all(|value| value.abs() < 1e-12));
+
+    let original_normalized: Vec<Vec<f64>> = inputs
+        .iter()
+        .map(|row| heart011_transformer::layer_norm(row))
+        .collect();
+    let mut changed_inputs = inputs.clone();
+    changed_inputs[2] = vec![-3.0, 2.0, 1.0, -4.0];
+    let changed_normalized: Vec<Vec<f64>> = changed_inputs
+        .iter()
+        .map(|row| heart011_transformer::layer_norm(row))
+        .collect();
+    let original_output =
+        causal_attention_forward(&original_normalized, parameters, config).unwrap();
+    let changed_output = causal_attention_forward(&changed_normalized, parameters, config).unwrap();
+    assert_eq!(original_output[0], changed_output[0]);
+    assert_eq!(original_output[1], changed_output[1]);
+}
+
+#[test]
+fn causal_attention_rejects_invalid_shapes_and_non_finite_values() {
+    use heart011_transformer::{causal_attention_backward, AttentionConfig, AttentionParameters};
+
+    let weights = vec![1.0; 16];
+    let parameters = AttentionParameters {
+        wq: &weights,
+        wk: &weights,
+        wv: &weights,
+        wo: &weights,
+    };
+    let config = AttentionConfig {
+        hidden_size: 4,
+        heads: 2,
+    };
+    assert_eq!(
+        causal_attention_backward(&[], parameters, &[vec![1.0; 4]], config),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(
+        causal_attention_backward(&[vec![1.0; 4]], parameters, &[vec![1.0; 3]], config),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        causal_attention_backward(&[vec![f64::NAN; 4]], parameters, &[vec![1.0; 4]], config),
+        Err(ModelError::InvalidLogits)
+    );
+    assert_eq!(
+        causal_attention_backward(
+            &[vec![1.0; 4]],
+            parameters,
+            &[vec![1.0; 4]],
+            AttentionConfig {
+                hidden_size: 4,
+                heads: 3
+            }
+        ),
+        Err(ModelError::InvalidConfiguration)
+    );
+}
+
+#[test]
+fn embedding_backward_accumulates_repeated_tokens_and_positions() {
+    use heart011_transformer::{embedding_backward, EmbeddingConfig};
+
+    let tokens = [2, 1, 2];
+    let upstream = vec![vec![1.0, 2.0], vec![3.0, 4.0], vec![5.0, 6.0]];
+    let gradients = embedding_backward(
+        &tokens,
+        &upstream,
+        EmbeddingConfig {
+            vocab_size: 4,
+            hidden_size: 2,
+            context_length: 5,
+        },
+    )
+    .unwrap();
+    assert_eq!(gradients.token_embeddings[4..6], [6.0, 8.0]);
+    assert_eq!(gradients.token_embeddings[2..4], [3.0, 4.0]);
+    assert_eq!(
+        gradients.position_embeddings[0..6],
+        [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    );
+    assert!(gradients
+        .token_embeddings
+        .iter()
+        .skip(6)
+        .all(|value| *value == 0.0));
+}
+
+#[test]
+fn embedding_backward_rejects_invalid_shapes_and_ids() {
+    use heart011_transformer::{embedding_backward, EmbeddingConfig};
+
+    let config = EmbeddingConfig {
+        vocab_size: 4,
+        hidden_size: 2,
+        context_length: 3,
+    };
+    assert_eq!(
+        embedding_backward(&[], &[], config),
+        Err(ModelError::EmptyInput)
+    );
+    assert_eq!(
+        embedding_backward(&[1], &[vec![1.0]], config),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        embedding_backward(&[4], &[vec![1.0, 2.0]], config),
+        Err(ModelError::TokenOutOfRange)
+    );
+    assert_eq!(
+        embedding_backward(&[1], &[vec![f64::INFINITY, 0.0]], config),
+        Err(ModelError::InvalidLogits)
+    );
+}
+
+#[test]
+fn adamw_updates_parameters_deterministically_and_rejects_invalid_input() {
+    use heart011_transformer::{AdamConfig, AdamState};
+
+    let config = AdamConfig::default();
+    let mut first = vec![1.0, -2.0];
+    let mut second = first.clone();
+    let gradients = vec![0.5, -0.25];
+    let mut state_a = AdamState::new(2);
+    let mut state_b = AdamState::new(2);
+    state_a.update(&mut first, &gradients, config).unwrap();
+    state_b.update(&mut second, &gradients, config).unwrap();
+    assert_eq!(first, second);
+    assert_eq!(state_a, state_b);
+    assert_ne!(first, vec![1.0, -2.0]);
+
+    assert_eq!(
+        state_a.update(&mut first, &[1.0], config),
+        Err(ModelError::ShapeMismatch)
+    );
+    assert_eq!(
+        state_a.update(&mut first, &[f64::NAN, 0.0], config),
+        Err(ModelError::InvalidLogits)
+    );
+}
+
+fn attention_objective(
+    inputs: &[Vec<f64>],
+    wq: &[f64],
+    wk: &[f64],
+    wv: &[f64],
+    wo: &[f64],
+    upstream: &[Vec<f64>],
+    config: heart011_transformer::AttentionConfig,
+) -> f64 {
+    let normalized: Vec<Vec<f64>> = inputs
+        .iter()
+        .map(|row| heart011_transformer::layer_norm(row))
+        .collect();
+    let output = heart011_transformer::causal_attention_forward(
+        &normalized,
+        heart011_transformer::AttentionParameters { wq, wk, wv, wo },
+        config,
+    )
+    .unwrap();
+    output
+        .iter()
+        .zip(inputs)
+        .zip(upstream)
+        .map(|((row, residual), grad)| {
+            row.iter()
+                .zip(grad)
+                .zip(residual)
+                .map(|((value, gradient), input)| (value + input) * gradient)
+                .sum::<f64>()
+        })
+        .sum()
+}
+
+#[test]
+fn decoder_trainer_reduces_loss_on_a_tiny_repeated_byte_corpus() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let mut model = DecoderModel::new(123, DecoderConfig { context_length: 8 }).unwrap();
+    let mut trainer = DecoderTrainer::new(
+        &model,
+        AdamConfig {
+            learning_rate: 1e-3,
+            weight_decay: 0.0,
+            ..AdamConfig::default()
+        },
+    );
+    let corpus = [97, 98, 97, 98, 97, 98, 97, 98];
+    let initial = trainer.loss(&model, &corpus).unwrap();
+    for _ in 0..12 {
+        trainer.train_step(&mut model, &corpus).unwrap();
+    }
+    let final_loss = trainer.loss(&model, &corpus).unwrap();
+    assert!(final_loss.is_finite());
+    assert!(
+        final_loss < initial,
+        "tiny-corpus loss did not fall: initial={initial}, final={final_loss}"
+    );
+    assert_eq!(trainer.step(), 12);
+}
+
+#[test]
+fn decoder_trainer_rejects_invalid_sequences_without_advancing_optimizer() {
+    use heart011_transformer::{AdamConfig, DecoderModel, DecoderTrainer};
+
+    let mut model = DecoderModel::new(7, DecoderConfig { context_length: 4 }).unwrap();
+    let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
+    assert_eq!(
+        trainer.train_step(&mut model, &[42]),
+        Err(ModelError::InsufficientSequence)
+    );
+    assert_eq!(
+        trainer.train_step(&mut model, &[42, 256]),
+        Err(ModelError::TokenOutOfRange)
+    );
+    assert_eq!(trainer.step(), 0);
+}
+
+#[test]
+fn decoder_model_exposes_exact_trainable_parameter_count() {
+    let model = DecoderModel::new(1, DecoderConfig::default()).unwrap();
+    assert_eq!(model.parameter_count(), 70_080);
+}
+
+#[test]
+fn seeded_full_decoder_forward_matches_independent_numpy_oracle() {
+    // Golden values are generated by oracle/transformer_reference.py, which
+    // independently implements the documented SplitMix64 initialization and
+    // the complete decoder forward pass in NumPy.
+    let model = DecoderModel::new(0x5341_4B55_5241, DecoderConfig::default()).unwrap();
+    let tokens: Vec<u16> = (0..32).map(|index| 32 + (index % 90) as u16).collect();
+    let logits = model.forward(&tokens).unwrap();
+
+    let mut sum = 0.0;
+    let mut weighted_sum = 0.0;
+    let mut squared_sum = 0.0;
+    for row in &logits {
+        for (token, value) in row.iter().enumerate() {
+            sum += value;
+            weighted_sum += value * token as f64;
+            squared_sum += value * value;
+        }
+    }
+
+    assert!((logits[0][0] - (-0.22532565696006115)).abs() < 1e-5);
+    assert!((logits[31][255] - (-0.7228856823133238)).abs() < 1e-5);
+    assert!((sum - 107.57818105101273).abs() < 1e-5);
+    assert!((weighted_sum - 12151.238180120423).abs() < 1e-5);
+    assert!((squared_sum - 3265.25148247833).abs() < 1e-5);
+}
+
+#[test]
+fn causal_attention_gradients_match_independent_numpy_oracle() {
+    use heart011_transformer::{causal_attention_backward, AttentionConfig, AttentionParameters};
+
+    let inputs = vec![
+        vec![0.2, -0.4, 0.7, 1.1],
+        vec![-0.3, 0.9, 0.1, -0.8],
+        vec![1.0, 0.5, -0.6, 0.2],
+    ];
+    let wq = vec![
+        0.2, -0.1, 0.3, 0.4, -0.5, 0.6, 0.1, -0.2, 0.7, 0.2, -0.3, 0.5, 0.4, -0.6, 0.8, -0.1,
+    ];
+    let wk = vec![
+        -0.2, 0.3, 0.1, -0.4, 0.6, 0.2, -0.5, 0.7, 0.1, -0.3, 0.8, 0.2, -0.4, 0.5, 0.3, 0.6,
+    ];
+    let wv = vec![
+        0.5, 0.1, -0.2, 0.3, -0.4, 0.7, 0.2, -0.1, 0.6, -0.5, 0.4, 0.2, 0.3, 0.8, -0.6, 0.1,
+    ];
+    let wo = vec![
+        0.1, 0.2, -0.3, 0.4, -0.5, 0.6, 0.7, -0.2, 0.3, -0.4, 0.5, 0.1, -0.6, 0.2, 0.8, -0.1,
+    ];
+    let upstream = vec![
+        vec![0.6, -0.2, 0.4, 0.1],
+        vec![-0.3, 0.7, 0.2, -0.5],
+        vec![0.8, 0.1, -0.4, 0.3],
+    ];
+    let gradients = causal_attention_backward(
+        &inputs,
+        AttentionParameters {
+            wq: &wq,
+            wk: &wk,
+            wv: &wv,
+            wo: &wo,
+        },
+        &upstream,
+        AttentionConfig {
+            hidden_size: 4,
+            heads: 2,
+        },
+    )
+    .unwrap();
+
+    let input_flat: Vec<f64> = gradients.inputs.iter().flatten().copied().collect();
+    assert!((input_flat.iter().sum::<f64>() - 1.8).abs() < 1e-5);
+    assert!(
+        (input_flat.iter().map(|value| *value * *value).sum::<f64>() - 2.0758068167230737).abs()
+            < 1e-5
+    );
+    assert!((input_flat[0] - 0.279695975196659).abs() < 1e-5);
+    assert!((input_flat[input_flat.len() - 1] - (-0.10300274841361773)).abs() < 1e-5);
+
+    for (values, expected_square_sum, expected_first, expected_last) in [
+        (
+            &gradients.wq,
+            0.6711109427036073,
+            -0.3636364142812758,
+            0.05265573146076495,
+        ),
+        (
+            &gradients.wk,
+            0.77532403138434,
+            0.3112870092877526,
+            -0.010341791129861479,
+        ),
+        (
+            &gradients.wv,
+            4.947831421379449,
+            0.09635962909242408,
+            -1.0765143897086222,
+        ),
+        (
+            &gradients.wo,
+            3.515824034863004,
+            0.7409618620059584,
+            0.1998598737697904,
+        ),
+    ] {
+        assert!(
+            (values.iter().map(|value| *value * *value).sum::<f64>() - expected_square_sum).abs()
+                < 1e-5
+        );
+        assert!((values[0] - expected_first).abs() < 1e-5);
+        assert!((values[values.len() - 1] - expected_last).abs() < 1e-5);
+    }
+}
+
+#[test]
+fn checkpoint_round_trip_preserves_fixed_input_logits() {
+    let model = DecoderModel::new(73, DecoderConfig::default()).unwrap();
+    let before = model.forward(&[65, 66, 67]).unwrap();
+    let bytes = model.to_checkpoint_bytes().unwrap();
+    let restored = DecoderModel::from_checkpoint_bytes(&bytes).unwrap();
+
+    assert_eq!(restored.config(), model.config());
+    assert_eq!(restored.forward(&[65, 66, 67]).unwrap(), before);
+}
+
+#[test]
+fn checkpoint_loader_rejects_truncation_and_trailing_bytes() {
+    let model = DecoderModel::new(73, DecoderConfig::default()).unwrap();
+    let bytes = model.to_checkpoint_bytes().unwrap();
+
+    assert_eq!(
+        DecoderModel::from_checkpoint_bytes(&bytes[..bytes.len() - 1]).unwrap_err(),
+        ModelError::InvalidCheckpoint
+    );
+
+    let mut trailing = bytes;
+    trailing.push(0);
+    assert_eq!(
+        DecoderModel::from_checkpoint_bytes(&trailing).unwrap_err(),
+        ModelError::InvalidCheckpoint
+    );
+}
+
+#[test]
+fn checkpoint_loader_rejects_non_finite_parameters() {
+    let model = DecoderModel::new(73, DecoderConfig::default()).unwrap();
+    let mut bytes = model.to_checkpoint_bytes().unwrap();
+    let last_parameter = bytes.len() - std::mem::size_of::<f64>();
+    bytes[last_parameter..].copy_from_slice(&f64::NAN.to_le_bytes());
+
+    assert_eq!(
+        DecoderModel::from_checkpoint_bytes(&bytes).unwrap_err(),
+        ModelError::InvalidCheckpoint
+    );
+}

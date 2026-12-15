@@ -789,8 +789,7 @@ impl DecoderModel {
             .iter()
             .map(|byte| u16::from(*byte))
             .collect::<Vec<_>>();
-        let generated =
-            self.generate_sampled(&prompt_tokens, max_new_tokens, generation, seed)?;
+        let generated = self.generate_sampled(&prompt_tokens, max_new_tokens, generation, seed)?;
         decode_utf8_continuation(prompt, &generated)
     }
 
@@ -2234,7 +2233,6 @@ mod forward_error_tests {
         assert_eq!(model.forward(&[83]), Err(ModelError::InvalidLogits));
     }
 }
-
 
 #[cfg(test)]
 mod utf8_generation_tests {

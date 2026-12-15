@@ -1,20 +1,59 @@
+use heart011_transformer::corpus_io::{
+    load_corpus_documents, CorpusSourceManifest, CorpusSourceRecord,
+};
 use heart011_transformer::data::{CorpusBuildConfig, CorpusDocument, TrainingDataset};
 use heart011_transformer::run_manifest::encode_training_run_checkpoint;
 use heart011_transformer::{AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer};
+use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 
 const SEED: u64 = 0x5341_4B55_5241;
 
-fn fixture_documents() -> Vec<CorpusDocument> {
-    (0..12)
-        .map(|index| CorpusDocument {
-            document_id: format!("fixture-{index:02}"),
-            text: format!(
-                "Sakura byte-model fixture {index}. فارسی و English training sample {index}. "
-            )
-            .repeat(4),
-        })
-        .collect()
+struct TempCorpus(PathBuf);
+
+impl TempCorpus {
+    fn new() -> Result<Self, std::io::Error> {
+        let path = std::env::temp_dir().join(format!("heart011-fixture-{}", std::process::id()));
+        std::fs::create_dir_all(&path)?;
+        Ok(Self(path))
+    }
+}
+
+impl Drop for TempCorpus {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn fixture_corpus(root: &TempCorpus) -> Result<Vec<CorpusDocument>, Box<dyn std::error::Error>> {
+    let mut records = Vec::new();
+
+    for index in 0..12 {
+        let document_id = format!("fixture-{index:02}");
+        let relative_path = format!("{document_id}.txt");
+        let text = format!(
+            "Sakura byte-model fixture {index}. فارسی و English training sample {index}. "
+        )
+        .repeat(4);
+        let bytes = text.as_bytes();
+        std::fs::write(root.0.join(&relative_path), bytes)?;
+
+        records.push(CorpusSourceRecord {
+            document_id: document_id.clone(),
+            relative_path,
+            source_uri: format!("fixture://synthetic/{document_id}"),
+            license_reference: "synthetic-test-data".to_owned(),
+            sha256: Sha256::digest(bytes).into(),
+        });
+    }
+
+    let source_manifest = CorpusSourceManifest {
+        corpus_id: "heart011-synthetic-fixture-v1".to_owned(),
+        corpus_license: "synthetic-test-data".to_owned(),
+        documents: records,
+    };
+
+    Ok(load_corpus_documents(&root.0, &source_manifest)?)
 }
 
 fn validation_loss(
@@ -47,8 +86,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("target/heart011-fixture.skr"));
 
+    let source_corpus = TempCorpus::new()?;
+    let documents = fixture_corpus(&source_corpus)?;
     let dataset = TrainingDataset::build(
-        fixture_documents(),
+        documents,
         CorpusBuildConfig {
             corpus_id: "heart011-synthetic-fixture-v1".to_owned(),
             corpus_license: "synthetic-test-data".to_owned(),

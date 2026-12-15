@@ -2511,7 +2511,9 @@ mod forward_error_tests {
 
 #[cfg(test)]
 mod utf8_generation_tests {
-    use super::{DecoderConfig, DecoderModel, GenerationConfig, ModelError};
+    use super::{
+        next_utf8_pending, DecoderConfig, DecoderModel, GenerationConfig, ModelError,
+    };
 
     fn model_predicting_byte(byte: u8) -> DecoderModel {
         let mut model =
@@ -2552,13 +2554,88 @@ mod utf8_generation_tests {
     }
 
     #[test]
-    fn text_generation_rejects_an_invalid_utf8_continuation() {
+    fn greedy_text_generation_masks_invalid_bytes_instead_of_returning_invalid_utf8() {
         let model = model_predicting_byte(0xff);
 
+        assert_eq!(model.generate_greedy(&[b'p' as u16], 1).unwrap(), vec![255]);
+        assert_eq!(model.generate_text_greedy("prompt", 1).unwrap(), "\0");
+    }
+
+    #[test]
+    fn sampled_text_generation_masks_invalid_bytes_before_top_k_and_top_p() {
+        let model = model_predicting_byte(0xff);
+        let continuation = model
+            .generate_text_sampled(
+                "prompt",
+                8,
+                GenerationConfig {
+                    temperature: 0.8,
+                    top_k: 256,
+                    top_p: 1.0,
+                },
+                42,
+            )
+            .unwrap();
+
+        assert_eq!(std::str::from_utf8(continuation.as_bytes()).unwrap(), continuation);
+    }
+
+    #[test]
+    fn greedy_text_generation_completes_a_multibyte_character_within_budget() {
+        let model = model_predicting_byte(0xf0);
+
+        assert_eq!(model.generate_text_greedy("prompt", 4).unwrap(), "\u{10000}");
+    }
+
+    #[test]
+    fn text_generation_never_starts_a_character_it_cannot_finish() {
+        let model = model_predicting_byte(0xf0);
+
+        assert_eq!(model.generate_text_greedy("prompt", 3).unwrap(), "\0\0\0");
+    }
+
+    #[test]
+    fn sampled_text_generation_completes_a_multibyte_character_with_top_k_one() {
+        let model = model_predicting_byte(0xf0);
+        let continuation = model
+            .generate_text_sampled(
+                "prompt",
+                4,
+                GenerationConfig {
+                    temperature: 1.0,
+                    top_k: 1,
+                    top_p: 1.0,
+                },
+                77,
+            )
+            .unwrap();
+
+        assert_eq!(continuation, "\u{10000}");
+    }
+
+    #[test]
+    fn utf8_prefix_validator_tracks_multibyte_sequences_and_budget() {
+        assert_eq!(next_utf8_pending(&[], 0xf0, 3), Some(vec![0xf0]));
+        assert_eq!(next_utf8_pending(&[0xf0], 0x90, 2), Some(vec![0xf0, 0x90]));
         assert_eq!(
-            model.generate_text_greedy("prompt", 1),
-            Err(ModelError::InvalidUtf8Output)
+            next_utf8_pending(&[0xf0, 0x90], 0x80, 1),
+            Some(vec![0xf0, 0x90, 0x80])
         );
+        assert_eq!(
+            next_utf8_pending(&[0xf0, 0x90, 0x80], 0x80, 0),
+            Some(Vec::new())
+        );
+        assert_eq!(next_utf8_pending(&[], 0xf0, 2), None);
+    }
+
+    #[test]
+    fn utf8_prefix_validator_rejects_invalid_leads_and_continuations() {
+        assert_eq!(next_utf8_pending(&[], 0x80, 3), None);
+        assert_eq!(next_utf8_pending(&[], 0xff, 3), None);
+        assert_eq!(next_utf8_pending(&[0xf0], 0x28, 2), None);
+        assert_eq!(next_utf8_pending(&[], 0xed, 2), Some(vec![0xed]));
+        assert_eq!(next_utf8_pending(&[0xed], 0xa0, 1), None);
+        assert_eq!(next_utf8_pending(&[], 0xe0, 1), None);
     }
 
     #[test]
@@ -2567,5 +2644,16 @@ mod utf8_generation_tests {
         let prompt = "あ".repeat(10_000);
 
         assert_eq!(model.generate_text_greedy(&prompt, 3).unwrap(), "ZZZ");
+    }
+
+    #[test]
+    fn text_generation_validates_empty_prompt_and_generation_limit() {
+        let model = model_predicting_byte(b'Z');
+
+        assert_eq!(model.generate_text_greedy("", 0), Err(ModelError::EmptyInput));
+        assert_eq!(
+            model.generate_text_greedy("x", super::super::MAX_GENERATION_TOKENS + 1),
+            Err(ModelError::GenerationLimitExceeded)
+        );
     }
 }

@@ -442,7 +442,13 @@ impl Scheduler {
     /// Mark an active task complete when no dependent step requires its output.
     pub fn complete(&mut self, id: &str, reason: impl Into<String>) -> Result<(), SchedulerError> {
         self.ensure_active(id)?;
-        if self.output_consumers_remaining.get(id).copied().unwrap_or(0) > 0 {
+        if self
+            .output_consumers_remaining
+            .get(id)
+            .copied()
+            .unwrap_or(0)
+            > 0
+        {
             return Err(SchedulerError::StepOutputRequired {
                 task_id: id.to_owned(),
             });
@@ -467,7 +473,11 @@ impl Scheduler {
         reason: impl Into<String>,
     ) -> Result<(), SchedulerError> {
         self.ensure_active(id)?;
-        let consumers = self.output_consumers_remaining.get(id).copied().unwrap_or(0);
+        let consumers = self
+            .output_consumers_remaining
+            .get(id)
+            .copied()
+            .unwrap_or(0);
         if consumers == 0 {
             return self.complete(id, reason);
         }
@@ -484,13 +494,12 @@ impl Scheduler {
         if actual > limit {
             return Err(SchedulerError::StepOutputTooLarge { limit, actual });
         }
-        let retained = self
-            .retained_output_bytes
-            .checked_add(actual)
-            .ok_or(SchedulerError::StepOutputStoreFull {
+        let retained = self.retained_output_bytes.checked_add(actual).ok_or(
+            SchedulerError::StepOutputStoreFull {
                 limit: MAX_RETAINED_STEP_OUTPUT_BYTES,
                 actual: usize::MAX,
-            })?;
+            },
+        )?;
         if retained > MAX_RETAINED_STEP_OUTPUT_BYTES {
             return Err(SchedulerError::StepOutputStoreFull {
                 limit: MAX_RETAINED_STEP_OUTPUT_BYTES,
@@ -508,7 +517,8 @@ impl Scheduler {
             .ok_or_else(|| SchedulerError::UnknownTask { id: id.to_owned() })?
             .complete(reason)
             .map_err(SchedulerError::Task)?;
-        self.step_outputs.insert(id.to_owned(), StepOutput { text: output });
+        self.step_outputs
+            .insert(id.to_owned(), StepOutput { text: output });
         self.retained_output_bytes = retained;
         self.active.remove(id);
         Ok(())

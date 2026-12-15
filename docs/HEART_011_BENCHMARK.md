@@ -155,8 +155,13 @@ These are hosted-runner measurements for the same HEART-011 build protocol. They
 
 ## Seeded top-k sampling
 
-The decoder exposes `GenerationConfig { temperature, top_k }` and `generate_sampled(prompt, max_new_tokens, config, seed)`. Temperature must be finite and positive; top-k must be between 1 and 256. Candidate ranking is deterministic (lower byte ID wins ties), probabilities use a numerically stable softmax, and SplitMix64 makes generation reproducible for a fixed prompt/configuration/seed. A top-k value of 1 is equivalent to greedy decoding. Sampling is an inference capability only; it does not imply that the model has learned natural-language distributions.
+The decoder exposes `GenerationConfig { temperature, top_k, top_p }` and `generate_sampled(prompt, max_new_tokens, config, seed)`. Temperature must be finite and positive; top-k must be between 1 and 256; top-p must be finite and in (0, 1]. Candidate ranking is deterministic (lower byte ID wins ties), probabilities use a numerically stable softmax, and SplitMix64 makes generation reproducible for a fixed prompt/configuration/seed. A top-k value of 1 is equivalent to greedy decoding. Sampling is an inference capability only; it does not imply that the model has learned natural-language distributions.
 
 ## Generation resource contract
 
 Both `generate_greedy` and `generate_sampled` enforce `MAX_GENERATION_TOKENS = 1024`. Requests above the cap return `ModelError::GenerationLimitExceeded` before allocating the output buffer. The working sequence is initialized from only the last `context_length` prompt bytes and remains capped to that context window after every generated token. This bounds retained prompt/sequence memory independently of the caller's original prompt length.
+
+
+## Top-p nucleus filtering
+
+After temperature scaling and deterministic top-k ranking, the sampler retains the shortest prefix of candidates whose cumulative softmax mass reaches `top_p`. The crossing candidate is included, so retained mass is never intentionally below the requested threshold. `top_p = 1.0` preserves the full top-k candidate mass; very small positive values can collapse the nucleus to the highest-scoring token. The seeded sampler draws only from that retained prefix. This is inference-time filtering, not training or a language-quality claim.

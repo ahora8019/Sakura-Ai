@@ -189,6 +189,93 @@ pub fn load_embedded_dataset() -> Result<Dataset, DatasetError> {
     Dataset::parse_tsv(EMBEDDED_CORPUS, MAX_SEQUENCE_BYTES)
 }
 
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CheckpointSelectionError {
+    InvalidPatience,
+    InvalidLoss,
+}
+
+impl Display for CheckpointSelectionError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidPatience => formatter.write_str("checkpoint_selection.invalid_patience"),
+            Self::InvalidLoss => formatter.write_str("checkpoint_selection.invalid_loss"),
+        }
+    }
+}
+
+impl std::error::Error for CheckpointSelectionError {}
+
+/// Deterministically tracks the best validation checkpoint and early-stopping patience.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ValidationCheckpointSelector {
+    best_loss: f64,
+    best_epoch: usize,
+    patience: usize,
+    epochs_without_improvement: usize,
+}
+
+impl ValidationCheckpointSelector {
+    pub fn new(
+        initial_validation_loss: f64,
+        patience: usize,
+    ) -> Result<Self, CheckpointSelectionError> {
+        if patience == 0 {
+            return Err(CheckpointSelectionError::InvalidPatience);
+        }
+        if !initial_validation_loss.is_finite() {
+            return Err(CheckpointSelectionError::InvalidLoss);
+        }
+        Ok(Self {
+            best_loss: initial_validation_loss,
+            best_epoch: 0,
+            patience,
+            epochs_without_improvement: 0,
+        })
+    }
+
+    /// Returns true when this epoch establishes a strictly lower validation loss.
+    pub fn observe(
+        &mut self,
+        epoch: usize,
+        validation_loss: f64,
+    ) -> Result<bool, CheckpointSelectionError> {
+        if !validation_loss.is_finite() {
+            return Err(CheckpointSelectionError::InvalidLoss);
+        }
+        if validation_loss < self.best_loss {
+            self.best_loss = validation_loss;
+            self.best_epoch = epoch;
+            self.epochs_without_improvement = 0;
+            Ok(true)
+        } else {
+            self.epochs_without_improvement = self.epochs_without_improvement.saturating_add(1);
+            Ok(false)
+        }
+    }
+
+    pub const fn best_loss(&self) -> f64 {
+        self.best_loss
+    }
+
+    pub const fn best_epoch(&self) -> usize {
+        self.best_epoch
+    }
+
+    pub const fn epochs_without_improvement(&self) -> usize {
+        self.epochs_without_improvement
+    }
+
+    pub const fn patience_remaining(&self) -> usize {
+        self.patience.saturating_sub(self.epochs_without_improvement)
+    }
+
+    pub const fn should_stop(&self) -> bool {
+        self.epochs_without_improvement >= self.patience
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ByteMetrics {
     pub mean_loss: f64,

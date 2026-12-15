@@ -810,13 +810,11 @@ impl DecoderModel {
                 if !score.is_finite() {
                     return Err(ModelError::InvalidLogits);
                 }
-                let Some(next_pending) =
-                    next_utf8_pending(
-                        &pending_utf8,
-                        u8::try_from(token).map_err(|_| ModelError::InvalidLogits)?,
-                        remaining_after,
-                    )
-                else {
+                let Some(next_pending) = next_utf8_pending(
+                    &pending_utf8,
+                    u8::try_from(token).map_err(|_| ModelError::InvalidLogits)?,
+                    remaining_after,
+                ) else {
                     continue;
                 };
                 let is_better = match &selected {
@@ -911,11 +909,7 @@ impl DecoderModel {
                 else {
                     continue;
                 };
-                candidates.push((
-                    token,
-                    score / generation.temperature,
-                    next_pending,
-                ));
+                candidates.push((token, score / generation.temperature, next_pending));
             }
             if candidates.is_empty() {
                 return Err(ModelError::InvalidUtf8Output);

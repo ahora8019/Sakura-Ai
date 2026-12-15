@@ -2061,3 +2061,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Reason:** Session identifiers crossing component boundaries are limited to 128 bytes by RequestEnvelope/ComponentId conventions; SessionContext previously accepted unbounded identifiers.
 - **Files:** `crates/sakura-core/tests/session_context_contract.rs`, `crates/sakura-core/src/session_context.rs`, `docs/FIVE_STAGE_DELIVERY_PLAN.md`.
 - **Verification:** No local Cargo run. Await hosted GitHub Actions on PR #8 before claiming the new test passes.
+
+
+### SAKURA-TOKENIZER-MANIFEST-001 — Bind manifest to tokenizer identity — 2026-12-15
+
+- Working branch: integration/hardening-five-stage-readiness (PR #9).
+- TokenizerManifest now contains tokenizer_id and tokenizer_version. Construction requires both to be non-empty and at most 128 UTF-8 bytes.
+- TokenizerRunner rejects a manifest whose tokenizer ID or version differs from the verified backend descriptor. Artifact SHA validation remains independent and still required.
+- Heart009 tokenizer adapter now writes those identity fields when creating the manifest.
+- Regression tests cover mismatching ID and version; the session context fixture was aligned to its real descriptor ID.
+- Exact PR #9 head 1c888dd38b027848e80c945ed9e17999a23cba83 passed push run 49439144726 and pull_request run 49439152634: format, Clippy with warnings denied, and full workspace tests. No local Cargo run is claimed.

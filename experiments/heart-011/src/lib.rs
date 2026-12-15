@@ -1073,7 +1073,7 @@ fn utf8_prefix_remaining(bytes: &[u8]) -> Option<usize> {
         Err(error) if error.error_len().is_none() => {
             let suffix = bytes.get(error.valid_up_to()..)?;
             let lead = *suffix.first()?;
-            let expected = match lead {
+            let expected: usize = match lead {
                 0xC2..=0xDF => 2,
                 0xE0..=0xEF => 3,
                 0xF0..=0xF4 => 4,

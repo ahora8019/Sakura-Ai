@@ -1,4 +1,7 @@
-use crate::data::{CorpusBuildConfig, CorpusDocument, DataPipelineError, TrainingDataset};
+use crate::data::{
+    audit_near_duplicate_documents, CorpusBuildConfig, CorpusDocument, CuratedCorpus,
+    DataPipelineError, NearDuplicateConfig, NearDuplicateReview, TrainingDataset,
+};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::fs::{self, File};
@@ -198,6 +201,40 @@ pub fn load_training_dataset(
     let documents =
         load_corpus_documents(corpus_root, source_manifest).map_err(CorpusDatasetError::Source)?;
     TrainingDataset::build_with_source_manifest_sha256(documents, config, source_manifest_sha256)
+        .map_err(CorpusDatasetError::Dataset)
+}
+
+/// Load, re-audit, and build a dataset only after every similarity candidate
+/// has a matching curator review record.
+///
+/// This is the preferred file-backed path when near-duplicate review is required.
+/// The supplied review artifact must have been created from the same exact source
+/// documents and audit configuration. The source-manifest digest and review digest
+/// are both retained independently in the training run manifest.
+pub fn load_reviewed_training_dataset(
+    corpus_root: impl AsRef<Path>,
+    source_manifest: &CorpusSourceManifest,
+    config: CorpusBuildConfig,
+    review_config: NearDuplicateConfig,
+    review: &NearDuplicateReview,
+) -> Result<TrainingDataset, CorpusDatasetError> {
+    if config.corpus_id != source_manifest.corpus_id
+        || config.corpus_license != source_manifest.corpus_license
+    {
+        return Err(CorpusDatasetError::IdentityMismatch);
+    }
+
+    let source_manifest_sha256 = source_manifest
+        .sha256()
+        .map_err(CorpusDatasetError::Source)?;
+    let documents =
+        load_corpus_documents(corpus_root, source_manifest).map_err(CorpusDatasetError::Source)?;
+    let report = audit_near_duplicate_documents(&documents, review_config)
+        .map_err(CorpusDatasetError::Dataset)?;
+    let curated = CuratedCorpus::apply_near_duplicate_review(&documents, &report, review)
+        .map_err(CorpusDatasetError::Dataset)?;
+    curated
+        .build_training_dataset(config, source_manifest_sha256)
         .map_err(CorpusDatasetError::Dataset)
 }
 

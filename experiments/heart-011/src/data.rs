@@ -3,6 +3,7 @@ use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 
 pub const DATA_LOADER_VERSION: u32 = 1;
+pub const SPLIT_ALGORITHM: &str = "fnv1a-seeded-splitmix64-key-sort-v1";
 pub const SHUFFLE_ALGORITHM: &str = "splitmix64-fisher-yates-v1";
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
@@ -196,6 +197,8 @@ impl TrainingDataset {
             train_split_sha256: self.train_split_sha256,
             validation_split_sha256: self.validation_split_sha256,
             test_split_sha256: self.test_split_sha256,
+            split_algorithm: SPLIT_ALGORITHM.to_owned(),
+            split_seed: self.split_seed,
             shuffle_algorithm: SHUFFLE_ALGORITHM.to_owned(),
             shuffle_seed,
             data_loader_version: DATA_LOADER_VERSION,

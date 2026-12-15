@@ -247,7 +247,6 @@ fn changing_split_seed_changes_at_least_one_document_split() {
     );
 }
 
-
 #[test]
 fn byte_dataset_trains_decoder_and_restores_the_exact_next_update() {
     let dataset = TrainingDataset::build(documents(), config()).unwrap();
@@ -265,7 +264,9 @@ fn byte_dataset_trains_decoder_and_restores_the_exact_next_update() {
     let first_batch = batcher.next_batch().unwrap().unwrap();
     let first_loss = trainer.train_batch(&mut model, &first_batch).unwrap();
     assert!(first_loss.is_finite());
-    batcher.write_progress(&mut manifest, trainer.step()).unwrap();
+    batcher
+        .write_progress(&mut manifest, trainer.step())
+        .unwrap();
 
     let checkpoint = encode_training_run_checkpoint(&model, &trainer, &manifest).unwrap();
     let (mut restored_model, mut restored_trainer, restored_manifest) =
@@ -276,9 +277,7 @@ fn byte_dataset_trains_decoder_and_restores_the_exact_next_update() {
     let mut restored_batcher = dataset.epoch_batcher(&restored_manifest).unwrap();
     let next_continuous = batcher.next_batch().unwrap().unwrap();
     let next_restored = restored_batcher.next_batch().unwrap().unwrap();
-    let continuous_loss = trainer
-        .train_batch(&mut model, &next_continuous)
-        .unwrap();
+    let continuous_loss = trainer.train_batch(&mut model, &next_continuous).unwrap();
     let restored_loss = restored_trainer
         .train_batch(&mut restored_model, &next_restored)
         .unwrap();

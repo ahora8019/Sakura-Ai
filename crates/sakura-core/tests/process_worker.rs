@@ -126,3 +126,16 @@ fn subprocess_worker_reports_missing_executable() {
         .unwrap_err();
     assert_eq!(failure.code(), "worker_process.spawn_failed");
 }
+
+
+#[test]
+fn subprocess_worker_rejects_input_over_configured_limit_before_spawning() {
+    let mut worker = fixture("echo", Duration::from_secs(3), 4096)
+        .with_max_request_bytes(16);
+
+    let failure = worker
+        .execute(WorkerRequest::new("test.echo", "0123456789"))
+        .unwrap_err();
+
+    assert_eq!(failure.code(), "worker_process.input_too_large");
+}

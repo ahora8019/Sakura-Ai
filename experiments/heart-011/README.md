@@ -31,7 +31,7 @@ The trainer supports single-sequence updates and token-weighted mini-batch gradi
 
 ## Verification
 
-The dedicated GitHub Actions workflow runs formatting, Clippy with warnings denied, 33 contract tests, and a release inference/training benchmark. Tests include finite-difference checks for attention, FFN, and output-head gradients, deterministic optimizer updates, invalid-input rejection, exact parameter-count validation, and tiny-corpus loss reduction.
+The dedicated GitHub Actions workflow runs formatting, Clippy with warnings denied, 36 contract tests, and a release inference/training benchmark. Tests include finite-difference checks for attention, FFN, and output-head gradients, deterministic optimizer updates, invalid-input rejection, exact parameter-count validation, and tiny-corpus loss reduction.
 
 Latest hosted-runner sample (release build, 32-byte inference input, 33-byte training sequence): 256 inference calls in 499.260 ms (**512.76 calls/s**) and 32 training updates in 233.825 ms (**136.85 steps/s**). Parameter count: 70,080. This is a single CI-host sample, not a statistically rigorous benchmark and **not a mobile-device measurement**. It is not yet a direct comparison with GRU-24.
 
@@ -44,7 +44,7 @@ A separate NumPy implementation lives at `oracle/transformer_reference.py`. It i
 ## Next milestones
 
 1. Add checkpoint save/load for trainer and AdamW moment state, with versioning and corruption tests.
-3. Benchmark against GRU-24 using identical sequences, hardware, and measurement protocol.
+2. Benchmark against GRU-24 using identical sequences, hardware, and measurement protocol.
 4. Bind the HEART-009 tokenizer artifact and verify the byte/merge-vocabulary contract.
 5. Evaluate larger deterministic corpora and held-out prediction before making any language-capability claim.
 6. Integrate with Sakura Runtime only after training, persistence, and resource tests are stable.

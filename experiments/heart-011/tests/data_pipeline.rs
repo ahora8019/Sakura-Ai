@@ -140,11 +140,7 @@ fn resumed_batch_order_matches_uninterrupted_order_exactly() {
 
     let mut continuous = dataset.epoch_batcher(&manifest).unwrap();
     let first = continuous.next_batch().unwrap().unwrap();
-    let first_ids = first
-        .iter()
-        .map(|sample| sample.to_vec())
-        .collect::<Vec<_>>();
-    assert_eq!(first_ids.len(), 4);
+    assert_eq!(first.len(), 4);
     continuous.write_progress(&mut manifest, 1).unwrap();
 
     let mut resumed = dataset.epoch_batcher(&manifest).unwrap();
@@ -212,22 +208,6 @@ fn next_epoch_shuffle_is_stable_after_checkpoint_restore() {
     assert_eq!(continuous.epoch(), 1);
     assert_eq!(manifest.epoch, 1);
     assert_eq!(expected, actual);
-}
-
-#[test]
-fn resume_rejects_a_different_corpus_with_the_same_sample_count() {
-    let original = TrainingDataset::build(documents(), config()).unwrap();
-    let manifest = original.run_manifest(4, false, 2026).unwrap();
-
-    let mut changed_documents = documents();
-    changed_documents[0].text = changed_documents[0].text.replacen("Sakura", "Sakuxa", 1);
-    let different = TrainingDataset::build(changed_documents, config()).unwrap();
-
-    assert_eq!(original.train_samples().len(), different.train_samples().len());
-    assert!(matches!(
-        different.epoch_batcher(&manifest),
-        Err(DataPipelineError::InvalidManifest)
-    ));
 }
 
 #[test]

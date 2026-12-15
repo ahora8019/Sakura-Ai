@@ -70,3 +70,8 @@ In addition to deterministic greedy decoding, HEART-011 supports seeded temperat
 
 
 Curator `KeepBoth` decisions are also split constraints: connected reviewed groups are assigned together to one of train/validation/test. The split algorithm is versioned, seeded, and fails closed if fewer than three independent groups remain.
+
+
+## Generation resource limits
+
+Both greedy and seeded top-k decoding reject requests above `MAX_GENERATION_TOKENS` (1,024 byte tokens). The decoder also keeps only the active context window while generating; long prompts are validated but only their final context window is copied into the working sequence. These limits bound output allocation and retained prompt memory.

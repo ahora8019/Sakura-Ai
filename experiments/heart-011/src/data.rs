@@ -29,6 +29,10 @@ pub enum DataPipelineError {
     EpochOverflow,
     InvalidSimilarityConfig,
     SimilarityBudgetExceeded,
+    InvalidReviewRecord,
+    IncompleteReview,
+    ReviewAuditMismatch,
+    ReviewQuarantinesAllDocuments,
 }
 
 impl std::fmt::Display for DataPipelineError {
@@ -123,7 +127,351 @@ pub struct NearDuplicateReport {
     pub informative_shingles: usize,
     pub ignored_common_shingles: usize,
     pub candidates: Vec<NearDuplicatePair>,
+    /// Exact source-document fingerprint, independent of input ordering.
+    pub source_documents_sha256: [u8; 32],
+    /// Parameters that produced this report.
+    pub config: NearDuplicateConfig,
+    /// Fingerprint of the exact source documents, config, report counters, and candidate pairs.
+    pub audit_sha256: [u8; 32],
 }
+
+const REVIEW_RECORD_MAGIC: &[u8; 8] = b"SKV01101";
+const MAX_REVIEWER_ID_BYTES: usize = 128;
+const MAX_REVIEW_RECORD_ID_BYTES: usize = 256;
+const MAX_REVIEW_RATIONALE_BYTES: usize = 1_024;
+const MAX_REVIEW_DECISIONS: usize = 10_000;
+const MAX_REVIEW_RECORD_BYTES: usize = 16 * 1024 * 1024;
+
+/// Resolution selected by a human curator for one candidate pair.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NearDuplicateResolution {
+    /// The pair was checked and both documents are retained.
+    KeepBoth,
+    /// The selected document is removed from the curated corpus before splitting.
+    QuarantineDocument { document_id: String },
+}
+
+/// One explicit decision tied to an exact candidate pair.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NearDuplicateReviewDecision {
+    pub document_id_a: String,
+    pub document_id_b: String,
+    pub resolution: NearDuplicateResolution,
+    pub rationale: String,
+}
+
+/// Human curator review metadata. This is a declared identity and record reference,
+/// not an authenticated reviewer signature.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NearDuplicateReview {
+    pub audit_sha256: [u8; 32],
+    pub reviewer_id: String,
+    pub record_id: String,
+    pub decisions: Vec<NearDuplicateReviewDecision>,
+}
+
+impl NearDuplicateReview {
+    /// Encode a deterministic, versioned review artifact with an internal SHA-256 checksum.
+    pub fn to_bytes(&self) -> Result<Vec<u8>, DataPipelineError> {
+        if self.audit_sha256 == [0; 32]
+            || !valid_review_text(&self.reviewer_id, MAX_REVIEWER_ID_BYTES)
+            || !valid_review_text(&self.record_id, MAX_REVIEW_RECORD_ID_BYTES)
+            || self.decisions.len() > MAX_REVIEW_DECISIONS
+        {
+            return Err(DataPipelineError::InvalidReviewRecord);
+        }
+
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(REVIEW_RECORD_MAGIC);
+        bytes.extend_from_slice(&self.audit_sha256);
+        append_review_string(&mut bytes, &self.reviewer_id)?;
+        append_review_string(&mut bytes, &self.record_id)?;
+        let decision_count = u32::try_from(self.decisions.len())
+            .map_err(|_| DataPipelineError::InvalidReviewRecord)?;
+        bytes.extend_from_slice(&decision_count.to_le_bytes());
+
+        let mut previous_pair: Option<(&str, &str)> = None;
+        for decision in &self.decisions {
+            if !valid_review_text(&decision.document_id_a, 512)
+                || !valid_review_text(&decision.document_id_b, 512)
+                || decision.document_id_a >= decision.document_id_b
+                || !valid_review_text(&decision.rationale, MAX_REVIEW_RATIONALE_BYTES)
+            {
+                return Err(DataPipelineError::InvalidReviewRecord);
+            }
+            if previous_pair.is_some_and(|pair| {
+                pair.0 > decision.document_id_a.as_str()
+                    || (pair.0 == decision.document_id_a
+                        && pair.1 >= decision.document_id_b.as_str())
+            }) {
+                return Err(DataPipelineError::InvalidReviewRecord);
+            }
+            previous_pair = Some((&decision.document_id_a, &decision.document_id_b));
+
+            append_review_string(&mut bytes, &decision.document_id_a)?;
+            append_review_string(&mut bytes, &decision.document_id_b)?;
+            match &decision.resolution {
+                NearDuplicateResolution::KeepBoth => bytes.push(0),
+                NearDuplicateResolution::QuarantineDocument { document_id }
+                    if document_id == &decision.document_id_a =>
+                {
+                    bytes.push(1);
+                }
+                NearDuplicateResolution::QuarantineDocument { document_id }
+                    if document_id == &decision.document_id_b =>
+                {
+                    bytes.push(2);
+                }
+                NearDuplicateResolution::QuarantineDocument { .. } => {
+                    return Err(DataPipelineError::InvalidReviewRecord);
+                }
+            }
+            append_review_string(&mut bytes, &decision.rationale)?;
+            if bytes.len() + 32 > MAX_REVIEW_RECORD_BYTES {
+                return Err(DataPipelineError::InvalidReviewRecord);
+            }
+        }
+
+        let checksum: [u8; 32] = Sha256::digest(&bytes).into();
+        bytes.extend_from_slice(&checksum);
+        if bytes.len() > MAX_REVIEW_RECORD_BYTES {
+            return Err(DataPipelineError::InvalidReviewRecord);
+        }
+        Ok(bytes)
+    }
+
+    /// Decode a strict review artifact, rejecting unknown versions, invalid fields,
+    /// truncation, checksum mismatches, and trailing data.
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, DataPipelineError> {
+        if bytes.len() < REVIEW_RECORD_MAGIC.len() + 32 + 32
+            || bytes.len() > MAX_REVIEW_RECORD_BYTES
+            || &bytes[..8] != REVIEW_RECORD_MAGIC
+        {
+            return Err(DataPipelineError::InvalidReviewRecord);
+        }
+        let payload_length = bytes.len() - 32;
+        let expected_checksum: [u8; 32] = Sha256::digest(&bytes[..payload_length]).into();
+        if bytes[payload_length..] != expected_checksum {
+            return Err(DataPipelineError::InvalidReviewRecord);
+        }
+
+        let mut cursor = 8;
+        let audit_sha256 = take_review(bytes, &mut cursor, 32)?
+            .try_into()
+            .map_err(|_| DataPipelineError::InvalidReviewRecord)?;
+        let reviewer_id = read_review_string(bytes, &mut cursor, payload_length, MAX_REVIEWER_ID_BYTES)?;
+        let record_id =
+            read_review_string(bytes, &mut cursor, payload_length, MAX_REVIEW_RECORD_ID_BYTES)?;
+        let decision_count = usize::try_from(read_review_u32(bytes, &mut cursor, payload_length)?)
+            .map_err(|_| DataPipelineError::InvalidReviewRecord)?;
+        if decision_count > MAX_REVIEW_DECISIONS {
+            return Err(DataPipelineError::InvalidReviewRecord);
+        }
+
+        let mut decisions = Vec::with_capacity(decision_count);
+        for _ in 0..decision_count {
+            let document_id_a =
+                read_review_string(bytes, &mut cursor, payload_length, 512)?;
+            let document_id_b =
+                read_review_string(bytes, &mut cursor, payload_length, 512)?;
+            let resolution = match take_review(bytes, &mut cursor, 1)?[0] {
+                0 => NearDuplicateResolution::KeepBoth,
+                1 => NearDuplicateResolution::QuarantineDocument {
+                    document_id: document_id_a.clone(),
+                },
+                2 => NearDuplicateResolution::QuarantineDocument {
+                    document_id: document_id_b.clone(),
+                },
+                _ => return Err(DataPipelineError::InvalidReviewRecord),
+            };
+            let rationale = read_review_string(
+                bytes,
+                &mut cursor,
+                payload_length,
+                MAX_REVIEW_RATIONALE_BYTES,
+            )?;
+            decisions.push(NearDuplicateReviewDecision {
+                document_id_a,
+                document_id_b,
+                resolution,
+                rationale,
+            });
+        }
+
+        if cursor != payload_length {
+            return Err(DataPipelineError::InvalidReviewRecord);
+        }
+        let review = Self {
+            audit_sha256,
+            reviewer_id,
+            record_id,
+            decisions,
+        };
+        if review.to_bytes()?.as_slice() != bytes {
+            return Err(DataPipelineError::InvalidReviewRecord);
+        }
+        Ok(review)
+    }
+
+    pub fn sha256(&self) -> Result<[u8; 32], DataPipelineError> {
+        Ok(Sha256::digest(self.to_bytes()?).into())
+    }
+}
+
+/// A source corpus after all reported similarity candidates have explicit decisions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CuratedCorpus {
+    pub documents: Vec<CorpusDocument>,
+    pub quarantined_document_ids: Vec<String>,
+    pub source_documents_sha256: [u8; 32],
+    pub audit_sha256: [u8; 32],
+    pub review_sha256: [u8; 32],
+}
+
+impl CuratedCorpus {
+    /// Recompute the audit against the exact current documents, require one ordered
+    /// decision for every candidate, and return a corpus with quarantine decisions
+    /// applied. No source text is rewritten.
+    pub fn apply_near_duplicate_review(
+        documents: &[CorpusDocument],
+        report: &NearDuplicateReport,
+        review: &NearDuplicateReview,
+    ) -> Result<Self, DataPipelineError> {
+        let current_report = audit_near_duplicate_documents(documents, report.config)?;
+        if &current_report != report || review.audit_sha256 != report.audit_sha256 {
+            return Err(DataPipelineError::ReviewAuditMismatch);
+        }
+        let review_bytes = review.to_bytes()?;
+        if review.decisions.len() != report.candidates.len() {
+            return Err(DataPipelineError::IncompleteReview);
+        }
+
+        let candidate_pairs: HashSet<(&str, &str)> = report
+            .candidates
+            .iter()
+            .map(|pair| (pair.document_id_a.as_str(), pair.document_id_b.as_str()))
+            .collect();
+        let mut decisions_seen = HashSet::with_capacity(review.decisions.len());
+        let mut quarantined = HashSet::new();
+        for decision in &review.decisions {
+            let pair = (
+                decision.document_id_a.as_str(),
+                decision.document_id_b.as_str(),
+            );
+            if !candidate_pairs.contains(&pair) || !decisions_seen.insert(pair) {
+                return Err(DataPipelineError::InvalidReviewRecord);
+            }
+            if let NearDuplicateResolution::QuarantineDocument { document_id } =
+                &decision.resolution
+            {
+                quarantined.insert(document_id.as_str());
+            }
+        }
+        if decisions_seen.len() != candidate_pairs.len() {
+            return Err(DataPipelineError::IncompleteReview);
+        }
+
+        let mut curated_documents: Vec<CorpusDocument> = documents
+            .iter()
+            .filter(|document| !quarantined.contains(document.document_id.as_str()))
+            .cloned()
+            .collect();
+        curated_documents.sort_by(|left, right| left.document_id.cmp(&right.document_id));
+        if curated_documents.is_empty() {
+            return Err(DataPipelineError::ReviewQuarantinesAllDocuments);
+        }
+
+        let mut quarantined_document_ids: Vec<String> =
+            quarantined.into_iter().map(str::to_owned).collect();
+        quarantined_document_ids.sort();
+
+        Ok(Self {
+            documents: curated_documents,
+            quarantined_document_ids,
+            source_documents_sha256: report.source_documents_sha256,
+            audit_sha256: report.audit_sha256,
+            review_sha256: Sha256::digest(&review_bytes).into(),
+        })
+    }
+
+    /// Build the training dataset only from the reviewed document set and retain
+    /// the review artifact hash separately from the external source-manifest hash.
+    pub fn build_training_dataset(
+        self,
+        config: CorpusBuildConfig,
+        source_manifest_sha256: [u8; 32],
+    ) -> Result<TrainingDataset, DataPipelineError> {
+        let mut dataset = TrainingDataset::build_with_source_manifest_sha256(
+            self.documents,
+            config,
+            source_manifest_sha256,
+        )?;
+        dataset.curation_review_sha256 = self.review_sha256;
+        Ok(dataset)
+    }
+}
+
+fn valid_review_text(value: &str, maximum_bytes: usize) -> bool {
+    !value.trim().is_empty()
+        && value.len() <= maximum_bytes
+        && !value.chars().any(char::is_control)
+}
+
+fn append_review_string(bytes: &mut Vec<u8>, value: &str) -> Result<(), DataPipelineError> {
+    let length =
+        u32::try_from(value.len()).map_err(|_| DataPipelineError::InvalidReviewRecord)?;
+    bytes.extend_from_slice(&length.to_le_bytes());
+    bytes.extend_from_slice(value.as_bytes());
+    Ok(())
+}
+
+fn take_review<'a>(
+    bytes: &'a [u8],
+    cursor: &mut usize,
+    limit: usize,
+    length: usize,
+) -> Result<&'a [u8], DataPipelineError> {
+    let end = cursor
+        .checked_add(length)
+        .ok_or(DataPipelineError::InvalidReviewRecord)?;
+    if end > limit {
+        return Err(DataPipelineError::InvalidReviewRecord);
+    }
+    let value = bytes
+        .get(*cursor..end)
+        .ok_or(DataPipelineError::InvalidReviewRecord)?;
+    *cursor = end;
+    Ok(value)
+}
+
+fn read_review_u32(
+    bytes: &[u8],
+    cursor: &mut usize,
+    limit: usize,
+) -> Result<u32, DataPipelineError> {
+    Ok(u32::from_le_bytes(
+        take_review(bytes, cursor, limit, 4)?
+            .try_into()
+            .map_err(|_| DataPipelineError::InvalidReviewRecord)?,
+    ))
+}
+
+fn read_review_string(
+    bytes: &[u8],
+    cursor: &mut usize,
+    limit: usize,
+    maximum_bytes: usize,
+) -> Result<String, DataPipelineError> {
+    let length = usize::try_from(read_review_u32(bytes, cursor, limit)?)
+        .map_err(|_| DataPipelineError::InvalidReviewRecord)?;
+    if length == 0 || length > maximum_bytes {
+        return Err(DataPipelineError::InvalidReviewRecord);
+    }
+    let value = std::str::from_utf8(take_review(bytes, cursor, limit, length)?)
+        .map_err(|_| DataPipelineError::InvalidReviewRecord)?;
+    Ok(value.to_owned())
+}
+
 
 /// Identify near-duplicate documents and copied passages before train/validation/test
 /// splitting. Documents are compared using deterministic normalized word shingles.
@@ -259,12 +607,46 @@ pub fn audit_near_duplicate_documents(
             .then_with(|| left.document_id_b.cmp(&right.document_id_b))
     });
 
-    Ok(NearDuplicateReport {
+    let source_documents_sha256 = digest_documents(
+        &canonical_documents
+            .iter()
+            .map(|document| (*document).clone())
+            .collect::<Vec<_>>(),
+    );
+    let mut report = NearDuplicateReport {
         documents_reviewed: canonical_documents.len(),
         informative_shingles,
         ignored_common_shingles,
         candidates,
-    })
+        source_documents_sha256,
+        config,
+        audit_sha256: [0; 32],
+    };
+    report.audit_sha256 = digest_near_duplicate_report(&report);
+    Ok(report)
+}
+
+fn digest_near_duplicate_report(report: &NearDuplicateReport) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    hasher.update(report.source_documents_sha256);
+    hasher.update((report.config.shingle_size as u64).to_le_bytes());
+    hasher.update(report.config.threshold_ppm.to_le_bytes());
+    hasher.update((report.documents_reviewed as u64).to_le_bytes());
+    hasher.update((report.informative_shingles as u64).to_le_bytes());
+    hasher.update((report.ignored_common_shingles as u64).to_le_bytes());
+    hasher.update((report.candidates.len() as u64).to_le_bytes());
+    for candidate in &report.candidates {
+        hasher.update((candidate.document_id_a.len() as u64).to_le_bytes());
+        hasher.update(candidate.document_id_a.as_bytes());
+        hasher.update((candidate.document_id_b.len() as u64).to_le_bytes());
+        hasher.update(candidate.document_id_b.as_bytes());
+        hasher.update((candidate.shared_shingles as u64).to_le_bytes());
+        hasher.update((candidate.informative_shingles_a as u64).to_le_bytes());
+        hasher.update((candidate.informative_shingles_b as u64).to_le_bytes());
+        hasher.update(candidate.jaccard_ppm.to_le_bytes());
+        hasher.update(candidate.smaller_side_coverage_ppm.to_le_bytes());
+    }
+    hasher.finalize().into()
 }
 
 fn ratio_to_ppm(numerator: usize, denominator: usize) -> u32 {
@@ -411,6 +793,7 @@ pub struct TrainingDataset {
     corpus_license: String,
     corpus_sha256: [u8; 32],
     source_manifest_sha256: [u8; 32],
+    curation_review_sha256: [u8; 32],
     train_split_sha256: [u8; 32],
     validation_split_sha256: [u8; 32],
     test_split_sha256: [u8; 32],
@@ -529,6 +912,7 @@ impl TrainingDataset {
             corpus_license: config.corpus_license,
             corpus_sha256,
             source_manifest_sha256,
+            curation_review_sha256: [0; 32],
             train_split_sha256,
             validation_split_sha256,
             test_split_sha256,
@@ -559,6 +943,7 @@ impl TrainingDataset {
             corpus_license: self.corpus_license.clone(),
             corpus_sha256: self.corpus_sha256,
             source_manifest_sha256: self.source_manifest_sha256,
+            curation_review_sha256: self.curation_review_sha256,
             tokenizer_id: HEART009_BYTE_TOKENIZER_ID.to_owned(),
             tokenizer_profile: HEART009_BYTE_TOKENIZER_PROFILE.to_owned(),
             tokenizer_sha256: HEART009_BYTE_TOKENIZER_SHA256,
@@ -599,6 +984,10 @@ impl TrainingDataset {
 
     pub fn source_manifest_sha256(&self) -> [u8; 32] {
         self.source_manifest_sha256
+    }
+
+    pub fn curation_review_sha256(&self) -> [u8; 32] {
+        self.curation_review_sha256
     }
 
     pub fn train_split_sha256(&self) -> [u8; 32] {
@@ -652,6 +1041,7 @@ impl<'a> EpochBatcher<'a> {
             || manifest.corpus_license != dataset.corpus_license
             || manifest.corpus_sha256 != dataset.corpus_sha256
             || manifest.source_manifest_sha256 != dataset.source_manifest_sha256
+            || manifest.curation_review_sha256 != dataset.curation_review_sha256
             || manifest.tokenizer_id != HEART009_BYTE_TOKENIZER_ID
             || manifest.tokenizer_profile != HEART009_BYTE_TOKENIZER_PROFILE
             || manifest.tokenizer_sha256 != HEART009_BYTE_TOKENIZER_SHA256
@@ -734,6 +1124,7 @@ impl<'a> EpochBatcher<'a> {
             || manifest.corpus_license != self.dataset.corpus_license
             || manifest.corpus_sha256 != self.dataset.corpus_sha256
             || manifest.source_manifest_sha256 != self.dataset.source_manifest_sha256
+            || manifest.curation_review_sha256 != self.dataset.curation_review_sha256
             || manifest.tokenizer_id != HEART009_BYTE_TOKENIZER_ID
             || manifest.tokenizer_profile != HEART009_BYTE_TOKENIZER_PROFILE
             || manifest.tokenizer_sha256 != HEART009_BYTE_TOKENIZER_SHA256

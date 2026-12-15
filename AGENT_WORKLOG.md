@@ -2077,3 +2077,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Action:** Recorded branch protection as a pre-merge gate in `docs/FIVE_STAGE_DELIVERY_PLAN.md` and PR #10. No settings were changed.
 - **Risk:** The public default branch currently lacks required-PR/status-check enforcement. The Product Owner should approve a ruleset before merging the release snapshot or explicitly accept the risk.
 - **Verification:** Snapshot PR #10 head `9cb49fe86cb83833e9a630d01ef3452b26944285` passed run `49436736500` before this documentation-only update. Recheck CI on the updated PR head before handoff.
+
+
+### SAKURA-DELIVERY-001 — Final snapshot CI and handoff — 2026-12-15
+
+- **Stage 3 snapshot CI:** final pre-handoff candidate head `e03298535ef0d6d0b532bc36cfb6d7710b21cc20` passed GitHub Actions run `49436919519` for the PR workflow: rustfmt, Clippy with warnings denied, and the full root Cargo workspace tests.
+- **Migration graph:** `release/main-snapshot-candidate-2026-12-15` is 5 commits ahead / 0 behind `main`, with 158 files changed. The initial source snapshot commit is directly parented on the inspected `main` SHA; subsequent commits are release-plan/worklog documentation only.
+- **Review:** PR #10 remains Draft and unmerged. `main` is unchanged. Before merge, configure owner-approved branch protection/rulesets requiring reviews and successful status checks, or explicitly accept the unprotected-main risk.
+- **Handoff:** PR #9 hardening CI passed on its exact code head; PR #10 snapshot CI passed on the exact candidate head. Any additional code or documentation commit must be verified by a new CI run before release.

@@ -971,8 +971,12 @@ fn decoder_trainer_duplicate_sequence_batch_matches_one_single_sequence_update()
     assert!((single_loss - batch_loss).abs() < 1e-12);
     assert_eq!(single_trainer.step(), 1);
     assert_eq!(batch_trainer.step(), 1);
-    let single_logits = single_model.forward(&sequence[..sequence.len() - 1]).unwrap();
-    let batch_logits = batch_model.forward(&sequence[..sequence.len() - 1]).unwrap();
+    let single_logits = single_model
+        .forward(&sequence[..sequence.len() - 1])
+        .unwrap();
+    let batch_logits = batch_model
+        .forward(&sequence[..sequence.len() - 1])
+        .unwrap();
     assert!(single_logits
         .iter()
         .flatten()

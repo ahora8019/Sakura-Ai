@@ -2210,3 +2210,12 @@ This file preserves concise, factual project continuity across agents and sessio
 - Verification on exact code commit cc6836d6bd7b7e9b27440e35ff8e71b892b631d8: root workspace run 49467387052 passed Format, Clippy (-D warnings), and the full workspace tests. Dedicated HEART-011 run 49467387040 passed both NumPy oracles, Format, Clippy, 13 corpus-I/O tests, 12 data-pipeline tests, 1 dataset-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, end-to-end smoke training, release benchmark, and artifact upload 16845546843. No local Cargo run is claimed.
 - Scope remains synthetic training only. No real rights-cleared corpus has been selected or trained on; source URI/license records are curator assertions, not independent legal verification. Streaming/remote ingestion, near-duplicate filtering, held-out real-corpus evaluation, same-task GRU-24 comparison, and target-device performance qualification remain open.
 - Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.
+
+
+### HEART-011 — bounded corpus file-descriptor usage — 2026-12-15
+
+- Changed file-backed corpus preflight to inspect canonical paths and file sizes without retaining open file handles for the full manifest.
+- The content pass rechecks each source path and opens one file at a time, preventing a valid manifest near the 2,048-document cap from exhausting the process file-descriptor limit.
+- Existing per-file and aggregate byte caps, SHA-256 verification, UTF-8 decoding, and symlink checks remain in place.
+- Verification: exact-head root workspace and dedicated HEART-011 CI pending on the updated loader. No local Cargo run is claimed.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.

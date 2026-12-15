@@ -22,7 +22,7 @@ load_corpus_documents(root, manifest) accepts a caller-provided local directory 
 - symlinks and non-regular files are rejected;
 - exact file bytes match their declared SHA-256 before UTF-8 decoding.
 
-File descriptors are size-checked before content allocation, and each read is capped at one byte beyond the per-file limit to handle file growth between metadata checks. Documents are returned in stable document-ID order. This is bounded local ingestion, not a streaming importer or remote downloader.
+The preflight pass checks every path and declared size without retaining open file descriptors. The content pass rechecks each path and opens only one file at a time; each read is capped at one byte beyond the per-file limit to handle file growth between metadata checks. Documents are returned in stable document-ID order. This is bounded local ingestion, not a streaming importer or remote downloader.
 
 ## In-memory data path
 

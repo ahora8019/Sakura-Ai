@@ -37,7 +37,10 @@ fn splits_and_hashes_are_deterministic_and_independent_of_input_order() {
         expected.validation_split_sha256()
     );
     assert_ne!(expected.train_split_sha256(), expected.test_split_sha256());
-    assert_ne!(expected.validation_split_sha256(), expected.test_split_sha256());
+    assert_ne!(
+        expected.validation_split_sha256(),
+        expected.test_split_sha256()
+    );
 }
 
 #[test]
@@ -76,9 +79,7 @@ fn overlapping_chunks_preserve_every_within_document_next_byte_target() {
     let counts = |samples: &[heart011_transformer::data::TrainingSample]| {
         let mut totals = std::collections::HashMap::<String, usize>::new();
         for sample in samples {
-            *totals
-                .entry(sample.document_id.clone())
-                .or_default() += sample.tokens.len() - 1;
+            *totals.entry(sample.document_id.clone()).or_default() += sample.tokens.len() - 1;
         }
         totals
     };
@@ -120,7 +121,10 @@ fn generated_run_manifest_contains_real_corpus_and_split_digests() {
     assert_ne!(manifest.train_split_sha256, [0; 32]);
     assert_ne!(manifest.validation_split_sha256, [0; 32]);
     assert_ne!(manifest.test_split_sha256, [0; 32]);
-    assert_eq!(manifest.split_algorithm, "fnv1a-seeded-splitmix64-key-sort-v1");
+    assert_eq!(
+        manifest.split_algorithm,
+        "fnv1a-seeded-splitmix64-key-sort-v1"
+    );
     assert_eq!(manifest.split_seed, config().split_seed);
     assert_eq!(manifest.shuffle_algorithm, SHUFFLE_ALGORITHM);
     assert_eq!(manifest.data_loader_version, 1);

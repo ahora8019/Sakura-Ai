@@ -127,16 +127,15 @@ impl TrainingDataset {
         });
 
         let document_count = canonical_documents.len();
-        let train_count = ((document_count * 80) / 100)
-            .max(1)
-            .min(document_count - 2);
+        let train_count = ((document_count * 80) / 100).max(1).min(document_count - 2);
         let validation_count = ((document_count * 10) / 100)
             .max(1)
             .min(document_count - train_count - 1);
 
         let mut train_documents = Vec::with_capacity(train_count);
         let mut validation_documents = Vec::with_capacity(validation_count);
-        let mut test_documents = Vec::with_capacity(document_count - train_count - validation_count);
+        let mut test_documents =
+            Vec::with_capacity(document_count - train_count - validation_count);
 
         for (rank, index) in split_order.into_iter().enumerate() {
             let document = canonical_documents[index].clone();
@@ -244,8 +243,8 @@ impl EpochBatcher {
             return Err(DataPipelineError::InvalidManifest);
         }
 
-        let batch_size = usize::try_from(manifest.batch_size)
-            .map_err(|_| DataPipelineError::InvalidManifest)?;
+        let batch_size =
+            usize::try_from(manifest.batch_size).map_err(|_| DataPipelineError::InvalidManifest)?;
         let cursor = usize::try_from(manifest.next_sample_index)
             .map_err(|_| DataPipelineError::InvalidManifest)?;
         if batch_size == 0

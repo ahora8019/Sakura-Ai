@@ -122,7 +122,6 @@ fn manifest_round_trips_as_versioned_json() {
     assert_eq!(restored, package);
 }
 
-
 #[test]
 fn rejects_platform_specific_unsafe_checkpoint_paths() {
     let tokenizer = tokenizer();

@@ -75,7 +75,9 @@ impl std::fmt::Display for ModelError {
             Self::TargetOutOfRange => "target ID is outside the output vocabulary",
             Self::InvalidLogits => "model produced non-finite logits",
             Self::InvalidCheckpoint => "checkpoint format or contents are invalid",
-            Self::GenerationLimitExceeded => "requested generation exceeds the configured output limit",
+            Self::GenerationLimitExceeded => {
+                "requested generation exceeds the configured output limit"
+            }
         };
         formatter.write_str(message)
     }

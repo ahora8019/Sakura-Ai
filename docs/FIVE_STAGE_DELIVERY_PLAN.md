@@ -43,7 +43,7 @@ This document records the concrete progress from the five-stage delivery plan. S
 ### Changes made on this branch
 1. `ProcessWorker` now has a configurable combined request-byte limit. The default is 1 MiB. It checks capability plus input UTF-8 byte lengths before hex encoding and process creation, returning `worker_process.input_too_large` on overflow or excess.
 2. Model-package checkpoint paths now reject portable-path hazards across host platforms: drive/stream colons, Windows-invalid characters, control characters, trailing dots/spaces, traversal components, and reserved Windows device names.
-3. Regression tests cover the over-limit process request and the platform-specific unsafe checkpoint path cases.
+3. SessionContext now rejects session IDs longer than the 128-byte cross-component identity limit. Regression tests cover oversized session IDs, over-limit process requests, and platform-specific unsafe checkpoint paths.
 
 ### TDD sequence
 - Regression tests were committed before the implementation.

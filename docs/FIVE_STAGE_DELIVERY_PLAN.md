@@ -15,8 +15,8 @@ This document records the concrete progress from the five-stage delivery plan. S
 | 1. Stabilize integration | In progress | PR #7 is the current integration candidate; it is 37 commits ahead and 0 behind the inspected HEART-007 base. It remains Draft pending review. |
 | 2. Harden Core contracts | Implemented and CI-verified on Linux | Added request-size enforcement, portable checkpoint paths, and bounded session identifiers; PR #9 passed format, Clippy, and workspace tests. |
 | 3. Prepare controlled main migration | Migration strategy defined; execution gated | Direct comparison reports 1,252 commits ahead and 3 behind relative to `main`; a direct PR from the research-derived branch would import an unsuitable history. |
-| 4. Advance model development | Partial training support implemented; CI pending | HEART-011 now has token-weighted mini-batch gradient accumulation in `integration/heart011-minibatch-training`. Full composed gradient parity, rights-cleared corpus evaluation, reproducible held-out prediction, same-workload GRU comparison, and target-device measurements remain open. |
-| 5. Advance Runtime | Partial hardening implemented; major gaps open | ProcessWorker input is now bounded. Cancellation propagation, process-tree termination, OS sandboxing, hardware discovery, and durable conversational memory remain outstanding. |
+| 4. Advance model development | Mini-batch training implemented and CI-verified; model acceptance blocked | HEART-011 now has token-weighted mini-batch gradient accumulation in `integration/heart011-minibatch-training`. Exact-head CI passed on `f7dee74b2c7767aed63b508c99ac5af4d5baa177` (root workspace plus HEART-011 oracle, format, Clippy, tests, and benchmark). Full composed gradient parity, rights-cleared corpus evaluation, reproducible held-out prediction, same-workload GRU comparison, trainer-state persistence, and target-device measurements remain open. |
+| 5. Advance Runtime | Cooperative direct-child cancellation implemented and CI-verified; major security/runtime gates open | PR #11 exact head `93271486228565972c868ef9ecc1773696059215` passed push and pull-request CI. Process-tree termination, OS sandboxing, typed bounded inter-step outputs, explicit model prompt formatting, durable user-controlled memory, hardware discovery, and end-to-end execution remain open. |
 
 ## Stage 1 — Stabilize integration
 
@@ -104,7 +104,7 @@ HEART-011 is a one-block decoder-only Transformer research implementation with a
 - Added `DecoderTrainer::train_batch`, which sums each sequence's raw next-byte gradients, normalizes once by the total number of targets across the batch, and applies one transactional AdamW update.
 - Variable-length sequences are weighted by their target-token count rather than receiving equal per-sequence weight.
 - Added regression tests for duplicate-sequence batch equivalence, one optimizer step per batch, empty-batch rejection, and invalid-batch state preservation.
-- **Verification pending:** both the root workspace CI and the dedicated HEART-011 workflow must pass on the exact branch head before this work is marked verified.
+- **Verification:** exact head `f7dee74b2c7767aed63b508c99ac5af4d5baa177` passed root workspace run `49438310342` and HEART-011 push/pull_request runs `49438310277` and `49438317561`, including both NumPy oracles, formatting, Clippy, contract tests, and release benchmark.
 
 ### Remaining research gates
 - Complete independent gradient parity through the composed FFN, output head, and embedding path; existing independent parity is partial.

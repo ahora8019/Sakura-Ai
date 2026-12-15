@@ -87,10 +87,20 @@ This preserves the research history on its research branches and avoids importin
 ### Current HEART-011 status
 HEART-011 is a one-block decoder-only Transformer research implementation with a 256-byte vocabulary and 70,080 trainable scalar parameters at its default configuration. It has a dependency-free training path and checkpoint serialization, but it is not a trained or useful natural-language model.
 
-### Blocking research gates
-- Add true mini-batch gradient accumulation and transactional optimizer tests.
-- Complete independent gradient parity through the composed FFN, output head, and embedding path; existing independent parity is partial.
+### Completed in this delivery batch
+- Added `DecoderTrainer::train_batch` with true gradient accumulation: every sequence is evaluated at the same pre-update parameters, gradients are normalized over the total predicted-token count, and exactly one transactional AdamW update is applied per batch.
+- Kept `train_step` as a compatibility wrapper around a one-sequence batch.
+- Added regression coverage for token-weighted batch loss, one-update semantics, duplicate-sequence parity, empty batches, and rollback when a later sequence fails.
+- Batch processing is sequential and does not pad or concatenate independent sequences, so attention and positional indices remain isolated per sequence.
+- Added a composed finite-difference test spanning token/position embedding lookup, both FFN layers, layer normalization, and the output head. It checks every parameter in the embedding tables, FFN weights/biases, and output weights/biases against numerical gradients.
+- Added a versioned training checkpoint that stores model weights, optimizer configuration, all first/second AdamW moments across 12 parameter groups, and the shared trainer/optimizer step. Restore validates format, exact group lengths, finite values, consistent steps, truncation, and trailing data.
+- Added round-trip/resume coverage: after restoring, the next batch produces the same loss, model weights, trainer step, and serialized optimizer state as uninterrupted training. Corrupted moments and malformed containers are rejected.
+- Added a full decoder finite-difference test covering token/position embeddings → initial LayerNorm → causal multi-head attention (Q/K/V/O) → residual → FFN → final LayerNorm/output head. It compares all 12 trainable parameter groups against numerical gradients.
+- GitHub Actions run 49444661936 passed formatting, Clippy, and full workspace tests on code commit 33711ed0cf0d43f291cc8dbed65e5ce326f70c75; the HEART-011 decoder contract suite passed 43/43 tests.
+
+### Remaining research gates
 - Approve and document a representative, rights-cleared Persian/English corpus; synthetic fixtures cannot establish language quality.
+- Persist corpus identity/license, split hashes, shuffle seed, and data-loader position as a run manifest so interrupted runs can restore the same data order.
 - Run reproducible held-out next-token evaluations with seeds, data splits, and baselines.
 - Compare HEART-011 and GRU-24 with an identical workload and hardware protocol.
 - Measure RAM, latency, throughput, and thermal/resource behavior on the declared target device before device claims.

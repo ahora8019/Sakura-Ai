@@ -2107,3 +2107,38 @@ This file preserves concise, factual project continuity across agents and sessio
 - Regression tests cover role distinction and order, generation-prefix placement, invalid templates, prompt-budget overflow, and zero/over-context budgets.
 - No default template is asserted for HEART-011 or any other model. The selected model adapter must supply its reviewed template.
 - Verification pending on the exact PR #13 head; no local Cargo run is claimed.
+
+
+### HEART-011 — token-weighted mini-batch gradient accumulation — 2026-12-15
+
+- Added `DecoderTrainer::train_batch`; all sequences are forward/backward evaluated against the same model parameters before any optimizer update.
+- Gradients are weighted by the total number of predicted bytes across the batch. The optimizer is applied exactly once, and the model plus optimizer state are committed transactionally only after the full batch succeeds.
+- Preserved `train_step` as the one-sequence compatibility API.
+- Added tests for token-weighted loss, exactly one update, duplicate-sequence parity with `train_step`, empty input, and rollback after a later over-context sequence.
+- The first CI attempts exposed formatting and one duplicate optimizer-state declaration; both were corrected before the successful verification below.
+- This closes the mini-batch implementation task, not the Stage 4 model-promotion gates. The model remains untrained and still requires a rights-cleared corpus, held-out evaluation, baselines, and target-device measurements.
+
+### HEART-011 — composed gradient parity — 2026-12-15
+
+- Added `composed_embedding_feed_forward_and_output_gradients_match_finite_differences` to validate the complete embedding lookup → FFN → normalized output-head path.
+- The numerical comparison covers all token-embedding and positional-embedding entries, FFN W1/b1/W2/b2, and output-head weights/biases.
+- The HEART-011 decoder contract suite passed 40/40 tests, including the new composed parity test.
+- GitHub Actions run 49442711062 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `1393e526cfc027465907646e7c1dbb1085382184`. No local Cargo run is claimed.
+- Stage 4 research gates still open: rights-cleared Persian/English corpus, reproducible held-out next-token evaluation, HEART-011 vs GRU-24 baseline comparison, and target-device RAM/latency/throughput/thermal measurements.
+
+### HEART-011 — resumable training checkpoint — 2026-12-15
+
+- Added `DecoderTrainer::to_training_checkpoint_bytes` and `DecoderTrainer::from_training_checkpoint_bytes`.
+- The versioned container stores the model-weight checkpoint, optimizer hyperparameters, both AdamW moments for all 12 parameter groups, and the shared trainer/optimizer step.
+- Restore verifies the model payload, exact group lengths, finite moment values, matching per-group steps, zero-state consistency, truncation, and trailing bytes before returning a model/trainer pair.
+- Added tests proving that a restored trainer produces the same next-batch loss, model parameters, step counter, and complete serialized optimizer state as uninterrupted training. Truncated, trailing, bad-magic, and non-finite-moment containers are rejected.
+- GitHub Actions run 49443700508 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `cad7525cb990446727a0977035bfcce012140448`. The HEART-011 decoder contract suite passed 42/42 tests. No local Cargo run is claimed.
+- Remaining persistence work is run metadata: corpus identity/license, split hashes, shuffle seed, and data-loader position. The checkpoint preserves model/optimizer state but does not independently record or reconstruct a caller-owned dataset iterator.
+
+### HEART-011 — full decoder composed gradient parity — 2026-12-15
+
+- Added `full_decoder_embedding_attention_ffn_and_output_gradients_match_finite_differences`.
+- The independent test objective composes embedding lookup, pre-attention LayerNorm, causal multi-head attention, attention residual, FFN, final LayerNorm, and the output projection.
+- Numerical gradients are compared against analytic gradients for all 12 trainable groups: token/position embeddings, WQ/WK/WV/WO, FFN W1/b1/W2/b2, and output weights/bias.
+- GitHub Actions run 49444661936 passed Format, Clippy (`-D warnings`), and `cargo test --workspace` on code commit `33711ed0cf0d43f291cc8dbed65e5ce326f70c75`. The HEART-011 decoder contract suite passed 43/43 tests. No local Cargo run is claimed.
+- This closes the composed backward-gradient verification gate for the current one-block architecture. It does not establish language quality; the rights-cleared corpus, data/run manifest, held-out evaluation, GRU-24 comparison, and target-device measurements remain open.

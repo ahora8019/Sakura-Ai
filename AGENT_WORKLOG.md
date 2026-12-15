@@ -2295,3 +2295,13 @@ This file preserves concise, factual project continuity across agents and sessio
 - Added inference documentation. Sampling changes token selection only; it does not imply model training or language competence.
 - Branch: `model/heart-011-sampling`, stacked on `model/heart-011-corpus-review`. No merge, model promotion, or `main` change.
 - Verification: GitHub Actions pending for this branch.
+
+
+### HEART-011 — keep-both curation groups isolated across dataset splits — 2026-12-15
+
+- Fixed a CI-discovered leakage bug: `KeepBoth` previously retained both reviewed documents but allowed deterministic document-level splitting to place them in different train/validation/test sets.
+- The curation review now carries explicit keep-both edges into dataset construction. Connected components are assigned as indivisible split groups, with deterministic seeded ordering and weighted split balancing.
+- Added a typed failure when fewer than three independent curation groups remain; the dataset is not emitted with an empty evaluation split.
+- Bumped the recorded split algorithm identity to `fnv1a-seeded-splitmix64-curation-group-sort-v2`; existing v1 manifests are not silently treated as v2.
+- Existing split digests and run-manifest checks bind the resulting group-aware partition.
+- Verification: GitHub Actions pending on `model/heart-011-sampling`.

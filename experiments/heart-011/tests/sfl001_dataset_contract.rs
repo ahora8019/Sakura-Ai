@@ -36,10 +36,7 @@ fn embedded_corpus_has_document_level_disjoint_train_and_validation_splits() {
 fn embedded_corpus_contains_both_persian_and_english_in_each_split() {
     let dataset = load_embedded_dataset().unwrap();
 
-    for records in [
-        dataset.training_records(),
-        dataset.validation_records(),
-    ] {
+    for records in [dataset.training_records(), dataset.validation_records()] {
         assert!(records.iter().any(|record| record.text.is_ascii()));
         assert!(records.iter().any(|record| !record.text.is_ascii()));
     }
@@ -77,11 +74,8 @@ fn parser_rejects_oversized_records_and_missing_splits() {
 #[test]
 fn frequency_baseline_and_model_evaluation_return_finite_metrics() {
     let dataset = load_embedded_dataset().unwrap();
-    let baseline = unigram_baseline(
-        dataset.training_records(),
-        dataset.validation_records(),
-    )
-    .unwrap();
+    let baseline =
+        unigram_baseline(dataset.training_records(), dataset.validation_records()).unwrap();
 
     let model = DecoderModel::new(2026, DecoderConfig::default()).unwrap();
     let initial = evaluate_model(&model, dataset.validation_records()).unwrap();

@@ -1,7 +1,7 @@
 use heart011_transformer::corpus_io::{
     load_training_dataset, CorpusSourceManifest, CorpusSourceRecord,
 };
-use heart011_transformer::data::{CorpusBuildConfig, TrainingDataset};
+use heart011_transformer::data::{CorpusBuildConfig, TrainingDataset, TrainingSample};
 use heart011_transformer::run_manifest::encode_training_run_checkpoint;
 use heart011_transformer::{AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer};
 use sha2::Digest;
@@ -55,22 +55,23 @@ fn fixture_corpus(root: &TempCorpus) -> Result<CorpusSourceManifest, Box<dyn std
     Ok(source_manifest)
 }
 
-fn validation_loss(
+fn held_out_loss(
     trainer: &DecoderTrainer,
     model: &DecoderModel,
-    dataset: &TrainingDataset,
+    samples: &[TrainingSample],
+    split_name: &str,
 ) -> Result<f64, Box<dyn std::error::Error>> {
     let mut weighted_loss = 0.0;
     let mut target_count = 0usize;
 
-    for sample in dataset.validation_samples() {
+    for sample in samples {
         let targets = sample.tokens.len() - 1;
         weighted_loss += trainer.loss(model, &sample.tokens)? * targets as f64;
         target_count += targets;
     }
 
     if target_count == 0 {
-        return Err("validation split contains no next-byte targets".into());
+        return Err(format!("{split_name} split contains no next-byte targets").into());
     }
     Ok(weighted_loss / target_count as f64)
 }
@@ -102,7 +103,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut model = DecoderModel::new(SEED, DecoderConfig { context_length: 32 })?;
     let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
 
-    let validation_before = validation_loss(&trainer, &model, &dataset)?;
+    let validation_before = held_out_loss(
+        &trainer,
+        &model,
+        dataset.validation_samples(),
+        "validation",
+    )?;
     let mut batcher = dataset.epoch_batcher(&manifest)?;
     let mut batches = 0usize;
     let mut last_training_loss = 0.0;
@@ -115,7 +121,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     batcher.advance_epoch()?;
     batcher.write_progress(&mut manifest, trainer.step())?;
-    let validation_after = validation_loss(&trainer, &model, &dataset)?;
+    let validation_after = held_out_loss(
+        &trainer,
+        &model,
+        dataset.validation_samples(),
+        "validation",
+    )?;
+    let test_after = held_out_loss(&trainer, &model, dataset.test_samples(), "test")?;
 
     let checkpoint = encode_training_run_checkpoint(&model, &trainer, &manifest)?;
     if let Some(parent) = checkpoint_path.parent() {
@@ -138,6 +150,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("last_training_loss={last_training_loss:.6}");
     println!("validation_loss_before={validation_before:.6}");
     println!("validation_loss_after={validation_after:.6}");
+    println!("test_loss_after={test_after:.6}");
     println!("checkpoint_path={}", checkpoint_path.display());
     println!("checkpoint_bytes={}", checkpoint.len());
 

@@ -1386,8 +1386,9 @@ fn composed_embedding_feed_forward_and_output_gradients_match_finite_differences
         hidden_size,
         output_size,
     };
-    let objective =
-        |parameters: ComposedTestParameters<'_>| composed_embedding_ffn_output_objective(parameters);
+    let objective = |parameters: ComposedTestParameters<'_>| {
+        composed_embedding_ffn_output_objective(parameters)
+    };
 
     assert_gradient_matches_finite_differences(
         "token embeddings",

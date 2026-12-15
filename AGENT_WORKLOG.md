@@ -2097,3 +2097,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - Tests cover successful two-step dataflow, output overflow and downstream blocking, and invalid binding rejection without queue mutation.
 - Verification pending: exact-head GitHub Actions format, Clippy, and full-workspace tests. No local Cargo run was performed.
 - Scope boundary: bounded inter-step text only. It does not limit memory allocated by arbitrary custom workers before returning, and it does not define JSON, binary, streaming, or model-specific prompt formats.
+
+
+### SAKURA-RUNTIME-PROMPT-001 — Explicit model-specific prompt formatting — 2026-12-15
+
+- Working branch: integration/runtime-explicit-prompt-format, stacked on integration/runtime-step-output-binding.
+- Added PromptFormat, RoleTokenMarkers, PromptFormatter, FormattedPrompt, and PromptFormatError under the prompt_format module.
+- All four role prefixes are mandatory and caller-supplied; Core does not invent universal special-token IDs or silently choose a chat template.
+- Formatter validates all configured marker IDs and turn content IDs against the tokenizer vocabulary, strict sequence ordering, declared content-token count, and final context limit. It never silently truncates complete turns.
+- Tests cover role/turn formatting, missing role markers, out-of-vocabulary markers and content, context overflow, count mismatch, and non-monotonic sequences.
+- Verification pending on the exact branch head: format, Clippy, full workspace tests. No local Cargo run is claimed.
+- Scope boundary: BOS/EOS, generation prefix, tool-call grammar, template registry/versioning, and per-model prompt defaults remain explicit application/model decisions.

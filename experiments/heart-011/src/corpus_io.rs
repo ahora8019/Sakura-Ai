@@ -100,16 +100,14 @@ impl CorpusSourceManifest {
     /// order. Paths, source URIs, per-document license references, and expected file
     /// hashes are included so a later run checkpoint can identify the reviewed manifest.
     pub fn sha256(&self) -> Result<[u8; 32], CorpusIoError> {
+        if self.documents.len() > MAX_SOURCE_DOCUMENTS {
+            return Err(CorpusIoError::TooManyDocuments);
+        }
         if !valid_metadata(&self.corpus_id, 512)
             || !valid_metadata(&self.corpus_license, 2048)
             || self.documents.is_empty()
-            || self.documents.len() > MAX_SOURCE_DOCUMENTS
         {
-            return Err(if self.documents.len() > MAX_SOURCE_DOCUMENTS {
-                CorpusIoError::TooManyDocuments
-            } else {
-                CorpusIoError::InvalidManifest
-            });
+            return Err(CorpusIoError::InvalidManifest);
         }
 
         let mut records: Vec<&CorpusSourceRecord> = self.documents.iter().collect();
@@ -193,13 +191,12 @@ pub fn load_corpus_documents(
         if declared_total > MAX_TOTAL_SOURCE_BYTES {
             return Err(CorpusIoError::CorpusTooLarge);
         }
-        resolved.push((record, path, metadata.len()));
+        resolved.push((record, file, metadata.len()));
     }
 
     let mut actual_total = 0u64;
     let mut documents = Vec::with_capacity(resolved.len());
-    for (record, path, expected_size) in resolved {
-        let file = File::open(&path).map_err(|error| CorpusIoError::Io(error.to_string()))?;
+    for (record, file, expected_size) in resolved {
         let metadata = file
             .metadata()
             .map_err(|error| CorpusIoError::Io(error.to_string()))?;
@@ -410,6 +407,66 @@ mod tests {
             CorpusIoError::InvalidUtf8 {
                 document_id: "doc".to_owned()
             }
+        );
+    }
+
+    #[test]
+    fn source_manifest_digest_is_stable_and_binds_curator_metadata() {
+        let first = manifest(vec![
+            record("zeta", "raw/zeta.txt", b"zeta source"),
+            record("alpha", "raw/alpha.txt", b"alpha source"),
+        ]);
+        let reversed = manifest(vec![
+            record("alpha", "raw/alpha.txt", b"alpha source"),
+            record("zeta", "raw/zeta.txt", b"zeta source"),
+        ]);
+        assert_eq!(first.sha256().unwrap(), reversed.sha256().unwrap());
+
+        let mut changed_uri = first.clone();
+        changed_uri.documents[0].source_uri = "https://different.example/source".to_owned();
+        assert_ne!(first.sha256().unwrap(), changed_uri.sha256().unwrap());
+
+        let mut changed_license = first.clone();
+        changed_license.documents[0].license_reference = "CC0-1.0".to_owned();
+        assert_ne!(first.sha256().unwrap(), changed_license.sha256().unwrap());
+
+        let mut changed_checksum = first.clone();
+        changed_checksum.documents[0].sha256 = [9; 32];
+        assert_ne!(first.sha256().unwrap(), changed_checksum.sha256().unwrap());
+    }
+
+    #[test]
+    fn manifest_document_count_limit_is_enforced_before_file_access() {
+        let records = (0..=super::MAX_SOURCE_DOCUMENTS)
+            .map(|index| record(&format!("doc-{index:04}"), "not-present.txt", b"unused"))
+            .collect();
+        let source_manifest = manifest(records);
+        assert_eq!(
+            source_manifest.sha256(),
+            Err(CorpusIoError::TooManyDocuments)
+        );
+    }
+
+    #[test]
+    fn aggregate_corpus_byte_limit_is_checked_before_reading_files() {
+        let root = TempCorpus::new();
+        let file_size = 12 * 1024 * 1024u64;
+        let mut records = Vec::new();
+        for index in 0..3 {
+            let name = format!("sparse-{index}.bin");
+            let file = fs::File::create(root.0.join(&name)).unwrap();
+            file.set_len(file_size).unwrap();
+            records.push(CorpusSourceRecord {
+                document_id: format!("doc-{index}"),
+                relative_path: name,
+                source_uri: format!("https://example.invalid/doc-{index}"),
+                license_reference: "CC0-1.0".to_owned(),
+                sha256: [0; 32],
+            });
+        }
+        assert_eq!(
+            load_corpus_documents(&root.0, &manifest(records)),
+            Err(CorpusIoError::CorpusTooLarge)
         );
     }
 

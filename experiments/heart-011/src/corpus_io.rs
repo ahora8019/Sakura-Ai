@@ -507,6 +507,24 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn symbolic_link_source_paths_are_rejected() {
+        use std::os::unix::fs::symlink;
+
+        let root = TempCorpus::new();
+        root.write("target.txt", b"inside bytes");
+        symlink(root.0.join("target.txt"), root.0.join("linked.txt")).unwrap();
+
+        let error = load_corpus_documents(
+            &root.0,
+            &manifest(vec![record("doc", "linked.txt", b"inside bytes")]),
+        )
+        .unwrap_err();
+
+        assert_eq!(error, CorpusIoError::SymlinkNotAllowed);
+    }
+
     #[test]
     fn invalid_utf8_is_rejected_after_checksum_verification() {
         let root = TempCorpus::new();

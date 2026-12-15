@@ -177,7 +177,6 @@ fn tokenized_context_rejects_zero_budget() {
     );
 }
 
-
 #[test]
 fn rejects_session_ids_longer_than_the_cross_component_identity_limit() {
     let long_session_id = "s".repeat(129);

@@ -160,3 +160,26 @@ fn audit_rejects_invalid_config_duplicate_ids_and_similarity_budget_overflow() {
         Err(DataPipelineError::SimilarityBudgetExceeded)
     );
 }
+
+
+#[test]
+fn audit_stops_when_pair_update_budget_is_exceeded() {
+    let repeated = (0..1_500)
+        .map(|index| format!("token{index} value{index}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let documents = (0..64)
+        .map(|index| document(&format!("doc-{index:02}"), &repeated))
+        .collect::<Vec<_>>();
+
+    assert_eq!(
+        audit_near_duplicate_documents(
+            &documents,
+            NearDuplicateConfig {
+                shingle_size: 2,
+                threshold_ppm: 800_000,
+            }
+        ),
+        Err(DataPipelineError::SimilarityBudgetExceeded)
+    );
+}

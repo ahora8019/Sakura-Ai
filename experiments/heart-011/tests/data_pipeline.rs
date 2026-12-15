@@ -1,0 +1,151 @@
+use heart011_transformer::data::{
+    CorpusBuildConfig, CorpusDocument, DataPipelineError, EpochBatcher, TrainingDataset,
+    SHUFFLE_ALGORITHM,
+};
+
+fn documents() -> Vec<CorpusDocument> {
+    (0..10)
+        .map(|index| CorpusDocument {
+            document_id: format!("doc-{index:02}"),
+            text: format!("Sakura document {index}: فارسی and English. {}", "abcde".repeat(19)),
+        })
+        .collect()
+}
+
+fn config() -> CorpusBuildConfig {
+    CorpusBuildConfig {
+        corpus_id: "fixture/sakura-v1".to_owned(),
+        corpus_license: "CC0-1.0".to_owned(),
+        split_seed: 17,
+        context_length: 16,
+    }
+}
+
+#[test]
+fn splits_and_hashes_are_deterministic_and_independent_of_input_order() {
+    let expected = TrainingDataset::build(documents(), config()).unwrap();
+    let mut reversed = documents();
+    reversed.reverse();
+    let actual = TrainingDataset::build(reversed, config()).unwrap();
+
+    assert_eq!(expected, actual);
+    assert_ne!(expected.train_split_sha256, expected.validation_split_sha256);
+    assert_ne!(expected.train_split_sha256, expected.test_split_sha256);
+    assert_ne!(expected.validation_split_sha256, expected.test_split_sha256);
+}
+
+#[test]
+fn documents_are_group_split_and_samples_never_cross_document_boundaries() {
+    let dataset = TrainingDataset::build(documents(), config()).unwrap();
+    let ids = |samples: &[heart011_transformer::data::TrainingSample]| {
+        samples
+            .iter()
+            .map(|sample| sample.document_id.as_str())
+            .collect::<std::collections::HashSet<_>>()
+    };
+    let train_ids = ids(&dataset.train);
+    let validation_ids = ids(&dataset.validation);
+    let test_ids = ids(&dataset.test);
+    assert!(train_ids.is_disjoint(&validation_ids));
+    assert!(train_ids.is_disjoint(&test_ids));
+    assert!(validation_ids.is_disjoint(&test_ids));
+
+    for sample in dataset
+        .train
+        .iter()
+        .chain(&dataset.validation)
+        .chain(&dataset.test)
+    {
+        assert!(sample.tokens.len() >= 2);
+        assert!(sample.tokens.len() <= config().context_length + 1);
+        assert!(sample.tokens.iter().all(|token| *token <= 255));
+    }
+}
+
+#[test]
+fn overlapping_chunks_preserve_every_within_document_next_byte_target() {
+    let source = documents();
+    let dataset = TrainingDataset::build(source.clone(), config()).unwrap();
+
+    let counts = |samples: &[heart011_transformer::data::TrainingSample]| {
+        let mut totals = std::collections::HashMap::<&str, usize>::new();
+        for sample in samples {
+            *totals.entry(&sample.document_id).or_default() += sample.tokens.len() - 1;
+        }
+        totals
+    };
+
+    let observed = counts(&dataset.train);
+    for sample in &dataset.train {
+        let source_text = source
+            .iter()
+            .find(|document| document.document_id == sample.document_id)
+            .unwrap();
+        let bytes = source_text.text.as_bytes();
+        assert_eq!(
+            &sample.tokens.iter().map(|value| *value as u8).collect::<Vec<_>>()[..],
+            &bytes[sample.start_byte..sample.start_byte + sample.tokens.len()]
+        );
+    }
+    for (document_id, predicted_targets) in observed {
+        let text = source
+            .iter()
+            .find(|document| document.document_id == document_id)
+            .unwrap();
+        assert_eq!(predicted_targets, text.text.len() - 1);
+    }
+}
+
+#[test]
+fn generated_run_manifest_contains_real_corpus_and_split_digests() {
+    let dataset = TrainingDataset::build(documents(), config()).unwrap();
+    let manifest = dataset.run_manifest(4, false, 2026).unwrap();
+
+    assert_eq!(manifest.corpus_id, "fixture/sakura-v1");
+    assert_eq!(manifest.corpus_license, "CC0-1.0");
+    assert_ne!(manifest.corpus_sha256, [0; 32]);
+    assert_ne!(manifest.train_split_sha256, [0; 32]);
+    assert_ne!(manifest.validation_split_sha256, [0; 32]);
+    assert_ne!(manifest.test_split_sha256, [0; 32]);
+    assert_eq!(manifest.shuffle_algorithm, SHUFFLE_ALGORITHM);
+    assert_eq!(manifest.data_loader_version, 1);
+    assert_eq!(manifest.train_sample_count as usize, dataset.train.len());
+}
+
+#[test]
+fn resumed_batch_order_matches_uninterrupted_order_exactly() {
+    let dataset = TrainingDataset::build(documents(), config()).unwrap();
+    let mut manifest = dataset.run_manifest(4, false, 2026).unwrap();
+
+    let mut continuous = EpochBatcher::from_manifest(dataset.train.len(), &manifest).unwrap();
+    let first = continuous.next_batch(&dataset.train).unwrap().unwrap();
+    let first_ids = first.iter().map(|sample| sample.to_vec()).collect::<Vec<_>>();
+    assert_eq!(first_ids.len(), 4);
+    continuous.write_progress(&mut manifest, 1).unwrap();
+
+    let mut resumed = EpochBatcher::from_manifest(dataset.train.len(), &manifest).unwrap();
+    let next_continuous = continuous.next_batch(&dataset.train).unwrap().unwrap();
+    let next_resumed = resumed.next_batch(&dataset.train).unwrap().unwrap();
+    assert_eq!(
+        next_continuous.iter().map(|sample| sample.to_vec()).collect::<Vec<_>>(),
+        next_resumed.iter().map(|sample| sample.to_vec()).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn batcher_enforces_manifest_cursor_and_drop_last_contract() {
+    let dataset = TrainingDataset::build(documents(), config()).unwrap();
+    let mut manifest = dataset.run_manifest(4, true, 99).unwrap();
+    let mut batcher = EpochBatcher::from_manifest(dataset.train.len(), &manifest).unwrap();
+    while batcher.next_batch(&dataset.train).unwrap().is_some() {}
+    assert_eq!(batcher.cursor(), dataset.train.len());
+    batcher.write_progress(&mut manifest, 7).unwrap();
+    assert_eq!(manifest.next_sample_index as usize, dataset.train.len());
+
+    let mut partial = manifest.clone();
+    partial.next_sample_index = 1;
+    assert_eq!(
+        EpochBatcher::from_manifest(dataset.train.len(), &partial),
+        Err(DataPipelineError::CursorMismatch)
+    );
+}

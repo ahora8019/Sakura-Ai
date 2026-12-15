@@ -90,8 +90,7 @@ pub fn load_corpus_documents(
 
     for record in records {
         let path = checked_source_path(&root, &record.relative_path)?;
-        let metadata =
-            fs::metadata(&path).map_err(|error| CorpusIoError::Io(error.to_string()))?;
+        let metadata = fs::metadata(&path).map_err(|error| CorpusIoError::Io(error.to_string()))?;
         if !metadata.is_file() {
             return Err(CorpusIoError::NotRegularFile);
         }
@@ -99,8 +98,7 @@ pub fn load_corpus_documents(
             return Err(CorpusIoError::DocumentTooLarge);
         }
 
-        let bytes =
-            fs::read(&path).map_err(|error| CorpusIoError::Io(error.to_string()))?;
+        let bytes = fs::read(&path).map_err(|error| CorpusIoError::Io(error.to_string()))?;
         let digest: [u8; 32] = Sha256::digest(&bytes).into();
         if digest != record.sha256 {
             return Err(CorpusIoError::ChecksumMismatch {
@@ -121,18 +119,16 @@ pub fn load_corpus_documents(
 }
 
 fn valid_metadata(value: &str, max_bytes: usize) -> bool {
-    !value.trim().is_empty()
-        && value.len() <= max_bytes
-        && !value.chars().any(char::is_control)
+    !value.trim().is_empty() && value.len() <= max_bytes && !value.chars().any(char::is_control)
 }
 
 fn validate_relative_path(value: &str) -> Result<(), CorpusIoError> {
     let path = Path::new(value);
     if value.trim().is_empty()
         || path.is_absolute()
-        || path.components().any(|component| {
-            !matches!(component, Component::Normal(_))
-        })
+        || path
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_)))
     {
         return Err(CorpusIoError::InvalidRelativePath);
     }
@@ -148,15 +144,15 @@ fn checked_source_path(root: &Path, relative_path: &str) -> Result<PathBuf, Corp
             return Err(CorpusIoError::InvalidRelativePath);
         };
         current.push(name);
-        let metadata = fs::symlink_metadata(&current)
-            .map_err(|error| CorpusIoError::Io(error.to_string()))?;
+        let metadata =
+            fs::symlink_metadata(&current).map_err(|error| CorpusIoError::Io(error.to_string()))?;
         if metadata.file_type().is_symlink() {
             return Err(CorpusIoError::SymlinkNotAllowed);
         }
     }
 
-    let canonical = fs::canonicalize(&current)
-        .map_err(|error| CorpusIoError::Io(error.to_string()))?;
+    let canonical =
+        fs::canonicalize(&current).map_err(|error| CorpusIoError::Io(error.to_string()))?;
     if !canonical.starts_with(root) {
         return Err(CorpusIoError::InvalidRelativePath);
     }
@@ -165,9 +161,7 @@ fn checked_source_path(root: &Path, relative_path: &str) -> Result<PathBuf, Corp
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        load_corpus_documents, CorpusIoError, CorpusSourceManifest, CorpusSourceRecord,
-    };
+    use super::{load_corpus_documents, CorpusIoError, CorpusSourceManifest, CorpusSourceRecord};
     use sha2::{Digest, Sha256};
     use std::fs;
     use std::path::PathBuf;
@@ -180,10 +174,8 @@ mod tests {
     impl TempCorpus {
         fn new() -> Self {
             let id = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
-            let path = std::env::temp_dir().join(format!(
-                "heart011-corpus-{}-{id}",
-                std::process::id()
-            ));
+            let path =
+                std::env::temp_dir().join(format!("heart011-corpus-{}-{id}", std::process::id()));
             fs::create_dir_all(&path).unwrap();
             Self(path)
         }
@@ -260,12 +252,14 @@ mod tests {
     #[test]
     fn parent_traversal_and_absolute_paths_are_rejected() {
         let root = TempCorpus::new();
-        for path in ["../outside.txt", "/tmp/outside.txt", "nested/../outside.txt"] {
-            let error = load_corpus_documents(
-                &root.0,
-                &manifest(vec![record("doc", path, b"irrelevant")]),
-            )
-            .unwrap_err();
+        for path in [
+            "../outside.txt",
+            "/tmp/outside.txt",
+            "nested/../outside.txt",
+        ] {
+            let error =
+                load_corpus_documents(&root.0, &manifest(vec![record("doc", path, b"irrelevant")]))
+                    .unwrap_err();
             assert_eq!(error, CorpusIoError::InvalidRelativePath);
         }
     }

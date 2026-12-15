@@ -2219,3 +2219,14 @@ This file preserves concise, factual project continuity across agents and sessio
 - Existing per-file and aggregate byte caps, SHA-256 verification, UTF-8 decoding, and symlink checks remain in place.
 - Verification: exact-head root workspace and dedicated HEART-011 CI pending on the updated loader. No local Cargo run is claimed.
 - Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.
+
+
+### HEART-011 — batch-to-optimizer progress coupling — 2026-12-15
+
+- Added a pending-batch counter to EpochBatcher. Each batch returned by next_batch must correspond to exactly one successful DecoderTrainer optimizer update before write_progress can persist the cursor.
+- write_progress now rejects a step delta that does not equal the number of pending returned batches, stale/tampered manifest state, cursor/epoch rollback, skipped epochs, and decreasing optimizer-step counters.
+- A batch tail discarded by drop_last is consumed in the cursor but is not counted as a returned batch, so an epoch transition does not fabricate an optimizer update.
+- Added regression coverage for step rollback, a returned batch without a matching optimizer update, stale manifest state, and drop_last epoch transition.
+- Verification on exact code commit ff98b4bcd7dd2562c0c23496ab11dc76e6a3ff70: root workspace run 49469039245 passed Format, Clippy (-D warnings), and full workspace tests. Dedicated HEART-011 run 49469039222 passed both NumPy oracles, Format, Clippy, 13 corpus-I/O tests, 16 data-pipeline tests, 1 data-to-trainer integration test, 43 decoder tests, 6 run-manifest tests, synthetic file-backed smoke training, release benchmark, and artifact upload 16846501034. No local Cargo run is claimed.
+- Scope remains synthetic training only; rights-cleared corpus training, streaming/remote ingestion, near-duplicate filtering, target-device qualification, and runtime integration remain open.
+- Branch: model/heart-011-benchmark-protocol, stacked on model/heart-011-run-manifest; Draft PR #18. No merge or main update was performed.

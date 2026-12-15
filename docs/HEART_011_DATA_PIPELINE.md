@@ -50,7 +50,7 @@ EpochBatcher reconstructs an epoch-specific Fisher–Yates order using the manif
 
 The batcher is tied to a TrainingDataset and checks the source-manifest fingerprint, corpus identity/license, corpus hash, all split hashes, split algorithm/seed, loader version, and sample count before returning any batch. This prevents a checkpoint from silently resuming against the same-sized but differently sourced dataset.
 
-After each successful optimizer update, the caller updates the manifest progress using write_progress. Model weights, AdamW moments, and that manifest must be written as one combined training checkpoint.
+After each successful optimizer update, the caller updates the manifest progress using write_progress. The batcher counts batches returned to the caller and requires completed_steps to increase by exactly that count before it persists the new cursor. It also rejects a stale or mutated manifest, cursor/epoch rollback, skipped epoch transitions, and decreasing optimizer steps. A tail discarded by drop_last advances the epoch but does not require an optimizer update. Model weights, AdamW moments, and that manifest must be written as one combined training checkpoint.
 
 ## Rights and ingestion boundary
 

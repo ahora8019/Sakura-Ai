@@ -71,16 +71,6 @@ impl std::fmt::Display for DataPipelineError {
             Self::ReviewQuarantinesAllDocuments => {
                 "curator review quarantines every source document"
             }
-            Self::InvalidReviewRecord => formatter.write_str("curator review record is invalid"),
-            Self::IncompleteReview => {
-                formatter.write_str("every similarity candidate requires exactly one curator decision")
-            }
-            Self::ReviewAuditMismatch => {
-                formatter.write_str("curator review does not match the current corpus audit")
-            }
-            Self::ReviewQuarantinesAllDocuments => {
-                formatter.write_str("curator review quarantines every source document")
-            }
         };
         formatter.write_str(message)
     }

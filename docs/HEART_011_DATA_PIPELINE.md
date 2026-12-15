@@ -93,8 +93,9 @@ The deterministic audit:
   not change the report.
 
 The audit is bounded to 2,048 documents, 32 MiB total source text, 8,192
-distinct shingles per document, and 250,000 distinct shingles across the
-corpus. It returns a typed budget error rather than consuming unbounded memory.
+distinct shingles per document, 250,000 distinct shingles across the corpus,
+and 2,000,000 document-pair updates. It returns a typed budget error rather
+than consuming unbounded memory or unbounded pair-comparison work.
 The reported similarities are calculated over informative shingles after
 high-frequency shingles are excluded. The report includes the number of
 ignored common shingles so this exclusion is visible to the curator.

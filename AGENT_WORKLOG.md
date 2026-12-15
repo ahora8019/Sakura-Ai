@@ -2054,3 +2054,5 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Protected areas:** No edits to `authority_store`, `publication`, `dataset_quality`, or `dataset_import`.
 
 - **CI orchestration added:** `.github/workflows/sfl001-learning-loop.yml` runs root formatting, Clippy, full workspace tests, and the release SFL-001 training/persistence/runtime harness on this branch; it uploads report, history, and checkpoint artifacts even when a later gate fails. Workflow dispatch is available, and push trigger is scoped to this branch.
+
+- **First CI result:** run 49431713789 stopped at rustfmt before compile/tests. Formatter output was captured; all three new Rust files have now been aligned with rustfmt. No compiler or training result was produced by that failed run. A fresh push-triggered verification is expected from the latest branch head.

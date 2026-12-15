@@ -42,7 +42,6 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     // Validation selects the checkpoint; the test split is not read until selection is complete.
     let mut best_model = model.clone();
-    let mut best_validation = initial_validation;
     let mut selector =
         ValidationCheckpointSelector::new(initial_validation.mean_loss, EARLY_STOPPING_PATIENCE)
             .map_err(as_io_error)?;
@@ -76,7 +75,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             .observe(epoch, validation_metrics.mean_loss)
             .map_err(as_io_error)?;
         if improved {
-            best_validation = validation_metrics;
             best_model = model.clone();
         }
 

@@ -180,6 +180,13 @@ impl TrainingDataset {
         })
     }
 
+    pub fn epoch_batcher(
+        &self,
+        manifest: &TrainingRunManifest,
+    ) -> Result<EpochBatcher<'_>, DataPipelineError> {
+        EpochBatcher::from_dataset(self, manifest)
+    }
+
     pub fn run_manifest(
         &self,
         batch_size: usize,
@@ -252,7 +259,8 @@ impl TrainingDataset {
 
 /// Reconstructs the exact deterministic mini-batch order from a run manifest.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct EpochBatcher {
+pub struct EpochBatcher<'a> {
+    dataset: &'a TrainingDataset,
     order: Vec<usize>,
     cursor: usize,
     batch_size: usize,
@@ -261,15 +269,23 @@ pub struct EpochBatcher {
     epoch: u64,
 }
 
-impl EpochBatcher {
-    pub fn from_manifest(
-        sample_count: usize,
+impl<'a> EpochBatcher<'a> {
+    fn from_dataset(
+        dataset: &'a TrainingDataset,
         manifest: &TrainingRunManifest,
     ) -> Result<Self, DataPipelineError> {
         manifest.validate()?;
         if manifest.data_loader_version != DATA_LOADER_VERSION
+            || manifest.split_algorithm != SPLIT_ALGORITHM
+            || manifest.split_seed != dataset.split_seed
             || manifest.shuffle_algorithm != SHUFFLE_ALGORITHM
-            || usize::try_from(manifest.train_sample_count).ok() != Some(sample_count)
+            || manifest.corpus_id != dataset.corpus_id
+            || manifest.corpus_license != dataset.corpus_license
+            || manifest.corpus_sha256 != dataset.corpus_sha256
+            || manifest.train_split_sha256 != dataset.train_split_sha256
+            || manifest.validation_split_sha256 != dataset.validation_split_sha256
+            || manifest.test_split_sha256 != dataset.test_split_sha256
+            || usize::try_from(manifest.train_sample_count).ok() != Some(dataset.train.len())
         {
             return Err(DataPipelineError::InvalidManifest);
         }
@@ -278,6 +294,7 @@ impl EpochBatcher {
             usize::try_from(manifest.batch_size).map_err(|_| DataPipelineError::InvalidManifest)?;
         let cursor = usize::try_from(manifest.next_sample_index)
             .map_err(|_| DataPipelineError::InvalidManifest)?;
+        let sample_count = dataset.train.len();
         if batch_size == 0
             || cursor > sample_count
             || (cursor != sample_count && cursor % batch_size != 0)
@@ -288,6 +305,7 @@ impl EpochBatcher {
         let order = shuffled_indices(sample_count, manifest.shuffle_seed, manifest.epoch);
 
         Ok(Self {
+            dataset,
             order,
             cursor,
             batch_size,
@@ -299,13 +317,7 @@ impl EpochBatcher {
 
     /// Returns references to the next batch and advances the cursor only when a
     /// batch is actually consumed. An incomplete drop-last tail is marked consumed.
-    pub fn next_batch<'a>(
-        &mut self,
-        samples: &'a [TrainingSample],
-    ) -> Result<Option<Vec<&'a [u16]>>, DataPipelineError> {
-        if samples.len() != self.order.len() {
-            return Err(DataPipelineError::CursorMismatch);
-        }
+    pub fn next_batch(&mut self) -> Result<Option<Vec<&'a [u16]>>, DataPipelineError> {
         if self.cursor >= self.order.len() {
             return Ok(None);
         }
@@ -322,7 +334,7 @@ impl EpochBatcher {
             .min(self.order.len());
         let batch = self.order[self.cursor..end]
             .iter()
-            .map(|&index| samples[index].as_ref())
+            .map(|&index| self.dataset.train[index].as_ref())
             .collect();
         self.cursor = end;
         Ok(Some(batch))
@@ -334,7 +346,15 @@ impl EpochBatcher {
         completed_steps: u64,
     ) -> Result<(), DataPipelineError> {
         if manifest.data_loader_version != DATA_LOADER_VERSION
+            || manifest.split_algorithm != SPLIT_ALGORITHM
+            || manifest.split_seed != self.dataset.split_seed
             || manifest.shuffle_algorithm != SHUFFLE_ALGORITHM
+            || manifest.corpus_id != self.dataset.corpus_id
+            || manifest.corpus_license != self.dataset.corpus_license
+            || manifest.corpus_sha256 != self.dataset.corpus_sha256
+            || manifest.train_split_sha256 != self.dataset.train_split_sha256
+            || manifest.validation_split_sha256 != self.dataset.validation_split_sha256
+            || manifest.test_split_sha256 != self.dataset.test_split_sha256
             || usize::try_from(manifest.train_sample_count).ok() != Some(self.order.len())
             || usize::try_from(manifest.batch_size).ok() != Some(self.batch_size)
             || manifest.drop_last != self.drop_last

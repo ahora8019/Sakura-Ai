@@ -138,7 +138,6 @@ fn subprocess_worker_rejects_input_over_configured_limit_before_spawning() {
     assert_eq!(failure.code(), "worker_process.input_too_large");
 }
 
-
 #[test]
 fn subprocess_worker_terminates_when_cancellation_is_requested() {
     let cancellation = CancellationToken::new();

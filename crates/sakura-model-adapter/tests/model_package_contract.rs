@@ -121,3 +121,28 @@ fn manifest_round_trips_as_versioned_json() {
 
     assert_eq!(restored, package);
 }
+
+
+#[test]
+fn rejects_platform_specific_unsafe_checkpoint_paths() {
+    let tokenizer = tokenizer();
+    for unsafe_path in [
+        "C:weights.bin",
+        "weights/file:stream.bin",
+        "weights/CON",
+        "weights/NUL.bin",
+        "weights/trailing-dot.",
+        "weights/trailing-space ",
+        "weights/bad?name.bin",
+    ] {
+        let mut package = manifest();
+        package.checkpoint_file = unsafe_path.into();
+
+        let result = ModelPackage::verify(package, CHECKPOINT, &model(), &tokenizer);
+        assert_eq!(
+            result.unwrap_err(),
+            ModelPackageError::UnsafeCheckpointPath,
+            "path should be rejected: {unsafe_path}"
+        );
+    }
+}

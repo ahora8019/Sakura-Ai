@@ -28,9 +28,9 @@ File descriptors are size-checked before content allocation, and each read is ca
 
 TrainingDataset::build accepts caller-supplied CorpusDocument { document_id, text } values. Its source-manifest digest is all-zero, explicitly indicating that no external source manifest was attached.
 
-For file-backed data, call TrainingDataset::build_with_source_manifest_sha256(documents, config, source_manifest.sha256()?). This attaches the provenance-manifest fingerprint to the dataset and run checkpoint.
+For file-backed data, prefer load_training_dataset(root, source_manifest, config). This single entry point requires the config's corpus ID and license to match the source manifest, computes the canonical source-manifest fingerprint, verifies and loads the files, then attaches the fingerprint to the TrainingDataset and run checkpoint. The lower-level TrainingDataset::build_with_source_manifest_sha256 remains available when a caller has already loaded and independently verified the source documents.
 
-The builder rejects duplicate/invalid document identifiers and documents shorter than two bytes. It preserves exact UTF-8 bytes; it does not trim, normalize, tokenize, or rewrite text.
+The builder rejects duplicate/invalid document identifiers, exact duplicate UTF-8 document contents (even under different IDs), and documents shorter than two bytes. Exact duplicate rejection prevents identical files from being assigned to separate train/validation/test splits. It does not detect near-duplicates, paraphrases, or overlapping passages; corpus curation must address those. The builder preserves exact UTF-8 bytes; it does not trim, normalize, tokenize, or rewrite text.
 
 ## Deterministic splits
 

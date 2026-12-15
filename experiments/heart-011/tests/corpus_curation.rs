@@ -409,8 +409,7 @@ fn reviewed_dataset_rejects_fewer_than_three_independent_split_groups() {
     documents.truncate(3);
     let review = review_for(&documents, NearDuplicateResolution::KeepBoth);
     let report = audit_near_duplicate_documents(&documents, audit_config()).unwrap();
-    let curated =
-        CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
+    let curated = CuratedCorpus::apply_near_duplicate_review(&documents, &report, &review).unwrap();
 
     assert_eq!(
         curated.build_training_dataset(

@@ -229,9 +229,7 @@ pub fn audit_near_duplicate_documents(
         let union_count = left_count + right_count - shared;
         let jaccard_ppm = ratio_to_ppm(shared, union_count);
         let smaller_side_coverage_ppm = ratio_to_ppm(shared, smaller_count);
-        if jaccard_ppm < config.threshold_ppm
-            && smaller_side_coverage_ppm < config.threshold_ppm
-        {
+        if jaccard_ppm < config.threshold_ppm && smaller_side_coverage_ppm < config.threshold_ppm {
             continue;
         }
 

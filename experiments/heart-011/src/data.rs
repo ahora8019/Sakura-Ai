@@ -391,7 +391,10 @@ impl CuratedCorpus {
         if decisions_seen.len() != candidate_pairs.len() {
             return Err(DataPipelineError::IncompleteReview);
         }
-        if quarantined.iter().any(|document_id| explicitly_kept.contains(document_id)) {
+        if quarantined
+            .iter()
+            .any(|document_id| explicitly_kept.contains(document_id))
+        {
             return Err(DataPipelineError::ConflictingReviewDecisions);
         }
 

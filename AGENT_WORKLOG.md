@@ -2061,3 +2061,11 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Reason:** Session identifiers crossing component boundaries are limited to 128 bytes by RequestEnvelope/ComponentId conventions; SessionContext previously accepted unbounded identifiers.
 - **Files:** `crates/sakura-core/tests/session_context_contract.rs`, `crates/sakura-core/src/session_context.rs`, `docs/FIVE_STAGE_DELIVERY_PLAN.md`.
 - **Verification:** No local Cargo run. Await hosted GitHub Actions on PR #8 before claiming the new test passes.
+
+
+### SAKURA-DELIVERY-001 — Verification and main snapshot update — 2026-12-15
+
+- **Stage 2 verification:** PR #9 hardening head `e5c9c2ff3f5d2979148a4419f509cecc6c48763c` passed GitHub Actions run `49436437188` (push) and `49436446570` (pull_request). Formatting, Clippy with `-D warnings`, and the complete workspace test suite all passed.
+- **CI corrections:** run `49436232067` caught rustfmt differences; run `49436347458` caught one Clippy `manual_pattern_char_comparison` warning. Both were corrected, then the exact final head passed all gates.
+- **Stage 3 snapshot:** created `release/main-snapshot-candidate-2026-12-15` from commit `f28763272f913cb404bcc1035c3e8d8b716a08cc`, whose direct parent is `main` SHA `d11e1dae577dfaa3c54c054316654069244c96da`. Comparison is 1 commit ahead / 0 behind and contains 158 file changes. The snapshot uses the audited integration tree and an updated public README.
+- **Scope:** this is a review candidate only. `main` itself has not been changed; no merge, force-push, or model promotion occurred.

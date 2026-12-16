@@ -10,7 +10,7 @@
 [![Architecture](https://img.shields.io/badge/architecture-modular-0F766E?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
 [![Training](https://img.shields.io/badge/model%20goal-from--scratch-7C3AED?style=for-the-badge)](https://github.com/ahora8019/Sakura-Ai)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows-5572A5?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/ahora8019/Sakura-Ai)
-[![Repository](https://img.shields.io/badge/repository-private-lightgrey?style=for-the-badge&logo=github)](https://github.com/ahora8019/Sakura-Ai)
+[![Repository](https://img.shields.io/badge/repository-public-lightgrey?style=for-the-badge&logo=github)](https://github.com/ahora8019/Sakura-Ai)
 
 [![Made with Rust](https://img.shields.io/badge/built%20with-Rust-orange?logo=rust)](https://www.rust-lang.org/)
 [![AI](https://img.shields.io/badge/domain-Artificial%20Intelligence-6D28D9)](https://github.com/ahora8019/Sakura-Ai)
@@ -31,7 +31,15 @@ Sakura AI is a long-term effort to build an independent, modular AI system with 
 
 The project is designed around a central core, a resource-aware runtime, and independently developed specialist modules. Its first milestones focus on sound engineering foundations and small, reproducible experiments—not claims of capabilities that have not yet been implemented or evaluated.
 
-> **Current status:** Architecture and research stage. No executable AI engine or trained Sakura model has been released yet.
+## Current Status
+
+- The `main` branch currently contains documentation only; it does not yet contain the executable project code.
+- Active implementation and research work is maintained on development branches and has not been consolidated into `main`.
+- No GitHub releases have been published.
+- HEART-008 is **not accepted**; its multi-split robustness acceptance evidence remains incomplete.
+- No training on a representative, approved real-world corpus has been completed. Existing synthetic fixtures and toy experiments do not establish real-corpus learning.
+
+These statements describe the repository and evidence available at this stage. Branch-level implementation or CI results do not imply that the corresponding work has been accepted or released.
 
 ## Specialist Domains
 
@@ -146,12 +154,9 @@ The initial architecture and agent workflow are being documented on the `foundat
 ## Project Status & Contributions
 
 [![Early Stage](https://img.shields.io/badge/project-early%20stage-orange)](https://github.com/ahora8019/Sakura-Ai)
-[![Private](https://img.shields.io/badge/access-private-lightgrey?logo=github)](https://github.com/ahora8019/Sakura-Ai)
 [![Contributions Closed](https://img.shields.io/badge/contributions-closed-lightgrey)](https://github.com/ahora8019/Sakura-Ai)
 
-Sakura AI is in its early architecture and research phase. The specifications are drafts and may change as experiments provide evidence.
-
-The repository is currently private. External contributions are not open at this stage.
+Sakura AI remains in its early architecture, implementation, and research phase. Specifications and development branches are subject to review and acceptance. External contributions are not open at this stage.
 
 ---
 

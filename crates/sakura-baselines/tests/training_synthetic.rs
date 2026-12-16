@@ -126,7 +126,7 @@ fn read_json(path: &Path) -> Value {
 fn run_fixture(root: &Path, output_name: &str) {
     let manifest = create_corpus(root);
     let output = root.join(output_name);
-    run_training(&root.join("corpus"), &manifest, &output).unwrap();
+    run_training(root.join("corpus"), &manifest, &output).unwrap();
 }
 
 #[test]

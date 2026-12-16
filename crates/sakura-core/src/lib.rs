@@ -2,6 +2,7 @@
 
 pub mod config;
 pub mod policy;
+#[allow(clippy::unnecessary_map_or)]
 pub mod scheduler;
 pub mod task;
 pub mod tool;

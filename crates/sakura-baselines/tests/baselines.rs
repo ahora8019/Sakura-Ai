@@ -103,3 +103,11 @@ fn invalid_alpha_and_out_of_range_byte_tokens_are_rejected() {
     }];
     assert!(UnigramBaseline::fit(&invalid, 0.5).is_err());
 }
+
+#[test]
+fn bigram_training_constructs_and_uses_the_full_transition_table() {
+    let model = BigramBaseline::fit(&training(), 0.1).unwrap();
+
+    assert_eq!(model.counts()[b'a' as usize][b'b' as usize], 5);
+    assert!(model.probability(b'z', 255) > 0.0);
+}

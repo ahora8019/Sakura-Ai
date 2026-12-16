@@ -1,7 +1,5 @@
 use sakura_data::data::{CorpusBuildConfig, CorpusDocument, TrainingDataset};
-use sakura_data::run_manifest::{
-    decode_training_run_checkpoint, encode_training_run_checkpoint,
-};
+use sakura_data::run_manifest::{decode_training_run_checkpoint, encode_training_run_checkpoint};
 use sakura_transformer::{AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer};
 
 fn fixture_documents() -> Vec<CorpusDocument> {

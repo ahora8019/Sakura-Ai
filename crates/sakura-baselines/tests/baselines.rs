@@ -32,8 +32,8 @@ fn random_baseline_is_uniform_and_has_perplexity_256() {
 fn unigram_counts_only_train_targets_and_normalizes() {
     let train = training();
     let model = UnigramBaseline::fit(&train, 0.5).unwrap();
-    assert_eq!(model.counts()[b'a' as usize], 5);
-    assert_eq!(model.counts()[b'b' as usize], 4);
+    assert_eq!(model.counts()[b'a' as usize], 4);
+    assert_eq!(model.counts()[b'b' as usize], 5);
     assert_eq!(model.counts()[b'c' as usize], 1);
     assert_eq!(model.counts().iter().sum::<u64>(), 10);
     assert!((model.probabilities().iter().sum::<f64>() - 1.0).abs() < 1e-12);
@@ -45,8 +45,8 @@ fn bigram_counts_only_train_transitions_and_each_row_normalizes() {
     let row = model.probabilities_for_context(b'a');
     assert!((row.iter().sum::<f64>() - 1.0).abs() < 1e-12);
     assert_eq!(model.counts()[b'a' as usize][b'b' as usize], 5);
-    assert_eq!(model.counts()[b'b' as usize][b'a' as usize], 3);
-    assert_eq!(model.counts()[b'b' as usize][b'c' as usize], 1);
+    assert_eq!(model.counts()[b'a' as usize][b'c' as usize], 1);
+    assert_eq!(model.counts()[b'b' as usize][b'a' as usize], 4);
     assert_eq!(model.counts()[b'c' as usize].iter().sum::<u64>(), 0);
 }
 

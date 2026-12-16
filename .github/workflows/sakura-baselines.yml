@@ -1,0 +1,35 @@
+name: Sakura Baselines CI
+
+on:
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "crates/sakura-baselines/**"
+      - ".github/workflows/sakura-baselines.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "Cargo.toml"
+      - "crates/sakura-baselines/**"
+      - ".github/workflows/sakura-baselines.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  baselines:
+    name: Baselines Format, Clippy, Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt -p sakura-baselines -- --check
+      - name: Run Clippy
+        run: cargo clippy -p sakura-baselines --all-targets -- -D warnings
+      - name: Run tests
+        run: cargo test -p sakura-baselines --release

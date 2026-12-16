@@ -10,8 +10,7 @@ fn limits() -> (usize, usize, usize) {
 
 fn byte_only_adapter() -> Heart009TokenizerAdapter {
     let (input, context, output) = limits();
-    Heart009TokenizerAdapter::byte_only(input, context, output)
-        .expect("create byte-only tokenizer")
+    Heart009TokenizerAdapter::byte_only(input, context, output).expect("create byte-only tokenizer")
 }
 
 #[test]
@@ -51,10 +50,7 @@ fn manifest_digest_matches_exact_artifact_bytes() {
         manifest.vocabulary_size,
         adapter.descriptor().vocabulary_size
     );
-    assert_eq!(
-        manifest.preprocessing_profile,
-        HEART009_BYTE_PROFILE
-    );
+    assert_eq!(manifest.preprocessing_profile, HEART009_BYTE_PROFILE);
 }
 
 #[test]
@@ -119,13 +115,8 @@ fn adapter_supports_bpe_artifacts_with_and_without_merges() {
     assert!(merged.vocab_size() > 256);
 
     let (input, context, output) = limits();
-    let adapter = Heart009TokenizerAdapter::from_bytes(
-        merged.to_bytes(),
-        input,
-        context,
-        output,
-    )
-    .expect("load merged BPE");
+    let adapter = Heart009TokenizerAdapter::from_bytes(merged.to_bytes(), input, context, output)
+        .expect("load merged BPE");
     let runner = adapter.into_runner().expect("validate merged BPE");
     let ids = runner.encode("abababababab").expect("encode merged text");
     assert_eq!(

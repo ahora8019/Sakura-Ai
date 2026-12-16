@@ -5,7 +5,7 @@ use sakura_data::data::TrainingSample;
 /// Additively-smoothed conditional byte model, fitted exclusively from Train transitions.
 #[derive(Debug, Clone)]
 pub struct BigramBaseline {
-    counts: [[u64; 256]; 256],
+    counts: Box<[[u64; 256]; 256]>,
     context_counts: [u64; 256],
     alpha: f64,
 }
@@ -16,7 +16,7 @@ impl BigramBaseline {
         if !alpha.is_finite() || alpha <= 0.0 {
             return Err(BaselineError::InvalidSmoothing);
         }
-        let mut counts = [[0_u64; 256]; 256];
+        let mut counts = Box::new([[0_u64; 256]; 256]);
         let mut context_counts = [0_u64; 256];
         for (context, target) in transitions(train) {
             counts[context as usize][target as usize] += 1;

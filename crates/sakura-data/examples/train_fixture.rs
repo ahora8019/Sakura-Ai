@@ -1,6 +1,4 @@
-use sakura_data::corpus_io::{
-    load_training_dataset, CorpusSourceManifest, CorpusSourceRecord,
-};
+use sakura_data::corpus_io::{load_training_dataset, CorpusSourceManifest, CorpusSourceRecord};
 use sakura_data::data::{CorpusBuildConfig, TrainingSample};
 use sakura_data::run_manifest::encode_training_run_checkpoint;
 use sakura_transformer::{AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer};

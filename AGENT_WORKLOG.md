@@ -2000,3 +2000,41 @@ This file preserves concise, factual project continuity across agents and sessio
 - **Additional independent gradient fixture:** added `experiments/heart-011/oracle/attention_reference.py`, which computes causal attention and its input/Q/K/V/O gradients independently in NumPy. Rust contract assertions compare squared norms and selected endpoint values at 1e-5 tolerance. The Python oracle also constructs a full causal probability matrix and asserts that every upper-triangle masked entry is exactly `0.0`.
 - **Masked-gradient isolation:** strengthened the Rust attention contract so that, with the final query's upstream loss set to zero, its input row receives zero gradient; earlier causal queries cannot use that row as a key/value.
 - **Remaining work:** Verify CI; extend independent gradient parity through the composed FFN, output head, and embedding path. Current parity is substantial but partial. Do not start HEART-012 before parity review.
+
+### INT-001–INT-004 — Integration rebased onto current research baseline — 2026-12-15
+
+- Created integration/int-003-current-base from the latest inspected experiments/heart-007-gru baseline (base SHA 0d6c3199993f9e05a4f4441ebbf771e0c28c4106), avoiding the earlier integration branch that had become substantially diverged.
+- Ported the Core integration contracts, artifact-bound tokenizer contract, model-package verifier, bounded generation runner, HEART-009 adapter, HEART-011 model adapter, tokenizer artifact manifest, package docs, roadmap, ADR, and contract/integration tests onto the current baseline.
+- Added HEART-009 and HEART-011 to the root Cargo workspace and removed their nested workspace declarations so root CI compiles and tests the actual integration packages.
+- Added versioned HEART-011 checkpoint persistence to the current model source (SKH01101, context length, deterministic parameter order, little-endian f64 values, exact-size and finite-value checks), with round-trip, truncation/trailing-data, and non-finite-parameter tests.
+- Verified the current baseline already contains the corrected pre-LayerNorm + residual attention-gradient finite-difference objective and the independent NumPy attention oracle; those newer research changes were preserved rather than overwritten by the older integration snapshot.
+- CI run 49410122667: rustfmt passed; Clippy was running at the last check. Full workspace tests and all acceptance claims remain pending this run.
+- The research branch continued to advance after the integration branch point; no rebase, merge, or force push was attempted. PR creation is deferred until the latest base comparison and CI status are reviewed.
+- No changes to main or protected governance/publication/dataset modules. HEART-011 remains research-stage and unaccepted; deterministic checkpoints and forward logits do not establish trained language capability.
+
+
+### INT-003 — Clean current-base PR branch — 2026-12-15
+
+- The initial integration/int-003-current-base branch became conflicted after three upstream research commits landed during integration. No merge or rebase was attempted.
+- Created integration/int-003-current-base-v2 directly from the latest experiments/heart-007-gru HEAD 5a833227ceb9aa2d628bf2ba90f61a93399c2961 and ported the reviewed integration files onto it.
+- Preserved the latest upstream HEART-011 independent NumPy attention-parity tests and current worklog history; added the checkpoint persistence tests on top.
+- Branch comparison is cleanly ahead 26 / behind 0 relative to the current research baseline. The first complete CI run on the prior branch passed formatting, Clippy, and workspace tests; CI for this clean branch is running.
+- No merge, force push, or main-branch change. The earlier conflicted Draft PR is superseded; use the v2 branch for review.
+
+
+### INT-001–INT-004 — Clean-base integration CI verified — 2026-12-15
+
+- GitHub Actions run 49411234699 passed all repository gates on the clean-base integration branch: cargo fmt, Clippy with warnings denied, and the complete root Cargo workspace test suite.
+- The branch is a clean fast-forward candidate relative to experiments/heart-007-gru at the checked base SHA; it is 28 commits ahead and 0 behind before this documentation-only verification entry.
+- Draft PR #7 is the active review target. PR #5 was closed as superseded and was not merged. Neither branch was force-pushed or rebased.
+- No merge or model promotion occurred. INT-003/INT-004 are implementation-verified, not model-quality accepted; HEART-011 remains research-stage pending independent training/evaluation and approval.
+
+
+### INT-005 — Bounded volatile session context — 2026-12-15
+
+- **TDD RED:** added nine contract tests before implementation. The first workspace Clippy run failed as expected because sakura_core::session_context did not yet exist; formatting passed.
+- **Implementation:** added Core SessionContext, SessionTurn, TurnRole, TokenizedTurn, and TokenizedSessionContext. Each context has a stable session ID, monotonic sequence numbers, bounded turn count/content bytes, deterministic oldest-turn eviction, and explicit clear behavior.
+- **Tokenizer bridge:** tokenize_recent selects newest complete turns within a caller-supplied token budget. It rejects zero budgets and budgets above the tokenizer context, and returns structured per-turn token IDs without inventing role markers or a prompt template.
+- **Safety:** session context is volatile and bounded; no durable memory, semantic retrieval, user-profile memory, or EventStore reuse is claimed. Byte accounting avoids usize overflow; clearing does not reuse sequence numbers.
+- **Verification:** GitHub Actions run 49412038867 passed rustfmt, Clippy with warnings denied, and the full workspace tests. The new session_context_contract suite passed 9/9.
+- **Next:** add an explicit prompt-formatting contract before flattening role-separated turns into a model input; design durable user-approved memory separately with retention, deletion, provenance, and privacy rules.

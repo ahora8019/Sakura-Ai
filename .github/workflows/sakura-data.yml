@@ -1,0 +1,35 @@
+name: Sakura Data CI
+
+on:
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "crates/sakura-data/**"
+      - ".github/workflows/sakura-data.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "Cargo.toml"
+      - "crates/sakura-data/**"
+      - ".github/workflows/sakura-data.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  data:
+    name: Data Pipeline Format, Clippy, Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt -p sakura-data -- --check
+      - name: Run Clippy
+        run: cargo clippy -p sakura-data --all-targets -- -D warnings
+      - name: Run tests
+        run: cargo test -p sakura-data --release

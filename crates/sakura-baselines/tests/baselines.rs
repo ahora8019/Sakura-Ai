@@ -71,7 +71,8 @@ fn validation_selects_smoothing_deterministically_without_test_input() {
 fn smaller_alpha_wins_exact_validation_ties() {
     let train = vec![sample("train", b"aaaa")];
     let validation = vec![sample("validation", b"aaaa")];
-    let selected =\n        select_smoothing(&train, &validation, BaselineKind::Unigram, &[1.0, 0.1]).unwrap();
+    let selected =
+        select_smoothing(&train, &validation, BaselineKind::Unigram, &[1.0, 0.1]).unwrap();
     assert_eq!(selected.alpha, 0.1);
 }
 
@@ -79,8 +80,14 @@ fn smaller_alpha_wins_exact_validation_ties() {
 fn all_models_evaluate_the_same_next_byte_target_count() {
     let samples = validation();
     let random = RandomBaseline.evaluate(&samples).unwrap();
-    let unigram = UnigramBaseline::fit(&training(), 0.5)\n        .unwrap()\n        .evaluate(&samples)\n        .unwrap();
-    let bigram = BigramBaseline::fit(&training(), 0.5)\n        .unwrap()\n        .evaluate(&samples)\n        .unwrap();
+    let unigram = UnigramBaseline::fit(&training(), 0.5)
+        .unwrap()
+        .evaluate(&samples)
+        .unwrap();
+    let bigram = BigramBaseline::fit(&training(), 0.5)
+        .unwrap()
+        .evaluate(&samples)
+        .unwrap();
     assert_eq!(random.target_bytes, 5);
     assert_eq!(unigram.target_bytes, random.target_bytes);
     assert_eq!(bigram.target_bytes, random.target_bytes);

@@ -2,7 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use crate::{ConfigError, RuntimeConfig, TaskError, TaskRecord, WorkerRequest};
+use crate::worker_request::WorkerRequest;
+use crate::{ConfigError, RuntimeConfig, TaskError, TaskRecord};
 
 /// Coordinates queued and active tasks without spawning threads or processes.
 /// A host runtime owns worker execution and calls the lifecycle methods below.

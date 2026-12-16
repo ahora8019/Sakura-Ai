@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::{PolicyEvaluator, Scheduler};
+use crate::policy::PolicyEvaluator;
+use crate::worker_request::WorkerRequest;
+use crate::Scheduler;
 
 /// Kind of a structured runtime lifecycle event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,23 +77,6 @@ pub trait Worker {
     ) -> Result<String, WorkerFailure> {
         consume_step()?;
         self.execute(request)
-    }
-}
-
-/// Input required by a worker, attached to a scheduled task.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WorkerRequest {
-    pub capability: String,
-    pub input: String,
-}
-
-impl WorkerRequest {
-    #[must_use]
-    pub fn new(capability: impl Into<String>, input: impl Into<String>) -> Self {
-        Self {
-            capability: capability.into(),
-            input: input.into(),
-        }
     }
 }
 

@@ -1,0 +1,8 @@
+[package]
+name = "sakura-data"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+sakura-transformer = { path = "../sakura-transformer" }
+sha2 = "0.10"

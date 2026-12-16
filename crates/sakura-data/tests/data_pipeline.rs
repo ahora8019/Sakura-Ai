@@ -1,9 +1,7 @@
 use sakura_data::data::{
     CorpusBuildConfig, CorpusDocument, DataPipelineError, TrainingDataset, SHUFFLE_ALGORITHM,
 };
-use sakura_data::run_manifest::{
-    decode_training_run_checkpoint, encode_training_run_checkpoint,
-};
+use sakura_data::run_manifest::{decode_training_run_checkpoint, encode_training_run_checkpoint};
 use sakura_transformer::{
     AdamConfig, DecoderConfig, DecoderModel, DecoderTrainer, HEART009_BYTE_TOKENIZER_ID,
     HEART009_BYTE_TOKENIZER_PROFILE, HEART009_BYTE_TOKENIZER_SHA256,

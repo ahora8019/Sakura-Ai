@@ -45,9 +45,10 @@ impl Default for ExperimentConfig {
 
 impl ExperimentConfig {
     pub fn adam_config(&self) -> AdamConfig {
-        let mut config = AdamConfig::default();
-        config.learning_rate = self.learning_rate;
-        config.weight_decay = self.weight_decay;
-        config
+        AdamConfig {
+            learning_rate: self.learning_rate,
+            weight_decay: self.weight_decay,
+            ..AdamConfig::default()
+        }
     }
 }

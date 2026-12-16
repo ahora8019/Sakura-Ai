@@ -1,5 +1,5 @@
-use serde::{Deserialize, Serialize};
 use sakura_transformer::AdamConfig;
+use serde::{Deserialize, Serialize};
 
 pub const EXPERIMENT_EPOCHS: u32 = 20;
 pub const BATCH_SIZE: usize = 4;

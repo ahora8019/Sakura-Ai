@@ -11,10 +11,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let id = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!(
-            "sakura-m5d-b-{}-{id}",
-            std::process::id()
-        ));
+        let path = std::env::temp_dir().join(format!("sakura-m5d-b-{}-{id}", std::process::id()));
         fs::create_dir_all(&path).unwrap();
         Self(path)
     }
@@ -31,16 +28,56 @@ impl Drop for Fixture {
 }
 
 const DOCUMENTS: [(&str, &str, &str); 10] = [
-    ("doc-00", "doc-00.txt", "36727fc3039a3a201128bb2414fea38bcf45a6bd6944d274aae62e4deff53ac1"),
-    ("doc-01", "doc-01.txt", "5bee4050401dc00abe3d6bf3cd2e3635960bfc32b3ecd592616e1ea87fa3b408"),
-    ("doc-02", "doc-02.txt", "7e3eb5caed80970ccdd6f68c871e9410988826dea5d8555f5e306aebf320f24c"),
-    ("doc-03", "doc-03.txt", "4200b73635830faead4786c95471732411669296228dfa57b1071f7b8a2d2d7e"),
-    ("doc-04", "doc-04.txt", "f62c135e52b3da32b8fcfb753160e89b10f33d386e4e0dcb30ff562bb6c3431c"),
-    ("doc-05", "doc-05.txt", "3868bfd65edda13d51ba80fea8a9de050f9e3169e392307c3777d1a3b033028e"),
-    ("doc-06", "doc-06.txt", "5538d92501cf8047ff8458b5d00e9c043139e0b0ec56a04eeda8eca3c371446a"),
-    ("doc-07", "doc-07.txt", "e2561baee491408c0c492281b5ef6a529ca4230d4966a1734840ae99ef8d396d"),
-    ("doc-08", "doc-08.txt", "d6b66ee6a921fa17bc5294183c8486fbf311fd2c5898df394f5ee3c091311329"),
-    ("doc-09", "doc-09.txt", "d5bfd654b1d3850f417a0d4381c59aa71ca8b2f81d6888d066189700366c864a"),
+    (
+        "doc-00",
+        "doc-00.txt",
+        "36727fc3039a3a201128bb2414fea38bcf45a6bd6944d274aae62e4deff53ac1",
+    ),
+    (
+        "doc-01",
+        "doc-01.txt",
+        "5bee4050401dc00abe3d6bf3cd2e3635960bfc32b3ecd592616e1ea87fa3b408",
+    ),
+    (
+        "doc-02",
+        "doc-02.txt",
+        "7e3eb5caed80970ccdd6f68c871e9410988826dea5d8555f5e306aebf320f24c",
+    ),
+    (
+        "doc-03",
+        "doc-03.txt",
+        "4200b73635830faead4786c95471732411669296228dfa57b1071f7b8a2d2d7e",
+    ),
+    (
+        "doc-04",
+        "doc-04.txt",
+        "f62c135e52b3da32b8fcfb753160e89b10f33d386e4e0dcb30ff562bb6c3431c",
+    ),
+    (
+        "doc-05",
+        "doc-05.txt",
+        "3868bfd65edda13d51ba80fea8a9de050f9e3169e392307c3777d1a3b033028e",
+    ),
+    (
+        "doc-06",
+        "doc-06.txt",
+        "5538d92501cf8047ff8458b5d00e9c043139e0b0ec56a04eeda8eca3c371446a",
+    ),
+    (
+        "doc-07",
+        "doc-07.txt",
+        "e2561baee491408c0c492281b5ef6a529ca4230d4966a1734840ae99ef8d396d",
+    ),
+    (
+        "doc-08",
+        "doc-08.txt",
+        "d6b66ee6a921fa17bc5294183c8486fbf311fd2c5898df394f5ee3c091311329",
+    ),
+    (
+        "doc-09",
+        "doc-09.txt",
+        "d5bfd654b1d3850f417a0d4381c59aa71ca8b2f81d6888d066189700366c864a",
+    ),
 ];
 
 fn document_text(index: usize) -> String {
@@ -74,7 +111,11 @@ fn create_corpus(root: &Path) -> PathBuf {
         "documents": records
     });
     let manifest_path = root.join("source-manifest.json");
-    fs::write(&manifest_path, serde_json::to_vec_pretty(&manifest).unwrap()).unwrap();
+    fs::write(
+        &manifest_path,
+        serde_json::to_vec_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
     manifest_path
 }
 
@@ -137,25 +178,34 @@ fn synthetic_training_writes_private_deterministic_results_and_selects_validatio
 
     let split_manifest = read_json(&output_a.join("split-manifest.json"));
     for split in ["train", "validation", "test"] {
-        let digest = split_manifest[format!("{split}_sha256")]
-            .as_str()
-            .unwrap();
+        let digest = split_manifest[format!("{split}_sha256")].as_str().unwrap();
         assert_eq!(digest.len(), 64);
-        assert!(digest.chars().all(|character| character.is_ascii_hexdigit()));
+        assert!(digest
+            .chars()
+            .all(|character| character.is_ascii_hexdigit()));
     }
 
     let history = read_json(&output_a.join("training-history.json"));
     let epochs = history["epochs"].as_array().unwrap();
     assert_eq!(epochs.len(), 7);
     assert_eq!(
-        epochs.iter().map(|entry| entry["epoch"].as_u64().unwrap()).collect::<Vec<_>>(),
+        epochs
+            .iter()
+            .map(|entry| entry["epoch"].as_u64().unwrap())
+            .collect::<Vec<_>>(),
         vec![0, 1, 2, 5, 10, 15, 20]
     );
 
     let final_results = read_json(&output_a.join("final-results.json"));
-    assert!(final_results["transformer_test_perplexity"].as_f64().unwrap().is_finite());
+    assert!(final_results["transformer_test_perplexity"]
+        .as_f64()
+        .unwrap()
+        .is_finite());
     assert!(final_results["best_baseline_name"].as_str().is_some());
-    assert!(final_results["best_baseline_test_perplexity"].as_f64().unwrap().is_finite());
+    assert!(final_results["best_baseline_test_perplexity"]
+        .as_f64()
+        .unwrap()
+        .is_finite());
     assert!(final_results["accepted"].is_boolean());
     assert!(final_results["best_checkpoint_epoch"].as_u64().is_some());
 }

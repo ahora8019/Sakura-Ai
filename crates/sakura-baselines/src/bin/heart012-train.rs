@@ -1,8 +1,10 @@
 use std::path::PathBuf;
 
 fn main() {
-    if let Err(_) = run() {
-        eprintln!("heart012-train failed; corpus contents and sensitive input details are suppressed");
+    if run().is_err() {
+        eprintln!(
+            "heart012-train failed; corpus contents and sensitive input details are suppressed"
+        );
         std::process::exit(1);
     }
 }
@@ -14,7 +16,9 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let mut arguments = std::env::args_os().skip(1);
 
     while let Some(argument) = arguments.next() {
-        let value = arguments.next().ok_or("missing command-line option value")?;
+        let value = arguments
+            .next()
+            .ok_or("missing command-line option value")?;
         match argument.to_str() {
             Some("--corpus-root") if corpus_root.is_none() => {
                 corpus_root = Some(PathBuf::from(value));

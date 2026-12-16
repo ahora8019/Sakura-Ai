@@ -1,5 +1,5 @@
-use serde::{Deserialize, Serialize};
 use sakura_data::corpus_io::{CorpusSourceManifest, CorpusSourceRecord};
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
 

@@ -1,16 +1,10 @@
 use crate::config::{ExperimentConfig, VALIDATION_EPOCHS};
-use crate::manifest::{
-    encode_sha256, read_source_manifest, CorpusMetadata, SplitManifest,
-};
-use crate::{
-    select_smoothing, BaselineKind, BigramBaseline, RandomBaseline, UnigramBaseline,
-};
+use crate::manifest::{encode_sha256, read_source_manifest, CorpusMetadata, SplitManifest};
+use crate::{select_smoothing, BaselineKind, BigramBaseline, RandomBaseline, UnigramBaseline};
 use serde::Serialize;
 use sakura_data::corpus_io::load_training_dataset;
 use sakura_data::data::{CorpusBuildConfig, TrainingDataset, TrainingSample};
-use sakura_transformer::{
-    DecoderConfig, DecoderModel, DecoderTrainer,
-};
+use sakura_transformer::{DecoderConfig, DecoderModel, DecoderTrainer};
 use std::fs;
 use std::path::Path;
 
@@ -175,11 +169,8 @@ pub fn run_training(
 
     let (best_model, best_trainer) =
         DecoderTrainer::from_training_checkpoint_bytes(&best_checkpoint)?;
-    let transformer_test = evaluate_transformer(
-        &best_model,
-        &best_trainer,
-        dataset.test_samples(),
-    )?;
+    let transformer_test =
+        evaluate_transformer(&best_model, &best_trainer, dataset.test_samples())?;
     let best_baseline_test_perplexity = best_baseline.test.perplexity;
     let final_results = FinalResults {
         checkpoint_selection_split: "validation".to_owned(),
@@ -227,8 +218,12 @@ fn evaluate_baselines(dataset: &TrainingDataset) -> HarnessResult<BaselineResult
     };
 
     let smoothing_candidates = [0.01, 0.1, 1.0, 10.0];
-    let unigram_selection =
-        select_smoothing(train, validation, BaselineKind::Unigram, &smoothing_candidates)?;
+    let unigram_selection = select_smoothing(
+        train,
+        validation,
+        BaselineKind::Unigram,
+        &smoothing_candidates,
+    )?;
     let unigram = UnigramBaseline::fit(train, unigram_selection.alpha)?;
     let unigram_record = BaselineRecord {
         name: "unigram".to_owned(),
@@ -238,8 +233,12 @@ fn evaluate_baselines(dataset: &TrainingDataset) -> HarnessResult<BaselineResult
         test: unigram.evaluate(test)?.into(),
     };
 
-    let bigram_selection =
-        select_smoothing(train, validation, BaselineKind::Bigram, &smoothing_candidates)?;
+    let bigram_selection = select_smoothing(
+        train,
+        validation,
+        BaselineKind::Bigram,
+        &smoothing_candidates,
+    )?;
     let bigram = BigramBaseline::fit(train, bigram_selection.alpha)?;
     let bigram_record = BaselineRecord {
         name: "bigram".to_owned(),

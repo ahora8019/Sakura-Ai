@@ -21,9 +21,7 @@ pub(crate) fn targets(samples: &[TrainingSample]) -> impl Iterator<Item = u8> + 
 }
 
 /// Return consecutive (context, target) pairs for the same byte-level target convention.
-pub(crate) fn transitions(
-    samples: &[TrainingSample],
-) -> impl Iterator<Item = (u8, u8)> + '_ {
+pub(crate) fn transitions(samples: &[TrainingSample]) -> impl Iterator<Item = (u8, u8)> + '_ {
     samples.iter().flat_map(|sample| {
         sample
             .tokens

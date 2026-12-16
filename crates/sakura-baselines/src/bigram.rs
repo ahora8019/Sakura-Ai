@@ -40,9 +40,9 @@ impl BigramBaseline {
 
     pub fn evaluate(&self, samples: &[TrainingSample]) -> Result<BaselineMetrics, BaselineError> {
         validate_samples(samples)?;
-        evaluate_probabilities(transitions(samples).map(|(context, target)| {
-            self.probability(context, target)
-        }))
+        evaluate_probabilities(
+            transitions(samples).map(|(context, target)| self.probability(context, target)),
+        )
     }
 
     pub fn counts(&self) -> &[[u64; 256]; 256] {

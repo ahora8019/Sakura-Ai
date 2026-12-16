@@ -63,6 +63,7 @@ struct FinalResults {
     checkpoint_selection_split: String,
     best_checkpoint_epoch: u32,
     best_validation_perplexity: f64,
+    best_baseline_validation_perplexity: f64,
     transformer_test_perplexity: f64,
     best_baseline_name: String,
     best_baseline_test_perplexity: f64,
@@ -176,10 +177,12 @@ pub fn run_training(
         checkpoint_selection_split: "validation".to_owned(),
         best_checkpoint_epoch,
         best_validation_perplexity,
+        best_baseline_validation_perplexity: best_baseline.validation.perplexity,
         transformer_test_perplexity: transformer_test.perplexity,
         best_baseline_name: best_baseline.name.clone(),
         best_baseline_test_perplexity,
-        accepted: transformer_test.perplexity < best_baseline_test_perplexity,
+        // Acceptance is decided on Validation; Test is report-only and never selects a model.
+        accepted: best_validation_perplexity < best_baseline.validation.perplexity,
     };
 
     write_json(output_dir, "config.json", &config)?;

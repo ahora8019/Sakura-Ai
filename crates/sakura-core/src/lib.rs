@@ -1,5 +1,6 @@
 //! Foundational contracts and runtime primitives for Sakura AI.
 
+pub mod agent;
 pub mod config;
 #[allow(clippy::manual_is_multiple_of, clippy::chunks_exact_to_as_chunks)]
 pub mod event_store;
@@ -13,6 +14,10 @@ pub mod task;
 pub mod tool;
 pub mod worker_request;
 
+pub use agent::{
+    Agent, AgentDependency, AgentDescriptor, AgentError, AgentExecutor, AgentPlan, AgentPlanGraph,
+    AgentStep, AgentTask, MAX_AGENT_PLAN_STEPS,
+};
 pub use config::{ConfigError, LogLevel, RuntimeConfig, MIN_MEMORY_BYTES};
 pub use event_store::{EventStoreError, FileEventStore};
 pub use executor::{

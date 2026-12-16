@@ -1,9 +1,11 @@
 //! Foundational contracts and runtime primitives for Sakura AI.
 
 pub mod config;
+#[allow(clippy::manual_is_multiple_of, clippy::chunks_exact_to_as_chunks)]
 pub mod event_store;
 pub mod executor;
 pub mod policy;
+#[allow(clippy::manual_is_multiple_of, clippy::chunks_exact_to_as_chunks)]
 pub mod process_worker;
 #[allow(clippy::unnecessary_map_or)]
 pub mod scheduler;

@@ -39,13 +39,22 @@ fn manifest_digest_matches_exact_artifact_bytes() {
     let adapter = byte_only_adapter();
     let manifest = adapter.manifest();
 
-    assert_eq!(manifest.artifact_sha256, sakura_core::sha256_hex(adapter.artifact_bytes()));
+    assert_eq!(
+        manifest.artifact_sha256,
+        sakura_core::sha256_hex(adapter.artifact_bytes())
+    );
     assert_eq!(
         manifest.artifact_sha256,
         "c6b6937129e72e5cca1469357744139c91dd96205a0d922fd810dd3c1d7fa99c"
     );
-    assert_eq!(manifest.vocabulary_size, adapter.descriptor().vocabulary_size);
-    assert_eq!(manifest.preprocessing_profile, HEART009_BYTE_PROFILE);
+    assert_eq!(
+        manifest.vocabulary_size,
+        adapter.descriptor().vocabulary_size
+    );
+    assert_eq!(
+        manifest.preprocessing_profile,
+        HEART009_BYTE_PROFILE
+    );
 }
 
 #[test]
@@ -83,13 +92,9 @@ fn merged_bpe_vocabulary_is_rejected_by_byte_only_heart011_model() {
     )
     .expect("train merged BPE");
     let (input, context, output) = limits();
-    let adapter = Heart009TokenizerAdapter::from_bytes(
-        tokenizer.to_bytes(),
-        input,
-        context,
-        output,
-    )
-    .expect("load merged BPE artifact");
+    let adapter =
+        Heart009TokenizerAdapter::from_bytes(tokenizer.to_bytes(), input, context, output)
+            .expect("load merged BPE artifact");
 
     assert_eq!(adapter.descriptor().vocabulary_size, 258);
     let runner = adapter.into_runner().expect("validate merged artifact");
@@ -123,7 +128,10 @@ fn adapter_supports_bpe_artifacts_with_and_without_merges() {
     .expect("load merged BPE");
     let runner = adapter.into_runner().expect("validate merged BPE");
     let ids = runner.encode("abababababab").expect("encode merged text");
-    assert_eq!(runner.decode(&ids).expect("decode merged text"), "abababababab");
+    assert_eq!(
+        runner.decode(&ids).expect("decode merged text"),
+        "abababababab"
+    );
 }
 
 #[test]
@@ -146,17 +154,25 @@ fn zero_resource_limits_are_rejected() {
 fn input_context_and_decode_output_limits_are_enforced() {
     let input_limited =
         Heart009TokenizerAdapter::byte_only(2, 256, 4096).expect("create input-limited adapter");
-    let input_runner = input_limited.into_runner().expect("validate input-limited adapter");
+    let input_runner = input_limited
+        .into_runner()
+        .expect("validate input-limited adapter");
     assert!(input_runner.encode("abc").is_err());
 
     let context_limited =
         Heart009TokenizerAdapter::byte_only(1024, 2, 4096).expect("create context-limited adapter");
-    let context_runner = context_limited.into_runner().expect("validate context-limited adapter");
+    let context_runner = context_limited
+        .into_runner()
+        .expect("validate context-limited adapter");
     assert!(context_runner.encode("abc").is_err());
 
     let output_limited =
         Heart009TokenizerAdapter::byte_only(1024, 256, 2).expect("create output-limited adapter");
-    let output_runner = output_limited.into_runner().expect("validate output-limited adapter");
-    let ids = output_runner.encode("hello").expect("encode within input/context limits");
+    let output_runner = output_limited
+        .into_runner()
+        .expect("validate output-limited adapter");
+    let ids = output_runner
+        .encode("hello")
+        .expect("encode within input/context limits");
     assert!(output_runner.decode(&ids).is_err());
 }

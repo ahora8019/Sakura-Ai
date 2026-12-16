@@ -29,7 +29,7 @@ pub fn select_smoothing(
         return Err(BaselineError::NoSmoothingCandidates);
     }
     let mut alphas = candidates.to_vec();
-    if alphas.iter().any(|alpha| !alpha.is_finite() || *alpha <= 0.0) {
+    if alphas\n        .iter()\n        .any(|alpha| !alpha.is_finite() || *alpha <= 0.0)\n    {
         return Err(BaselineError::InvalidSmoothing);
     }
     alphas.sort_by(f64::total_cmp);
@@ -41,7 +41,7 @@ pub fn select_smoothing(
             BaselineKind::Unigram => UnigramBaseline::fit(train, alpha)?.evaluate(validation)?,
             BaselineKind::Bigram => BigramBaseline::fit(train, alpha)?.evaluate(validation)?,
         };
-        let candidate = SmoothingSelection { alpha, validation: validation_metrics };
+        let candidate = SmoothingSelection {\n            alpha,\n            validation: validation_metrics,\n        };
         let replace = best.is_none_or(|current| {
             candidate.validation.loss_nats_per_byte < current.validation.loss_nats_per_byte
                 || (candidate.validation.loss_nats_per_byte

@@ -22,7 +22,7 @@ impl UnigramBaseline {
             counts[byte as usize] += 1;
             total += 1;
         }
-        Ok(Self { counts, total, alpha })
+        Ok(Self {\n            counts,\n            total,\n            alpha,\n        })
     }
 
     pub fn probability(&self, target: u8) -> f64 {

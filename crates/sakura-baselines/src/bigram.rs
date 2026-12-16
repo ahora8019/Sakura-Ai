@@ -22,7 +22,7 @@ impl BigramBaseline {
             counts[context as usize][target as usize] += 1;
             context_counts[context as usize] += 1;
         }
-        Ok(Self { counts, context_counts, alpha })
+        Ok(Self {\n            counts,\n            context_counts,\n            alpha,\n        })
     }
 
     pub fn probability(&self, context: u8, target: u8) -> f64 {

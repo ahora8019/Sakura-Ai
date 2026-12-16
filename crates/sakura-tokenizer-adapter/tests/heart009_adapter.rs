@@ -55,10 +55,10 @@ fn corrupt_artifact_is_rejected() {
     let mut corrupt = adapter.artifact_bytes().to_vec();
     corrupt[0] ^= 0xff;
 
-    assert_eq!(
+    assert!(matches!(
         Heart009TokenizerAdapter::from_bytes(corrupt, input, context, output),
         Err(Heart009AdapterError::InvalidArtifact)
-    );
+    ));
 }
 
 #[test]
@@ -128,18 +128,18 @@ fn adapter_supports_bpe_artifacts_with_and_without_merges() {
 
 #[test]
 fn zero_resource_limits_are_rejected() {
-    assert_eq!(
+    assert!(matches!(
         Heart009TokenizerAdapter::byte_only(0, 256, 4096),
         Err(Heart009AdapterError::InvalidLimits)
-    );
-    assert_eq!(
+    ));
+    assert!(matches!(
         Heart009TokenizerAdapter::byte_only(1024, 0, 4096),
         Err(Heart009AdapterError::InvalidLimits)
-    );
-    assert_eq!(
+    ));
+    assert!(matches!(
         Heart009TokenizerAdapter::byte_only(1024, 256, 0),
         Err(Heart009AdapterError::InvalidLimits)
-    );
+    ));
 }
 
 #[test]

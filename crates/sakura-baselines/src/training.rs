@@ -1,10 +1,10 @@
 use crate::config::{ExperimentConfig, VALIDATION_EPOCHS};
 use crate::manifest::{encode_sha256, read_source_manifest, CorpusMetadata, SplitManifest};
 use crate::{select_smoothing, BaselineKind, BigramBaseline, RandomBaseline, UnigramBaseline};
-use serde::Serialize;
 use sakura_data::corpus_io::load_training_dataset;
 use sakura_data::data::{CorpusBuildConfig, TrainingDataset, TrainingSample};
 use sakura_transformer::{DecoderConfig, DecoderModel, DecoderTrainer};
+use serde::Serialize;
 use std::fs;
 use std::path::Path;
 

@@ -1,0 +1,8 @@
+[package]
+name = "sakura-tokenizer-adapter"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+sakura-core = { path = "../sakura-core" }
+heart009-tokenizer = { path = "../sakura-tokenizer" }

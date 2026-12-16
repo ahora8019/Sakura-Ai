@@ -1,0 +1,11 @@
+[package]
+name = "sakura-model-adapter"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+sakura-core = { path = "../sakura-core" }
+sakura-transformer = { path = "../sakura-transformer" }
+
+[dev-dependencies]
+sakura-tokenizer-adapter = { path = "../sakura-tokenizer-adapter" }

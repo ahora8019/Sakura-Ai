@@ -69,7 +69,11 @@ fn read_oracle_output() -> OracleOutput {
 }
 
 fn checkpoint_group_checksums(bytes: &[u8]) -> Vec<(String, [f64; 3])> {
-    assert_eq!(&bytes[..8], b"SKH01101", "unexpected model checkpoint magic");
+    assert_eq!(
+        &bytes[..8],
+        b"SKH01101",
+        "unexpected model checkpoint magic"
+    );
     let context = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
     assert_eq!(context, 8, "test must use the fixed context length");
     let lengths = [
@@ -90,7 +94,10 @@ fn checkpoint_group_checksums(bytes: &[u8]) -> Vec<(String, [f64; 3])> {
     let mut result = Vec::with_capacity(GROUPS.len());
     for (name, count) in GROUPS.iter().zip(lengths) {
         let end = cursor + count * 8;
-        assert!(end <= bytes.len(), "checkpoint truncated in parameter group {name}");
+        assert!(
+            end <= bytes.len(),
+            "checkpoint truncated in parameter group {name}"
+        );
         let values: Vec<f64> = bytes[cursor..end]
             .chunks_exact(8)
             .map(|chunk| f64::from_le_bytes(chunk.try_into().unwrap()))
@@ -125,20 +132,17 @@ struct RustRun {
 }
 
 fn run_rust_training() -> RustRun {
-    let mut model = DecoderModel::new(
-        SEED,
-        DecoderConfig {
-            context_length: 8,
-        },
-    )
-    .unwrap();
+    let mut model = DecoderModel::new(SEED, DecoderConfig { context_length: 8 }).unwrap();
     let mut trainer = DecoderTrainer::new(&model, AdamConfig::default());
     let batch = [vec![65_u16, 66, 67, 68], vec![70_u16, 71, 72]];
     let mut losses = Vec::with_capacity(3);
     let mut step_one = Vec::new();
     for step in 1..=3 {
         let loss = trainer.train_batch(&mut model, &batch).unwrap();
-        assert!(loss.is_finite(), "Rust returned a non-finite loss at step {step}");
+        assert!(
+            loss.is_finite(),
+            "Rust returned a non-finite loss at step {step}"
+        );
         losses.push(loss);
         if step == 1 {
             step_one = model.to_checkpoint_bytes().unwrap();

@@ -3,6 +3,9 @@ use crate::manifest::{encode_sha256, read_source_manifest, CorpusMetadata, Split
 use crate::{select_smoothing, BaselineKind, BigramBaseline, RandomBaseline, UnigramBaseline};
 use sakura_data::corpus_io::load_training_dataset;
 use sakura_data::data::{CorpusBuildConfig, TrainingDataset, TrainingSample};
+use sakura_data::run_manifest::{
+    decode_training_run_checkpoint, encode_training_run_checkpoint, TrainingRunManifest,
+};
 use sakura_transformer::{DecoderConfig, DecoderModel, DecoderTrainer};
 use serde::Serialize;
 use std::fs;
@@ -123,7 +126,7 @@ pub fn run_training(
         },
     )?;
     let mut trainer = DecoderTrainer::new(&model, config.adam_config());
-    let run_manifest = dataset.run_manifest(config.batch_size, false, config.seed ^ 0xA5A5)?;
+    let mut run_manifest = dataset.run_manifest(config.batch_size, false, config.seed ^ 0xA5A5)?;
     let mut batcher = dataset.epoch_batcher(&run_manifest)?;
 
     let mut history = TrainingHistory {
@@ -139,6 +142,7 @@ pub fn run_training(
         &model,
         &trainer,
         dataset.validation_samples(),
+        &run_manifest,
         &mut history,
         &mut best_validation_perplexity,
         &mut best_checkpoint_epoch,
@@ -148,10 +152,12 @@ pub fn run_training(
     for epoch in 1..=config.epochs {
         while let Some(batch) = batcher.next_batch()? {
             trainer.train_batch(&mut model, &batch)?;
+            batcher.write_progress(&mut run_manifest, trainer.step())?;
         }
 
         if epoch < config.epochs {
             batcher.advance_epoch()?;
+            batcher.write_progress(&mut run_manifest, trainer.step())?;
         }
 
         if VALIDATION_EPOCHS.contains(&epoch) {
@@ -160,6 +166,7 @@ pub fn run_training(
                 &model,
                 &trainer,
                 dataset.validation_samples(),
+                &run_manifest,
                 &mut history,
                 &mut best_validation_perplexity,
                 &mut best_checkpoint_epoch,
@@ -168,8 +175,8 @@ pub fn run_training(
         }
     }
 
-    let (best_model, best_trainer) =
-        DecoderTrainer::from_training_checkpoint_bytes(&best_checkpoint)?;
+    let (best_model, best_trainer, _best_manifest) =
+        decode_training_run_checkpoint(&best_checkpoint)?;
     let transformer_test =
         evaluate_transformer(&best_model, &best_trainer, dataset.test_samples())?;
     let best_baseline_test_perplexity = best_baseline.test.perplexity;
@@ -185,6 +192,7 @@ pub fn run_training(
         accepted: best_validation_perplexity < best_baseline.validation.perplexity,
     };
 
+    fs::write(output_dir.join("training-checkpoint.bin"), &best_checkpoint)?;
     write_json(output_dir, "config.json", &config)?;
     write_json(output_dir, "corpus-metadata.json", &corpus_metadata)?;
     write_json(output_dir, "split-manifest.json", &split_manifest)?;
@@ -274,6 +282,7 @@ fn record_validation(
     model: &DecoderModel,
     trainer: &DecoderTrainer,
     validation: &[TrainingSample],
+    run_manifest: &TrainingRunManifest,
     history: &mut TrainingHistory,
     best_perplexity: &mut f64,
     best_epoch: &mut u32,
@@ -288,7 +297,7 @@ fn record_validation(
     if metrics.perplexity < *best_perplexity {
         *best_perplexity = metrics.perplexity;
         *best_epoch = epoch;
-        *best_checkpoint = trainer.to_training_checkpoint_bytes(model)?;
+        *best_checkpoint = encode_training_run_checkpoint(model, trainer, run_manifest)?;
     }
     Ok(())
 }

@@ -1,0 +1,9 @@
+<Listing number="2-6" file-name="src/main.rs" caption="Complete guessing game code">
+
+```rust,ignore
+{{#rustdoc_include ../listings/ch02-guessing-game-tutorial/listing-02-06/src/main.rs}}
+```
+
+</Listing>
+
+At this point, you’ve successfully built the guessing game. Congratulations!

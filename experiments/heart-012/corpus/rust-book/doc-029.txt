@@ -1,0 +1,11 @@
+## Generating a Secret Number
+
+Next, we need to generate a secret number that the user will try to guess. The
+secret number should be different every time so that the game is fun to play
+more than once. We’ll use a random number between 1 and 100 so that the game
+isn’t too difficult. Rust doesn’t yet include random number functionality in
+its standard library. However, the Rust team does provide a [`rand`
+crate][randcrate] with said functionality.
+
+<!-- Old headings. Do not remove or links may break. -->
+<a id="using-a-crate-to-get-more-functionality"></a>

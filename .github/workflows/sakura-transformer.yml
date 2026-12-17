@@ -40,9 +40,12 @@ jobs:
       - name: Attention backward oracle
         working-directory: crates/sakura-transformer
         run: python -m unittest oracle/attention_reference.py
+      - name: Full training NumPy oracle
+        working-directory: crates/sakura-transformer
+        run: python -m unittest oracle/training_reference.py
       - name: Format
         run: cargo fmt -p sakura-transformer -- --check
       - name: Clippy
         run: cargo clippy -p sakura-transformer --all-targets -- -D warnings
       - name: Rust Tests (release)
-        run: cargo test -p sakura-transformer --release
+        run: cargo test -p sakura-transformer --release -- --nocapture

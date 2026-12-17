@@ -1,0 +1,23 @@
+>>> f = open('workfile', 'rb+')
+   >>> f.write(b'0123456789abcdef')
+   16
+   >>> f.seek(5)      # Go to the 6th byte in the file
+   5
+   >>> f.read(1)
+   b'5'
+   >>> f.seek(-3, 2)  # Go to the 3rd byte before the end
+   13
+   >>> f.read(1)
+   b'd'
+
+In text files (those opened without a ``b`` in the mode string), only seeks
+relative to the beginning of the file are allowed (the exception being seeking
+to the very file end with ``seek(0, 2)``) and the only valid *offset* values are
+those returned from the ``f.tell()``, or zero. Any other *offset* value produces
+undefined behaviour.
+
+File objects have some additional methods, such as :meth:`~io.IOBase.isatty` and
+:meth:`~io.IOBase.truncate` which are less frequently used; consult the Library
+Reference for a complete guide to file objects.
+
+.. _tut-json:

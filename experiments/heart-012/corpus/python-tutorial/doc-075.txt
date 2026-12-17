@@ -1,0 +1,15 @@
+Exception handlers do not handle only exceptions that occur immediately in the
+*try clause*, but also those that occur inside functions that are called (even
+indirectly) in the *try clause*. For example::
+
+   >>> def this_fails():
+   ...     x = 1/0
+   ...
+   >>> try:
+   ...     this_fails()
+   ... except ZeroDivisionError as err:
+   ...     print('Handling run-time error:', err)
+   ...
+   Handling run-time error: division by zero
+
+.. _tut-raising:

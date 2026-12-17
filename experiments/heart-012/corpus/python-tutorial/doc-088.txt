@@ -1,0 +1,26 @@
+The :func:`math.fsum` goes further and tracks all of the "lost digits"
+as values are added onto a running total so that the result has only a
+single rounding.  This is slower than :func:`sum` but will be more
+accurate in uncommon cases where large magnitude inputs mostly cancel
+each other out leaving a final sum near zero:
+
+.. doctest::
+
+   >>> arr = [-0.10430216751806065, -266310978.67179024, 143401161448607.16,
+   ...        -143401161400469.7, 266262841.31058735, -0.003244936839808227]
+   >>> float(sum(map(Fraction, arr)))   # Exact summation with single rounding
+   8.042173697819788e-13
+   >>> math.fsum(arr)                   # Single rounding
+   8.042173697819788e-13
+   >>> sum(arr)                         # Multiple roundings in extended precision
+   8.042178034628478e-13
+   >>> total = 0.0
+   >>> for x in arr:
+   ...     total += x                   # Multiple roundings in standard precision
+   ...
+   >>> total                            # Straight addition has no correct digits!
+   -0.0051575902860057365
+
+
+
+.. _tut-fp-error:

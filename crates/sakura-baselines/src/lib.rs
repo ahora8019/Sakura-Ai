@@ -1,8 +1,11 @@
-//! Byte-level statistical baselines for evaluating Sakura data pipelines.
+//! Byte-level statistical baselines and experiment training harness.
 pub mod bigram;
+pub mod config;
+pub mod manifest;
 pub mod metrics;
 pub mod random;
 pub mod smoothing;
+pub mod training;
 pub mod unigram;
 
 pub use bigram::BigramBaseline;

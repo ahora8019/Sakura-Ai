@@ -5,3 +5,10 @@ edition = "2021"
 
 [dependencies]
 sakura-data = { path = "../sakura-data" }
+sakura-transformer = { path = "../sakura-transformer" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[[bin]]
+name = "heart012-train"
+path = "src/bin/heart012-train.rs"

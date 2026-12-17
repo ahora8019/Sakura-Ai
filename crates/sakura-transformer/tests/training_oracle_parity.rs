@@ -68,6 +68,7 @@ fn read_oracle_output() -> OracleOutput {
     OracleOutput { losses, checksums }
 }
 
+#[allow(clippy::chunks_exact_to_as_chunks)]
 fn checkpoint_group_checksums(bytes: &[u8]) -> Vec<(String, [f64; 3])> {
     assert_eq!(
         &bytes[..8],

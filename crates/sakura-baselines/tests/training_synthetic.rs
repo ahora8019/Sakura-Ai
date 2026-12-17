@@ -162,7 +162,10 @@ fn synthetic_training_writes_private_deterministic_results_and_selects_validatio
         .expect("training harness must persist the selected resumable checkpoint");
     let checkpoint_b = fs::read(output_b.join("training-checkpoint.bin"))
         .expect("repeated run must persist its selected checkpoint");
-    assert_eq!(checkpoint_a, checkpoint_b, "checkpoint bytes must be deterministic");
+    assert_eq!(
+        checkpoint_a, checkpoint_b,
+        "checkpoint bytes must be deterministic"
+    );
     assert!(
         !checkpoint_a
             .windows(b"Sakura synthetic document 0".len())

@@ -1,4 +1,5 @@
 use sakura_baselines::training::run_training;
+use sakura_data::run_manifest::{decode_training_run_checkpoint, encode_training_run_checkpoint};
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -156,6 +157,35 @@ fn synthetic_training_writes_private_deterministic_results_and_selects_validatio
             "{name} must not contain corpus text"
         );
     }
+
+    let checkpoint_a = fs::read(output_a.join("training-checkpoint.bin"))
+        .expect("training harness must persist the selected resumable checkpoint");
+    let checkpoint_b = fs::read(output_b.join("training-checkpoint.bin"))
+        .expect("repeated run must persist its selected checkpoint");
+    assert_eq!(checkpoint_a, checkpoint_b, "checkpoint bytes must be deterministic");
+    assert!(
+        !checkpoint_a
+            .windows(b"Sakura synthetic document 0".len())
+            .any(|window| window == b"Sakura synthetic document 0"),
+        "checkpoint must not contain corpus text"
+    );
+    let (checkpoint_model, checkpoint_trainer, checkpoint_manifest) =
+        decode_training_run_checkpoint(&checkpoint_a).unwrap();
+    assert_eq!(
+        checkpoint_manifest.completed_steps,
+        checkpoint_trainer.step()
+    );
+    assert_eq!(checkpoint_manifest.corpus_id, "m5d-b-synthetic-v1");
+    assert_eq!(checkpoint_manifest.batch_size, 4);
+    assert_eq!(
+        encode_training_run_checkpoint(
+            &checkpoint_model,
+            &checkpoint_trainer,
+            &checkpoint_manifest
+        )
+        .unwrap(),
+        checkpoint_a
+    );
 
     let config = read_json(&output_a.join("config.json"));
     for key in [

@@ -1351,595 +1351,595 @@
       "relative_path": "rust-book/doc-033.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "4933dd9e96f77a78966c6b73416b0559383e59023484e5cdac98ceeecd9b752a"
+      "sha256": "ee493f8b46ef561d2274348f03eaa76dce56fe46b9dab9301f87bb72b85d0f45"
     },
     {
       "document_id": "rust-034",
       "relative_path": "rust-book/doc-034.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "89bb1c8fe973f3745c3b1e0964ce15c7a9fa27b7fed142236892caab18ab64ce"
+      "sha256": "1ae9531399f1045bfaec731f57ec7596bb5f346e0c0c25a7a0ed38904fee018d"
     },
     {
       "document_id": "rust-035",
       "relative_path": "rust-book/doc-035.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "27d167b0a63ee69c8727ee5d784353be60d2104cfa8468a66045ec3aa25ad07b"
+      "sha256": "43930102e40d1aa4575043676676e327adf3fa11e34409ab5ea8f4c12ad47fa3"
     },
     {
       "document_id": "rust-036",
       "relative_path": "rust-book/doc-036.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "748b97dc84ec31b8115257bacce173649c16704e625d66d1c4818697ab50387d"
+      "sha256": "a5db3629ff41288165d794004a17db970cdb0b473f5587f947186faa4d03b3c1"
     },
     {
       "document_id": "rust-037",
       "relative_path": "rust-book/doc-037.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "19e2ea3d80dce7543b88ed55734cc57262575145accdaf18dd0ec301c1cfd145"
+      "sha256": "3ce4bae74540859ee7f6c66e626857c128a6f642cb180454d73244afe6fc52f5"
     },
     {
       "document_id": "rust-038",
       "relative_path": "rust-book/doc-038.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "5240d90fb54805b9bd28c52469cc21d684e740d093f5e694eddf6182623ea2a1"
+      "sha256": "420426378e2ded552cf326a78afe03416cdd09132016ffbe13109572c539e39d"
     },
     {
       "document_id": "rust-039",
       "relative_path": "rust-book/doc-039.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "9c368404ea53e8cebfd39f7d5caaecc0607098b8c9c341bd0a6a3d1e3fa1402c"
+      "sha256": "6a8462fd15c5915e23759357a61c95ecef7c3fd7b22220b10798584cf6ed1fab"
     },
     {
       "document_id": "rust-040",
       "relative_path": "rust-book/doc-040.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "2cd76bcb76d2e947e942d1ceb066d2a568d53b4782d06c64c99cddf208509236"
+      "sha256": "2e86ee65eed0c0f8fe51605db1b7366974d6164d9ecd3c32bb96f1774276e06f"
     },
     {
       "document_id": "rust-041",
       "relative_path": "rust-book/doc-041.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "645231592d5402a0f085dedf4c1b29bc7f9c822e8139dfc80dec148400625920"
+      "sha256": "f12f1c93f83cf35aa7f17e63ae27723ce4139639ec116831b7ed9728092cc91f"
     },
     {
       "document_id": "rust-042",
       "relative_path": "rust-book/doc-042.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "3695a654ec1e18e430c3d77836afa1fd3f5fef79798e107f992522f09dbe0377"
+      "sha256": "db8a0a2688394108754938e20361c67f2417e342f6f48e529ad1eb652a4c22ef"
     },
     {
       "document_id": "rust-043",
       "relative_path": "rust-book/doc-043.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "302520a74c0840f63c1e83d032b7e181006f8fa1a77ea5a93b43b8faf0c4db1d"
+      "sha256": "001e5d8af58328d99155bf447ba55fd0ba56b0449acbfbd2a864749a807a0dc8"
     },
     {
       "document_id": "rust-044",
       "relative_path": "rust-book/doc-044.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-00-common-programming-concepts.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "daf487d92546fb00b5fa200d5fc68fcf024d0619c2c1d7b56388cc80fb933ab0"
+      "sha256": "577cfc9c38aef8a921625806872f74d15d26e6457e3f7249665ea7afef29e014"
     },
     {
       "document_id": "rust-045",
       "relative_path": "rust-book/doc-045.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-01-variables-and-mutability.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "03e337294badec484e3a0a474c8e8d9cb6a06b51299fdadcc152ce2cf59f1da3"
+      "sha256": "a5e7a76eb85b716b144455b37c15fdcb319df9774a966b53c1e894c93f92d5e4"
     },
     {
       "document_id": "rust-046",
       "relative_path": "rust-book/doc-046.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-01-variables-and-mutability.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "32c3c4efb6614ef73a496ff079f358552d1d051a1ffef1fa61cf710e35dfddc3"
+      "sha256": "64a13b641439af1e4fbd5e878b20d9cc4bea757f25089bc2d8fc8bcda5d24288"
     },
     {
       "document_id": "rust-047",
       "relative_path": "rust-book/doc-047.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-01-variables-and-mutability.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "84db9ab3349df89e4299ddbe516f8abec6ba4ac895b64987e1f1027bc01ee6d4"
+      "sha256": "e36936bf93c87d27bd47c694b430eb8860a5baffbef9397de216d397ad4f2172"
     },
     {
       "document_id": "rust-048",
       "relative_path": "rust-book/doc-048.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-01-variables-and-mutability.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "f33c8d910c88bc7dbd0241be04c25d2bd4fd87802d725786170fcb58851e47b4"
+      "sha256": "e4db507adbbbd21ba64bc1eac645b98f2d17d15defc423a549b9d2fce50b4016"
     },
     {
       "document_id": "rust-049",
       "relative_path": "rust-book/doc-049.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-01-variables-and-mutability.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "ef56f5384c793bb273cdb8c0f6957fa4ac5d56836b1470bc756e04509d7705df"
+      "sha256": "ddcbe05c641487871a1f1f570c58b4069a98c6d025ca5fd7a7a7c7b93b01552e"
     },
     {
       "document_id": "rust-050",
       "relative_path": "rust-book/doc-050.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "7b0994ace87739eb8f7d9c0abd6cfcbcad6c088431ae3db3eb8caa627c95777c"
+      "sha256": "94eadcde4f60c8ec8f38c141b56981fdfb121e089e2cdde6e2556f7834380283"
     },
     {
       "document_id": "rust-051",
       "relative_path": "rust-book/doc-051.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "259cc17734d038ffd50ddd5e78ec1365ebf5a6894159468540b027b33ccd0e9f"
+      "sha256": "c0f13dbd1a763f5f04fbd696abf85936d47aaee8e52f6372f79641cd9894bc7c"
     },
     {
       "document_id": "rust-052",
       "relative_path": "rust-book/doc-052.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "062f4f4335f95f3c7ede8c88cd2801576d0e4a96442b5fa0bbc69b9782135a67"
+      "sha256": "6fc097be5b8bdcdc12e6b466cb8fa72544b5f31bb0a063bccf9b6e891db0334a"
     },
     {
       "document_id": "rust-053",
       "relative_path": "rust-book/doc-053.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "0938e83eef6498def175aa798717d82359fa45530482a3eae8dced2738ccc806"
+      "sha256": "31706bae6f246def466f48a3a6c53e6f233454d52d7d08f9218dc154db1629e7"
     },
     {
       "document_id": "rust-054",
       "relative_path": "rust-book/doc-054.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "fdcbd1802a86a206bb2eeba565029548dd8437ba79d98c82d778969de9937cf3"
+      "sha256": "777bb5c961d27723084ba158be75c2c9b1d5d6c4c3e3d5e3ff6b24b571af0f58"
     },
     {
       "document_id": "rust-055",
       "relative_path": "rust-book/doc-055.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "511ea41ba52e2dd64e656c912898290f9d648e18e7d326f2fef8785cc780d71e"
+      "sha256": "483495405bddb49d9eaea5fabdfd5fe015d51377c4552a2fdeb66590b9ba3e52"
     },
     {
       "document_id": "rust-056",
       "relative_path": "rust-book/doc-056.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "c1b9f3008362f9a0f42e57bd2fc05932486adf31ef4f9d40ec615d9c125c5898"
+      "sha256": "d2b4ea4671a78e3caf47e4b5ab0a6014702031006db4b527ce768adc0dd7209d"
     },
     {
       "document_id": "rust-057",
       "relative_path": "rust-book/doc-057.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-03-how-functions-work.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "98e05816a8265b641815d8cf552fa65e27b5edb184c4945e370d1875f68e87bd"
+      "sha256": "ed3ad85202bdca9e7d66638ed118f94306a575a13b44440e319cd7c0b777a7ee"
     },
     {
       "document_id": "rust-058",
       "relative_path": "rust-book/doc-058.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-03-how-functions-work.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "a2caef6014394838e4f95773417513f1bd1faa5e9f849bbf69c50f78fcebe8d8"
+      "sha256": "295cbcadcbd4529e7590903cfda2c1b68e92aeed0111c1826244fcf89ba8ba41"
     },
     {
       "document_id": "rust-059",
       "relative_path": "rust-book/doc-059.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-03-how-functions-work.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "4ad4f93a77ad32307ab156cebf02f5dc53b970680a0fab4894b93f8b484c1c8b"
+      "sha256": "298b999b076a1503d90b6e8a8b4063be65f64ba2e1349c41e749f916683748fa"
     },
     {
       "document_id": "rust-060",
       "relative_path": "rust-book/doc-060.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-03-how-functions-work.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "f63aa333500eaa96eefa8b1ef61b96139c3a3f1c29df2e4d5deba658b18b0e37"
+      "sha256": "1104889aab31474adaabaafe7a7673bf1f6d620bb6533076ac3fb7f9dc99fa96"
     },
     {
       "document_id": "rust-061",
       "relative_path": "rust-book/doc-061.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-03-how-functions-work.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "59ce482395c39e9d6f17f0ca3bdaaa31d202c49dad062761937b60d137582cff"
+      "sha256": "ac994eedd3c36e4c71fa243a23302b304914517c9570d977214684a1bf5e9051"
     },
     {
       "document_id": "rust-062",
       "relative_path": "rust-book/doc-062.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-04-comments.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "f93635c59b9bc614b33f4e83ec26d643466156179e3ae9aa15e43b9e962803c1"
+      "sha256": "82b0aac1db631041ec36dc64c6eb115c2a34e0deb062464ee0ed86203b044372"
     },
     {
       "document_id": "rust-063",
       "relative_path": "rust-book/doc-063.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "565dc3acbc0ee5869849cb7157911f14873ea68ed0abae7856d212a2a37fc4fa"
+      "sha256": "125f95ad8afab08335027addebeb42a80c7ac5ad597d29cdd935cc9859d3f189"
     },
     {
       "document_id": "rust-064",
       "relative_path": "rust-book/doc-064.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "98dfe3b038c56f3960862cd23b28ba8a8a17e87dc6fbd0b4e6581f80314e1304"
+      "sha256": "f0b428381da5f38c7f4fbee9530042f5a9a16b023e5ea9e5c0416ed4b45fe0b8"
     },
     {
       "document_id": "rust-065",
       "relative_path": "rust-book/doc-065.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "8aefd304aaaeefb3e29fc4069b21c74f8efc3bd83d94dea768064fbe9edc5168"
+      "sha256": "df23dac2b986f52598da6c161858fd9866f16f400ca1cfb22d4c9b069e1bfbe9"
     },
     {
       "document_id": "rust-066",
       "relative_path": "rust-book/doc-066.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "7263b63013f682d7fd40a5e05162941f28c26e76f483384e319988f8fdae4307"
+      "sha256": "a8cb856655323828850339ea22b452dea32877a74238b946dd4ca9ee2e288256"
     },
     {
       "document_id": "rust-067",
       "relative_path": "rust-book/doc-067.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "aac8b2953d16b6754e2e9c64327985f03ee75037e3217d6a2d0d82bf57df19a2"
+      "sha256": "b12d00389efe2c9bb968924f2764386951cad2e6d09ab696f2bc835c0c88980a"
     },
     {
       "document_id": "rust-068",
       "relative_path": "rust-book/doc-068.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "37d1aa686a02db9d6dfd6d3bea6a2d07ce53763497603dd9fe9330f2a01bf9ca"
+      "sha256": "8b4815dbd8fa9bd7f9e8c0d3406d69003ad08bb9996476b3443acdd382236a2b"
     },
     {
       "document_id": "rust-069",
       "relative_path": "rust-book/doc-069.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "b43096a18f852f42597864db8ab33b5ed1f155d0d8b1c729119f7acb6e33d4b6"
+      "sha256": "bd82219c0d21abfc4df8fc7cd0ca01b80b0ab44ece73691723b660c6b5b60947"
     },
     {
       "document_id": "rust-070",
       "relative_path": "rust-book/doc-070.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "6cf5a64623331de19e7027e5a9ef1e3ea291454e7a0e4a6b7eb8c36e4865f983"
+      "sha256": "6ae2c92fb7a675db58396bc72474d362afa90063df119b409e4544c4841d4a65"
     },
     {
       "document_id": "rust-071",
       "relative_path": "rust-book/doc-071.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-00-understanding-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "5afbc8eb81d9b36d5f35f1664145b5cf5d3c7573616cd481d4657e381963487b"
+      "sha256": "c928725db99b50317a78423e90e790868e7efa4ffb87c62062b71ad6f3b5e59f"
     },
     {
       "document_id": "rust-072",
       "relative_path": "rust-book/doc-072.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "eb3c1f291305d54adaed98004a97b80e184c96cc3d2761765151d67fe736846d"
+      "sha256": "ad53dc74ed3eca93f03350a2956b0cd6c214d6b21314470ec1c8f21fb4b8642f"
     },
     {
       "document_id": "rust-073",
       "relative_path": "rust-book/doc-073.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "c089f3c2935021171100313669ab80968c2e7f853e0a23209a240adc18abfca0"
+      "sha256": "825e6b6dc89df20a02dc744ae9aff1abb532950c543a0b457d54e5065cc70d4b"
     },
     {
       "document_id": "rust-074",
       "relative_path": "rust-book/doc-074.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "7030adf65f34704e426c60a22c3a42e9f4bf6589916e82f1e25699c86366f40f"
+      "sha256": "ace6f1d7550071594404c3f5152ab2ae0389d09d6b28c1254977f63e2660853d"
     },
     {
       "document_id": "rust-075",
       "relative_path": "rust-book/doc-075.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "1851b938a38406b6bd65e9acdb91c2e42d6f4b0b6ed76b94e9d571a7645ea0b9"
+      "sha256": "4e83c52a6eeef845965619a6901c407244776afe510283d71587269ac2cebdbe"
     },
     {
       "document_id": "rust-076",
       "relative_path": "rust-book/doc-076.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "93ee662d502093377034b15cd0ee59b4859ce92df9f34422fa5ca2c323c53a31"
+      "sha256": "14913c07c15c828c291aebdb33a88f4c86c55b6e37132828b7e8e9ea1ec94b33"
     },
     {
       "document_id": "rust-077",
       "relative_path": "rust-book/doc-077.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "bb39984d99b916502ab2c916157bf4d95d4bf9d44cdf49a7be4f5be2273ae563"
+      "sha256": "bc8e501b9b49d85b42ebcfee22e7fafdcdbc262044277ae8de911b989b46e575"
     },
     {
       "document_id": "rust-078",
       "relative_path": "rust-book/doc-078.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "f7715d5b85bd5e439ca8bc0dbec1b662f11e5e6aa595c5a30a8852ce1120d8e2"
+      "sha256": "7fbbe0b50fc2a6190146a990dc751548700332ef875c374cbab409336eaeff62"
     },
     {
       "document_id": "rust-079",
       "relative_path": "rust-book/doc-079.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "66b8810a91e42f4a6ce95bab125b007ce00c55d0546752b50f10f0026d2a7c79"
+      "sha256": "54c258cfefc2d66eee20e45daadffdb784fcd8e9267c2a3ae68d2659868daa4b"
     },
     {
       "document_id": "rust-080",
       "relative_path": "rust-book/doc-080.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "b3fb43da4f97a9e50a189b7b39ced37db4f49d201d343ae65ecc943a796fd2a9"
+      "sha256": "02d501e512fb3fee9721ab770a78332982b15d6d751d9813390be886f878debb"
     },
     {
       "document_id": "rust-081",
       "relative_path": "rust-book/doc-081.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "81224a9ddd8a6dfcb899c8092553efa13c55a540a6d51043ba4ff0a22166e585"
+      "sha256": "169de3fbf1e06fa959bf51f91eaf8911e650e4cd2d7b1383316402738b897d45"
     },
     {
       "document_id": "rust-082",
       "relative_path": "rust-book/doc-082.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "efdd0f8122440bec2f2faeb8051e3a5d5c361db2ed9cc27f7408b6e17c903e5c"
+      "sha256": "1f90c7ab9db7e7936f7cc3d539568c68461547704a417074a0f0c44a56267b0f"
     },
     {
       "document_id": "rust-083",
       "relative_path": "rust-book/doc-083.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-02-references-and-borrowing.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "f48fe2acc4e315cb158fdf668a7e0a29cb2a78b52684f38f94f1a4f35418f3f0"
+      "sha256": "3f7f705a2300e2914094da90192b2cd17235ec0c706aadf7645d66c7cbd3c120"
     },
     {
       "document_id": "rust-084",
       "relative_path": "rust-book/doc-084.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-02-references-and-borrowing.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "33a3c324631e0daaaaba67ae02f48abc669a701cab6494430d587c3d07ff5a78"
+      "sha256": "56a886f0b7043f387bcb50fca882e7ec044604b6529e29c63479da76c5227a96"
     },
     {
       "document_id": "rust-085",
       "relative_path": "rust-book/doc-085.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-02-references-and-borrowing.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "f8f0522bc79fe0a451aa0668a6281915aa900c0bddcf751936f08362e4556032"
+      "sha256": "390ecc216154318c4e823f683683ba489594fba89971aa1d4f364f5bd9748ecc"
     },
     {
       "document_id": "rust-086",
       "relative_path": "rust-book/doc-086.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-02-references-and-borrowing.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "b675d1de142d90b3a84c9ff27aa8649059c3b6d6afe608a7c6a28f7b34f41ec2"
+      "sha256": "cb72367962890ac3e40926b437f896888976269093245e7033959669d0217eed"
     },
     {
       "document_id": "rust-087",
       "relative_path": "rust-book/doc-087.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-02-references-and-borrowing.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "e1a82b6d84fb8b040cb251c8bf7f628de46b8b47e6ca32ca951dd57ee5a4d985"
+      "sha256": "9c5bc712c8dd25881f69715b113409901bd96f36d51c37546a35b89c5586e3cc"
     },
     {
       "document_id": "rust-088",
       "relative_path": "rust-book/doc-088.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "73f23dfc6da09c1f6bd13f8ce194e2773fe0b9246cd70cc79e4bb56e9a060758"
+      "sha256": "2b8867b74b13891a62cb8e64235b6b8d728a42bea014d7b0679d220ba614352e"
     },
     {
       "document_id": "rust-089",
       "relative_path": "rust-book/doc-089.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "8aab7dae83994f8fe4ca1b54e706f5074da7c127bba468d9430193527f11e066"
+      "sha256": "fa7da37e2d516e0bb18a336da19d77e784de08734b207f87edcd46f9b0677ec9"
     },
     {
       "document_id": "rust-090",
       "relative_path": "rust-book/doc-090.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "3b2b7f95898f49b7bde10c7a9aeae0d1853d530445e462c5accf42ac5ad5628c"
+      "sha256": "aacf7f5cd7d9bac16bcb57319f0ed27c02b6bc148dda47fdf9d921d5344a1dcb"
     },
     {
       "document_id": "rust-091",
       "relative_path": "rust-book/doc-091.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "cdb741b4e904c318805605357881347640deb27c7f3ba816882b3a6a6749f80a"
+      "sha256": "ad72739bd32a4eadc61dd5a3230064f55f2cbd4300f54f6ff09d32742abe1b00"
     },
     {
       "document_id": "rust-092",
       "relative_path": "rust-book/doc-092.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "03728fcc7cdc0a7fe80d18d533c22a7dff650c98e3ca2f54e53ea913a96f62e6"
+      "sha256": "f76188d1f50d86c05b1ce93580ba28c7577f0e406a50554f92639da256b64165"
     },
     {
       "document_id": "rust-093",
       "relative_path": "rust-book/doc-093.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "a8cc056d3afec7bd71d425f24b65333339f7ef82cd4e50938c5ce17361bbd326"
+      "sha256": "1d7697c58a27a66663745a9e88b5b0919638d4b5f53fd09c8aa7ee82f0e8b4f1"
     },
     {
       "document_id": "rust-094",
       "relative_path": "rust-book/doc-094.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "c98ed6dbf945db669cbfa4c47019f933e7971fa50384cf963f7d22fd1d2f68ec"
+      "sha256": "68973b95360477acfb6e6def1633544fbae8ca23f81e526af9d63fb8b16ba2fe"
     },
     {
       "document_id": "rust-095",
       "relative_path": "rust-book/doc-095.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-00-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "31a0e24fa7bd80987f161d116e981a1a650a82c243b3c437a3383f39351d38fb"
+      "sha256": "f868f22d0149966b0d0b7191ce20318bf12981275cb0e393dbcd52caaab8b173"
     },
     {
       "document_id": "rust-096",
       "relative_path": "rust-book/doc-096.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "b4911daa132da3421367b658f2097a1edda23b047e2317a58706873d5ff0e111"
+      "sha256": "0b38d70d68c73b711cedb3804ac56c2252304db9688d8982550b7fff0acbbbe2"
     },
     {
       "document_id": "rust-097",
       "relative_path": "rust-book/doc-097.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "3da8e1af63bbe0f05a8e8ea5a7565425baa0ae69d36e11ff81438c0c65f563db"
+      "sha256": "937f3f995ab22327f67d9abe946aab5cfb2585c777307460368bbe8b45d0f347"
     },
     {
       "document_id": "rust-098",
       "relative_path": "rust-book/doc-098.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "698de9ab434f5c8443bddccaac574fb726d229e44688f0989135fce23b161ed9"
+      "sha256": "5af686909788bd8c86c96a2a16376fd693e4972872136d6a36dccf41efa25434"
     },
     {
       "document_id": "rust-099",
       "relative_path": "rust-book/doc-099.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "491098aff4c1b61842b123fa563fc5fa7661cd7fde210ea607417c78d35680ca"
+      "sha256": "1428c81dd9c3173a495d7f6700ee3bc40ce549dda69d63f0f2f88528f11d7e62"
     },
     {
       "document_id": "rust-100",
       "relative_path": "rust-book/doc-100.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "8ff6c8086b9109c58010ad83a11e6ea4985141912a825fe1451ccc5553340d39"
+      "sha256": "2745d78500527b1fdc4bb1e6e5a99cb812f9a081084988d63f12392094a9d072"
     },
     {
       "document_id": "rust-101",
       "relative_path": "rust-book/doc-101.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "ad5228f75cd8bf40073e1e79fab062ad27c617958d81e0da65b4342ae6989c22"
+      "sha256": "aa91e2e46fc8f9b001e4bca321d7b9e4dcecf52c39bdfb8c20bf489cb1818a4e"
     },
     {
       "document_id": "rust-102",
       "relative_path": "rust-book/doc-102.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "c161970cd8b03f4ed746ad03e01312fc577d2f1eb90fb4356fafad55569bb7e1"
+      "sha256": "4cd51f54c6c7ceec97d170f3d1a53bf4dfcdf08aafcbb8b9a72c53874ac234cd"
     },
     {
       "document_id": "rust-103",
       "relative_path": "rust-book/doc-103.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "1272fa3396f8a44c8c41ab49f8f456a6391fc3a668d63105b82a3a81a2c0f7dc"
+      "sha256": "c3427be76ca8b1f454159d90fbf1286f898d0fb872947b8251aeecbee5495e27"
     },
     {
       "document_id": "rust-104",
       "relative_path": "rust-book/doc-104.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "15dbfd538c4087961509077ffd70f4faa42160f3d90adc8e72d5d0d42facbdef"
+      "sha256": "c1e027303637e8a22c1c7e8cd63131a82982a7618aa7e2896a93329af9fbac52"
     },
     {
       "document_id": "rust-105",
       "relative_path": "rust-book/doc-105.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "807a27e57f823a3a1b1b2fa97ee0f989b3bf21cd0c5e56463ee8470488caa879"
+      "sha256": "66c9ba1ad3566575287a4a5dda4cfae0f28636ae0913c501ac4aafd9aa0bdd74"
     },
     {
       "document_id": "rust-106",
       "relative_path": "rust-book/doc-106.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "f7b6cce63698be96b43bbf8f8cab05318489fc057430ef508242f2c85f4ec599"
+      "sha256": "a9a746ef446dbb60115c11bd79f093faf677d5bf579dd446ea9951ba2e917077"
     },
     {
       "document_id": "rust-107",
       "relative_path": "rust-book/doc-107.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "2e5b6b6b01a556baf19826cd060af17379994b2f523e48851f8e806cb12d7bdd"
+      "sha256": "11651fb04c8f8642671274374ae1b2ac86b3572c46d22a51b9ad5cd1bcf22aec"
     },
     {
       "document_id": "rust-108",
       "relative_path": "rust-book/doc-108.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "b242499d52067db2040d5e51d959049e68cea235eecdfd83b8e143ba88ce8da7"
+      "sha256": "3b7ee6d69942d80d9714813a514d2524b38e4fb39ee0b390d42b216e55f1df56"
     },
     {
       "document_id": "rust-109",
       "relative_path": "rust-book/doc-109.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "2c51b80cceaf032d84bd1fb48ea580b3666d61b5596766c6d029db0081d8e930"
+      "sha256": "05bd5ed82d5f8676e2f51ed970abb35593ed2504ae4995911d67d62c26bc4cd2"
     },
     {
       "document_id": "rust-110",
       "relative_path": "rust-book/doc-110.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "582843a5f8fad7a0fa3b9fd57a12a6ec51968e0d77185b7cff97bb3a7b19d8d7"
+      "sha256": "b78e817b6b6b219c6213f9e5ee8b071c463bc8fda3702789abbafe371bc47e6f"
     },
     {
       "document_id": "rust-111",
       "relative_path": "rust-book/doc-111.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "a83ea994cdec9b26b84090e5821174d896dac1a7f68ffb52a72b74d4bc597d7e"
+      "sha256": "ac0913fc82419dd7b1a9deef170deec4f6365aef1d3dfcbb66c5289d367e5c1a"
     },
     {
       "document_id": "rust-112",
       "relative_path": "rust-book/doc-112.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "e3ed1375a60ca7aafcfd209213c5f756819382c42186a9b5025fe78029b4fc60"
+      "sha256": "109cd61bfd7169da1f7e3d1efc91abb4f7c5d029309b9dd66e5519aef2b40799"
     },
     {
       "document_id": "rust-113",
       "relative_path": "rust-book/doc-113.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "9a832831d49214e8d6eed68709f6bb0cb3e2e18d477c4232fac4886deb0c6ad4"
+      "sha256": "dccc95da55fcae6f2dee0fe936d194c2f60e451a459b0323652fedd5996204ee"
     },
     {
       "document_id": "rust-114",
       "relative_path": "rust-book/doc-114.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "55e8c3fc00c772c78100d2478129639c65770ab2ba67aa76dcd5580b8978f2d7"
+      "sha256": "323fcd905fdf761036b59d69e3bbc91ff642b112550e19c6f92eb4cc12843c44"
     },
     {
       "document_id": "rust-115",
       "relative_path": "rust-book/doc-115.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "85235e11ad35c37d3d5b60c57dc6bb70113f185352988d56a7611f762d3ae91e"
+      "sha256": "20090b82e005c093ae414047d027a89cbcafdc8e9fce434870e75cbf74e80785"
     },
     {
       "document_id": "rust-116",
       "relative_path": "rust-book/doc-116.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "32a4432feaf4c2bd4a5e6163779d109bc5c67c2b9c57016dec9d4b0dad47ffb9"
+      "sha256": "a39a89af0e5a9fc7b89f161affffc19632d92fae855a934522fe3068be8b9c39"
     },
     {
       "document_id": "rust-117",
       "relative_path": "rust-book/doc-117.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "2deb940792e563889f760467d9e27e8f40ff6f3172c8a178ec80971d4b6aa360"
+      "sha256": "9c6952b9cb1f02d9dcd74bc0995af65e10dc9c8ba2c5f3f187cefa8d7b621c35"
     }
   ]
 }

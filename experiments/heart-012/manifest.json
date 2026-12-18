@@ -745,18 +745,11 @@
       "sha256": "bfd1ceddcc3dd21617c0fad6c07af969a956eb21ea477c81ffb0ea558fbad074"
     },
     {
-      "document_id": "python-107",
-      "relative_path": "python-tutorial/doc-107.txt",
-      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/interpreter.rst",
-      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
-      "sha256": "7953c69c577f67ca551b0305974e8d4655f6ac494dab0b2f8c40a3ab113bf7bb"
-    },
-    {
       "document_id": "python-108",
       "relative_path": "python-tutorial/doc-108.txt",
       "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/interpreter.rst",
       "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
-      "sha256": "67b593cffb35aff94e5b242d1493c4faedf886d08113e50b89a9d95202eaee5d"
+      "sha256": "444def317472fd89e80e6850dbbd74612b032785d560bb3fdb6c2e2d8f6c3be0"
     },
     {
       "document_id": "python-109",
@@ -1638,7 +1631,7 @@
       "relative_path": "rust-book/doc-073.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "4634080775e76c944de5374649737747f55b209708d9c02ae49107477bf72ba0"
+      "sha256": "825e6b6dc89df20a02dc744ae9aff1abb532950c543a0b457d54e5065cc70d4b"
     },
     {
       "document_id": "rust-074",
@@ -1940,6 +1933,13 @@
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
       "license_reference": "MIT OR Apache-2.0",
       "sha256": "a39a89af0e5a9fc7b89f161affffc19632d92fae855a934522fe3068be8b9c39"
+    },
+    {
+      "document_id": "rust-117",
+      "relative_path": "rust-book/doc-117.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "9c6952b9cb1f02d9dcd74bc0995af65e10dc9c8ba2c5f3f187cefa8d7b621c35"
     }
   ]
 }

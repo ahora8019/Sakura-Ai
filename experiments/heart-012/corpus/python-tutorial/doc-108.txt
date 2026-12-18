@@ -1,3 +1,4 @@
+.. _tut-argpassing:
 Argument Passing
 ----------------
 

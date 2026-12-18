@@ -1884,6 +1884,62 @@
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
       "license_reference": "MIT OR Apache-2.0",
       "sha256": "acb750428b19975d9368e5597695c43bc050f9679e46c7de2373074fb596bf26"
+    },
+    {
+      "document_id": "rust-109",
+      "relative_path": "rust-book/doc-109.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "05bd5ed82d5f8676e2f51ed970abb35593ed2504ae4995911d67d62c26bc4cd2"
+    },
+    {
+      "document_id": "rust-110",
+      "relative_path": "rust-book/doc-110.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "b78e817b6b6b219c6213f9e5ee8b071c463bc8fda3702789abbafe371bc47e6f"
+    },
+    {
+      "document_id": "rust-111",
+      "relative_path": "rust-book/doc-111.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "ac0913fc82419dd7b1a9deef170deec4f6365aef1d3dfcbb66c5289d367e5c1a"
+    },
+    {
+      "document_id": "rust-112",
+      "relative_path": "rust-book/doc-112.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "109cd61bfd7169da1f7e3d1efc91abb4f7c5d029309b9dd66e5519aef2b40799"
+    },
+    {
+      "document_id": "rust-113",
+      "relative_path": "rust-book/doc-113.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "dccc95da55fcae6f2dee0fe936d194c2f60e451a459b0323652fedd5996204ee"
+    },
+    {
+      "document_id": "rust-114",
+      "relative_path": "rust-book/doc-114.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "323fcd905fdf761036b59d69e3bbc91ff642b112550e19c6f92eb4cc12843c44"
+    },
+    {
+      "document_id": "rust-115",
+      "relative_path": "rust-book/doc-115.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "20090b82e005c093ae414047d027a89cbcafdc8e9fce434870e75cbf74e80785"
+    },
+    {
+      "document_id": "rust-116",
+      "relative_path": "rust-book/doc-116.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "a39a89af0e5a9fc7b89f161affffc19632d92fae855a934522fe3068be8b9c39"
     }
   ]
 }

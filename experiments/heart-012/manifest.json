@@ -1239,112 +1239,112 @@
       "relative_path": "rust-book/doc-017.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "c072ad702b87299f7ca8574f0c6b289471de19fa08648233263dcad7177daa8b"
+      "sha256": "f5a23b4977b354cd685c6563177c87199c69b15e058c8ee9670829b5db4cddfb"
     },
     {
       "document_id": "rust-018",
       "relative_path": "rust-book/doc-018.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "03f4c72b7987e05617609addcf8d42793ce65d779271424ea31ce1dc2d0561c0"
+      "sha256": "0c017a559cf6fccf34dce71d313cef5cd3471eb5ad813bd75f500641f526500e"
     },
     {
       "document_id": "rust-019",
       "relative_path": "rust-book/doc-019.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "a6c32ddbbf27cf93f01cd747ed966c168101a8933580bc81fe6cafd6bb0f0fe8"
+      "sha256": "44e9a84b23aa4238cc5c69a128cf33e6cc909f24bc79b0b20fcfcba95b55fb15"
     },
     {
       "document_id": "rust-020",
       "relative_path": "rust-book/doc-020.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "a279089f83de3e61fac498197e0430fa889fdb3db86c9f72af8ee08732a6908c"
+      "sha256": "b7a993f573194371f850131e01d5a8d324be41043885682ee225b5023eb161b7"
     },
     {
       "document_id": "rust-021",
       "relative_path": "rust-book/doc-021.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "3d6c5583188e6f6e9ccfc0a2de3514cfc31294dafee96ad5095040a683ef82ab"
+      "sha256": "51ad1c417daaf7183a129e0731929486b2e76c48b8aaa4a1dab76f8028291ce7"
     },
     {
       "document_id": "rust-022",
       "relative_path": "rust-book/doc-022.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "9b98c73a357caaadbcf8159b72c0dbbf5a6f66d0be73a164ee34ee258053f9fc"
+      "sha256": "c9ca077bf7020f804ea05736f476cf63fd84752e662793a2da0b836ae960f0f2"
     },
     {
       "document_id": "rust-023",
       "relative_path": "rust-book/doc-023.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "3f7972792e3d5ab22875200543bd3d1a6eb695ce1bea8acc1ae1621940414549"
+      "sha256": "488db1d052a941c2ee24222a8a9615c780a92b2bd1dca09d45680dc95e77a625"
     },
     {
       "document_id": "rust-024",
       "relative_path": "rust-book/doc-024.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "34cd671f1b713dd0ad64494f1457af5d8ddfecbfd6017c565c7be8d8ede92cbf"
+      "sha256": "bab39f2c2368b81cd26c782390b168d459b2b8c36052a5b6480a5f0e13767bf1"
     },
     {
       "document_id": "rust-025",
       "relative_path": "rust-book/doc-025.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "921d08f533fcdea2d2101c35890af86201548fa42e16bcf17f73b1cdc777d17c"
+      "sha256": "1b5a71d8f341db2a2ccb5f17dba9a259e1ec1f4a01b504a0dc2854ceb80beed9"
     },
     {
       "document_id": "rust-026",
       "relative_path": "rust-book/doc-026.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "b1d53ba7e4aff905199b7e80f4595fc82278d17ef2134f086ed213ed41c23f1b"
+      "sha256": "ed58fb3e99d626083cbb8253622c1f59771e77931458dcd6698bb785b2c88501"
     },
     {
       "document_id": "rust-027",
       "relative_path": "rust-book/doc-027.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "b5b69b4b4f61ac95fa815b9ba408118b88b46d45b6b44abe5727916fbc76d42e"
+      "sha256": "5922ab00f4dc90e5554e24586aa76a15c16f19284492ff80dde65dca77d4d11d"
     },
     {
       "document_id": "rust-028",
       "relative_path": "rust-book/doc-028.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "8a2a832eab8e11946029640ed47639536806e6ebaab3509664198c385a372b29"
+      "sha256": "6da69a43ea5cea7470a251883886a4928153122abdba3b899e47870bc32212c2"
     },
     {
       "document_id": "rust-029",
       "relative_path": "rust-book/doc-029.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "fa54b3e59e090ad7033299ae9f38d0895608a3baa90be43f3483504a629f723d"
+      "sha256": "2e9287ec810a31ff44ddff2eddd19050da9f1956d0e926807528bd9a4ab3d37b"
     },
     {
       "document_id": "rust-030",
       "relative_path": "rust-book/doc-030.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "8281d599e22d8e4ad745ce514e4973403c59324bad38b673c33385ca3d03b120"
+      "sha256": "17476de276ae9824a31d82aa157eb7a98cf2c551b4d45bda3eda3e0c4ee2101a"
     },
     {
       "document_id": "rust-031",
       "relative_path": "rust-book/doc-031.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "ea09d7ca074871a198030b696e63b21a8be65cab3695e73e507698cfffe8317c"
+      "sha256": "718e4f091c59f7bdba58c7344607ff643539c76132062c6b7de2230fcdbcd4ce"
     },
     {
       "document_id": "rust-032",
       "relative_path": "rust-book/doc-032.txt",
       "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
       "license_reference": "MIT OR Apache-2.0",
-      "sha256": "4610d2cdde6248480afe8d7b196b01ed2fadbcb0d7d71e257db8cc4fc46f26e9"
+      "sha256": "7facc9932dd4f8dd2a63b9fb2f72aeab4d1812bc790aa3dd613525e6d2b55163"
     },
     {
       "document_id": "rust-033",

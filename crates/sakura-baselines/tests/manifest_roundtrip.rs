@@ -33,8 +33,16 @@ fn heart012_manifest_roundtrips_and_verifies_every_corpus_file() {
         .filter(|record| record.document_id.starts_with("rust-"))
         .map(|record| record.source_uri.as_str())
         .collect();
-    assert_eq!(python_sources.len(), 17, "all Python Tutorial sources must be represented");
-    assert_eq!(rust_sources.len(), 19, "all Rust Book sources must be represented");
+    assert_eq!(
+        python_sources.len(),
+        17,
+        "all Python Tutorial sources must be represented"
+    );
+    assert_eq!(
+        rust_sources.len(),
+        19,
+        "all Rust Book sources must be represented"
+    );
 
     for record in &mirror.documents {
         assert_eq!(record.sha256.len(), 64, "{}", record.document_id);
@@ -50,7 +58,9 @@ fn heart012_manifest_roundtrips_and_verifies_every_corpus_file() {
         let relative = Path::new(&record.relative_path);
         assert!(!relative.is_absolute(), "{}", record.relative_path);
         assert!(
-            relative.components().all(|part| matches!(part, Component::Normal(_))),
+            relative
+                .components()
+                .all(|part| matches!(part, Component::Normal(_))),
             "relative path must not contain traversal components: {}",
             record.relative_path
         );
@@ -62,8 +72,8 @@ fn heart012_manifest_roundtrips_and_verifies_every_corpus_file() {
     }
 
     // This conversion decodes every SHA-256 string into the loader's [u8; 32] form.
-    let source_manifest =
-        read_source_manifest(&manifest_path).expect("manifest must convert to CorpusSourceManifest");
+    let source_manifest = read_source_manifest(&manifest_path)
+        .expect("manifest must convert to CorpusSourceManifest");
     assert_eq!(source_manifest.documents.len(), EXPECTED_DOCUMENTS);
 
     // The production loader checks the exact SHA-256 of every file, not just a sample.

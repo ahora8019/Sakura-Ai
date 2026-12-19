@@ -1,0 +1,31 @@
+### Updating and Uninstalling
+
+Once Rust is installed via `rustup`, updating to a newly released version is
+easy. From your shell, run the following update script:
+
+```console
+$ rustup update
+```
+
+To uninstall Rust and `rustup`, run the following uninstall script from your
+shell:
+
+```console
+$ rustup self uninstall
+```
+
+<!-- Old headings. Do not remove or links may break. -->
+<a id="local-documentation"></a>
+
+### Reading the Local Documentation
+
+The installation of Rust also includes a local copy of the documentation so
+that you can read it offline. Run `rustup doc` to open the local documentation
+in your browser.
+
+Any time a type or function is provided by the standard library and you’re not
+sure what it does or how to use it, use the application programming interface
+(API) documentation to find out!
+
+<!-- Old headings. Do not remove or links may break. -->
+<a id="text-editors-and-integrated-development-environments"></a>

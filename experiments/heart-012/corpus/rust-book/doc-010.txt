@@ -1,0 +1,48 @@
+### Rust Program Basics
+
+Next, make a new source file and call it _main.rs_. Rust files always end with
+the _.rs_ extension. If you’re using more than one word in your filename, the
+convention is to use an underscore to separate them. For example, use
+_hello_world.rs_ rather than _helloworld.rs_.
+
+Now open the _main.rs_ file you just created and enter the code in Listing 1-1.
+
+<Listing number="1-1" file-name="main.rs" caption="A program that prints `Hello, world!`">
+
+```rust
+fn main() {
+    println!("Hello, world!");
+}
+```
+
+</Listing>
+
+Save the file and go back to your terminal window in the
+_~/projects/hello_world_ directory. On Linux or macOS, enter the following
+commands to compile and run the file:
+
+```console
+$ rustc main.rs
+$ ./main
+Hello, world!
+```
+
+On Windows, enter the command `.\main` instead of `./main`:
+
+```powershell
+> rustc main.rs
+> .\main
+Hello, world!
+```
+
+Regardless of your operating system, the string `Hello, world!` should print to
+the terminal. If you don’t see this output, refer back to the
+[“Troubleshooting”][troubleshooting]<!-- ignore --> part of the Installation
+section for ways to get help.
+
+If `Hello, world!` did print, congratulations! You’ve officially written a Rust
+program. That makes you a Rust programmer—welcome!
+
+<!-- Old headings. Do not remove or links may break. -->
+
+<a id="anatomy-of-a-rust-program"></a>

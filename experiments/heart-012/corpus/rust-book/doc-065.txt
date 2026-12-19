@@ -1,0 +1,22 @@
+<span class="filename">Filename: src/main.rs</span>
+
+```rust,ignore,does_not_compile
+{{#rustdoc_include ../listings/ch03-common-programming-concepts/no-listing-31-arms-must-return-same-type/src/main.rs}}
+```
+
+When we try to compile this code, we’ll get an error. The `if` and `else` arms
+have value types that are incompatible, and Rust indicates exactly where to
+find the problem in the program:
+
+```console
+{{#include ../listings/ch03-common-programming-concepts/no-listing-31-arms-must-return-same-type/output.txt}}
+```
+
+The expression in the `if` block evaluates to an integer, and the expression in
+the `else` block evaluates to a string. This won’t work, because variables must
+have a single type, and Rust needs to know definitively at compile time what
+type the `number` variable is. Knowing the type of `number` lets the compiler
+verify the type is valid everywhere we use `number`. Rust wouldn’t be able to
+do that if the type of `number` was only determined at runtime; the compiler
+would be more complex and would make fewer guarantees about the code if it had
+to keep track of multiple hypothetical types for any variable.

@@ -1,0 +1,23 @@
+We call the action of creating a reference _borrowing_. As in real life, if a
+person owns something, you can borrow it from them. When you’re done, you have
+to give it back. You don’t own it.
+
+So, what happens if we try to modify something we’re borrowing? Try the code in
+Listing 4-6. Spoiler alert: It doesn’t work!
+
+<Listing number="4-6" file-name="src/main.rs" caption="Attempting to modify a borrowed value">
+
+```rust,ignore,does_not_compile
+{{#rustdoc_include ../listings/ch04-understanding-ownership/listing-04-06/src/main.rs}}
+```
+
+</Listing>
+
+Here’s the error:
+
+```console
+{{#include ../listings/ch04-understanding-ownership/listing-04-06/output.txt}}
+```
+
+Just as variables are immutable by default, so are references. We’re not
+allowed to modify something we have a reference to.

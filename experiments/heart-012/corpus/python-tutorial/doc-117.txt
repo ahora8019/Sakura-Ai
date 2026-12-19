@@ -1,0 +1,51 @@
+Python strings cannot be changed --- they are :term:`immutable`.
+Therefore, assigning to an indexed position in the string results in an error::
+
+   >>> word[0] = 'J'
+   Traceback (most recent call last):
+     File "<stdin>", line 1, in <module>
+   TypeError: 'str' object does not support item assignment
+   >>> word[2:] = 'py'
+   Traceback (most recent call last):
+     File "<stdin>", line 1, in <module>
+   TypeError: 'str' object does not support item assignment
+
+If you need a different string, you should create a new one::
+
+   >>> 'J' + word[1:]
+   'Jython'
+   >>> word[:2] + 'py'
+   'Pypy'
+
+
+The built-in function :func:`len` returns the length of a string::
+
+   >>> s = 'supercalifragilisticexpialidocious'
+   >>> len(s)
+   34
+
+
+
+.. seealso::
+
+   :ref:`textseq`
+      Strings are examples of *sequence types*, and support the common
+      operations supported by such types.
+
+   :ref:`string-methods`
+      Strings support a large number of methods for
+      basic transformations and searching.
+
+   :ref:`f-strings`
+      String literals that have embedded expressions.
+
+   :ref:`formatstrings`
+      Information about string formatting with :meth:`str.format`.
+
+   :ref:`old-string-formatting`
+      The old formatting operations invoked when strings are
+      the left operand of the ``%`` operator are described in more detail here.
+
+
+
+.. _tut-lists:

@@ -1,0 +1,43 @@
+.. _tut-morecontrol:
+
+***********************
+
+More Control Flow Tools
+***********************
+
+As well as the :keyword:`while` statement just introduced, Python uses a few more
+that we will encounter in this chapter.
+
+.. _tut-if:
+
+:keyword:`!if` Statements
+=========================
+
+Perhaps the most well-known statement type is the :keyword:`if` statement.  For
+example::
+
+   >>> x = int(input("Please enter an integer: "))
+   Please enter an integer: 42
+   >>> if x < 0:
+   ...     x = 0
+   ...     print('Negative changed to zero')
+   ... elif x == 0:
+   ...     print('Zero')
+   ... elif x == 1:
+   ...     print('Single')
+   ... else:
+   ...     print('More')
+   ...
+   More
+
+There can be zero or more :keyword:`elif` parts, and the :keyword:`else` part is
+optional.  The keyword ':keyword:`!elif`' is short for 'else if', and is useful
+to avoid excessive indentation.  An  :keyword:`!if` ... :keyword:`!elif` ...
+:keyword:`!elif` ... sequence is a substitute for the ``switch`` or
+``case`` statements found in other languages.
+
+If you're comparing the same value to several constants, or checking for specific types or
+attributes, you may also find the :keyword:`!match` statement useful. For more
+details see :ref:`tut-match`.
+
+.. _tut-for:

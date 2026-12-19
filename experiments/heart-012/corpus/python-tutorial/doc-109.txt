@@ -1,0 +1,33 @@
+Interactive Mode
+----------------
+
+When commands are read from a tty, the interpreter is said to be in *interactive
+mode*.  In this mode it prompts for the next command with the *primary prompt*,
+usually three greater-than signs (``>>>``); for continuation lines it prompts
+with the *secondary prompt*, by default three dots (``...``). The interpreter
+prints a welcome message stating its version number and a copyright notice
+before printing the first prompt:
+
+.. code-block:: shell-session
+
+   $ python3.16
+   Python 3.16 (default, May 7 2026, 19:03:04)
+   [GCC 10.2.0] on linux
+   Type "help", "copyright", "credits" or "license" for more information.
+   >>>
+
+
+.. XXX update for new releases
+
+Continuation lines are needed when entering a multi-line construct. As an
+example, take a look at this :keyword:`if` statement::
+
+   >>> the_world_is_flat = True
+   >>> if the_world_is_flat:
+   ...     print("Be careful not to fall off!")
+   ...
+   Be careful not to fall off!
+
+For more on interactive mode, see :ref:`tut-interac`.
+
+.. _tut-interp:

@@ -1,0 +1,48 @@
+.. _tut-brieftour:
+
+**********************************
+
+Brief tour of the standard library
+**********************************
+
+.. _tut-os-interface:
+
+Operating system interface
+==========================
+
+The :mod:`os` module provides dozens of functions for interacting with the
+operating system::
+
+   >>> import os
+   >>> os.getcwd()      # Return the current working directory
+   'C:\\Python316'
+   >>> os.chdir('/server/accesslogs')   # Change current working directory
+   >>> os.system('mkdir today')   # Run the command mkdir in the system shell
+   0
+
+Be sure to use the ``import os`` style instead of ``from os import *``.  This
+will keep :func:`os.open` from shadowing the built-in :func:`open` function which
+operates much differently.
+
+.. index:: pair: built-in function; help
+
+
+The built-in :func:`dir` and :func:`help` functions are useful as interactive
+aids for working with large modules like :mod:`os`::
+
+   >>> import os
+   >>> dir(os)
+   <returns a list of all module functions>
+   >>> help(os)
+   <returns an extensive manual page created from the module's docstrings>
+
+For daily file and directory management tasks, the :mod:`shutil` module provides
+a higher-level interface that is easier to use::
+
+   >>> import shutil
+   >>> shutil.copyfile('data.db', 'archive.db')
+   'archive.db'
+   >>> shutil.move('/build/executables', 'installdir')
+   'installdir'
+
+.. _tut-file-wildcards:

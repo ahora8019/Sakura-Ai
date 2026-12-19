@@ -1,0 +1,1945 @@
+{
+  "corpus_id": "heart-012-public-docs",
+  "corpus_license": "Python: PSF License Version 2; Zero-Clause BSD for documentation examples. Rust Book: MIT OR Apache-2.0.",
+  "documents": [
+    {
+      "document_id": "python-001",
+      "relative_path": "python-tutorial/doc-001.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/appendix.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "4a63396ad3d38e4cb4425d7648d32a76f09d7b1ad72d4dc0228b1cfa348f2093"
+    },
+    {
+      "document_id": "python-002",
+      "relative_path": "python-tutorial/doc-002.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/appendix.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "1665decdec20dfd54650e6bb7a318102a50f7c0d8bd4e10b4e860282800f6aaa"
+    },
+    {
+      "document_id": "python-003",
+      "relative_path": "python-tutorial/doc-003.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/appendix.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "c4d088734f6dac6a1376851dfafac43cb20e66d250c0699cdb4551245f6ea85d"
+    },
+    {
+      "document_id": "python-004",
+      "relative_path": "python-tutorial/doc-004.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/appendix.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "e8f4864a54b6540a46d4d4d67292790eef7f881ca275f3f86ce2c73d88ad8f2d"
+    },
+    {
+      "document_id": "python-005",
+      "relative_path": "python-tutorial/doc-005.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/appendix.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "f334ac042d704a6504567175c546509e3810c8b17932d7c593e8a2c7356a592b"
+    },
+    {
+      "document_id": "python-006",
+      "relative_path": "python-tutorial/doc-006.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/appetite.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "e7c59b66d7eb87bdb71c3f36ad27408d541a16a1d89c96fcecbf749f2828f347"
+    },
+    {
+      "document_id": "python-007",
+      "relative_path": "python-tutorial/doc-007.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/appetite.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "42511b4fb3078f581c7498326e890878b77fe8cd65eb6e88d6ad0d31071fe4f2"
+    },
+    {
+      "document_id": "python-008",
+      "relative_path": "python-tutorial/doc-008.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "af2a6a206a9b9ed78532f8e74648bca20992312d857a64c341169e4c8031f2db"
+    },
+    {
+      "document_id": "python-009",
+      "relative_path": "python-tutorial/doc-009.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "a2bea1a00df56f4ab3fe9a6e6d1da34ef815f7cf350d798fee55c59d195dca6f"
+    },
+    {
+      "document_id": "python-010",
+      "relative_path": "python-tutorial/doc-010.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "797dc9c46f0b4924623f9537ee22379a41a3742ed5832f9e4c1edb077fd568ba"
+    },
+    {
+      "document_id": "python-011",
+      "relative_path": "python-tutorial/doc-011.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "2ceb2906767e38864364683372f8b73a437b85819d9f8781dfef9b7794087c5a"
+    },
+    {
+      "document_id": "python-012",
+      "relative_path": "python-tutorial/doc-012.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "f74a7f06d805643edd6a9ae7cefa7aad7ac51d7be185a163274bc33ab3b14aa0"
+    },
+    {
+      "document_id": "python-013",
+      "relative_path": "python-tutorial/doc-013.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "4f5a69420b6861e9a062eaec8102ee305bb0c20ced96c8ca04153f58a6fa362e"
+    },
+    {
+      "document_id": "python-014",
+      "relative_path": "python-tutorial/doc-014.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "9fd0f32a7ea068e227fb13145943ee61dfcdfcf0bcd5b8b0efdbc29feed6d1aa"
+    },
+    {
+      "document_id": "python-015",
+      "relative_path": "python-tutorial/doc-015.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "76c9bbfab8abc9ff90f9774e3118d382097adc86db7c7f66fcb4316e5e5e1c4b"
+    },
+    {
+      "document_id": "python-016",
+      "relative_path": "python-tutorial/doc-016.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "e2b3bb9d5b130167dbaa3392b93abfc3be97f85851c9053db9fedc7e9751baf4"
+    },
+    {
+      "document_id": "python-017",
+      "relative_path": "python-tutorial/doc-017.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "4f4aaa12e13d5b806d83f647faa1b2b909870e8822f4828b64e53f9603608d36"
+    },
+    {
+      "document_id": "python-018",
+      "relative_path": "python-tutorial/doc-018.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "1a3100d5a5ee1b10f97dbefdccb36e203498cc1e8e0fe1085e2769ba4e65c9c5"
+    },
+    {
+      "document_id": "python-019",
+      "relative_path": "python-tutorial/doc-019.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "8b5f93c29fa7f37a5687554f1bae066b13d69210f7e3c606b5a66d9379fa5cbd"
+    },
+    {
+      "document_id": "python-020",
+      "relative_path": "python-tutorial/doc-020.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "bba99f79f670de53f702e0b0b00db44a90e2fa73401b3e9056534c39cbe3163a"
+    },
+    {
+      "document_id": "python-021",
+      "relative_path": "python-tutorial/doc-021.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "ffbf0513b6d5c81f2255f229a691d39db9f7408f62e04f9e2795371be38f88f6"
+    },
+    {
+      "document_id": "python-022",
+      "relative_path": "python-tutorial/doc-022.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "73f59b5ac4a4197244c32934243fa75d08b49136f214726659fbf8713810ab90"
+    },
+    {
+      "document_id": "python-023",
+      "relative_path": "python-tutorial/doc-023.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "45b64fd3d217edf1bff0b7f9494ab7543a5360aca0ce3f2afb3e5f5b37fa6093"
+    },
+    {
+      "document_id": "python-024",
+      "relative_path": "python-tutorial/doc-024.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "653ace6d911ac66f4c9e6c36c61c07af347d0ea319de1156932751fcd6e222a9"
+    },
+    {
+      "document_id": "python-025",
+      "relative_path": "python-tutorial/doc-025.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "a05e50402bf1f819e736baee0dc7020de6c99ad181867dca9bc0850e38d0f569"
+    },
+    {
+      "document_id": "python-026",
+      "relative_path": "python-tutorial/doc-026.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "2a05587de24f5b25ccf1804dbe87143eaba22519d2fd747c5942a69d24bb018e"
+    },
+    {
+      "document_id": "python-027",
+      "relative_path": "python-tutorial/doc-027.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/classes.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "589b80032aade082bd87f0f4783d3fcd8939638a8ad1357810e3302ba4d906bf"
+    },
+    {
+      "document_id": "python-028",
+      "relative_path": "python-tutorial/doc-028.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "f673d52f5da63f5f75b15e4c3cc4183463659e16d49871e982baa4a36201850e"
+    },
+    {
+      "document_id": "python-029",
+      "relative_path": "python-tutorial/doc-029.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "02f049527be7847f5a5a4a3a57264b75c55b5c8da9cc6143c2a4b625a35fe4f4"
+    },
+    {
+      "document_id": "python-030",
+      "relative_path": "python-tutorial/doc-030.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "49c00e90e5bc89e5ca911141e6905f240f020d9d5d340a096a47efbd0b3a4f0b"
+    },
+    {
+      "document_id": "python-031",
+      "relative_path": "python-tutorial/doc-031.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "0472b9935d93f9bf542e42bace69fc5f4ae9d88e79e195fcb22c58c8ff50f63a"
+    },
+    {
+      "document_id": "python-032",
+      "relative_path": "python-tutorial/doc-032.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "a2b5b7e4cfd1dffa9ddc945769e24f74d70ae07255749f2f4808ed6c42c9c99c"
+    },
+    {
+      "document_id": "python-033",
+      "relative_path": "python-tutorial/doc-033.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "10cc823d632670562fc67239a78526dafd64961bce4d967e3cb4eefd713e717f"
+    },
+    {
+      "document_id": "python-034",
+      "relative_path": "python-tutorial/doc-034.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "c63f02aa6c135d3e7332921b502f74cc11c8352b761a1a7156d2a263763c7b09"
+    },
+    {
+      "document_id": "python-035",
+      "relative_path": "python-tutorial/doc-035.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "4aed88d8892064f1baf1cd6856a7df90d090522d852daa7380ea2e00a6b0663c"
+    },
+    {
+      "document_id": "python-036",
+      "relative_path": "python-tutorial/doc-036.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "8cef9c14864906805d546d28530d1a1e08cc2b57e8b1ed99291f49712c27a286"
+    },
+    {
+      "document_id": "python-037",
+      "relative_path": "python-tutorial/doc-037.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "1db9b02bb680d3651b9ae42bf96bae74006700537c65fc836589edac98679133"
+    },
+    {
+      "document_id": "python-038",
+      "relative_path": "python-tutorial/doc-038.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "ad57d72a730c8fdc10e3c29bbaf465574074faf499137d50dbd0096a24d61846"
+    },
+    {
+      "document_id": "python-039",
+      "relative_path": "python-tutorial/doc-039.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "599d47a3ad93519f3a4d2b7d139abfd24bedb92677b084ce3eb8a9038eebd899"
+    },
+    {
+      "document_id": "python-040",
+      "relative_path": "python-tutorial/doc-040.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "078d0a902c9c461cb3c050c9cb501710957624bc08167d7bb8f77ccedce0fb3b"
+    },
+    {
+      "document_id": "python-041",
+      "relative_path": "python-tutorial/doc-041.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "90888043e2288488a77195270e289fc3323947fa039656c0ac4d0c21d6c460d5"
+    },
+    {
+      "document_id": "python-042",
+      "relative_path": "python-tutorial/doc-042.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "1a5405ae7cdf9777a108a2d0772c5226b7c59090ff96bacff3ee0622de2b8771"
+    },
+    {
+      "document_id": "python-043",
+      "relative_path": "python-tutorial/doc-043.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "e2bc289887362cacafa2764cb9ed78ac0cc1cb05c15a5791ada96dfc2080dd6d"
+    },
+    {
+      "document_id": "python-044",
+      "relative_path": "python-tutorial/doc-044.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "83d7628615054ad3bff7670d0f9f1d9912f69cd3204218e3a2c792ef7a6f6193"
+    },
+    {
+      "document_id": "python-045",
+      "relative_path": "python-tutorial/doc-045.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "65b7fea6707f42f4610990dba4e06c703376df07d615621349354deef6105984"
+    },
+    {
+      "document_id": "python-046",
+      "relative_path": "python-tutorial/doc-046.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "e362176e65d7eb52d6906c127532c3eac141c785f1d91aa3e4155d833cef6979"
+    },
+    {
+      "document_id": "python-047",
+      "relative_path": "python-tutorial/doc-047.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "a382013572ee8fb9a2f029b980338e6cbb2e4cc00bcddeecd461fe0f3493a96b"
+    },
+    {
+      "document_id": "python-048",
+      "relative_path": "python-tutorial/doc-048.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "aa29c84172dc28d121ef2fd41122616ce498d939342ce2eb4c6d22df624b1508"
+    },
+    {
+      "document_id": "python-049",
+      "relative_path": "python-tutorial/doc-049.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "c7f12690a997848d3e65a60b827a65e19c246e60d6074c3107297cb505e869c8"
+    },
+    {
+      "document_id": "python-050",
+      "relative_path": "python-tutorial/doc-050.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "351f4f275ed93d80b0e1b1c5ab6417b5e9f7a8c7ed8dc112a0b0260b444991d4"
+    },
+    {
+      "document_id": "python-051",
+      "relative_path": "python-tutorial/doc-051.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "5610d7afbe5f72664f4da9e89b9d6ad5139ca6dc28ed5467a03e4911eccdb5c8"
+    },
+    {
+      "document_id": "python-052",
+      "relative_path": "python-tutorial/doc-052.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/controlflow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "c66cb3eb50875ada32f00693dd07b725639483b9d61cc92cedbae99f6358de41"
+    },
+    {
+      "document_id": "python-053",
+      "relative_path": "python-tutorial/doc-053.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "f0ba4df8220668d58c3ed5c1dab7ee7d35eb4b6069e6557330b3aba940dc0f03"
+    },
+    {
+      "document_id": "python-054",
+      "relative_path": "python-tutorial/doc-054.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "f39781ec34fde2d409d3471c24172f259b1dd29b9ec275a2b63682045988a518"
+    },
+    {
+      "document_id": "python-055",
+      "relative_path": "python-tutorial/doc-055.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "63346ebbdf5a03016ac945776fb0ad1bbe5a228e796a0336148ee74e79b2860a"
+    },
+    {
+      "document_id": "python-056",
+      "relative_path": "python-tutorial/doc-056.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "ba75ea7af3f382f3a3779bfdcbce9e5f76a3dfc33a22d7873c7a04485efb15dc"
+    },
+    {
+      "document_id": "python-057",
+      "relative_path": "python-tutorial/doc-057.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "f39a813fc0b82d54bfe9dded1485d28494394030dfa17058f88551a9f87ec091"
+    },
+    {
+      "document_id": "python-058",
+      "relative_path": "python-tutorial/doc-058.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "d4f2d6302a68eab2b89e67adf79922100c4caf7414d1e5b788bab1ff3eac222c"
+    },
+    {
+      "document_id": "python-059",
+      "relative_path": "python-tutorial/doc-059.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "d0e87a165d5b10d56730c83a1fc6b67d367a166ee32bf276692651b96e97c697"
+    },
+    {
+      "document_id": "python-060",
+      "relative_path": "python-tutorial/doc-060.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "ad04e021c8479d58e618c10ced78c01c7400e224a5202883001184d60da3ce08"
+    },
+    {
+      "document_id": "python-061",
+      "relative_path": "python-tutorial/doc-061.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "c53a02c7a9a819a0c5bc3e694eb1cde4a4564cc3d7dceedf7e6770900cd816b1"
+    },
+    {
+      "document_id": "python-062",
+      "relative_path": "python-tutorial/doc-062.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "f9e88f7d8f2a6ba3f27b9aedd64e636648f120be78934c37ffa87b262f3d684d"
+    },
+    {
+      "document_id": "python-063",
+      "relative_path": "python-tutorial/doc-063.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "55e38aec5e479f88ee97691569512219bdb203f7ae49a3f505016a6a6710fa82"
+    },
+    {
+      "document_id": "python-064",
+      "relative_path": "python-tutorial/doc-064.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "47a36013c0989ad852b011f726591e70c2c6d84e21ac84ad3163f19fc583c4a9"
+    },
+    {
+      "document_id": "python-065",
+      "relative_path": "python-tutorial/doc-065.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "5e108f907f23b9bc5e3d82b4429447fe262abd333d714b7c18857394de7206eb"
+    },
+    {
+      "document_id": "python-066",
+      "relative_path": "python-tutorial/doc-066.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "9e398dcb3ebddfd6c898824ba6262bb3263e77c9e23e7ae4bc77fd6983c04cbc"
+    },
+    {
+      "document_id": "python-067",
+      "relative_path": "python-tutorial/doc-067.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "2514fd67f844d549b8a89f1843b9d15fd30ab3ebc1e4e81d2cbdd5b6a310cbb4"
+    },
+    {
+      "document_id": "python-068",
+      "relative_path": "python-tutorial/doc-068.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/datastructures.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "30565e5fdefa51e30221ac08029f81aafa8c630e2cfe6c0e551f5ec4b1acbe13"
+    },
+    {
+      "document_id": "python-069",
+      "relative_path": "python-tutorial/doc-069.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "0795ec5d49257a1c4e5fc238201e3d96b35592a54953992443f927dc95c0df4d"
+    },
+    {
+      "document_id": "python-070",
+      "relative_path": "python-tutorial/doc-070.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "0fae0ad8ffc5e8360eaf0e2221bd2cb5402b37f7acd482709b135289ece5f500"
+    },
+    {
+      "document_id": "python-071",
+      "relative_path": "python-tutorial/doc-071.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "54cd6adc7497e8d7eb2b133714fb036d0e2c231bba4d8fa3a9b4e7e842b4d705"
+    },
+    {
+      "document_id": "python-072",
+      "relative_path": "python-tutorial/doc-072.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "de5033df8d051e8514511fbb85f5c1fb05219faad9a5fcff7f932ed9495b6b57"
+    },
+    {
+      "document_id": "python-073",
+      "relative_path": "python-tutorial/doc-073.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "67ce3786118913afe5248c865ef2b348a0cc1552c95f0eef695763e94e904e53"
+    },
+    {
+      "document_id": "python-074",
+      "relative_path": "python-tutorial/doc-074.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "da3d8c921996c639461aa67fd092bf66c91e6d01b8070f1b7f037a3f953d9a92"
+    },
+    {
+      "document_id": "python-075",
+      "relative_path": "python-tutorial/doc-075.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "63c81760c99241eabe8d69c7c882f894c350a127ac54f042e2839ad27c480d88"
+    },
+    {
+      "document_id": "python-076",
+      "relative_path": "python-tutorial/doc-076.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "31f5f2453e26eb8a81df09021cff74bfef70b8ae9588dba70bb8be1a6f890ac9"
+    },
+    {
+      "document_id": "python-077",
+      "relative_path": "python-tutorial/doc-077.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "e39dc3874cf6cc8329ad9c96cd671e4f68672fd837f751cc625e573e5f7a5608"
+    },
+    {
+      "document_id": "python-078",
+      "relative_path": "python-tutorial/doc-078.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "52ae88373face95b7b9e1463299035b00239c442c88d6e30bef461db2f124762"
+    },
+    {
+      "document_id": "python-079",
+      "relative_path": "python-tutorial/doc-079.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "7a7e2d2509aff35b1fb06f87a04e1b9a128f7ef722541e782f9b6ec3635478f8"
+    },
+    {
+      "document_id": "python-080",
+      "relative_path": "python-tutorial/doc-080.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "669f7f25657034fc0eca257823d8504b18ceb19d531fe92763b962681e836e67"
+    },
+    {
+      "document_id": "python-081",
+      "relative_path": "python-tutorial/doc-081.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "a89a6348bb5e870fb621e0cdd8e53bf43dfe300fcb8139cb18c8535d4897add2"
+    },
+    {
+      "document_id": "python-082",
+      "relative_path": "python-tutorial/doc-082.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "9434d4f2fd7058099080c3140947148486bce6a21eaf4c36f78bdcdb59dde08b"
+    },
+    {
+      "document_id": "python-083",
+      "relative_path": "python-tutorial/doc-083.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "71789be903483af738724a7fdda2dd58469de48db78f338240c4cd7c249f1821"
+    },
+    {
+      "document_id": "python-084",
+      "relative_path": "python-tutorial/doc-084.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/errors.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "9f5955c0567324ab1724121f77ce49e9b611d21ef300641a76f9280829513bc5"
+    },
+    {
+      "document_id": "python-085",
+      "relative_path": "python-tutorial/doc-085.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/floatingpoint.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "2cd368a59f1f07f677c3b8d569d4018dbc66942ba8bd9e010be59664bc9fc8a1"
+    },
+    {
+      "document_id": "python-086",
+      "relative_path": "python-tutorial/doc-086.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/floatingpoint.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "7ab2e68ca64bb0f6a2f7b53767a8ead73e88c75215a4ef6e53af96a5f4211175"
+    },
+    {
+      "document_id": "python-087",
+      "relative_path": "python-tutorial/doc-087.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/floatingpoint.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "86724a65c2d71c5cd917f777ca6b337d1a7cdfbf81f2b63cef119319e5bc2ab5"
+    },
+    {
+      "document_id": "python-088",
+      "relative_path": "python-tutorial/doc-088.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/floatingpoint.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "fbea89495881af44ac44fda5a756685b97885d3277a2923cac44b574c4d3ebd1"
+    },
+    {
+      "document_id": "python-089",
+      "relative_path": "python-tutorial/doc-089.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/floatingpoint.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "7b794a7d70a8997354a24df9c9a8f258ec2289679fe4b8c046f9f0b02714d6a0"
+    },
+    {
+      "document_id": "python-090",
+      "relative_path": "python-tutorial/doc-090.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/floatingpoint.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "ae70f8c5e8bcad6069c642a30a70f86f8a3b40c7008ec6e3e1a664d6cf5adc8e"
+    },
+    {
+      "document_id": "python-091",
+      "relative_path": "python-tutorial/doc-091.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/index.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "dfc47a832c4dbee18297f919ea4c6682f7b9a4ce741809d60ae409e8123d96f9"
+    },
+    {
+      "document_id": "python-092",
+      "relative_path": "python-tutorial/doc-092.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/inputoutput.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "c0f4ce948013e3ac9856a3766293fbbe6aad21edbc82c79e3517d502b50c693a"
+    },
+    {
+      "document_id": "python-093",
+      "relative_path": "python-tutorial/doc-093.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/inputoutput.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "97f56b86668f59d921b07d106e90f9c786e1330620e4ccb26aa2e0bd47f8c113"
+    },
+    {
+      "document_id": "python-094",
+      "relative_path": "python-tutorial/doc-094.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/inputoutput.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "4af0a13e214dd2fa78ad6804571b07f98f4f4d4c2efa6378917c35c4c8039ee0"
+    },
+    {
+      "document_id": "python-095",
+      "relative_path": "python-tutorial/doc-095.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/inputoutput.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "f603d9e55ac65c5c0479444a58cb37aa3ab7cb4d24005970c5b7ba435a413c13"
+    },
+    {
+      "document_id": "python-096",
+      "relative_path": "python-tutorial/doc-096.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/inputoutput.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "06f5c346d10152e0ce2d59b6a4e510decfa3f0cdd7f7ca58e28d78f0b6e573e0"
+    },
+    {
+      "document_id": "python-097",
+      "relative_path": "python-tutorial/doc-097.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/inputoutput.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "8107e6838e6d2b1d8bc8ab52d7b16befc042422c6c6b55d1371baaf72d2e6a0e"
+    },
+    {
+      "document_id": "python-098",
+      "relative_path": "python-tutorial/doc-098.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/inputoutput.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "d9e0da2c072d9cc21f6ab76ad293cd98c492ddf6d7763dc4a5b999120f810d64"
+    },
+    {
+      "document_id": "python-099",
+      "relative_path": "python-tutorial/doc-099.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/inputoutput.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "94537d07993c93430c733d12ac16675354b356c0258e825861ee46b01cf79ce3"
+    },
+    {
+      "document_id": "python-100",
+      "relative_path": "python-tutorial/doc-100.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/inputoutput.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "71731b4aaf385ab62c84a768bb6cbcb8073439c01aa673ba09f631ab3f446552"
+    },
+    {
+      "document_id": "python-101",
+      "relative_path": "python-tutorial/doc-101.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/inputoutput.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "1fba2a8252b1c991a26b071ee86c9f253b76731ff152651fb155b70d06b8a34b"
+    },
+    {
+      "document_id": "python-102",
+      "relative_path": "python-tutorial/doc-102.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/inputoutput.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "61ff397ce5169ac6ae15842544bcb730896fd1beedb3d4a89e45b9b0e3b70855"
+    },
+    {
+      "document_id": "python-103",
+      "relative_path": "python-tutorial/doc-103.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/interactive.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "6fb3729b20c10cd7590fdd74fdd56e5642ad2cef18c657f1ba22026e89db8517"
+    },
+    {
+      "document_id": "python-104",
+      "relative_path": "python-tutorial/doc-104.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/interactive.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "d3b3c82603850077e960d945d1368b56a8690bb5ef4bbabf88970fc458c84d3f"
+    },
+    {
+      "document_id": "python-105",
+      "relative_path": "python-tutorial/doc-105.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/interactive.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "1a9fc7d052280da2696dc2b9f752ad081ec11b4b59a2be9df1c5c680183a4e69"
+    },
+    {
+      "document_id": "python-106",
+      "relative_path": "python-tutorial/doc-106.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/interpreter.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "5c9473618ee206b07e2013d7fc2566abe1fe69f15ca33bdc44918635d044843b"
+    },
+    {
+      "document_id": "python-108",
+      "relative_path": "python-tutorial/doc-108.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/interpreter.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "444def317472fd89e80e6850dbbd74612b032785d560bb3fdb6c2e2d8f6c3be0"
+    },
+    {
+      "document_id": "python-109",
+      "relative_path": "python-tutorial/doc-109.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/interpreter.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "83944cb0ca46467b2ea8f4fa5cc90f1ff4495891461bf20e816511e43f6b5df9"
+    },
+    {
+      "document_id": "python-110",
+      "relative_path": "python-tutorial/doc-110.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/interpreter.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "ea72eac97bd2852a48c0b0779f3dafe70c7ef55fa43a66ad7aa0685c9d7a5228"
+    },
+    {
+      "document_id": "python-111",
+      "relative_path": "python-tutorial/doc-111.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/introduction.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "33549be8fca4d728c3d59615a7139f2292e970841c864d9834651ddc6311a107"
+    },
+    {
+      "document_id": "python-112",
+      "relative_path": "python-tutorial/doc-112.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/introduction.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "1743b0464aba3022f1b5e304c789e912b8ef655b972e87551672699738d17184"
+    },
+    {
+      "document_id": "python-113",
+      "relative_path": "python-tutorial/doc-113.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/introduction.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "c23c20c645613a8e91387d3a3bdf66ff67d23c4ecd60f3d3393405f6d02f5ce7"
+    },
+    {
+      "document_id": "python-114",
+      "relative_path": "python-tutorial/doc-114.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/introduction.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "b8a6b00acf7abe1a7d00244702f994a5ff0681d670c7546465585f297ebd230e"
+    },
+    {
+      "document_id": "python-115",
+      "relative_path": "python-tutorial/doc-115.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/introduction.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "075ec3b2d1d2d05e4b7bd286cb3887fb54df10aac2dbc4247d01dd9cc9a34c5b"
+    },
+    {
+      "document_id": "python-116",
+      "relative_path": "python-tutorial/doc-116.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/introduction.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "00e07411c02377aab4d67e3d61f1a45460f88157dfc326d6bc74f00fad99a06f"
+    },
+    {
+      "document_id": "python-117",
+      "relative_path": "python-tutorial/doc-117.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/introduction.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "9822b99eb6dca7fb5e7548dbcfbc29fdf0e65b91fd5f47484449dfcfb4b91404"
+    },
+    {
+      "document_id": "python-118",
+      "relative_path": "python-tutorial/doc-118.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/introduction.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "ccef7a9ae4f825120b80509d7a22babfeefaca1cd9b06d8ed51fb794867c4223"
+    },
+    {
+      "document_id": "python-119",
+      "relative_path": "python-tutorial/doc-119.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/introduction.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "21313f165fb5d25ef246ccb2535bd4447a08c0d268409039232bb684e4390216"
+    },
+    {
+      "document_id": "python-120",
+      "relative_path": "python-tutorial/doc-120.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/introduction.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "a3fdaa45f12d18a67a7f7480aefdc6e995d03fc97ff5726a2b77a1449b45e988"
+    },
+    {
+      "document_id": "python-121",
+      "relative_path": "python-tutorial/doc-121.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/introduction.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "815a0aeef92e5709ff5b7fdb9d629a2d4b3d973de81c66a08b9d18a67c84ae30"
+    },
+    {
+      "document_id": "python-122",
+      "relative_path": "python-tutorial/doc-122.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "ad70ae7f771c72c92a9877b960a1838fa2f9f8e9fa2b0701db8b6e7282f046d2"
+    },
+    {
+      "document_id": "python-123",
+      "relative_path": "python-tutorial/doc-123.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "50058093ae55d8197f7659483f9ab4ecdad4bc9a94ac3d5c0200a518ef5b7979"
+    },
+    {
+      "document_id": "python-124",
+      "relative_path": "python-tutorial/doc-124.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "4f3f50bfb9c4b991d553dcf129257521ea537407402f04d787b66d627e46a5d0"
+    },
+    {
+      "document_id": "python-125",
+      "relative_path": "python-tutorial/doc-125.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "3eee2059bb35f355518b201fed0d0e7e42b68c719c25ded1f61c7edeeef4cb6c"
+    },
+    {
+      "document_id": "python-126",
+      "relative_path": "python-tutorial/doc-126.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "1ca4f16d6f09f43077375a1ee02ce0bd6a3e64a09f81623eb80a18084ca143d3"
+    },
+    {
+      "document_id": "python-127",
+      "relative_path": "python-tutorial/doc-127.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "d776273b6a70f393e360703910168509c828cf9841d9f2d8a0c593f339236f37"
+    },
+    {
+      "document_id": "python-128",
+      "relative_path": "python-tutorial/doc-128.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "2ba3b177fe820e9980d6b0b2a50e3b721773903c9684db54269b42b9bd2a6e74"
+    },
+    {
+      "document_id": "python-129",
+      "relative_path": "python-tutorial/doc-129.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "215632e0d01114cacbdc25d993f52ae74a53f003bb2eb9d49f9260227c6b5584"
+    },
+    {
+      "document_id": "python-130",
+      "relative_path": "python-tutorial/doc-130.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "f5a569f9abece220d343adf473462e15223ff0e6eb81ba0b7f9209d9bd69fd52"
+    },
+    {
+      "document_id": "python-131",
+      "relative_path": "python-tutorial/doc-131.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "49a359fe21b4f3e1ac1ac609351973dab4286fcd5e53ec67031661922a336b6c"
+    },
+    {
+      "document_id": "python-132",
+      "relative_path": "python-tutorial/doc-132.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "9e6ae822840e4004c92edc514f5febf0f8935e7ba73c61a3dd2bd722520b5b70"
+    },
+    {
+      "document_id": "python-133",
+      "relative_path": "python-tutorial/doc-133.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "2dc54c123b7c25d23adf6c6ff50160f7f155f08868de914474597ba1ebe8a39d"
+    },
+    {
+      "document_id": "python-134",
+      "relative_path": "python-tutorial/doc-134.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "b45f6f5c242a08852a23a7512ce3c41612143e147719cdf907a028302212340d"
+    },
+    {
+      "document_id": "python-135",
+      "relative_path": "python-tutorial/doc-135.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/modules.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "82ef059a3b911c3e35b34406e6591c2efd128bf53ef6a653790e54cdb3e479f4"
+    },
+    {
+      "document_id": "python-136",
+      "relative_path": "python-tutorial/doc-136.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "b91bf78ac4e28262b3749e16cfa2b90e06096f59bed8ba2cad99b2cb7356c409"
+    },
+    {
+      "document_id": "python-137",
+      "relative_path": "python-tutorial/doc-137.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "0f42006d19e8a0db68661a5755a574fb45a736cd06593c6f1763863204941ea5"
+    },
+    {
+      "document_id": "python-138",
+      "relative_path": "python-tutorial/doc-138.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "ce3273c72f9db1a073db1aec688911b00c74f8021d2941ce38e0b1e914bdbc16"
+    },
+    {
+      "document_id": "python-139",
+      "relative_path": "python-tutorial/doc-139.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "12b0c720524d803efc7d7ebfc25ba01229a0664824875dec313008714c32f906"
+    },
+    {
+      "document_id": "python-140",
+      "relative_path": "python-tutorial/doc-140.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "c1b200026a720682e99698e2a56a0a54f249a60ef796a89d6a57c0f7c4423380"
+    },
+    {
+      "document_id": "python-141",
+      "relative_path": "python-tutorial/doc-141.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "9af967ce0fe19bea13be9fa537e2312979b95186939e0b42fcfe6278e8f88a31"
+    },
+    {
+      "document_id": "python-142",
+      "relative_path": "python-tutorial/doc-142.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "3a461daeb3e64cd6851f085b94b2f8dcd379c147160e9ebff61653afb1997ef2"
+    },
+    {
+      "document_id": "python-143",
+      "relative_path": "python-tutorial/doc-143.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "efe1fd4f7fdcf7d7fd472c0e6edc475fe673035d179dbd84674f1908b4725724"
+    },
+    {
+      "document_id": "python-144",
+      "relative_path": "python-tutorial/doc-144.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "92f4dfb77af475ff2e0cdb2b033b84e240e961642ac3f75c067e9f622f3b392e"
+    },
+    {
+      "document_id": "python-145",
+      "relative_path": "python-tutorial/doc-145.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "567eb39b9b5e5abbaa00f98bc1133a8b35a4477745248ff949bb8bd9c480ab9c"
+    },
+    {
+      "document_id": "python-146",
+      "relative_path": "python-tutorial/doc-146.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "02eb0b94c39ffec28ab7dce0eed68844ae6abb85c604ba2bd80d177b4eaea7da"
+    },
+    {
+      "document_id": "python-147",
+      "relative_path": "python-tutorial/doc-147.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "1b3d2a355fd66842013397c50844566fa78a1a8b9f449e4e18f66e2bc62fe8a6"
+    },
+    {
+      "document_id": "python-148",
+      "relative_path": "python-tutorial/doc-148.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib2.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "16d752fcf1485cd24e5a7fae1d4d4a0f0cf325a2a14c2ae9f71bea55d4fef342"
+    },
+    {
+      "document_id": "python-149",
+      "relative_path": "python-tutorial/doc-149.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib2.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "92e81f17a05a9f8209d63b78497118e1d9081f724e7a485b9dbf0283e7dbfc69"
+    },
+    {
+      "document_id": "python-150",
+      "relative_path": "python-tutorial/doc-150.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib2.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "692aa6b5fd4bc7539ad02529bac8cb5bd9ab610303bdf35f7250f5f879611453"
+    },
+    {
+      "document_id": "python-151",
+      "relative_path": "python-tutorial/doc-151.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib2.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "584d60562341a539d2481d0a80f1e44ae6ec82e5d96592a13e6e7ac263419ff8"
+    },
+    {
+      "document_id": "python-152",
+      "relative_path": "python-tutorial/doc-152.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib2.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "8e3aa5df65a54043e17d21dace94416a76fb3f4646c8a6ef7293ff117daf08b3"
+    },
+    {
+      "document_id": "python-153",
+      "relative_path": "python-tutorial/doc-153.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib2.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "5168c5740c79102e9568b7df4fa3c2b48877090877dd5bc81f2ce94b33a70ed0"
+    },
+    {
+      "document_id": "python-154",
+      "relative_path": "python-tutorial/doc-154.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib2.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "75f04b22a7b97a7001f7e1df9e95065edfacc8bebcdb5430d68c29e3e823b448"
+    },
+    {
+      "document_id": "python-155",
+      "relative_path": "python-tutorial/doc-155.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/stdlib2.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "560293eb7b0cf8181d08e797870bf22d479ecf1304d313d55d3662381a3acfc4"
+    },
+    {
+      "document_id": "python-156",
+      "relative_path": "python-tutorial/doc-156.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/venv.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "473670ec8c868e915b58318143b67ce1b55adeb2ad3d0138d2a1b69fc7da7c65"
+    },
+    {
+      "document_id": "python-157",
+      "relative_path": "python-tutorial/doc-157.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/venv.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "1ee65edb8efc88345515adccbf9dd247a3421ee017868bfebf653f1c8e235337"
+    },
+    {
+      "document_id": "python-158",
+      "relative_path": "python-tutorial/doc-158.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/venv.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "2025f2f27e01e32e2f67bbc421de6d1579c30acf1b7ba1f2997e31986095302e"
+    },
+    {
+      "document_id": "python-159",
+      "relative_path": "python-tutorial/doc-159.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/venv.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "aa70abdda27d209733e75b8bb70dfa431acfc286cb39abb9ebeba1e19326d2ce"
+    },
+    {
+      "document_id": "python-160",
+      "relative_path": "python-tutorial/doc-160.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/whatnow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "d448252e5517a86d02ffb3af31185172ee435a48367d5521890848b3dafa5bf2"
+    },
+    {
+      "document_id": "python-161",
+      "relative_path": "python-tutorial/doc-161.txt",
+      "source_uri": "https://github.com/python/cpython/blob/f4502dd5253232a41af6d4d45d400dc089aa27ee/Doc/tutorial/whatnow.rst",
+      "license_reference": "PSF License Version 2; Zero-Clause BSD for documentation examples",
+      "sha256": "cfbc6ab12239195600de535d3d1a59ba6eb9a316072563ddb66dcdac82583fd3"
+    },
+    {
+      "document_id": "rust-001",
+      "relative_path": "rust-book/doc-001.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-00-getting-started.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "152b24e7ca44a75c8b092d0c4eabce84ee82224978bf666ef627799e97f922db"
+    },
+    {
+      "document_id": "rust-002",
+      "relative_path": "rust-book/doc-002.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-01-installation.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "6f88363277e70f20baf00b98e984b30448e834818bda359683fae9bbd8fb7684"
+    },
+    {
+      "document_id": "rust-003",
+      "relative_path": "rust-book/doc-003.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-01-installation.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "6091a2b2addd79d0121c19c317a94f8a2b31f0ce7d6f3437c70ee6dfc25ba97b"
+    },
+    {
+      "document_id": "rust-004",
+      "relative_path": "rust-book/doc-004.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-01-installation.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "72ad332c25ce97d5fe985a89101a91cc99c124c7640e5d35ca1e08bb0323f0c6"
+    },
+    {
+      "document_id": "rust-005",
+      "relative_path": "rust-book/doc-005.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-01-installation.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "d10e8499018ad6c3fd13496e4cabc0c24e81ccf5de03b04a0a5ae83c78a826f8"
+    },
+    {
+      "document_id": "rust-006",
+      "relative_path": "rust-book/doc-006.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-01-installation.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "95939c0d053668b387fd26f8e5fe44e331fe7841c9515185d48d3388ab0e98f6"
+    },
+    {
+      "document_id": "rust-007",
+      "relative_path": "rust-book/doc-007.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-01-installation.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "850edbc9934b7a71ebb07a8af94d29214e90319988d1e24656083b339e33b60f"
+    },
+    {
+      "document_id": "rust-008",
+      "relative_path": "rust-book/doc-008.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-02-hello-world.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "9b9984f3587cf7aac0b995171c6a519b03dfa8cef7ed1a7b437ebf6ea2efe80d"
+    },
+    {
+      "document_id": "rust-009",
+      "relative_path": "rust-book/doc-009.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-02-hello-world.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "089136cd72908f1f382f260a1a9d320aa8f9720b197d2a3883b6a13d92221615"
+    },
+    {
+      "document_id": "rust-010",
+      "relative_path": "rust-book/doc-010.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-02-hello-world.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "d4cc2d13a4836601d8458e0d51e9e4076602f6f2741a19ad1ffd0f69b4b5ab3b"
+    },
+    {
+      "document_id": "rust-011",
+      "relative_path": "rust-book/doc-011.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-02-hello-world.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "04f09ef3be4a6375d2a3e33e79564543f57b91bcb529d1e5f13f5530ef91e2f2"
+    },
+    {
+      "document_id": "rust-012",
+      "relative_path": "rust-book/doc-012.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-02-hello-world.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "e9dd346ac7972ac4e91ee6a48b2cdbc0189b46091d76410a23b9513d50a4dc4a"
+    },
+    {
+      "document_id": "rust-013",
+      "relative_path": "rust-book/doc-013.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "5f3c5b6e43da9eae386b30aea4fef824c2f6f9d5564324ad7252a25d95aafc63"
+    },
+    {
+      "document_id": "rust-014",
+      "relative_path": "rust-book/doc-014.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "d46e6671c75c1fa94c2151c8a055c8d06be9924ab9a7889c25f6e36eb3a1088a"
+    },
+    {
+      "document_id": "rust-015",
+      "relative_path": "rust-book/doc-015.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "a3dcdfbd9bbcb55b436ec9bd24dff635a3dc12862993376db449176ffcc1243f"
+    },
+    {
+      "document_id": "rust-016",
+      "relative_path": "rust-book/doc-016.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "5776da40efda8b4ca5045aac4c6664978b43827223b0b963588205d50559a078"
+    },
+    {
+      "document_id": "rust-017",
+      "relative_path": "rust-book/doc-017.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "f5a23b4977b354cd685c6563177c87199c69b15e058c8ee9670829b5db4cddfb"
+    },
+    {
+      "document_id": "rust-018",
+      "relative_path": "rust-book/doc-018.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "0c017a559cf6fccf34dce71d313cef5cd3471eb5ad813bd75f500641f526500e"
+    },
+    {
+      "document_id": "rust-019",
+      "relative_path": "rust-book/doc-019.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "44e9a84b23aa4238cc5c69a128cf33e6cc909f24bc79b0b20fcfcba95b55fb15"
+    },
+    {
+      "document_id": "rust-020",
+      "relative_path": "rust-book/doc-020.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch01-03-hello-cargo.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "b7a993f573194371f850131e01d5a8d324be41043885682ee225b5023eb161b7"
+    },
+    {
+      "document_id": "rust-021",
+      "relative_path": "rust-book/doc-021.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "51ad1c417daaf7183a129e0731929486b2e76c48b8aaa4a1dab76f8028291ce7"
+    },
+    {
+      "document_id": "rust-022",
+      "relative_path": "rust-book/doc-022.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "c9ca077bf7020f804ea05736f476cf63fd84752e662793a2da0b836ae960f0f2"
+    },
+    {
+      "document_id": "rust-023",
+      "relative_path": "rust-book/doc-023.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "488db1d052a941c2ee24222a8a9615c780a92b2bd1dca09d45680dc95e77a625"
+    },
+    {
+      "document_id": "rust-024",
+      "relative_path": "rust-book/doc-024.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "bab39f2c2368b81cd26c782390b168d459b2b8c36052a5b6480a5f0e13767bf1"
+    },
+    {
+      "document_id": "rust-025",
+      "relative_path": "rust-book/doc-025.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "1b5a71d8f341db2a2ccb5f17dba9a259e1ec1f4a01b504a0dc2854ceb80beed9"
+    },
+    {
+      "document_id": "rust-026",
+      "relative_path": "rust-book/doc-026.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "ed58fb3e99d626083cbb8253622c1f59771e77931458dcd6698bb785b2c88501"
+    },
+    {
+      "document_id": "rust-027",
+      "relative_path": "rust-book/doc-027.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "5922ab00f4dc90e5554e24586aa76a15c16f19284492ff80dde65dca77d4d11d"
+    },
+    {
+      "document_id": "rust-028",
+      "relative_path": "rust-book/doc-028.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "6da69a43ea5cea7470a251883886a4928153122abdba3b899e47870bc32212c2"
+    },
+    {
+      "document_id": "rust-029",
+      "relative_path": "rust-book/doc-029.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "2e9287ec810a31ff44ddff2eddd19050da9f1956d0e926807528bd9a4ab3d37b"
+    },
+    {
+      "document_id": "rust-030",
+      "relative_path": "rust-book/doc-030.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "17476de276ae9824a31d82aa157eb7a98cf2c551b4d45bda3eda3e0c4ee2101a"
+    },
+    {
+      "document_id": "rust-031",
+      "relative_path": "rust-book/doc-031.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "718e4f091c59f7bdba58c7344607ff643539c76132062c6b7de2230fcdbcd4ce"
+    },
+    {
+      "document_id": "rust-032",
+      "relative_path": "rust-book/doc-032.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "7facc9932dd4f8dd2a63b9fb2f72aeab4d1812bc790aa3dd613525e6d2b55163"
+    },
+    {
+      "document_id": "rust-033",
+      "relative_path": "rust-book/doc-033.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "ee493f8b46ef561d2274348f03eaa76dce56fe46b9dab9301f87bb72b85d0f45"
+    },
+    {
+      "document_id": "rust-034",
+      "relative_path": "rust-book/doc-034.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "1ae9531399f1045bfaec731f57ec7596bb5f346e0c0c25a7a0ed38904fee018d"
+    },
+    {
+      "document_id": "rust-035",
+      "relative_path": "rust-book/doc-035.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "43930102e40d1aa4575043676676e327adf3fa11e34409ab5ea8f4c12ad47fa3"
+    },
+    {
+      "document_id": "rust-036",
+      "relative_path": "rust-book/doc-036.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "a5db3629ff41288165d794004a17db970cdb0b473f5587f947186faa4d03b3c1"
+    },
+    {
+      "document_id": "rust-037",
+      "relative_path": "rust-book/doc-037.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "3ce4bae74540859ee7f6c66e626857c128a6f642cb180454d73244afe6fc52f5"
+    },
+    {
+      "document_id": "rust-038",
+      "relative_path": "rust-book/doc-038.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "420426378e2ded552cf326a78afe03416cdd09132016ffbe13109572c539e39d"
+    },
+    {
+      "document_id": "rust-039",
+      "relative_path": "rust-book/doc-039.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "6a8462fd15c5915e23759357a61c95ecef7c3fd7b22220b10798584cf6ed1fab"
+    },
+    {
+      "document_id": "rust-040",
+      "relative_path": "rust-book/doc-040.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "2e86ee65eed0c0f8fe51605db1b7366974d6164d9ecd3c32bb96f1774276e06f"
+    },
+    {
+      "document_id": "rust-041",
+      "relative_path": "rust-book/doc-041.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "f12f1c93f83cf35aa7f17e63ae27723ce4139639ec116831b7ed9728092cc91f"
+    },
+    {
+      "document_id": "rust-042",
+      "relative_path": "rust-book/doc-042.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "db8a0a2688394108754938e20361c67f2417e342f6f48e529ad1eb652a4c22ef"
+    },
+    {
+      "document_id": "rust-043",
+      "relative_path": "rust-book/doc-043.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch02-00-guessing-game-tutorial.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "001e5d8af58328d99155bf447ba55fd0ba56b0449acbfbd2a864749a807a0dc8"
+    },
+    {
+      "document_id": "rust-044",
+      "relative_path": "rust-book/doc-044.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-00-common-programming-concepts.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "577cfc9c38aef8a921625806872f74d15d26e6457e3f7249665ea7afef29e014"
+    },
+    {
+      "document_id": "rust-045",
+      "relative_path": "rust-book/doc-045.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-01-variables-and-mutability.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "a5e7a76eb85b716b144455b37c15fdcb319df9774a966b53c1e894c93f92d5e4"
+    },
+    {
+      "document_id": "rust-046",
+      "relative_path": "rust-book/doc-046.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-01-variables-and-mutability.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "64a13b641439af1e4fbd5e878b20d9cc4bea757f25089bc2d8fc8bcda5d24288"
+    },
+    {
+      "document_id": "rust-047",
+      "relative_path": "rust-book/doc-047.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-01-variables-and-mutability.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "e36936bf93c87d27bd47c694b430eb8860a5baffbef9397de216d397ad4f2172"
+    },
+    {
+      "document_id": "rust-048",
+      "relative_path": "rust-book/doc-048.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-01-variables-and-mutability.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "e4db507adbbbd21ba64bc1eac645b98f2d17d15defc423a549b9d2fce50b4016"
+    },
+    {
+      "document_id": "rust-049",
+      "relative_path": "rust-book/doc-049.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-01-variables-and-mutability.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "ddcbe05c641487871a1f1f570c58b4069a98c6d025ca5fd7a7a7c7b93b01552e"
+    },
+    {
+      "document_id": "rust-050",
+      "relative_path": "rust-book/doc-050.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "94eadcde4f60c8ec8f38c141b56981fdfb121e089e2cdde6e2556f7834380283"
+    },
+    {
+      "document_id": "rust-051",
+      "relative_path": "rust-book/doc-051.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "c0f13dbd1a763f5f04fbd696abf85936d47aaee8e52f6372f79641cd9894bc7c"
+    },
+    {
+      "document_id": "rust-052",
+      "relative_path": "rust-book/doc-052.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "6fc097be5b8bdcdc12e6b466cb8fa72544b5f31bb0a063bccf9b6e891db0334a"
+    },
+    {
+      "document_id": "rust-053",
+      "relative_path": "rust-book/doc-053.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "31706bae6f246def466f48a3a6c53e6f233454d52d7d08f9218dc154db1629e7"
+    },
+    {
+      "document_id": "rust-054",
+      "relative_path": "rust-book/doc-054.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "777bb5c961d27723084ba158be75c2c9b1d5d6c4c3e3d5e3ff6b24b571af0f58"
+    },
+    {
+      "document_id": "rust-055",
+      "relative_path": "rust-book/doc-055.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "483495405bddb49d9eaea5fabdfd5fe015d51377c4552a2fdeb66590b9ba3e52"
+    },
+    {
+      "document_id": "rust-056",
+      "relative_path": "rust-book/doc-056.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-02-data-types.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "d2b4ea4671a78e3caf47e4b5ab0a6014702031006db4b527ce768adc0dd7209d"
+    },
+    {
+      "document_id": "rust-057",
+      "relative_path": "rust-book/doc-057.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-03-how-functions-work.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "ed3ad85202bdca9e7d66638ed118f94306a575a13b44440e319cd7c0b777a7ee"
+    },
+    {
+      "document_id": "rust-058",
+      "relative_path": "rust-book/doc-058.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-03-how-functions-work.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "295cbcadcbd4529e7590903cfda2c1b68e92aeed0111c1826244fcf89ba8ba41"
+    },
+    {
+      "document_id": "rust-059",
+      "relative_path": "rust-book/doc-059.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-03-how-functions-work.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "298b999b076a1503d90b6e8a8b4063be65f64ba2e1349c41e749f916683748fa"
+    },
+    {
+      "document_id": "rust-060",
+      "relative_path": "rust-book/doc-060.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-03-how-functions-work.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "1104889aab31474adaabaafe7a7673bf1f6d620bb6533076ac3fb7f9dc99fa96"
+    },
+    {
+      "document_id": "rust-061",
+      "relative_path": "rust-book/doc-061.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-03-how-functions-work.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "ac994eedd3c36e4c71fa243a23302b304914517c9570d977214684a1bf5e9051"
+    },
+    {
+      "document_id": "rust-062",
+      "relative_path": "rust-book/doc-062.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-04-comments.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "82b0aac1db631041ec36dc64c6eb115c2a34e0deb062464ee0ed86203b044372"
+    },
+    {
+      "document_id": "rust-063",
+      "relative_path": "rust-book/doc-063.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "125f95ad8afab08335027addebeb42a80c7ac5ad597d29cdd935cc9859d3f189"
+    },
+    {
+      "document_id": "rust-064",
+      "relative_path": "rust-book/doc-064.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "f0b428381da5f38c7f4fbee9530042f5a9a16b023e5ea9e5c0416ed4b45fe0b8"
+    },
+    {
+      "document_id": "rust-065",
+      "relative_path": "rust-book/doc-065.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "df23dac2b986f52598da6c161858fd9866f16f400ca1cfb22d4c9b069e1bfbe9"
+    },
+    {
+      "document_id": "rust-066",
+      "relative_path": "rust-book/doc-066.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "a8cb856655323828850339ea22b452dea32877a74238b946dd4ca9ee2e288256"
+    },
+    {
+      "document_id": "rust-067",
+      "relative_path": "rust-book/doc-067.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "b12d00389efe2c9bb968924f2764386951cad2e6d09ab696f2bc835c0c88980a"
+    },
+    {
+      "document_id": "rust-068",
+      "relative_path": "rust-book/doc-068.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "8b4815dbd8fa9bd7f9e8c0d3406d69003ad08bb9996476b3443acdd382236a2b"
+    },
+    {
+      "document_id": "rust-069",
+      "relative_path": "rust-book/doc-069.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "bd82219c0d21abfc4df8fc7cd0ca01b80b0ab44ece73691723b660c6b5b60947"
+    },
+    {
+      "document_id": "rust-070",
+      "relative_path": "rust-book/doc-070.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch03-05-control-flow.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "6ae2c92fb7a675db58396bc72474d362afa90063df119b409e4544c4841d4a65"
+    },
+    {
+      "document_id": "rust-071",
+      "relative_path": "rust-book/doc-071.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-00-understanding-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "c928725db99b50317a78423e90e790868e7efa4ffb87c62062b71ad6f3b5e59f"
+    },
+    {
+      "document_id": "rust-072",
+      "relative_path": "rust-book/doc-072.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "ad53dc74ed3eca93f03350a2956b0cd6c214d6b21314470ec1c8f21fb4b8642f"
+    },
+    {
+      "document_id": "rust-073",
+      "relative_path": "rust-book/doc-073.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "825e6b6dc89df20a02dc744ae9aff1abb532950c543a0b457d54e5065cc70d4b"
+    },
+    {
+      "document_id": "rust-074",
+      "relative_path": "rust-book/doc-074.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "ace6f1d7550071594404c3f5152ab2ae0389d09d6b28c1254977f63e2660853d"
+    },
+    {
+      "document_id": "rust-075",
+      "relative_path": "rust-book/doc-075.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "4e83c52a6eeef845965619a6901c407244776afe510283d71587269ac2cebdbe"
+    },
+    {
+      "document_id": "rust-076",
+      "relative_path": "rust-book/doc-076.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "14913c07c15c828c291aebdb33a88f4c86c55b6e37132828b7e8e9ea1ec94b33"
+    },
+    {
+      "document_id": "rust-077",
+      "relative_path": "rust-book/doc-077.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "bc8e501b9b49d85b42ebcfee22e7fafdcdbc262044277ae8de911b989b46e575"
+    },
+    {
+      "document_id": "rust-078",
+      "relative_path": "rust-book/doc-078.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "7fbbe0b50fc2a6190146a990dc751548700332ef875c374cbab409336eaeff62"
+    },
+    {
+      "document_id": "rust-079",
+      "relative_path": "rust-book/doc-079.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "54c258cfefc2d66eee20e45daadffdb784fcd8e9267c2a3ae68d2659868daa4b"
+    },
+    {
+      "document_id": "rust-080",
+      "relative_path": "rust-book/doc-080.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "02d501e512fb3fee9721ab770a78332982b15d6d751d9813390be886f878debb"
+    },
+    {
+      "document_id": "rust-081",
+      "relative_path": "rust-book/doc-081.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "169de3fbf1e06fa959bf51f91eaf8911e650e4cd2d7b1383316402738b897d45"
+    },
+    {
+      "document_id": "rust-082",
+      "relative_path": "rust-book/doc-082.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "1f90c7ab9db7e7936f7cc3d539568c68461547704a417074a0f0c44a56267b0f"
+    },
+    {
+      "document_id": "rust-083",
+      "relative_path": "rust-book/doc-083.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-02-references-and-borrowing.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "3f7f705a2300e2914094da90192b2cd17235ec0c706aadf7645d66c7cbd3c120"
+    },
+    {
+      "document_id": "rust-084",
+      "relative_path": "rust-book/doc-084.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-02-references-and-borrowing.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "56a886f0b7043f387bcb50fca882e7ec044604b6529e29c63479da76c5227a96"
+    },
+    {
+      "document_id": "rust-085",
+      "relative_path": "rust-book/doc-085.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-02-references-and-borrowing.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "390ecc216154318c4e823f683683ba489594fba89971aa1d4f364f5bd9748ecc"
+    },
+    {
+      "document_id": "rust-086",
+      "relative_path": "rust-book/doc-086.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-02-references-and-borrowing.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "cb72367962890ac3e40926b437f896888976269093245e7033959669d0217eed"
+    },
+    {
+      "document_id": "rust-087",
+      "relative_path": "rust-book/doc-087.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-02-references-and-borrowing.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "9c5bc712c8dd25881f69715b113409901bd96f36d51c37546a35b89c5586e3cc"
+    },
+    {
+      "document_id": "rust-088",
+      "relative_path": "rust-book/doc-088.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "2b8867b74b13891a62cb8e64235b6b8d728a42bea014d7b0679d220ba614352e"
+    },
+    {
+      "document_id": "rust-089",
+      "relative_path": "rust-book/doc-089.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "fa7da37e2d516e0bb18a336da19d77e784de08734b207f87edcd46f9b0677ec9"
+    },
+    {
+      "document_id": "rust-090",
+      "relative_path": "rust-book/doc-090.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "aacf7f5cd7d9bac16bcb57319f0ed27c02b6bc148dda47fdf9d921d5344a1dcb"
+    },
+    {
+      "document_id": "rust-091",
+      "relative_path": "rust-book/doc-091.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "ad72739bd32a4eadc61dd5a3230064f55f2cbd4300f54f6ff09d32742abe1b00"
+    },
+    {
+      "document_id": "rust-092",
+      "relative_path": "rust-book/doc-092.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "f76188d1f50d86c05b1ce93580ba28c7577f0e406a50554f92639da256b64165"
+    },
+    {
+      "document_id": "rust-093",
+      "relative_path": "rust-book/doc-093.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "1d7697c58a27a66663745a9e88b5b0919638d4b5f53fd09c8aa7ee82f0e8b4f1"
+    },
+    {
+      "document_id": "rust-094",
+      "relative_path": "rust-book/doc-094.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-03-slices.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "68973b95360477acfb6e6def1633544fbae8ca23f81e526af9d63fb8b16ba2fe"
+    },
+    {
+      "document_id": "rust-095",
+      "relative_path": "rust-book/doc-095.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-00-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "f868f22d0149966b0d0b7191ce20318bf12981275cb0e393dbcd52caaab8b173"
+    },
+    {
+      "document_id": "rust-096",
+      "relative_path": "rust-book/doc-096.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "0b38d70d68c73b711cedb3804ac56c2252304db9688d8982550b7fff0acbbbe2"
+    },
+    {
+      "document_id": "rust-097",
+      "relative_path": "rust-book/doc-097.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "937f3f995ab22327f67d9abe946aab5cfb2585c777307460368bbe8b45d0f347"
+    },
+    {
+      "document_id": "rust-098",
+      "relative_path": "rust-book/doc-098.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "5af686909788bd8c86c96a2a16376fd693e4972872136d6a36dccf41efa25434"
+    },
+    {
+      "document_id": "rust-099",
+      "relative_path": "rust-book/doc-099.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "1428c81dd9c3173a495d7f6700ee3bc40ce549dda69d63f0f2f88528f11d7e62"
+    },
+    {
+      "document_id": "rust-100",
+      "relative_path": "rust-book/doc-100.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "2745d78500527b1fdc4bb1e6e5a99cb812f9a081084988d63f12392094a9d072"
+    },
+    {
+      "document_id": "rust-101",
+      "relative_path": "rust-book/doc-101.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "aa91e2e46fc8f9b001e4bca321d7b9e4dcecf52c39bdfb8c20bf489cb1818a4e"
+    },
+    {
+      "document_id": "rust-102",
+      "relative_path": "rust-book/doc-102.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-01-defining-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "4cd51f54c6c7ceec97d170f3d1a53bf4dfcdf08aafcbb8b9a72c53874ac234cd"
+    },
+    {
+      "document_id": "rust-103",
+      "relative_path": "rust-book/doc-103.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "c3427be76ca8b1f454159d90fbf1286f898d0fb872947b8251aeecbee5495e27"
+    },
+    {
+      "document_id": "rust-104",
+      "relative_path": "rust-book/doc-104.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "c1e027303637e8a22c1c7e8cd63131a82982a7618aa7e2896a93329af9fbac52"
+    },
+    {
+      "document_id": "rust-105",
+      "relative_path": "rust-book/doc-105.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "66c9ba1ad3566575287a4a5dda4cfae0f28636ae0913c501ac4aafd9aa0bdd74"
+    },
+    {
+      "document_id": "rust-106",
+      "relative_path": "rust-book/doc-106.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "a9a746ef446dbb60115c11bd79f093faf677d5bf579dd446ea9951ba2e917077"
+    },
+    {
+      "document_id": "rust-107",
+      "relative_path": "rust-book/doc-107.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "11651fb04c8f8642671274374ae1b2ac86b3572c46d22a51b9ad5cd1bcf22aec"
+    },
+    {
+      "document_id": "rust-108",
+      "relative_path": "rust-book/doc-108.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-02-example-structs.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "3b7ee6d69942d80d9714813a514d2524b38e4fb39ee0b390d42b216e55f1df56"
+    },
+    {
+      "document_id": "rust-109",
+      "relative_path": "rust-book/doc-109.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "05bd5ed82d5f8676e2f51ed970abb35593ed2504ae4995911d67d62c26bc4cd2"
+    },
+    {
+      "document_id": "rust-110",
+      "relative_path": "rust-book/doc-110.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "b78e817b6b6b219c6213f9e5ee8b071c463bc8fda3702789abbafe371bc47e6f"
+    },
+    {
+      "document_id": "rust-111",
+      "relative_path": "rust-book/doc-111.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "ac0913fc82419dd7b1a9deef170deec4f6365aef1d3dfcbb66c5289d367e5c1a"
+    },
+    {
+      "document_id": "rust-112",
+      "relative_path": "rust-book/doc-112.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "109cd61bfd7169da1f7e3d1efc91abb4f7c5d029309b9dd66e5519aef2b40799"
+    },
+    {
+      "document_id": "rust-113",
+      "relative_path": "rust-book/doc-113.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "dccc95da55fcae6f2dee0fe936d194c2f60e451a459b0323652fedd5996204ee"
+    },
+    {
+      "document_id": "rust-114",
+      "relative_path": "rust-book/doc-114.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "323fcd905fdf761036b59d69e3bbc91ff642b112550e19c6f92eb4cc12843c44"
+    },
+    {
+      "document_id": "rust-115",
+      "relative_path": "rust-book/doc-115.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "20090b82e005c093ae414047d027a89cbcafdc8e9fce434870e75cbf74e80785"
+    },
+    {
+      "document_id": "rust-116",
+      "relative_path": "rust-book/doc-116.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch05-03-method-syntax.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "a39a89af0e5a9fc7b89f161affffc19632d92fae855a934522fe3068be8b9c39"
+    },
+    {
+      "document_id": "rust-117",
+      "relative_path": "rust-book/doc-117.txt",
+      "source_uri": "https://github.com/rust-lang/book/blob/c976903459e37407cfa6964530ea3469957b3549/src/ch04-01-what-is-ownership.md",
+      "license_reference": "MIT OR Apache-2.0",
+      "sha256": "9c6952b9cb1f02d9dcd74bc0995af65e10dc9c8ba2c5f3f187cefa8d7b621c35"
+    }
+  ]
+}

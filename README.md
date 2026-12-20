@@ -33,8 +33,8 @@ The project is designed around a central core, a resource-aware runtime, and ind
 
 ## Current Status
 
-- The `main` branch currently contains documentation and archived HEART-012 Gate C run evidence; it does not yet contain the consolidated executable project code.
-- Active implementation and research work is maintained on development branches and has not been consolidated into `main`.
+- The `main` branch contains the consolidated Rust workspace, including Sakura Core, tokenizer, Transformer, data pipeline, and baseline crates, alongside the archived HEART-012 Gate C evidence.
+- The workspace is an integrated research foundation, not a released or production-ready assistant; model capability claims remain limited to the evidence recorded for each milestone.
 - No GitHub releases have been published.
 - HEART-008 is **not accepted**; its multi-split robustness acceptance evidence remains incomplete.
 - **M5d-c / HEART-012 Gate C: PASSED.** On the approved public-document corpus, the Transformer achieved test perplexity 5.710313 versus 14.430682 for the Bigram baseline.

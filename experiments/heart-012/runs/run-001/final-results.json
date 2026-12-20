@@ -1,0 +1,10 @@
+{
+  "checkpoint_selection_split": "validation",
+  "best_checkpoint_epoch": 20,
+  "best_validation_perplexity": 5.87473886068335,
+  "best_baseline_validation_perplexity": 14.949244678648927,
+  "transformer_test_perplexity": 5.710313014237765,
+  "best_baseline_name": "bigram",
+  "best_baseline_test_perplexity": 14.430681582791804,
+  "accepted": true
+}

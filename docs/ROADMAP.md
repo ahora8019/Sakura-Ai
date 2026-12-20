@@ -39,6 +39,17 @@ Each milestone is delivered by one focused pull request and is reviewed before t
 - [ ] Run HEART-012 acceptance review before promoting any model milestone.
 - **Acceptance:** reproducible end-to-end evidence; HEART-012 is accepted only if every gate below passes.
 
+### M5d — HEART-012 Training and Acceptance
+
+- [x] M5d-c — Reproducible training workflow and Gate C evaluation.
+- [ ] M5d-d — Documentation, artifact archival, and Gate C acceptance declaration.
+
+**M5d-c result:** Gate C PASSED — Transformer test PPL 5.710313 vs Bigram baseline test PPL 14.430682.
+
+**M5d-d status:** IN PROGRESS.
+
+**Scope note:** M5d-c acceptance is limited to Gate C. Gate E (sample quality) has not yet been evaluated, and full HEART-012 acceptance remains pending.
+
 ## HEART-012 acceptance gates
 - [ ] **Data governance:** rights-cleared, provenance-recorded, versioned, checksummed, approved data; synthetic fixtures are not represented as a real corpus.
 - [ ] **Split integrity:** deterministic, group-isolated train/validation/test partitions with exact and near-duplicate leakage audits.

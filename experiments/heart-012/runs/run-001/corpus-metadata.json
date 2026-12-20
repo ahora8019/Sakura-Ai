@@ -1,0 +1,10 @@
+{
+  "corpus_id": "heart-012-public-docs",
+  "corpus_license": "Python: PSF License Version 2; Zero-Clause BSD for documentation examples. Rust Book: MIT OR Apache-2.0.",
+  "document_count": 277,
+  "source_manifest_sha256": "3ce0a98b92a9f3f7bec20fdda4c39680498910ccf4ed641347ee82e77efbf1f9",
+  "corpus_sha256": "c00d1ed8b2965f9fb7835e906c116312a4ee73bf3e918585f94dcfcb2fbc6a82",
+  "train_sample_count": 12031,
+  "validation_sample_count": 1372,
+  "test_sample_count": 1699
+}

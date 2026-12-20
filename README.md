@@ -33,11 +33,12 @@ The project is designed around a central core, a resource-aware runtime, and ind
 
 ## Current Status
 
-- The `main` branch currently contains documentation only; it does not yet contain the executable project code.
+- The `main` branch currently contains documentation and archived HEART-012 Gate C run evidence; it does not yet contain the consolidated executable project code.
 - Active implementation and research work is maintained on development branches and has not been consolidated into `main`.
 - No GitHub releases have been published.
 - HEART-008 is **not accepted**; its multi-split robustness acceptance evidence remains incomplete.
-- No training on a representative, approved real-world corpus has been completed. Existing synthetic fixtures and toy experiments do not establish real-corpus learning.
+- **M5d-c / HEART-012 Gate C: PASSED.** On the approved public-document corpus, the Transformer achieved test perplexity 5.710313 versus 14.430682 for the Bigram baseline.
+- **Gate E (sample quality): NOT YET EVALUATED.** Full HEART-012 acceptance remains pending; see [HEART-012 Gate C Acceptance](docs/HEART-012-ACCEPTANCE.md).
 
 These statements describe the repository and evidence available at this stage. Branch-level implementation or CI results do not imply that the corresponding work has been accepted or released.
 

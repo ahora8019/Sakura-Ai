@@ -1,0 +1,12 @@
+{
+  "epochs": 20,
+  "batch_size": 4,
+  "learning_rate": 0.001,
+  "context_length": 32,
+  "seed": 374947438028656658,
+  "weight_decay": 0.01,
+  "split_seed": 374947438028656659,
+  "model_config": {
+    "context_length": 32
+  }
+}

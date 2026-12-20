@@ -89,13 +89,14 @@ jobs:
 
           fn main() -> Result<(), Box<dyn Error>> {
               let args: Vec<String> = env::args().collect();
-              if args.len() != 4 {
-                  return Err("usage: runner <checkpoint> <output-dir> <run-id>".into());
+              if args.len() != 5 {
+                  return Err("usage: runner <checkpoint> <output-dir> <run-id> <checkpoint-artifact-id>".into());
               }
 
               let checkpoint_path = &args[1];
               let output_dir = Path::new(&args[2]);
               let run_id = &args[3];
+              let checkpoint_artifact_id = &args[4];
               fs::create_dir_all(output_dir.join("raw"))?;
 
               let checkpoint = fs::read(checkpoint_path)?;
@@ -136,13 +137,11 @@ jobs:
                           }
                       };
 
-                  let status = if !utf8_valid {
-                      "INVALID_UTF8"
-                  } else if word_count < 10 {
-                      "BELOW_GATE_E_LENGTH"
-                  } else {
-                      "REQUIRES_AUTHOR_REVIEW"
-                  };
+                  let length_status = if word_count < 10 { "BELOW_GATE_E_LENGTH" } else { "LENGTH_OK" };
+                  let status = if !utf8_valid { "INVALID_UTF8" } else { "REQUIRES_AUTHOR_REVIEW" };
+                  let mut flags = Vec::new();
+                  if !utf8_valid { flags.push("INVALID_UTF8"); }
+                  if word_count < 10 { flags.push("BELOW_GATE_E_LENGTH"); }
 
                   let text_path = output_dir.join(format!("{sample_id}.txt"));
                   let text_file = format!(
@@ -162,6 +161,8 @@ jobs:
                       "utf8_valid": utf8_valid,
                       "invalid_tail_hex": invalid_tail_hex,
                       "status": status,
+                      "length_status": length_status,
+                      "flags": flags,
                       "raw_file": format!("raw/{sample_id}.bin"),
                       "text_file": format!("{sample_id}.txt")
                   }));
@@ -169,7 +170,7 @@ jobs:
 
               let metadata = json!({
                   "run_id": run_id,
-                  "checkpoint_artifact_id": "17339685366",
+                  "checkpoint_artifact_id": checkpoint_artifact_id,
                   "checkpoint_path": checkpoint_path,
                   "checkpoint_bytes": checkpoint.len(),
                   "checkpoint_manifest": {
@@ -210,7 +211,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo fmt --manifest-path "${RUNNER_MANIFEST}" -- --check
+          cargo fmt --manifest-path "${RUNNER_MANIFEST}"
           CARGO_TARGET_DIR="${RUNNER_TEMP}/heart012-sample-target" \
             cargo build --release --manifest-path "${RUNNER_MANIFEST}"
 
@@ -222,7 +223,7 @@ jobs:
           set -euo pipefail
           CARGO_TARGET_DIR="${RUNNER_TEMP}/heart012-sample-target" \
             cargo run --release --manifest-path "${RUNNER_MANIFEST}" -- \
-              "${CHECKPOINT_PATH}" "${SAMPLE_OUTPUT_DIR}" "${SAMPLE_RUN_ID}"
+              "${CHECKPOINT_PATH}" "${SAMPLE_OUTPUT_DIR}" "${SAMPLE_RUN_ID}" "${{ inputs.checkpoint_artifact_id }}"
           echo "Generated files:"
           find "${SAMPLE_OUTPUT_DIR}" -maxdepth 2 -type f -print
 

@@ -1,0 +1,72 @@
+{
+  "selection_metric": "validation_perplexity",
+  "best_validation_baseline_name": "bigram",
+  "models": [
+    {
+      "name": "random",
+      "smoothing_alpha": null,
+      "train": {
+        "target_bytes": 381304,
+        "loss_nats_per_byte": 5.545177444524063,
+        "bits_per_byte": 8.000000000064201,
+        "perplexity": 256.00000001139205
+      },
+      "validation": {
+        "target_bytes": 43532,
+        "loss_nats_per_byte": 5.5451774444741755,
+        "bits_per_byte": 7.999999999992228,
+        "perplexity": 255.99999999862092
+      },
+      "test": {
+        "target_bytes": 53825,
+        "loss_nats_per_byte": 5.545177444472687,
+        "bits_per_byte": 7.999999999990081,
+        "perplexity": 255.99999999823984
+      }
+    },
+    {
+      "name": "unigram",
+      "smoothing_alpha": 1.0,
+      "train": {
+        "target_bytes": 381304,
+        "loss_nats_per_byte": 3.3533427915691445,
+        "bits_per_byte": 4.837851015797558,
+        "perplexity": 28.59817176749611
+      },
+      "validation": {
+        "target_bytes": 43532,
+        "loss_nats_per_byte": 3.395211576377765,
+        "bits_per_byte": 4.8982549040090015,
+        "perplexity": 29.820962218691655
+      },
+      "test": {
+        "target_bytes": 53825,
+        "loss_nats_per_byte": 3.4024462667926625,
+        "bits_per_byte": 4.908692355992941,
+        "perplexity": 30.037489959368813
+      }
+    },
+    {
+      "name": "bigram",
+      "smoothing_alpha": 0.1,
+      "train": {
+        "target_bytes": 381304,
+        "loss_nats_per_byte": 2.6343006561629254,
+        "bits_per_byte": 3.800492492856795,
+        "perplexity": 13.933564702438826
+      },
+      "validation": {
+        "target_bytes": 43532,
+        "loss_nats_per_byte": 2.7046607753930614,
+        "bits_per_byte": 3.9020006879464684,
+        "perplexity": 14.949244678648927
+      },
+      "test": {
+        "target_bytes": 53825,
+        "loss_nats_per_byte": 2.6693566054050075,
+        "bits_per_byte": 3.851067536982002,
+        "perplexity": 14.430681582791804
+      }
+    }
+  ]
+}

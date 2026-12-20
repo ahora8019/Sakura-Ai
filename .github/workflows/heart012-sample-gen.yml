@@ -35,6 +35,7 @@ jobs:
           artifact-ids: 17339685366
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
+          run-id: 50560017139
           path: ${{ runner.temp }}/heart012-checkpoint
 
       - name: Verify checkpoint artifact

@@ -1,0 +1,40 @@
+{
+  "evaluation_split": "validation",
+  "epochs": [
+    {
+      "epoch": 0,
+      "validation_loss_nats_per_byte": 5.734995087908248,
+      "validation_perplexity": 309.51145040683053
+    },
+    {
+      "epoch": 1,
+      "validation_loss_nats_per_byte": 2.2018461937608853,
+      "validation_perplexity": 9.041690813087934
+    },
+    {
+      "epoch": 2,
+      "validation_loss_nats_per_byte": 2.014087606536146,
+      "validation_perplexity": 7.493886887651543
+    },
+    {
+      "epoch": 5,
+      "validation_loss_nats_per_byte": 1.8705640409663515,
+      "validation_perplexity": 6.4919570965523
+    },
+    {
+      "epoch": 10,
+      "validation_loss_nats_per_byte": 1.792907336399634,
+      "validation_perplexity": 6.006891157339467
+    },
+    {
+      "epoch": 15,
+      "validation_loss_nats_per_byte": 1.7852432108676088,
+      "validation_perplexity": 5.961029558465638
+    },
+    {
+      "epoch": 20,
+      "validation_loss_nats_per_byte": 1.7706616097969385,
+      "validation_perplexity": 5.87473886068335
+    }
+  ]
+}

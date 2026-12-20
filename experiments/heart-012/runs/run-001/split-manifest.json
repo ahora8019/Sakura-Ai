@@ -1,0 +1,10 @@
+{
+  "split_seed": 374947438028656659,
+  "context_length": 32,
+  "train_sample_count": 12031,
+  "validation_sample_count": 1372,
+  "test_sample_count": 1699,
+  "train_sha256": "04c73a26f53fffde5f2a711bb97926e7e0bad9af8b16622c346ed5bbad90d448",
+  "validation_sha256": "2c5194c163fa03b323c98c1e772e69ab04c6e5d69606bf687e3c793f1494f50e",
+  "test_sha256": "ca7acd34d6553bbd7bb21788abfe03aabac9747ea0c75370862e27b778a16d0d"
+}

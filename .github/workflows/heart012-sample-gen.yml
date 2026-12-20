@@ -1,0 +1,234 @@
+name: HEART-012 Sample Generation
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Sample generation run identifier"
+        required: true
+        default: "sample-gen-001"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: heart012-sample-gen-${{ inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  generate-samples:
+    name: Restore checkpoint and generate deterministic samples
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Download existing training artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 17339685366
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: ${{ runner.temp }}/heart012-checkpoint
+
+      - name: Verify checkpoint artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHECKPOINT="$(find "${RUNNER_TEMP}/heart012-checkpoint" -type f -name training-checkpoint.bin -print -quit)"
+          if [[ -z "${CHECKPOINT}" ]]; then
+            echo "::error::training-checkpoint.bin was not found in the downloaded artifact"
+            find "${RUNNER_TEMP}/heart012-checkpoint" -maxdepth 3 -type f -print
+            exit 1
+          fi
+          printf '%s  %s\n' \
+            '395b6fca869ec00663238507f59ad761085a72db1f875cdcf690c3cfad7f5bd0' \
+            "${CHECKPOINT}" | sha256sum -c -
+          echo "CHECKPOINT_PATH=${CHECKPOINT}" >> "${GITHUB_ENV}"
+          echo "Verified checkpoint: ${CHECKPOINT}"
+          stat --printf='Checkpoint bytes: %s\n' "${CHECKPOINT}"
+
+      - name: Create temporary generation runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUNNER_DIR="${RUNNER_TEMP}/heart012-sample-runner"
+          mkdir -p "${RUNNER_DIR}/src" "${RUNNER_TEMP}/heart012-sample-output"
+
+          cat > "${RUNNER_DIR}/Cargo.toml" <<EOF
+          [package]
+          name = "heart012-sample-runner"
+          version = "0.1.0"
+          edition = "2021"
+
+          [dependencies]
+          sakura-data = { path = "${GITHUB_WORKSPACE}/crates/sakura-data" }
+          sakura-transformer = { path = "${GITHUB_WORKSPACE}/crates/sakura-transformer" }
+          serde_json = "1"
+          EOF
+
+          cat > "${RUNNER_DIR}/src/main.rs" <<'RUST'
+          use sakura_data::run_manifest::decode_training_run_checkpoint;
+          use serde_json::json;
+          use std::env;
+          use std::error::Error;
+          use std::fs;
+          use std::path::Path;
+
+          fn hex(bytes: &[u8]) -> String {
+              bytes.iter().map(|byte| format!("{byte:02x}")).collect::<Vec<_>>().join(" ")
+          }
+
+          fn main() -> Result<(), Box<dyn Error>> {
+              let args: Vec<String> = env::args().collect();
+              if args.len() != 5 {
+                  return Err("usage: runner <checkpoint> <output-dir> <run-id> <checkpoint-artifact-id>".into());
+              }
+
+              let checkpoint_path = &args[1];
+              let output_dir = Path::new(&args[2]);
+              let run_id = &args[3];
+              let checkpoint_artifact_id = &args[4];
+              fs::create_dir_all(output_dir.join("raw"))?;
+
+              let checkpoint = fs::read(checkpoint_path)?;
+              let (model, _trainer, manifest) = decode_training_run_checkpoint(&checkpoint)?;
+              let prompts = [
+                  ("sample-001", "Python is"),
+                  ("sample-002", "Rust provides"),
+                  ("sample-003", "A function"),
+                  ("sample-004", "def "),
+              ];
+
+              let mut sample_metadata = Vec::new();
+              for (sample_id, prompt) in prompts {
+                  let prompt_tokens: Vec<u16> = prompt.as_bytes().iter().map(|byte| u16::from(*byte)).collect();
+                  let generated_tokens = model.generate_greedy(&prompt_tokens, 128)?;
+                  let generated_bytes: Vec<u8> = generated_tokens
+                      .iter()
+                      .map(|token| u8::try_from(*token).map_err(|_| "generated token exceeds byte vocabulary"))
+                      .collect::<Result<_, _>>()?;
+
+                  let raw_path = output_dir.join("raw").join(format!("{sample_id}.bin"));
+                  fs::write(&raw_path, &generated_bytes)?;
+
+                  let (display_text, utf8_valid, invalid_tail_hex, word_count) =
+                      match std::str::from_utf8(&generated_bytes) {
+                          Ok(text) => (text.to_owned(), true, String::new(), text.split_whitespace().count()),
+                          Err(error) => {
+                              let valid_prefix = &generated_bytes[..error.valid_up_to()];
+                              let invalid_tail = &generated_bytes[error.valid_up_to()..];
+                              let prefix = String::from_utf8_lossy(valid_prefix).into_owned();
+                              let marker = format!(
+                                  "[INVALID UTF-8: {} bytes from offset {}; hex: {}]",
+                                  invalid_tail.len(),
+                                  error.valid_up_to(),
+                                  hex(invalid_tail)
+                              );
+                              (format!("{prefix}\n{marker}"), false, hex(invalid_tail), std::str::from_utf8(valid_prefix).unwrap_or("").split_whitespace().count())
+                          }
+                      };
+
+                  let length_status = if word_count < 10 { "BELOW_GATE_E_LENGTH" } else { "LENGTH_OK" };
+                  let status = if !utf8_valid { "INVALID_UTF8" } else { "REQUIRES_AUTHOR_REVIEW" };
+                  let mut flags = Vec::new();
+                  if !utf8_valid { flags.push("INVALID_UTF8"); }
+                  if word_count < 10 { flags.push("BELOW_GATE_E_LENGTH"); }
+
+                  let text_path = output_dir.join(format!("{sample_id}.txt"));
+                  let text_file = format!(
+                      "Prompt: {prompt}\nDecoding: greedy\nMaximum new tokens: 128 bytes\n\n{display_text}\n"
+                  );
+                  fs::write(text_path, text_file)?;
+
+                  sample_metadata.push(json!({
+                      "sample_id": sample_id,
+                      "prompt": prompt,
+                      "prompt_utf8_bytes": prompt.as_bytes().len(),
+                      "decoding": "greedy",
+                      "max_new_tokens": 128,
+                      "generated_token_count": generated_tokens.len(),
+                      "generated_byte_count": generated_bytes.len(),
+                      "word_count": word_count,
+                      "utf8_valid": utf8_valid,
+                      "invalid_tail_hex": invalid_tail_hex,
+                      "status": status,
+                      "length_status": length_status,
+                      "flags": flags,
+                      "raw_file": format!("raw/{sample_id}.bin"),
+                      "text_file": format!("{sample_id}.txt")
+                  }));
+              }
+
+              let metadata = json!({
+                  "run_id": run_id,
+                  "checkpoint_artifact_id": checkpoint_artifact_id,
+                  "checkpoint_path": checkpoint_path,
+                  "checkpoint_bytes": checkpoint.len(),
+                  "checkpoint_manifest": {
+                      "corpus_id": manifest.corpus_id,
+                      "completed_steps": manifest.completed_steps,
+                      "epoch": manifest.epoch,
+                      "tokenizer_id": manifest.tokenizer_id,
+                      "tokenizer_profile": manifest.tokenizer_profile
+                  },
+                  "generation": {
+                      "algorithm": "greedy",
+                      "temperature": null,
+                      "top_k": null,
+                      "top_p": null,
+                      "seed": null,
+                      "max_new_tokens": 128,
+                      "tokenization": "UTF-8 bytes mapped to u16 token IDs",
+                      "word_count_method": "split_whitespace over valid UTF-8 generated text; valid prefix counted when UTF-8 is invalid",
+                      "short_sample_status": "BELOW_GATE_E_LENGTH",
+                      "invalid_utf8_policy": "preserve all raw bytes; write invalid tail as hex marker; no repair or byte dropping"
+                  },
+                  "sample_count": sample_metadata.len(),
+                  "samples": sample_metadata
+              });
+              fs::write(
+                  output_dir.join("samples.json"),
+                  serde_json::to_vec_pretty(&metadata)?
+              )?;
+              println!("Generated {} deterministic samples; no training was performed.", sample_metadata.len());
+              Ok(())
+          }
+          RUST
+
+          echo "RUNNER_MANIFEST=${RUNNER_DIR}/Cargo.toml" >> "${GITHUB_ENV}"
+          echo "SAMPLE_OUTPUT_DIR=${RUNNER_TEMP}/heart012-sample-output" >> "${GITHUB_ENV}"
+
+      - name: Format and build temporary runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --manifest-path "${RUNNER_MANIFEST}"
+          CARGO_TARGET_DIR="${RUNNER_TEMP}/heart012-sample-target" \
+            cargo build --release --manifest-path "${RUNNER_MANIFEST}"
+
+      - name: Generate four deterministic samples
+        shell: bash
+        env:
+          SAMPLE_RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          CARGO_TARGET_DIR="${RUNNER_TEMP}/heart012-sample-target" \
+            cargo run --release --manifest-path "${RUNNER_MANIFEST}" -- \
+              "${CHECKPOINT_PATH}" "${SAMPLE_OUTPUT_DIR}" "${SAMPLE_RUN_ID}" "17339685366"
+          echo "Generated files:"
+          find "${SAMPLE_OUTPUT_DIR}" -maxdepth 2 -type f -print
+
+      - name: Upload sample evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart012-samples-${{ inputs.run_id }}
+          path: ${{ runner.temp }}/heart012-sample-output/
+          if-no-files-found: error
+          retention-days: 30

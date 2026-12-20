@@ -8,11 +8,6 @@ on:
         required: true
         default: "sample-gen-001"
         type: string
-      checkpoint_artifact_id:
-        description: "Existing GitHub Actions checkpoint artifact ID"
-        required: true
-        default: "17339685366"
-        type: string
 
 permissions:
   contents: read
@@ -37,7 +32,7 @@ jobs:
       - name: Download existing training artifact
         uses: actions/download-artifact@v4
         with:
-          artifact-ids: ${{ inputs.checkpoint_artifact_id }}
+          artifact-ids: 17339685366
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           path: ${{ runner.temp }}/heart012-checkpoint
@@ -52,6 +47,9 @@ jobs:
             find "${RUNNER_TEMP}/heart012-checkpoint" -maxdepth 3 -type f -print
             exit 1
           fi
+          printf '%s  %s\n' \
+            '395b6fca869ec00663238507f59ad761085a72db1f875cdcf690c3cfad7f5bd0' \
+            "${CHECKPOINT}" | sha256sum -c -
           echo "CHECKPOINT_PATH=${CHECKPOINT}" >> "${GITHUB_ENV}"
           echo "Verified checkpoint: ${CHECKPOINT}"
           stat --printf='Checkpoint bytes: %s\n' "${CHECKPOINT}"
@@ -223,7 +221,7 @@ jobs:
           set -euo pipefail
           CARGO_TARGET_DIR="${RUNNER_TEMP}/heart012-sample-target" \
             cargo run --release --manifest-path "${RUNNER_MANIFEST}" -- \
-              "${CHECKPOINT_PATH}" "${SAMPLE_OUTPUT_DIR}" "${SAMPLE_RUN_ID}" "${{ inputs.checkpoint_artifact_id }}"
+              "${CHECKPOINT_PATH}" "${SAMPLE_OUTPUT_DIR}" "${SAMPLE_RUN_ID}" "17339685366"
           echo "Generated files:"
           find "${SAMPLE_OUTPUT_DIR}" -maxdepth 2 -type f -print
 

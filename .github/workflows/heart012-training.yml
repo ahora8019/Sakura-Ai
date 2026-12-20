@@ -1,0 +1,59 @@
+name: HEART-012 Training Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Unique run identifier (e.g., run-001)"
+        required: true
+        default: "run-001"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  train:
+    name: Train HEART-012 on corpus
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release -p sakura-baselines --bin heart012-train
+
+      - name: Run training
+        run: |
+          cargo run --release -p sakura-baselines --bin heart012-train -- \
+            --corpus-root experiments/heart-012/corpus \
+            --source-manifest experiments/heart-012/manifest.json \
+            --output-dir /tmp/heart012-${{ inputs.run_id }}
+
+      - name: Show output files
+        run: |
+          ls -la /tmp/heart012-${{ inputs.run_id }}/
+          for f in /tmp/heart012-${{ inputs.run_id }}/*.json; do
+            echo "=== $f ==="
+            cat "$f"
+            echo ""
+          done
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart012-${{ inputs.run_id }}
+          path: /tmp/heart012-${{ inputs.run_id }}/
+          retention-days: 30

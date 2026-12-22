@@ -8,6 +8,7 @@ on:
       - "Cargo.toml"
       - "crates/sakura-transformer/**"
       - ".github/workflows/sakura-transformer.yml"
+      - "docs/**"
   pull_request:
     branches:
       - main
@@ -15,6 +16,7 @@ on:
       - "Cargo.toml"
       - "crates/sakura-transformer/**"
       - ".github/workflows/sakura-transformer.yml"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:

@@ -6,6 +6,7 @@ on:
       - "Cargo.toml"
       - "crates/sakura-data/**"
       - ".github/workflows/sakura-data.yml"
+      - "docs/**"
   push:
     branches:
       - main
@@ -13,6 +14,7 @@ on:
       - "Cargo.toml"
       - "crates/sakura-data/**"
       - ".github/workflows/sakura-data.yml"
+      - "docs/**"
 
 permissions:
   contents: read
